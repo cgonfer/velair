@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](room-assist.md) · [Español](room-assist.es.
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.5 |
-| Ultima sincronizzazione | 2026-11-25 |
+| Versione di riferimento | 1.9.3-beta.7 |
+| Ultima sincronizzazione | 2026-12-05 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -56,11 +56,33 @@ Con **Non configurato**, le coppie in modalità fissa vengono inviate invariate 
 5. Regola la banda morta di Room Assist per definire i limiti inferiore e superiore del riscaldamento o raffrescamento fisso intorno all’obiettivo singolo o al riferimento di intervallo scelto, oppure il margine neutro delle modalità automatiche a obiettivo singolo e delle bande native `heat_cool`.
 6. Regola **Delta assistenza massimo** se il valore predefinito è troppo piccolo per la stanza o inferiore alla differenza di obiettivo necessaria al termostato per interrompere riscaldamento o raffrescamento.
 7. Scegli facoltativamente **Frenata: Moderato** o **Alto** per ridurre la richiesta con maggiore decisione. Questi livelli richiedono una fascia di tolleranza Room Assist maggiore di zero. **Predefinito** mantiene il comportamento esistente.
-8. Imposta facoltativamente **Margine minimo di controllo** se le piccole correzioni non fanno reagire il termostato. Se necessario, aumenta prima il Delta assistenza massimo: il margine non può superarlo. Lascialo a `0` per mantenere il comportamento esistente.
-9. Regola **Ritardo aggiornamento** se gli aggiornamenti del sensore sembrano troppo lenti o troppo frequenti.
+8. Imposta facoltativamente **Margine minimo di richiesta** se le piccole correzioni non fanno reagire il termostato. **Margine minimo di ritiro** inizialmente lo segue; inserisci un valore separato oppure scegli **Usa margine di richiesta** per ripristinare l’ereditarietà. Entrambi devono rientrare nel Delta assistenza massimo. Lascia la richiesta a `0` e il ritiro ereditato per mantenere il comportamento esistente.
+9. Abilita facoltativamente **Limita la temperatura impostata all’obiettivo programmato** per riscaldamento o raffreddamento fisso. Impedisce alla temperatura assistita finale di scendere sotto l’obiettivo programmato di riscaldamento o superare quello di raffreddamento. È disattivato per impostazione predefinita.
+10. Regola **Ritardo aggiornamento** se gli aggiornamenti del sensore sembrano troppo lenti o troppo frequenti.
 
 Viene mostrata solo l’opzione selezionata. Quando **Sensore fisso** è già la modalità salvata, cambiarne il sensore viene salvato immediatamente. Passare da **Sensore fisso** a **Per orario**, o viceversa, modifica una bozza: **Salva** applica la modalità e le relative impostazioni, mentre **Annulla** ripristina la configurazione salvata. Il sensore fisso e la programmazione salvata vengono conservati durante il cambio; non si attivano entrambi contemporaneamente.
 
+
+<a id="understand-and-try"></a>
+### Comprendi e prova
+
+Le impostazioni sono raggruppate per scopo e tutti i gruppi iniziano chiusi: espandi quelli necessari. **Quando richiedere e ritirare** contiene banda e frenata. **Risposta del termostato** contiene entrambi i margini minimi e il Delta assistenza massimo. **Protezione e aggiornamenti** contiene il limite dell’obiettivo programmato e il ritardo di aggiornamento. I gruppi chiusi riepilogano i valori salvati, inclusi ritiro ereditato e limite obiettivo attivo. I controlli normali salvano ancora appena modificati. Le spiegazioni lunghe restano nei pulsanti di aiuto anziché occupare stabilmente la configurazione.
+
+Scegli **Comprendi e prova**, oppure **Vedi effetto** nell’aiuto di un campo, per aprire una prova indipendente. Il grafico viene prima. Le domande sottostanti spiegano le regolazioni e ne mostrano i controlli; aprire una domanda non sceglie valori. L’accesso generale parte con le domande chiuse; **Vedi effetto** apre quella del campo. Ogni domanda offre un modo per confrontare le modifiche e le descrizioni spiegano i controlli. Un messaggio informativo sopra il grafico segue il passo selezionato senza coprirlo. L’avviso visibile chiarisce che non vengono inviati comandi e che la preparazione temporanea è esclusa. **Stanza**, **Obiettivo**, **Dispositivo** e **Impostata** usano gli stessi nomi del grafico dal vivo. Qui Impostata è una richiesta di esempio calcolata, mai una prova di invio. Il messaggio distingue tale temperatura del dispositivo dalla lettura della stanza alla quale la richiesta si ferma o riprende.
+
+1. Scegli il modo fisso Riscaldamento o Raffreddamento dell’esempio. Sono supportati obiettivi singoli e intervalli fissi con un riferimento configurato. Auto e Caldo/Freddo nativo restano configurabili ma non sono riprodotti qui.
+2. Apri una domanda e modifica i valori di prova. I controlli collegati appaiono insieme, per esempio margine di richiesta e correzione massima. Un ritiro pari a zero resta indipendente; **Usa margine di richiesta** ripristina l’ereditarietà. Un confronto compatto accanto ai controlli rende il risultato accessibile su mobile. La spiegazione segue l’impostazione modificata o scelta esplicitamente; passare a un altro campo con Tab non gli attribuisce la modifica precedente. Con più modifiche in sospeso, Attuale/Prova confronta l’intera prova. **Vedi dove cambia** naviga i risultati in cache senza modificare valori né richiedere un’altra anteprima. Un’impostazione non deve cambiare ogni campione: passi, limiti e fase del dispositivo possono assorbirne l’effetto.
+3. Alterna **Attuale** e **Prova** allo stesso passo. Riproduci, metti in pausa o avanza/arretra per passi. La riproduzione muove il grafico con fluidità fra campioni calcolati; la pausa blocca l’intera transizione visibile, inclusi indicatori, collegamenti e dimensioni dei cerchi. L’altezza riservata impedisce alle etichette sovrapposte di spostare i controlli. Il grafico indica **Esempio** e **Impostata**: sono richieste calcolate, non comandi inviati. Passi, limiti fisici e protezioni possono assorbire una modifica. In pausa, **Impostata** mantiene il nome e identifica l’ultimo valore calcolato del dispositivo con una spiegazione separata; non è un comando interpolato. L’indicatore Stanza mostra la lettura bloccata. Modificare la regolazione conserva quella lettura e il tratto di andata o ritorno del ciclo. Entrambe le varianti ricalcolano la propria cronologia delle fasi a quella temperatura, senza sostituirla con il vecchio numero del campione. Cambiare banda aggiorna tratteggio e legenda anche se la frenata Alto continua a ritirare all’obiettivo.
+4. Espandi **Dati e dettagli dell’esempio** per esaminare o modificare obiettivo e lettura interna. I valori reali disponibili inizializzano l’esempio; quelli forniti sono segnalati se mancava una lettura. Non si applicano mai alla programmazione reale né al modo del dispositivo. I dettagli del grafico, i dati tecnici e le scorciatoie alle fasi del ciclo sono sempre disponibili. Cambiare modo, obiettivo o lettura interna avvia un nuovo ciclo. Gli intervalli devono mantenere un’ampiezza positiva realizzabile con passi e limiti del dispositivo. I valori incompatibili vengono rifiutati senza restringere silenziosamente la banda. Correggili nei dati dell’esempio: restano dopo un errore e il grafico precedente viene indicato come ultimo esempio calcolato.
+5. Controlla le colonne allineate **Attuale** e **Prova** in **Modifiche da applicare**, poi scegli **Applica modifiche** oppure scarta la prova. Vengono salvate solo le impostazioni Room Assist modificate. Se cambiano configurazione, titolarità del controllo, capacità o unità, aggiorna e verifica l’esempio prima di applicare. Una richiesta fallita conserva la bozza per correggerla o riprovare.
+
+Fai clic fuori dalla finestra, usa il pulsante di chiusura, Escape o **Scarta** per uscire. Se le impostazioni Room Assist differiscono da quelle salvate, conferma prima di scartarle; annullare mantiene la prova aperta. Modifiche a letture illustrative, modo dell’esempio e riproduzione non richiedono conferma. La finestra resta aperta mentre **Applica modifiche** salva.
+
+Le letture della stanza seguono un percorso illustrativo di andata e ritorno; quella interna resta bloccata se non modificata. L’esempio non prevede evoluzione della stanza, inerzia termica o tempo di riscaldamento/raffreddamento. Mostra regolazione normale senza supplemento temporaneo di preparazione. Alto usa i passi già configurati in Impostazioni; la sua profondità non è una seconda impostazione modificabile nella prova.
+
+Il ritardo di aggiornamento ha una sequenza virtuale separata di eventi. La prima lettura apre la finestra; le successive aggiornano i dati senza prolungarne la scadenza. Velair usa attualmente il ritardo minimo fra i candidati Room Assist attivi. L’esempio mostra ritardo configurato ed effettivo quando un’altra zona lo riduce. I secondi virtuali descrivono quella finestra, non una previsione termica. Visitare gli eventi mantiene la posizione in pausa del ciclo. **Torna al ciclo**, oppure chiudere la domanda del ritardo, ripristina tale posizione e conserva le impostazioni di prova. Il ritardo cambia i tempi di aggiornamento, non la banda spaziale di controllo.
+
+Riproduzione, pausa e ripresa riutilizzano i risultati senza richieste di anteprima. La pausa cattura subito l’illustrazione senza sostituirla con un campione calcolato precedente o successivo. Una modifica valuta la lettura bloccata della stanza tramite l’anteprima in sola lettura. I cerchi completi cambiano dimensione con fluidità quando le temperature coincidono o si separano; il grafico dal vivo conserva gli indicatori esistenti. Il movimento visivo non interpola nuove decisioni: le richieste numeriche restano i valori dei campioni calcolati. La riproduzione si ferma temporaneamente quando la pagina è nascosta e termina alla chiusura; con movimento ridotto puoi navigare senza riproduzione automatica. La navigazione esplicita fra le viste del grafico riporta l’illustrazione bloccata al suo campione calcolato. Esplorare non invia mai comandi climatici, non salva configurazione, non cambia la fase reale e non aggiunge osservazioni di apprendimento.
 
 <a id="optional-braking"></a>
 
@@ -101,24 +123,39 @@ I setpoint fisici minimo e massimo possono limitare la frenata disponibile. Con 
 
 La frenata riduce la richiesta di riscaldamento o raffreddamento; non conferma l’arresto di valvola, compressore o termostato. Il controllo del dispositivo, i tempi minimi di funzionamento e l’inerzia termica possono comunque causare un superamento. Questa impostazione non apprende i cicli e non riduce la richiesta prima dell’obiettivo programmato. Verificala con cicli reali prima di affidarti a un livello per una stanza specifica.
 
-Le esportazioni portabili usano il modello **30** per conservare il numero di passi di frenata Alto, il livello di frenata, gli scostamenti di preparazione e il margine minimo di controllo. Le importazioni precedenti compatibili senza un numero di passi di Alto usano `2`. Mantieni un backup della versione precedente se devi tornare indietro; le vecchie versioni di Velair non possono importare il modello 30.
+Le esportazioni portabili usano il modello **32** per conservare margini separati di richiesta e ritiro, limite facoltativo dell’obiettivo programmato, passi di frenata Alto, livello di frenata e scostamenti di preparazione. Le importazioni precedenti compatibili senza un numero di passi Alto usano `2`. Conserva un backup della versione precedente se devi tornare indietro; le vecchie versioni di Velair non possono importare esportazioni del modello 32.
 
 <a id="minimum-control-margin"></a>
 
 ### Margine minimo di controllo
 
-Alcuni termostati richiedono una differenza considerevole tra la temperatura interna e il setpoint richiesto prima di rispondere. Un sensore montato sul radiatore può rilevare diversi gradi in più rispetto alla stanza mentre il sensore esterno richiede ancora calore. **Margine minimo di controllo** richiede almeno questa differenza durante una correzione Room Assist a cui può essere applicato. È facoltativo e il valore predefinito è `0`.
+Alcuni termostati richiedono uno scarto considerevole tra temperatura interna e temperatura impostata prima di rispondere. Un sensore sul radiatore può leggere diversi gradi più della stanza mentre quello esterno richiede ancora calore. **Margine minimo di richiesta** chiede almeno tale scarto durante la richiesta di riscaldamento o raffreddamento. **Margine minimo di ritiro** rafforza la correzione opposta durante il ritiro. La richiesta vale `0` per impostazione predefinita; il ritiro la segue finché non inserisci un numero separato. Il comportamento predefinito non cambia, inclusi gli aggiornamenti da client precedenti.
 
 Queste impostazioni hanno scopi diversi:
 
 | Impostazione | Scopo |
 | --- | --- |
 | Banda morta di Room Assist | Determina la fascia di commutazione o neutra del sensore esterno della stanza. |
-| Margine minimo di controllo | Rafforza una correzione applicabile rispetto alla lettura interna del termostato. |
+| Margine minimo di richiesta | Rafforza una richiesta rispetto alla lettura interna del termostato. |
+| Margine minimo di ritiro | Rafforza il ritiro; inizialmente segue il margine di richiesta. |
 | Delta assistenza massimo | Limita tale correzione; aumentare soltanto il massimo non richiede una correzione maggiore. |
 | Frenata | Modifica le soglie di riduzione della richiesta e aggiunge una protezione dell’obiettivo programmato. |
 
-Il margine ammette `0–10 °C` (`0–18 °F`) e non può superare il Delta assistenza massimo. Se le impostazioni non sono compatibili, Velair chiede di aumentare prima il massimo oppure ridurre il margine. Non modifica automaticamente nessuno dei due valori. Gli incrementi del campo seguono il passo effettivo del setpoint del dispositivo.
+Entrambi i margini ammettono `0–10 °C` (`0–18 °F`) e non possono superare il Delta assistenza massimo. Se le impostazioni non sono compatibili, Velair chiede di aumentare prima il massimo oppure ridurre il margine. Non modifica automaticamente nessuno dei due valori. Gli incrementi del campo seguono il passo effettivo del setpoint del dispositivo.
+
+Room Assist confronta prima la normale temperatura impostata arrotondata con la lettura interna del dispositivo. Se lo scarto raggiunge già il minimo scelto nella direzione richiesta e rispetta il massimo, la mantiene. Il minimo non viene aggiunto a una correzione già sufficiente.
+
+Con un passo effettivo di `0.5 °C`:
+
+| Lettura interna | Temperatura impostata ordinaria | Minimo | Risultato prima delle protezioni successive |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` verso l’alto | Mantiene `23.5 °C`: lo scarto è già `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` verso l’alto | Usa `23 °C`: `22.5 °C` fornisce solo `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` verso il basso | Usa `21.5 °C`: `22 °C` fornisce solo `0.3 °C`. |
+
+Verso l’alto corrisponde a richiedere calore o ritirare raffreddamento; verso il basso a richiedere raffreddamento o ritirare calore. Il confronto usa la lettura interna comunicata, senza arrotondarla prima al passo della temperatura impostata.
+
+Un minimo positivo mantiene anche la protezione esistente della correzione massima. Per esempio, ritirando calore con lettura interna `21.4 °C`, una normale temperatura impostata di `20.5 °C` dista `0.9 °C`. Con massimo `0.6 °C` e minimo `0.1 °C`, usa `21 °C` per rispettare il massimo. Un minimo zero mantiene calcolo e arrotondamento precedenti. Nessuno dei minimi cambia la banda di commutazione della stanza.
 
 Per esempio, configura un obiettivo di riscaldamento di `19.5 °C`, una banda morta di `±0.3 °C`, la frenata **Predefinito** e sia il margine sia il massimo a `10 °C`. Con una lettura interna di `21.5 °C` e un passo compatibile di `0.5 °C`:
 
@@ -139,6 +176,17 @@ Il passo e i limiti fisici possono impedire di raggiungere il margine richiesto.
 La protezione dell’obiettivo programmato, la frenata e gli scostamenti temporanei di preparazione possono produrre uno spostamento finale superiore al Delta assistenza massimo. Questa impostazione limita la correzione Room Assist, non ogni protezione o incremento temporaneo applicato in seguito. Durante la preparazione, il margine ne segue la direzione attuale prima dell’aggiunta dell’incremento.
 
 Questa funzione richiede una differenza di setpoint. Non conferma l’apertura fisica della valvola, il funzionamento del compressore né un arresto immediato. Usa il margine più basso che funziona con il tuo dispositivo e verifica cicli reali completi di riscaldamento o raffreddamento.
+
+Impostare il ritiro a `0` elimina solo il suo rinforzo minimo. La normale correzione con segno e la frenata scelta restano applicabili. Per esempio, con obiettivo di riscaldamento `20 °C`, stanza `21 °C`, dispositivo `20 °C`, banda zero e frenata Predefinito, Room Assist può ancora richiedere `19 °C`. In raffreddamento, obiettivo `24 °C`, stanza `23 °C` e dispositivo `24 °C` possono richiedere `25 °C`. Scegli **Usa margine di richiesta** per eliminare la personalizzazione anziché copiare il valore corrente: le modifiche future alla richiesta influenzeranno anche il ritiro.
+
+<a id="optional-scheduled-target-limit"></a>
+### Limite facoltativo dell’obiettivo programmato
+
+**Limita la temperatura impostata all’obiettivo programmato** aggiunge una protezione finale all’uscita di Room Assist. In riscaldamento non consente una temperatura impostata sotto l’obiettivo nominale programmato; in raffreddamento non ne consente una superiore. Gli esempi precedenti inviano quindi almeno `20 °C` in riscaldamento e al massimo `24 °C` in raffreddamento. Un obiettivo di riscaldamento fuori griglia usa il primo passo valido superiore; in raffreddamento il primo inferiore. Gli intervalli in modo fisso usano il riferimento configurato e spostano insieme entrambi i limiti, mantenendo l’ampiezza realizzabile. Se nessun obiettivo valido rispetta passi e limiti fisici, viene mostrato l’errore di invio esistente anziché oltrepassare il confine.
+
+La protezione interviene dopo correzione normale, margini minimi, frenata e supplementi di preparazione. Può sostituire una temperatura di frenata Moderato o Alto senza cambiare le soglie di arresto/ripresa della stanza. Il Delta assistenza massimo limita ancora la correzione precedente; la protezione finale può superarlo. Grafico e dati tecnici mostrano la richiesta finale e spiegano una richiesta di frenata intercettata. Il supplemento effettivo di preparazione può essere assorbito in parte o completamente; base più supplemento effettivo resta uguale alla richiesta finale.
+
+L’impostazione resta salvata ma inattiva per modi automatici, bande native Caldo/Freddo o quando Room Assist non è applicabile; lo stato ne spiega il motivo. Mantieni e Solo temperatura la usano quando il modo effettivo è riscaldamento o raffreddamento fisso. Nuovi blocchi programmati, Profili e ordini espliciti possono ancora cambiare l’obiettivo nominale. L’alimentazione climatica condivisa continua a usare richiesta e soglie esistenti della stanza, indipendentemente da questa protezione finale della temperatura impostata.
 
 <a id="optional-sensor-schedule-beta"></a>
 
@@ -314,6 +362,12 @@ Gli esempi seguenti usano una programmazione di raffrescamento a `22 °C`, tolle
 | `21 °C` | `25 °C` | `25 °C` | `26 °C` | `26 °C` | L’obiettivo inverso più forte è già in sicurezza sopra la programmazione, quindi viene conservato. |
 
 Il riscaldamento è simmetrico. Con una programmazione a `20 °C`, lettura esterna `21 °C` e interna `24 °C`, il risultato con segno è `23 °C`; la protezione applica invece il limite superiore programmato `20 °C`. Se la temperatura ambiente è a `24 °C` e la lettura interna a `21.5 °C`, il risultato inverso più forte è `17.5 °C`, già sicuro e invariato.
+
+Quando la protezione dell’obiettivo programmato determina la richiesta finale senza modifiche successive, il grafico dal vivo la identifica accanto a **Impostata**. Se un altro limite cambia la richiesta finale, la sua indicazione esistente ha priorità e la protezione precedente resta spiegata nei dettagli. Passa il mouse, usa il focus o tocca l’indicatore per valore calcolato, confine applicabile e risultato finale noto. **Spiegazione** e **Dati tecnici** usano le stesse informazioni. L’indicazione richiede un intervento registrato: coincidere con **Obiettivo** non significa che la protezione abbia cambiato la richiesta.
+
+L’esempio guidato mostra la stessa causa nel grafico, nella spiegazione e nel confronto compatto. Sono richieste calcolate, non comandi inviati. **Attuale** e **Prova** possono avere temperature impostate finali identiche anche se solo una è stata limitata; la spiegazione nomina la variante interessata senza attribuirne la protezione all’altra. Negli intervalli, i valori intermedi identificano il riferimento scelto e la temperatura finale **Impostata** resta la coppia completa. La frenata mantiene il proprio nome e i limiti successivi di passo, intervallo, fisici o obiettivo facoltativo sono segnalati separatamente, senza attribuire tutto il risultato alla protezione precedente.
+
+Questa protezione del ritiro differisce da **Limita la temperatura impostata all’obiettivo programmato**: il normale tetto in riscaldamento/pavimento in raffreddamento impedisce a una richiesta non attiva di oltrepassare il lato che richiede attività. Il limite facoltativo impedisce una temperatura di riscaldamento sotto l’Obiettivo o una di raffreddamento sopra. Nessuna spiegazione conferma che il dispositivo si sia fermato fisicamente.
 
 Per questo l’inversione resta utile insieme alla protezione: può spostarsi più lontano sul lato senza richiesta termica quando la lettura del dispositivo lo permette, mentre la protezione copre i casi in cui la lettura interna si è spostata dal lato sbagliato.
 

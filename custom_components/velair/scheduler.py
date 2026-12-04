@@ -33,6 +33,7 @@ from homeassistant.util import dt as dt_util
 
 from .climate_delivery import ClimateDeliveryCoordinator, CurrentGuard, Delivery
 from .planned_return import PlannedReturnRuntime
+from .planned_return_targets import target_from_mapping, target_key, target_mode_id
 from .runtime_projection import RuntimeScheduleProjection, capability_state_signature
 from .prepared_configuration import PreparedConfiguration
 from .comfort_projection import ComfortProjection
@@ -95,6 +96,7 @@ from .const import (
     MANUAL_ADJUSTMENT_POLICY_OPTIONS,
     MANUAL_CONTROL_PAUSE_ID,
 )
+from .library_order import library_settings, ordered_library_items, reordered_settings
 from .schedule_resources import (
     ConfigurationResourceError, destinations, materialize_day, normalize_binding,
     normalize_config, normalize_links, profile_has_resource_references, resource_usages, resolution_metadata, resolve_binding, resolve_week, template_blocks,
@@ -102,7 +104,13 @@ from .schedule_resources import (
 )
 from .template_assignments import allocate_template_update, destination_identity
 from .room_assist_braking import HIGH_STEPS_KEY, LEVEL_KEY, braking_policy, validate_braking_settings, validate_high_braking_steps
-from .room_assist_margin import margin_correction, margin_step_temperature, margin_status, validate_minimum_margin
+from .room_assist_margin import margin_correction, margin_step_temperature, margin_status, select_margin, validate_minimum_margin
+from .room_assist_target_limit import TargetLimit, project_target_limit
+from .room_assist_preview import PREVIEW_FIELDS, delay_example, effective_delay, evaluate_sequence, example_path, normalize_cursor
+from .room_assist_control import (
+    _RoomSensorAssistTargetResult, _RoomSensorAssistRangeResult, scalar_target, fixed_phase, compose_range,
+    _room_sensor_assist_step_temperature, _room_sensor_assist_nearest_step_temperature,
+)
 from .models import (
     validate_preconditioning_dependencies,
     normalize_schedule_blocks,
@@ -355,44 +363,7 @@ class _RoomSensorAssistState:
     preconditioning_offset: dict | None = None
     effective_control_intent: dict | None = None
     reference_setpoint: dict | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class _RoomSensorAssistTargetResult:
-    """Calculated scalar target before and after physical climate limits."""
-
-    applied_temperature: float
-    assist_delta: float
-    applied_offset: float
-    requested_temperature: float
-    calculated_temperature: float
-    scheduled_target_guard: Literal["heating_ceiling", "cooling_floor"] | None
-    limited_by: Literal["minimum", "maximum"] | None
-    limit_temperature: float | None
-    braking: dict | None = None
-    minimum_margin: dict | None = None
-    hysteresis_phase: Literal["towards_lower", "towards_upper"] | None = None
-    hysteresis_target: float | None = None
-    deadband_low: float | None = None
-    deadband_high: float | None = None
-    pre_step_temperature: float | None = None
-    target_temp_step: float | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class _RoomSensorAssistRangeResult:
-    """Calculated range target before and after physical climate limits."""
-
-    applied_low: float
-    applied_high: float
-    assist_delta: float
-    range_shift: float
-    requested_low: float
-    requested_high: float
-    limited_by: Literal["minimum", "maximum"] | None
-    limit_temperature: float | None
-    scalar_result: _RoomSensorAssistTargetResult | None = None
-    minimum_margin: dict | None = None
+    target_limit: dict | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -864,6 +835,9 @@ class VelairScheduler:
         projection.preparing = True
         try:
             if configuration:
+                # Resource deletion/partial replacement retires its display IDs
+                # at the explicit producer boundary, never from API readers.
+                self._data["settings"] = library_settings(self._data["settings"], self._data)
                 if projection.prepare_configuration(now, refresh_horizon=self._projection_horizon_refresh_pending) or self._configuration_resources._resources is None:
                     self._configuration_resources.rebuild(self)
                 self._projection_horizon_refresh_pending = False
@@ -963,7 +937,14 @@ class VelairScheduler:
                                 and not self._climate_capabilities_pending(entity)
                                 and self.get_schedule_resolution_status(entity)["status"] == "ready"):
                             self._projection_capability_apply.discard(entity)
-                            await self.async_apply_current_schedule(entity, source="capabilities_changed")
+                            preparation = self._planned_return.target(entity, dt_util.now())
+                            return_episode = self._dependency_episode()
+                            try:
+                                await self.async_apply_current_schedule(entity, source="capabilities_changed")
+                            except Exception as err:
+                                if (preparation is None
+                                        or not self._planned_return.preparation_failed(preparation, return_episode, err)):
+                                    raise
                     self._async_write_state()
             finally:
                 self._projection_capability_task = None
@@ -1750,11 +1731,11 @@ class VelairScheduler:
     async def _async_update_planned_return_locked(self, config: dict) -> dict:
         """Validate and persist an occupancy routine before rebinding listeners."""
         from .models import normalize_planned_return, validate_planned_return
-        validate_planned_return(config, self.get_modes())
-        normalized = normalize_planned_return(config, self.get_modes())
+        validate_planned_return(config, self.get_modes(), self.get_profiles())
+        normalized = normalize_planned_return(config, self.get_modes(), self.get_profiles())
         previous = deepcopy(self._data.get("planned_return"))
         previous_episode = deepcopy(self._data.get("planned_return_episode"))
-        identity_fields = ("occupancy_entity_ids", "away_mode_id", "destination_mode_id")
+        identity_fields = ("occupancy_entity_ids", "away_target", "destination_target")
         identity_changed = any((previous or {}).get(field) != normalized[field] for field in identity_fields)
         next_episode = deepcopy(previous_episode)
         invalidated = bool(next_episode and identity_changed)
@@ -1765,8 +1746,7 @@ class VelairScheduler:
             else:
                 next_episode = deepcopy(previous_episode)
                 next_episode.update(state="cancelled", preparing_entities=[],
-                                    away_mode_id=normalized["away_mode_id"],
-                                    destination_mode_id=normalized["destination_mode_id"])
+                                    **self._planned_return.endpoint_fields(normalized))
                 next_episode.pop("awaiting_departure_confirmation", None)
         elif previous_episode and previous_episode.get("origin", "automatic") == "automatic" and not normalized["enabled"]:
             next_episode = deepcopy(previous_episode)
@@ -2156,11 +2136,13 @@ class VelairScheduler:
 
     def get_profiles(self) -> list[ClimateProfileData]:
         """Return a detached profile list for API consumers."""
-        return deepcopy(self._data.get("profiles", []))
+        data = self._schedule_projection.configuration_data if self._projection_save_depth else self._data
+        return deepcopy(ordered_library_items(data, "profiles"))
 
     def get_modes(self) -> list[VelairModeData]:
         """Return detached custom modes for API and entity consumers."""
-        return deepcopy(self._data.get("modes", []))
+        data = self._schedule_projection.configuration_data if self._projection_save_depth else self._data
+        return deepcopy(ordered_library_items(data, "modes"))
 
     def _profile_by_id(self, profile_id: str | None) -> ClimateProfileData | None:
         if profile_id is None:
@@ -2450,6 +2432,142 @@ class VelairScheduler:
                 entity_id: self.get_room_sensor_assist_status(entity_id)
                 for entity_id in self._data["zones"]
             }
+
+    def preview_room_sensor_assist(self, entity_id, *, hvac_mode=None,
+                                  preconditioning=None, example=None, expected_revision=None, cursor=None):
+        """Snapshot inputs and evaluate an isolated, bounded illustrative cycle."""
+        if self._profile_mutation_lock.locked():
+            raise ValueError("Configuration is being saved; refresh the example after it completes")
+        cursor = normalize_cursor(cursor)
+        requested = entity_id
+        entity_id = self.owner_for_entity(entity_id)
+        self.ensure_managed_entity(entity_id)
+        self._ensure_current_control_unit(entity_id, requested_entity_id=requested)
+        self._ensure_local_execution(entity_id)
+        if self._temperature_migration_blocked:
+            raise ValueError("Resolve the temperature migration before opening an example")
+        revision = self._data.get("configuration_revision", 0)
+        if expected_revision is not None and (type(expected_revision) is not int or revision != expected_revision):
+            raise ValueError("Configuration changed; refresh the example before applying changes")
+        patch = {} if preconditioning is None else preconditioning
+        example = {} if example is None else example
+        if not isinstance(patch, dict) or set(patch) - PREVIEW_FIELDS:
+            raise ValueError("Only Room Assist tuning can be changed in an example")
+        if not isinstance(example, dict) or set(example) - {"temperature", "target_temp_low", "target_temp_high", "climate_temperature"}:
+            raise ValueError("Example temperature fields are not valid")
+        self._validate_preconditioning_update(entity_id, patch)
+        current = self._normalize_preconditioning_for_entity(entity_id, self._data["zones"][entity_id].get("preconditioning"))
+        trial = self._normalize_preconditioning_for_entity(entity_id, {**current, **patch})
+        validate_braking_settings(trial)
+        validate_minimum_margin(trial, 18.0 if self._comfort_temperature_unit(entity_id) == FAHRENHEIT else 10.0)
+        available = [mode for mode in self._climate_manager.supported_hvac_modes(entity_id) if mode in ("heat", "cool")]
+        if hvac_mode is None:
+            actual_mode = self._current_hvac_mode(entity_id)
+            hvac_mode = actual_mode if actual_mode in available else next(iter(available), None)
+        if hvac_mode not in available:
+            raise ValueError("The example requires a supported fixed Heat or Cool mode")
+        minimum, maximum = self.get_temperature_limits(entity_id)
+        step = self.get_temperature_step(entity_id)
+        state = self.climate_state(entity_id)
+        attributes = getattr(state, "attributes", {})
+        policy = self.get_target_format_policy(entity_id)
+        shape = policy.get("formats_by_mode", {}).get(hvac_mode)
+        if shape not in ("single", "range"):
+            raise ValueError("The equipment target format is not available for this example")
+        reference = selected_range_boundary(self._data["zones"][entity_id], hvac_mode) if shape == "range" else None
+        if shape == "range" and (reference is None or step is None):
+            raise ValueError("Choose a fixed-mode range reference and a valid equipment step before opening this example")
+        target_event = self._room_sensor_assist_target_event(entity_id)
+        def number(value):
+            if isinstance(value, bool):
+                return None
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                return None
+            return value if math.isfinite(value) else None
+        context = {"entity_id": entity_id, "hvac_mode": hvac_mode, "available_modes": available,
+            "temperature_unit": self._comfort_temperature_unit(entity_id),
+            "minimum": minimum, "maximum": maximum, "step": step, "reference": reference,
+            "illustrative_temperature": False, "illustrative_climate": False}
+        if shape == "single":
+            target = example.get("temperature", getattr(target_event, "temperature", None))
+            if target is None:
+                target = number(attributes.get("temperature"))
+            if target is None:
+                target = snap_temperature_to_step((minimum + maximum) / 2, minimum, maximum, step) if step else (minimum + maximum) / 2
+                context["illustrative_temperature"] = True
+            target = number(target)
+            if target is None or not minimum <= target <= maximum:
+                raise ValueError("The example target must be within the equipment limits")
+            context["temperature"] = target
+            nominal = target
+        else:
+            for key in ("target_temp_low", "target_temp_high"):
+                value = example.get(key, getattr(target_event, key, None))
+                value = number(attributes.get(key)) if value is None else number(value)
+                if value is None or not minimum <= value <= maximum:
+                    raise ValueError("Enter both example range boundaries within the equipment limits")
+                context[key] = value
+            if context["target_temp_low"] >= context["target_temp_high"]:
+                raise ValueError("The example range must have a positive width")
+            # Nominal boundaries may be off grid, but the example must retain
+            # its width when projected through the device's existing normalizer.
+            range_width = context["target_temp_high"] - context["target_temp_low"]
+            normalized_low = self.normalize_target_temperature(entity_id, context["target_temp_low"])
+            normalized_high = self.normalize_target_temperature(entity_id, normalized_low + range_width)
+            if normalized_high <= normalized_low or not math.isclose(
+                    normalized_high - normalized_low, range_width, rel_tol=0, abs_tol=.000001):
+                raise ValueError("The example range width cannot be preserved on the equipment temperature grid")
+            nominal = context["target_temp_low" if reference == "low" else "target_temp_high"]
+        climate = number(example.get("climate_temperature", attributes.get("current_temperature")))
+        if climate is None:
+            if "climate_temperature" in example:
+                raise ValueError("The example equipment reading must be a finite temperature")
+            climate = nominal
+            context["illustrative_climate"] = True
+        if not -100 <= climate <= 250:
+            raise ValueError("The example equipment reading is outside the supported temperature range")
+        context["climate_temperature"] = climate
+        readings = example_path(context, current, trial, cursor)
+        frames = {"current": evaluate_sequence(context, current, readings),
+                  "trial": evaluate_sequence(context, trial, readings)}
+        if reference is not None:
+            for variant in frames.values():
+                for frame in variant:
+                    delivered_width = frame["applied_target_temp_high"] - frame["applied_target_temp_low"]
+                    if delivered_width <= 0 or not math.isclose(
+                            delivered_width, range_width, rel_tol=0, abs_tol=.000001):
+                        raise ValueError("The example range width cannot be preserved within the equipment limits and temperature grid")
+        # Use the same physical member preflight rule as delivery, without
+        # registering expectations, contexts, receipts or service calls.
+        if entity_id in self._data.get("room_groups", {}):
+            members = self._climate_manager.members(entity_id)
+            constraints = [(self._physical_climate_manager.temperature_unit(member),
+                *self._physical_climate_manager.temperature_limits(member),
+                self._physical_climate_manager.temperature_step(member)) for member in members]
+            for variant in frames.values():
+                for frame in variant:
+                    values = ([frame["applied_temperature"]] if reference is None else
+                              [frame["applied_target_temp_low"], frame["applied_target_temp_high"]])
+                    for unit, member_minimum, member_maximum, member_step in constraints:
+                        for value in values:
+                            converted = absolute_temperature(value, context["temperature_unit"], unit)
+                            normalized = snap_temperature_to_step(converted, member_minimum, member_maximum, member_step) if member_step else max(member_minimum, min(member_maximum, converted))
+                            if not math.isclose(absolute_temperature(normalized, unit, context["temperature_unit"]), value, abs_tol=.000001):
+                                raise ValueError("Group example is not compatible with every delivery member's temperature grid")
+        candidates = self._schedule_projection.candidates | set(self._room_sensor_assist_states)
+        other_delays = [self._schedule_projection.preconditioning[entity]["room_sensor_assist_debounce_seconds"]
+            for entity in candidates if entity != entity_id and entity in self._schedule_projection.preconditioning]
+        result = {"configuration_revision": revision, "context": context,
+            "settings": {"current": deepcopy(current), "trial": deepcopy(trial)}, "frames": frames,
+            "delay": {"current": delay_example(current["room_sensor_assist_debounce_seconds"], other_delays),
+                      "trial": delay_example(trial["room_sensor_assist_debounce_seconds"], other_delays)}}
+        if cursor is not None:
+            frame = next(frame for frame in frames["current"]
+                if frame["room_temperature"] == cursor["room_temperature"] and frame["leg"] == cursor["leg"])
+            result["cursor"] = {**cursor, "index": frame["index"]}
+        return result
 
     def get_room_sensor_assist_status(self, entity_id: str) -> dict[str, object]:
         """Return the Room Sensor Assist runtime status for one zone."""
@@ -3009,6 +3127,10 @@ class VelairScheduler:
             "room_sensor_assist_minimum_margin", 0.0, 0.0,
             18.0 if unit == FAHRENHEIT else 10.0,
         )
+        normalized["room_sensor_assist_withdrawal_margin"] = (
+            None if source.get("room_sensor_assist_withdrawal_margin") is None else direct_float(
+                "room_sensor_assist_withdrawal_margin", 0.0, 0.0, 18.0 if unit == FAHRENHEIT else 10.0))
+        normalized["room_sensor_assist_target_limit_enabled"] = source.get("room_sensor_assist_target_limit_enabled") is True
         normalized["room_sensor_assist_max_delta"] = direct_float(
             "room_sensor_assist_max_delta",
             defaults[2],
@@ -3025,6 +3147,9 @@ class VelairScheduler:
         self, entity_id: str, preconditioning: dict
     ) -> None:
         """Reject explicitly supplied thermal tuning outside runtime-unit bounds."""
+        if ("room_sensor_assist_target_limit_enabled" in preconditioning
+                and type(preconditioning["room_sensor_assist_target_limit_enabled"]) is not bool):
+            raise ValueError("Room Assist target limit must be a boolean")
         if LEVEL_KEY in preconditioning and preconditioning[LEVEL_KEY] not in ("default", "moderate", "high"):
             raise ValueError("Room Assist braking must be default, moderate, or high")
         if HIGH_STEPS_KEY in preconditioning:
@@ -3053,7 +3178,10 @@ class VelairScheduler:
                 (0.6, 66.7) if unit == FAHRENHEIT else (1.0, 120.0)
             ),
         }
+        bounds["room_sensor_assist_withdrawal_margin"] = (0.0, 18.0 if unit == FAHRENHEIT else 10.0)
         for key, (minimum, maximum) in bounds.items():
+            if key == "room_sensor_assist_withdrawal_margin" and preconditioning.get(key) is None:
+                continue
             if key not in preconditioning:
                 continue
             try:
@@ -3236,6 +3364,15 @@ class VelairScheduler:
                         zone["last_reported_target_temp_step"] = previous
                 raise
             self._async_write_state()
+            # A zero-delay climate listener may have run while the changed
+            # capability was fenced by this save. Requeue an already accepted
+            # strict assist intent only after that fence has been released.
+            refresh_entities = [entity for entity in changed
+                if entity in self._room_sensor_assist_states
+                and self._data["zones"][entity].get("preconditioning", {}).get("room_sensor_assist_enabled")
+                and self._data["zones"][entity].get("preconditioning", {}).get("room_sensor_assist_target_limit_enabled")]
+            if refresh_entities:
+                self._queue_room_sensor_assist_entities(refresh_entities)
             return True
 
     def ensure_temperature_in_limits(self, entity_id: str, temperature: float) -> None:
@@ -3470,7 +3607,7 @@ class VelairScheduler:
             if planned is not None:
                 episode = self._planned_return.episode or {}
                 try:
-                    profiles = self._planned_return.profiles(episode["destination_mode_id"])
+                    profiles = self._planned_return.profiles(target_from_mapping(episode, "destination"))
                     week = self._effective_schedule_from_profiles(profiles, entity_id)
                     arrival = dt_util.parse_datetime(episode.get("return_at"))
                     candidate = self._current_schedule_event_for_schedule(entity_id, week, dt_util.as_local(arrival)) if arrival is not None else None
@@ -4698,8 +4835,15 @@ class VelairScheduler:
                 "templates": deepcopy(data.get("templates", [])),
                 "block_presets": deepcopy(data.get("block_presets", [])),
             }
+            for profile in comparable["profiles"]:
+                # Chooser visibility changes presentation, never execution.
+                profile.pop("show_in_active_setup", None)
             for _destination, zone in destinations(comparable):
                 zone.pop("day_layout_key", None)
+                # UI drafts emit an empty map for unlinked schedules; it has
+                # the same execution meaning as a missing optional field.
+                if zone.get("template_links") == {}:
+                    zone.pop("template_links")
             return comparable
         if execution_configuration(candidate) == execution_configuration(self._data):
             validate_day_layout_references(candidate)
@@ -5143,6 +5287,45 @@ class VelairScheduler:
             await self._async_commit_configuration(candidate, expected_revision)
             return template["key"]
 
+    async def async_reorder_library(self, library: str, ordered_ids: list[str], *, expected_revision: int) -> None:
+        """Persist display metadata without editing resources or executing schedules."""
+        async with self._profile_mutation_lock:
+            if type(expected_revision) is not int or expected_revision != self._data.get("configuration_revision", 0):
+                raise ConfigurationResourceError("revision_conflict", "Configuration changed; reload before saving")
+            next_settings = reordered_settings(self._data, library, ordered_ids)
+            if ordered_ids == [item["id" if library in ("room_groups", "shared_demand_groups") else "key"]
+                               for item in ordered_library_items(self._data, library)]:
+                return
+            previous_settings = self._data["settings"]
+            previous_revision = self._data.get("configuration_revision", 0)
+            committed = {"persisted": False}
+
+            async def save_order():
+                self._data["settings"] = next_settings
+                self._data["configuration_revision"] = previous_revision + 1
+                try:
+                    with self._projection_save_scope(entities=[]):
+                        await self._async_save_data()
+                    committed["persisted"] = True
+                except BaseException:
+                    self._data["settings"] = previous_settings
+                    self._data["configuration_revision"] = previous_revision
+                    raise
+                self._prepare_runtime_projection(configuration=True, entities=[], clear_applied=False)
+                self._async_write_state()
+
+            task = asyncio.create_task(save_order())
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError:
+                if not committed["persisted"]:
+                    task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                raise
+
     async def async_update_settings(self, settings: dict) -> PanelSettingsData:
         """Update persisted panel settings."""
         async with self._profile_mutation_lock:
@@ -5150,6 +5333,8 @@ class VelairScheduler:
 
     async def _async_update_settings_locked(self, settings: dict) -> PanelSettingsData:
         """Serialize panel settings with configuration and supply transactions."""
+        if "library_order" in settings:
+            raise ValueError("Use the library reorder operation to change display order")
         next_settings = normalize_panel_settings(
             {
                 **self._data["settings"],
@@ -5161,13 +5346,19 @@ class VelairScheduler:
             {**self._data["settings"], **settings}, self._configured_physical_entities())
         next_settings["zone_order"] = physical_settings["zone_order"]
         previous_settings = self._data["settings"]
+        previous_revision = self._data.get("configuration_revision", 0)
+        order_changed = any(next_settings.get(field) != previous_settings.get(field)
+                            for field in ("unit_order", "zone_order"))
         self._data["settings"] = next_settings
+        if order_changed:
+            self._data["configuration_revision"] = previous_revision + 1
         try:
             with self._projection_save_scope():
                 await self._async_save_data()
             self._prepare_runtime_projection(configuration=True)
         except BaseException:
             self._data["settings"] = previous_settings
+            self._data["configuration_revision"] = previous_revision
             raise
         self._async_write_state()
         return next_settings
@@ -5316,7 +5507,7 @@ class VelairScheduler:
             raise asyncio.CancelledError
 
     async def async_update_zone_preconditioning(
-        self, entity_id: str, preconditioning: dict,
+        self, entity_id: str, preconditioning: dict, *, expected_revision: int | None = None,
     ) -> PreconditioningData:
         """Serialize graph edits with configuration and import mutations."""
         requested_entity_id = entity_id
@@ -5331,6 +5522,8 @@ class VelairScheduler:
                 self._profile_mutation_lock.release()
 
         try:
+            if expected_revision is not None and (type(expected_revision) is not int or expected_revision != self._data.get("configuration_revision", 0)):
+                raise ValueError("Configuration changed; refresh the example before applying changes")
             self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
             return await self._async_update_zone_preconditioning_locked(
                 entity_id, preconditioning, on_persisted=persisted)
@@ -5348,6 +5541,8 @@ class VelairScheduler:
         self._validate_preconditioning_update(entity_id, preconditioning)
         previous_runtime_source = self._temperature_source_entity_id(entity_id)
         previous_schedule_active = entity_id in self._room_sensor_schedules.entries
+        had_revision = "configuration_revision" in self._data
+        previous_revision = self._data.get("configuration_revision", 0)
         previous_stored_preconditioning = deepcopy(
             self._data["zones"][entity_id].get("preconditioning")
         )
@@ -5371,8 +5566,8 @@ class VelairScheduler:
                 ("heat", "heating_setpoint_offset"), ("cool", "cooling_setpoint_offset")
             ) if previous_preconditioning[key] != next_preconditioning[key]
         }
-        control_tuning_keys = {"room_sensor_assist_minimum_margin", "room_sensor_assist_max_delta", HIGH_STEPS_KEY}
-        only_control_tuning_changed = (any(previous_preconditioning[key] != next_preconditioning[key] for key in control_tuning_keys)
+        control_tuning_keys = {"room_sensor_assist_minimum_margin", "room_sensor_assist_withdrawal_margin", "room_sensor_assist_target_limit_enabled", "room_sensor_assist_max_delta", HIGH_STEPS_KEY}
+        only_control_tuning_changed = (any(previous_preconditioning.get(key) != next_preconditioning.get(key) for key in control_tuning_keys)
             and {key: value for key, value in previous_preconditioning.items() if key not in control_tuning_keys}
             == {key: value for key, value in next_preconditioning.items() if key not in control_tuning_keys})
         offset_keys = {"heating_setpoint_offset", "cooling_setpoint_offset"}
@@ -5413,6 +5608,7 @@ class VelairScheduler:
                 }
                 previous_learning = deepcopy(self._data.get("preconditioning_learning", {}))
                 try:
+                    self._data["configuration_revision"] = previous_revision + 1
                     self._data["zones"][entity_id]["preconditioning"] = next_preconditioning
                     zone_learning = self._data.get("preconditioning_learning", {}).get(entity_id)
                     if isinstance(zone_learning, dict):
@@ -5440,6 +5636,10 @@ class VelairScheduler:
                         await self._async_save_data()
                     self._prepare_runtime_projection(configuration=True)
                 except (asyncio.CancelledError, Exception):
+                    if had_revision:
+                        self._data["configuration_revision"] = previous_revision
+                    else:
+                        self._data.pop("configuration_revision", None)
                     self._data["zones"][entity_id]["preconditioning"] = (
                         previous_stored_preconditioning
                     )
@@ -5831,6 +6031,8 @@ class VelairScheduler:
     ) -> PreconditioningData:
         entity_id = self.owner_for_entity(entity_id)
         self._ensure_local_execution(entity_id)
+        had_revision = "configuration_revision" in self._data
+        previous_revision = self._data.get("configuration_revision", 0)
         previous_stored_preconditioning = deepcopy(
             self._data["zones"][entity_id].get("preconditioning")
         )
@@ -5851,6 +6053,8 @@ class VelairScheduler:
             "room_sensor_assist_deadband"
         ]
         defaults["room_sensor_assist_minimum_margin"] = current["room_sensor_assist_minimum_margin"]
+        defaults["room_sensor_assist_withdrawal_margin"] = current.get("room_sensor_assist_withdrawal_margin")
+        defaults["room_sensor_assist_target_limit_enabled"] = current.get("room_sensor_assist_target_limit_enabled", False)
         defaults[HIGH_STEPS_KEY] = current[HIGH_STEPS_KEY]
         defaults["room_sensor_assist_max_delta"] = current[
             "room_sensor_assist_max_delta"
@@ -5875,6 +6079,7 @@ class VelairScheduler:
                 previous_learning = deepcopy(self._data.get("preconditioning_learning", {}))
                 previous_session = self._preconditioning_sessions.get(entity_id)
                 try:
+                    self._data["configuration_revision"] = previous_revision + 1
                     self._data["zones"][entity_id]["preconditioning"] = defaults
                     zone_learning = self._data.get("preconditioning_learning", {}).get(entity_id)
                     if isinstance(zone_learning, dict):
@@ -5884,6 +6089,10 @@ class VelairScheduler:
                         await self._async_save_data()
                     self._prepare_runtime_projection(configuration=True)
                 except (asyncio.CancelledError, Exception):
+                    if had_revision:
+                        self._data["configuration_revision"] = previous_revision
+                    else:
+                        self._data.pop("configuration_revision", None)
                     self._data["zones"][entity_id]["preconditioning"] = (
                         previous_stored_preconditioning
                     )
@@ -6001,7 +6210,8 @@ class VelairScheduler:
         """Delete one custom mode while retaining its active profile set."""
         async with self._profile_mutation_lock:
             routine = self._data.get("planned_return", {})
-            if key in (routine.get("away_mode_id"), routine.get("destination_mode_id")):
+            if any(target_key(target_from_mapping(routine, endpoint)) == ("mode", key)
+                   for endpoint in ("away", "destination")):
                 raise ValueError("Change the Return home routine before deleting this mode")
             modes = self._data.setdefault("modes", [])
             next_modes = [mode for mode in modes if mode["key"] != key]
@@ -6091,6 +6301,8 @@ class VelairScheduler:
             raise ValueError("Profile color must use the #RRGGBB format")
         if "color" not in raw_profile and existing is not None:
             raw_profile["color"] = existing["color"]
+        if "show_in_active_setup" not in raw_profile and existing is not None:
+            raw_profile["show_in_active_setup"] = existing.get("show_in_active_setup", True)
         old_active = deepcopy(self._active_profiles())
         next_profile = validate_climate_profiles(
             [raw_profile],
@@ -6100,16 +6312,22 @@ class VelairScheduler:
         if existing is not None:
             old_execution, new_execution = validate_climate_profiles([deepcopy(existing)], list(self._data["zones"]))[0], deepcopy(next_profile)
             for profile in (old_execution, new_execution):
+                profile.pop("show_in_active_setup", None)
                 for zone in profile["zones"].values():
                     zone.pop("day_layout_key", None)
+                    if zone.get("template_links") == {}:
+                        zone.pop("template_links")
             if old_execution == new_execution:
-                if all(zone.get("day_layout_key", "individual") == existing["zones"][entity].get("day_layout_key", "individual") for entity, zone in next_profile["zones"].items()):
+                same_visibility = existing.get("show_in_active_setup", True) == next_profile["show_in_active_setup"]
+                same_layouts = all(zone.get("day_layout_key", "individual") == existing["zones"][entity].get("day_layout_key", "individual") for entity, zone in next_profile["zones"].items())
+                if same_visibility and same_layouts:
                     return key
-                layout_profile = deepcopy(existing)
+                metadata_profile = deepcopy(existing)
+                metadata_profile["show_in_active_setup"] = next_profile["show_in_active_setup"]
                 for entity, zone in next_profile["zones"].items():
                     if zone["behavior"] == "schedule":
-                        layout_profile["zones"][entity]["day_layout_key"] = zone.get("day_layout_key", "individual")
-                next_profile = layout_profile
+                        metadata_profile["zones"][entity]["day_layout_key"] = zone.get("day_layout_key", "individual")
+                next_profile = metadata_profile
                 candidate = deepcopy(self._data)
                 candidate["profiles"] = [next_profile if item["key"] == key else deepcopy(item) for item in profiles]
                 await self._async_commit_configuration(candidate, self._data.get("configuration_revision", 0))
@@ -6199,8 +6417,10 @@ class VelairScheduler:
             raise ValueError(f"Unknown climate profile: {key}")
         was_active = key in self.active_profile_ids or key in self.profile_selection["zone_profile_overrides"].values()
         routine = self._data.get("planned_return", {})
-        referenced_modes = {routine.get("away_mode_id"), routine.get("destination_mode_id")}
-        if any(mode["key"] in referenced_modes and key in mode["profile_ids"] for mode in self.get_modes()):
+        targets = [target_from_mapping(routine, endpoint) for endpoint in ("away", "destination")]
+        referenced_modes = {target["id"] for target in targets if target["kind"] == "mode"}
+        if any(target_key(target) == ("profile", key) for target in targets) or any(
+                mode["key"] in referenced_modes and key in mode["profile_ids"] for mode in self.get_modes()):
             raise ValueError("Change the Return home routine before deleting this Profile")
         previous_profile_ids = self.active_profile_ids
         previous_active_profiles = deepcopy(self._active_profiles())
@@ -6738,6 +6958,20 @@ class VelairScheduler:
                 and self._effective_schedule_from_profiles(previous_profiles, entity, data=rollback_data)
                 != self._effective_schedule_from_profiles(next_profiles, entity)
             }
+            if schedule_changed and self._applied_preconditioning_targets:
+                # Matching nominal blocks can hide an accepted early target.
+                # Reconcile it before discarding its marker after persistence,
+                # including completed preparation still holding until arrival.
+                now_utc = dt_util.as_utc(now)
+                for key, marker in self._applied_preconditioning_targets.items():
+                    entity_id = key.split("|", 1)[0]
+                    if (
+                        entity_id in schedule_changed
+                        and dt_util.as_utc(marker.active_from) <= now_utc
+                        < dt_util.as_utc(marker.target_when)
+                        and not self._is_zone_override_active(entity_id, now)
+                    ):
+                        affected.add(entity_id)
             external_affected = (
                 {entity for entity in self._data["zones"] if self._is_external_execution(entity) and self._effective_schedule_from_profiles(previous_profiles, entity, data=rollback_data) != self._effective_schedule_from_profiles(next_profiles, entity)}
                 if external_targets is None
@@ -6767,7 +7001,9 @@ class VelairScheduler:
                 entity_id for entity_id in metadata_only
                 if not self._is_external_execution(entity_id)
                 and not (preserve_overrides and self._is_zone_override_active(entity_id, now))
-            }
+            } - affected
+            if track_operation:
+                self._set_operation_total(len(affected))
 
         except (asyncio.CancelledError, Exception):
             if rollback_data is not None:
@@ -7053,10 +7289,11 @@ class VelairScheduler:
                     candidate["modes"] = validate_modes(candidate["modes"],
                         {profile["key"]: set(profile["zones"]) for profile in candidate.get("profiles", [])})
                 self._reconcile_portable_selection(candidate, profiles_replaced=profiles is not None, modes_replaced=modes is not None)
-                if planned_return is not None or modes is not None:
+                if planned_return is not None or modes is not None or profiles is not None:
                     from .models import validate_planned_return
-                    candidate["planned_return"] = validate_planned_return(candidate.get("planned_return", {}), candidate.get("modes", []))
-                    candidate["planned_return_episode"] = None
+                    candidate["planned_return"] = validate_planned_return(candidate.get("planned_return", {}), candidate.get("modes", []), candidate.get("profiles", []))
+                    if planned_return is not None or modes is not None:
+                        candidate["planned_return_episode"] = None
                 self._validate_group_candidate(candidate)
                 await self._async_commit_group_candidate(
                     candidate, portable=True, imported_learning=preconditioning_learning)
@@ -7208,9 +7445,15 @@ class VelairScheduler:
         }
         if modes is not None:
             modes = validate_modes(modes, target_profile_zones)
+        effective_modes = (modes if modes is not None else
+                           normalize_modes(self.get_modes(), target_profile_zones) if profiles is not None else self.get_modes())
         from .models import validate_planned_return
-        if planned_return is not None or modes is not None:
-            planned_return = validate_planned_return(planned_return if planned_return is not None else self._data.get("planned_return", {}), modes if modes is not None else self.get_modes())
+        if planned_return is not None or modes is not None or profiles is not None:
+            validated_return = validate_planned_return(
+                planned_return if planned_return is not None else self._data.get("planned_return", {}),
+                effective_modes, target_profiles)
+            if planned_return is not None or modes is not None:
+                planned_return = validated_return
         if profiles is not None:
             retained_active_profile_ids = [
                 profile_id
@@ -7358,6 +7601,7 @@ class VelairScheduler:
                 self._data["profiles"] = profiles
             if modes is not None:
                 self._data["modes"] = modes
+            self._data["settings"] = library_settings(self._data["settings"], self._data)
             self._reconcile_portable_selection(self._data, profiles_replaced=profiles is not None, modes_replaced=modes is not None)
             if profiles is not None:
                 next_active_profiles = deepcopy(self._active_profiles())
@@ -8255,7 +8499,7 @@ class VelairScheduler:
             return (read(entity_id) if callable(read) else None) or "invalid_destination"
         return self._schedule_projection.dependency_contexts.get(entity_id, "invalid_destination")
 
-    def _compute_dependency_context(self, entity_id: str, episode: str | None = None) -> str:
+    def _compute_dependency_context(self, entity_id: str, episode: str | None = None, *, legacy_return=False) -> str:
         """Fingerprint authority, rather than transient sensor readings."""
         zone = self._data["zones"].get(entity_id, {})
         profile = self._active_profile_for_zone(entity_id) if zone else None
@@ -8272,20 +8516,53 @@ class VelairScheduler:
         payload = (zone.get("enabled"), zone.get("execution"), zone.get("preconditioning"),
                    schedule, behavior, profile["key"] if profile else None, episode,
                    self._dependency_relations_context(entity_id))
+        if episode and not legacy_return:
+            payload += (target_key(target_from_mapping(self._planned_return.episode or {}, "destination")),)
         return hashlib.sha256(repr(payload).encode()).hexdigest()
 
-    def _compute_completion_context(self, entity_id: str, episode: str | None = None, *, dependency_context=None) -> str:
+    def _compute_completion_context(self, entity_id: str, episode: str | None = None, *, dependency_context=None, legacy_return_mode=False) -> str:
         """Add own-target authority without changing legacy source fingerprints."""
         zone = self._data["zones"].get(entity_id, {})
         group = self._data.get("room_groups", {}).get(entity_id, {})
         profile = self._active_profile_for_zone(entity_id) if zone and not episode else None
-        mode = ((self._planned_return.episode or {}).get("destination_mode_id") if episode else
+        target = target_from_mapping(self._planned_return.episode or {}, "destination") if episode else None
+        mode = ((target_mode_id(target) if legacy_return_mode else target_key(target)) if episode else
                 self._data["global_"].get("active_mode_id") if profile else None)
         payload = (dependency_context if dependency_context is not None else self._compute_dependency_context(entity_id, episode),
                    zone.get("target_range_modes"), zone.get("target_range_reference"), mode,
                    tuple(sorted(group.get("members", []))), group.get("temperature_entity_id"),
                    group.get("delivery_mode"), group.get("delivery_entity_id"))
         return hashlib.sha256(repr(payload).encode()).hexdigest()
+
+    @callback
+    def _migrate_legacy_return_anchors(self, episode, contexts, completions):
+        """Verify old Mode receipts against current rules before upgrading identity."""
+        returned = self._planned_return.episode
+        if not episode or not returned:
+            return
+        target = target_from_mapping(returned, "destination")
+        if target["kind"] == "profile":
+            return
+        legacy_episode = f"{returned.get('started_at')}|{returned.get('return_at')}|{target_mode_id(target)}"
+        anchors = self._data.get("preconditioning_accepted_anchors", {})
+        for key, anchor in list(anchors.items()):
+            entity = anchor.get("entity_id")
+            if anchor.get("episode") != legacy_episode or entity not in contexts:
+                continue
+            legacy_context = self._compute_dependency_context(entity, legacy_episode, legacy_return=True)
+            if anchor.get("context") != legacy_context:
+                continue
+            replacement = {**anchor, "episode": episode, "context": contexts[entity]}
+            if "completed_at" in anchor:
+                legacy_completion = self._compute_completion_context(
+                    entity, legacy_episode, dependency_context=legacy_context, legacy_return_mode=True)
+                if anchor.get("completion_context") == legacy_completion:
+                    replacement["completion_context"] = completions[entity]
+                else:
+                    # Invalid completion cannot erase a separately verified source start.
+                    for field in ("completed_at", "weekday", "start", "completion_context"):
+                        replacement.pop(field, None)
+            anchors[key] = replacement
 
     def _completion_context(self, entity_id: str, episode: str | None = None):
         """Read only a prepared completion fingerprint."""
@@ -8301,15 +8578,17 @@ class VelairScheduler:
             return None
         globals_ = data.get("global_", {})
         returned = data.get("planned_return_episode") or {}
-        episode_key = (f"{returned.get('started_at')}|{returned.get('return_at')}|{returned.get('destination_mode_id')}"
+        episode_key = (f"{returned.get('started_at')}|{returned.get('return_at')}|{target_key(target_from_mapping(returned, 'destination'))}"
                        if returned else None)
         ids = globals_.get("base_profile_ids", globals_.get("active_profile_ids", []))
         overrides = globals_.get("zone_profile_overrides", {})
         mode = globals_.get("active_mode_id")
         if episode:
-            mode = returned.get("destination_mode_id")
-            selected_mode = next((item for item in data.get("modes", []) if item.get("key") == mode), {})
-            ids, overrides = selected_mode.get("profile_ids", []), {}
+            target = target_from_mapping(returned, "destination")
+            mode = target_key(target)
+            selected_mode = next((item for item in data.get("modes", []) if target["kind"] == "mode" and item.get("key") == target["id"]), {})
+            ids = [target["id"]] if target["kind"] == "profile" else selected_mode.get("profile_ids", [])
+            overrides = {}
         profiles = {item["key"]: item for item in data.get("profiles", [])}
         profile_key = overrides.get(entity_id) if entity_id in overrides else next(
             (key for key in ids if entity_id in profiles.get(key, {}).get("zones", {})), None)
@@ -8719,6 +8998,29 @@ class VelairScheduler:
             deliverable_base[key] = (snap_temperature_to_step(value, minimum, maximum, step)
                                      if step is not None else round(max(minimum, min(maximum, value)), 6))
         return displace_target(deliverable_base, preparation.direction, requested, minimum, maximum, step or 1)
+
+    def _limit_room_sensor_assist_target(self, entity_id, config, target, offset, direction, nominal, reference):
+        """Resolve one final boundary and keep offset metadata in its delivery frame."""
+        enabled = config.get("room_sensor_assist_target_limit_enabled", False)
+        applicable = direction in ("heat", "cool") and nominal is not None
+        metadata = {"enabled": enabled, "applicable": applicable, "active": False,
+                    "reason": "disabled" if not enabled else "unsupported_mode" if not applicable else "within_limit",
+                    "direction": direction, "boundary": None, "requested_target": dict(target),
+                    "applied_target": dict(target), "absorbed_extra": 0.0}
+        if not enabled or not applicable:
+            return target, offset, metadata
+        minimum, maximum = self.get_temperature_limits(entity_id)
+        projector = TargetLimit.prepare(direction, nominal, reference, minimum, maximum,
+                                        self.get_temperature_step(entity_id))
+        # Compare with ordinary deliverable grid normalization, not rounded
+        # controller display precision: grid repair alone is not intervention.
+        target = projector.project(target, enforce_boundary=False)
+        final, offset, absorbed = project_target_limit(projector, target, offset)
+        active = any(abs(final[key] - target[key]) > .000001 for key in target)
+        metadata.update(boundary=projector.boundary, active=active,
+                        reason="target_limit" if active else "within_limit",
+                        requested_target=target, applied_target=final, absorbed_extra=absorbed)
+        return final, offset, metadata
 
     def _accepted_preconditioning_offset(self, entity_id: str) -> dict | None:
         """Expose accepted temporary policy; readers never advance its lifecycle."""
@@ -9947,7 +10249,7 @@ class VelairScheduler:
 
     def _dependency_episode(self) -> str | None:
         episode = self._planned_return.episode
-        return f"{episode.get('started_at')}|{episode.get('return_at')}|{episode.get('destination_mode_id')}" if episode else None
+        return f"{episode.get('started_at')}|{episode.get('return_at')}|{target_key(target_from_mapping(episode, 'destination'))}" if episode else None
 
     async def _async_release_preconditioning_dependents(self, master: str) -> None:
         if self._stopped or self._temperature_migration_blocked or self.mode != MODE_AUTO:
@@ -11501,6 +11803,22 @@ class VelairScheduler:
                 and status_data["status"] in ("assisting", "holding"))
             else margin_status(config)
         )
+        # A complete native band is a target even though scalar braking has
+        # no reference for it. Preserve its accepted unsupported-mode explanation.
+        target_limit_reason = (
+            "disabled" if not config["room_sensor_assist_enabled"] else
+            "native_reference" if status_data.get("reason") == "native_reference" else
+            "missing_target" if target_temperature is None and (target_temp_low is None or target_temp_high is None) else
+            "blocked" if status_data["status"] == "blocked" else
+            "room_sensor_unavailable" if room_temperature is None else
+            "climate_temperature_unavailable" if climate_temperature is None else None)
+        status_data["target_limit"] = (deepcopy(runtime_state.target_limit)
+            if runtime_state is not None and runtime_state.target_limit is not None and target_limit_reason is None
+            else {"enabled": config.get("room_sensor_assist_target_limit_enabled", False),
+                  "applicable": target_limit_reason is None and braking_mode in ("heat", "cool"),
+                  "active": False, "reason": target_limit_reason or ("awaiting_delivery" if braking_mode in ("heat", "cool") else "unsupported_mode"),
+                  "direction": braking_mode, "boundary": None, "requested_target": None,
+                  "applied_target": None, "absorbed_extra": 0.0})
         # Display the accepted control intent, never a newly calculated preview.
         # The shared projection validates delivery ownership even when Climate
         # Supply is disabled; its unknown result must remain unknown in the UI.
@@ -12025,6 +12343,8 @@ class VelairScheduler:
             current_state,
             temperature_only=temperature_only,
         )
+        fixed_mode = self._room_sensor_assist_fixed_direction_mode(
+            entity_id, hvac_mode, temperature_only=temperature_only)
         target_result = self._room_sensor_assist_target(
             entity_id,
             config,
@@ -12032,15 +12352,16 @@ class VelairScheduler:
             target_temperature,
             room_temperature,
             climate_temperature,
-            fixed_direction=self._room_sensor_assist_uses_fixed_direction(
-                entity_id, hvac_mode, temperature_only=temperature_only
-            ),
+            fixed_direction=fixed_mode is not None,
             hysteresis_phase=hysteresis_phase,
             hysteresis_target=hysteresis_target,
             deadband_low=deadband_low,
             deadband_high=deadband_high,
         )
         physical_target, offset_status = self._offset_target(entity_id, {"temperature": target_result.applied_temperature})
+        physical_target, offset_status, target_limit = self._limit_room_sensor_assist_target(
+            entity_id, config, physical_target, offset_status, fixed_mode,
+            target_temperature, "temperature")
         desired_temperature = physical_target["temperature"]
         assist_delta = target_result.assist_delta
         applied_offset = round(desired_temperature - climate_temperature, 3)
@@ -12064,6 +12385,7 @@ class VelairScheduler:
             scheduled_target_guard=target_result.scheduled_target_guard,
             braking=target_result.braking,
             minimum_margin=target_result.minimum_margin,
+            target_limit=target_limit,
             hysteresis_phase=hysteresis_phase,
             hysteresis_target=hysteresis_target,
             deadband_low=deadband_low,
@@ -12079,9 +12401,12 @@ class VelairScheduler:
         refreshed_state = replace(refreshed_state, effective_hvac_mode=effective_mode,
                                   effective_control_intent=effective_intent)
         temperature_step = self.get_temperature_step(entity_id)
-        movement_threshold = temperature_step or 0.000001
+        movement_threshold = (.000002 if target_limit["enabled"] and target_limit["applicable"] else temperature_step or 0.000001)
         if (
-            not force_apply
+            (not force_apply or (reason == "preconditioning_offset_retired"
+                and current_state is not None and current_state.preconditioning_offset is not None
+                and abs(current_state.preconditioning_offset.get("applied", 0)) <= .000001
+                and config.get("room_sensor_assist_target_limit_enabled", False)))
             and current_state is not None
             and current_state.applied_temperature is not None
             and abs(desired_temperature - current_state.applied_temperature)
@@ -12113,6 +12438,7 @@ class VelairScheduler:
                 scheduled_target_guard=target_result.scheduled_target_guard,
                 braking=target_result.braking,
                 minimum_margin=target_result.minimum_margin,
+                target_limit=target_limit,
                 hysteresis_phase=hysteresis_phase,
                 hysteresis_target=hysteresis_target,
                 deadband_low=deadband_low,
@@ -12194,6 +12520,7 @@ class VelairScheduler:
             scheduled_target_guard=target_result.scheduled_target_guard,
             braking=target_result.braking,
             minimum_margin=target_result.minimum_margin,
+            target_limit=target_limit,
             hysteresis_phase=hysteresis_phase,
             hysteresis_target=hysteresis_target,
             deadband_low=deadband_low,
@@ -12273,6 +12600,12 @@ class VelairScheduler:
         )
         physical_target, offset_status = self._offset_target(entity_id, {
             "target_temp_low": range_result.applied_low, "target_temp_high": range_result.applied_high})
+        effective_mode = self._range_effective_mode(entity_id, hvac_mode, temperature_only=temperature_only)
+        reference = selected_range_boundary(self._data["zones"].get(entity_id, {}), effective_mode)
+        physical_target, offset_status, target_limit = self._limit_room_sensor_assist_target(
+            entity_id, config, physical_target, offset_status, effective_mode if reference else None,
+            target_temp_low if reference == "low" else target_temp_high,
+            "target_temp_low" if reference == "low" else "target_temp_high")
         applied_low = physical_target["target_temp_low"]
         applied_high = physical_target["target_temp_high"]
         assist_delta = range_result.assist_delta
@@ -12283,8 +12616,6 @@ class VelairScheduler:
             target_temp_high,
             room_temperature,
         )
-        effective_mode = self._range_effective_mode(entity_id, hvac_mode, temperature_only=temperature_only)
-        reference = selected_range_boundary(self._data["zones"].get(entity_id, {}), effective_mode)
         scalar_result = range_result.scalar_result
         if reference is not None:
             direction = effective_mode
@@ -12318,6 +12649,7 @@ class VelairScheduler:
             } if reference is not None and scalar_result is not None else None,
             braking=scalar_result.braking if scalar_result else None,
             minimum_margin=range_result.minimum_margin,
+            target_limit=target_limit,
             limited_by=range_result.limited_by,
             limit_temperature=range_result.limit_temperature,
             requested_target_temp_low=range_result.requested_low,
@@ -12331,9 +12663,13 @@ class VelairScheduler:
         refreshed_state = replace(refreshed_state, effective_control_intent=
                                   self._room_sensor_assist_effective_control_intent(
                                       refreshed_state, config, effective_mode, room_temperature))
-        step = self.get_temperature_step(entity_id) or 0.000001
+        step = (.000002 if target_limit["enabled"] and target_limit["applicable"]
+                else self.get_temperature_step(entity_id) or 0.000001)
         if (
-            not force_apply
+            (not force_apply or (reason == "preconditioning_offset_retired"
+                and current_state is not None and current_state.preconditioning_offset is not None
+                and abs(current_state.preconditioning_offset.get("applied", 0)) <= .000001
+                and config.get("room_sensor_assist_target_limit_enabled", False)))
             and current_state is not None
             and current_state.applied_target_temp_low is not None
             and current_state.applied_target_temp_high is not None
@@ -12395,6 +12731,7 @@ class VelairScheduler:
             range_shift=range_shift,
             braking=scalar_result.braking if scalar_result else None,
             minimum_margin=range_result.minimum_margin,
+            target_limit=target_limit,
             room_temperature=room_temperature,
             climate_temperature=climate_temperature,
             assist_delta=assist_delta,
@@ -12531,10 +12868,6 @@ class VelairScheduler:
         if deadband <= 0 or fixed_mode is None:
             return None, None, None, None, None
 
-        deadband_low = round(target_temperature - deadband, 6)
-        deadband_high = round(target_temperature + deadband, 6)
-        policy = braking_policy(config, fixed_mode, target_temperature, self.get_temperature_step(entity_id))
-        stop = policy["stop_temperature"]
         retained_phase = None
         if self._room_sensor_assist_hysteresis_state_matches(
             current_state,
@@ -12547,36 +12880,8 @@ class VelairScheduler:
         ) and current_state is not None:
             retained_phase = current_state.hysteresis_phase
 
-        if retained_phase == "towards_lower":
-            phase: Literal["towards_lower", "towards_upper"] = (
-                "towards_upper"
-                if room_temperature <= (stop if fixed_mode == "cool" else deadband_low) + 0.000001
-                else "towards_lower"
-            )
-        elif retained_phase == "towards_upper":
-            phase = (
-                "towards_lower"
-                if room_temperature >= (stop if fixed_mode == "heat" else deadband_high) - 0.000001
-                else "towards_upper"
-            )
-        elif room_temperature <= deadband_low + 0.000001:
-            phase = "towards_upper"
-        elif room_temperature >= deadband_high - 0.000001:
-            phase = "towards_lower"
-        else:
-            # On first entry, choose the non-driving side for the active mode.
-            phase = "towards_lower" if fixed_mode == "heat" else "towards_upper"
-
-        hysteresis_target = (
-            deadband_low if phase == "towards_lower" else deadband_high
-        )
-        return (
-            phase,
-            hysteresis_target,
-            deadband_low,
-            deadband_high,
-            fixed_mode,
-        )
+        return fixed_phase(config, target_temperature, room_temperature, fixed_mode,
+                           self.get_temperature_step(entity_id), retained_phase)
 
     @staticmethod
     def _room_sensor_assist_hysteresis_state_matches(
@@ -12609,175 +12914,20 @@ class VelairScheduler:
         )
 
     def _room_sensor_assist_target(
-        self,
-        entity_id: str,
-        config: PreconditioningData,
-        direction: str,
-        target_temperature: float,
-        room_temperature: float,
-        climate_temperature: float,
-        *,
-        fixed_direction: bool = True,
-        hysteresis_phase: Literal["towards_lower", "towards_upper"] | None = None,
-        hysteresis_target: float | None = None,
-        deadband_low: float | None = None,
-        deadband_high: float | None = None,
+        self, entity_id, config, direction, target_temperature, room_temperature,
+        climate_temperature, *, fixed_direction=True, hysteresis_phase=None,
+        hysteresis_target=None, deadband_low=None, deadband_high=None,
     ) -> _RoomSensorAssistTargetResult:
-        """Return the scalar target before and after physical climate limits."""
-        minimum_delta = config["room_sensor_assist_deadband"]
+        """Resolve live context once and delegate the pure scalar decision."""
         preparation = self._offset_preparation(entity_id)
-        if preparation is not None:
-            direction = preparation.direction
-        active_target = (
-            hysteresis_target
-            if hysteresis_phase is not None and hysteresis_target is not None
-            else target_temperature
-        )
-        if preparation is not None:
-            active_target = target_temperature
-        error = active_target - room_temperature
-        correction = 0.0
-        if preparation is not None or hysteresis_phase is not None or abs(error) > minimum_delta:
-            max_delta = config["room_sensor_assist_max_delta"]
-            correction = max(-max_delta, min(max_delta, error))
-        correction, margin_active = margin_correction(
-            config, correction,
-            phase=hysteresis_phase if fixed_direction and preparation is None else None,
-            eligible=preparation is not None or fixed_direction or abs(error) > minimum_delta,
-        )
-        desired_temperature = climate_temperature + correction
-        temperature_step = self.get_temperature_step(entity_id)
-        min_temperature, max_temperature = self.get_temperature_limits(entity_id)
-        if margin_active:
-            desired_temperature = margin_step_temperature(
-                climate_temperature, correction, config["room_sensor_assist_max_delta"],
-                temperature_step, min_temperature,
-            )
-        neutral_auto_target = not fixed_direction and correction == 0
-        calculated_temperature = (
-            _room_sensor_assist_nearest_step_temperature(
-                desired_temperature,
-                temperature_step,
-                min_temperature,
-            )
-            if neutral_auto_target
-            else _room_sensor_assist_step_temperature(
-                desired_temperature,
-                temperature_step,
-                direction,
-                min_temperature,
-            )
-        )
-        policy = braking_policy(config, direction if fixed_direction else None, target_temperature, temperature_step, hysteresis_phase)
-        if preparation is not None:
-            policy = {**policy, "active": False}
-        guard_target = policy["setpoint_bound"] if policy["active"] else target_temperature
-        scheduled_target_guard: Literal[
-            "heating_ceiling", "cooling_floor"
-        ] | None = None
-
-        # Once the external room no longer requests this HVAC direction, do
-        # not let a drifting climate sensor move the non-driving target across
-        # the user's scheduled target. The signed correction is intentionally
-        # kept: it can still move farther into the safe side after an overshoot.
-        non_driving_cooling = (
-            hysteresis_phase == "towards_upper"
-            if hysteresis_phase is not None
-            else error >= -minimum_delta
-        )
-        non_driving_heating = (
-            hysteresis_phase == "towards_lower"
-            if hysteresis_phase is not None
-            else error <= minimum_delta
-        )
-        if (
-            fixed_direction and preparation is None
-            and direction == "cool"
-            and non_driving_cooling
-            and calculated_temperature < guard_target - 0.000001
-        ):
-            scheduled_target_guard = "cooling_floor"
-            desired_temperature = max(desired_temperature, guard_target)
-        elif (
-            fixed_direction and preparation is None
-            and direction == "heat"
-            and non_driving_heating
-            and calculated_temperature > guard_target + 0.000001
-        ):
-            scheduled_target_guard = "heating_ceiling"
-            desired_temperature = min(desired_temperature, guard_target)
-
-        requested = (
-            _room_sensor_assist_nearest_step_temperature(
-                desired_temperature,
-                temperature_step,
-                min_temperature,
-            )
-            if neutral_auto_target
-            else _room_sensor_assist_step_temperature(
-                desired_temperature,
-                temperature_step,
-                direction,
-                min_temperature,
-            )
-        )
-        if requested > max_temperature + 0.000001:
-            limited_by: Literal["minimum", "maximum"] | None = "maximum"
-            limit_temperature: float | None = max_temperature
-        elif requested < min_temperature - 0.000001:
-            limited_by = "minimum"
-            limit_temperature = min_temperature
-        else:
-            limited_by = None
-            limit_temperature = None
-        bounded = max(min_temperature, min(max_temperature, desired_temperature))
-        stepped = (
-            _room_sensor_assist_nearest_step_temperature(
-                bounded,
-                temperature_step,
-                min_temperature,
-            )
-            if neutral_auto_target
-            else _room_sensor_assist_step_temperature(
-                bounded,
-                temperature_step,
-                direction,
-                min_temperature,
-            )
-        )
-        bounded_stepped = max(min_temperature, min(max_temperature, stepped))
-        applied_temperature = round(bounded_stepped, 3)
-        rounded_pre_step = round(bounded, 6)
-        pre_step_temperature: float | None = None
-        applied_target_step: float | None = None
-        if (
-            temperature_step is not None
-            and limited_by is None
-            and abs(applied_temperature - rounded_pre_step) > 0.000001
-            and abs(applied_temperature - round(stepped, 3)) <= 0.000001
-        ):
-            pre_step_temperature = rounded_pre_step
-            applied_target_step = temperature_step
-        return _RoomSensorAssistTargetResult(
-            applied_temperature=applied_temperature,
-            assist_delta=round(abs(correction), 3),
-            applied_offset=round(applied_temperature - climate_temperature, 3),
-            requested_temperature=round(requested, 6),
-            calculated_temperature=round(calculated_temperature, 6),
-            scheduled_target_guard=scheduled_target_guard,
-            braking=policy,
-            minimum_margin=margin_status(config, margin_active, correction=correction,
-                                         current=climate_temperature, applied=applied_temperature,
-                                         limited_by=limited_by or ("step" if abs(calculated_temperature - climate_temperature) > config["room_sensor_assist_max_delta"] + 0.000001 else None)),
-            limited_by=limited_by,
-            limit_temperature=limit_temperature,
-            hysteresis_phase=hysteresis_phase,
-            hysteresis_target=hysteresis_target,
-            deadband_low=deadband_low,
-            deadband_high=deadband_high,
-            pre_step_temperature=pre_step_temperature,
-            target_temp_step=applied_target_step,
-        )
+        minimum, maximum = self.get_temperature_limits(entity_id)
+        return scalar_target(config, direction, target_temperature, room_temperature,
+            climate_temperature, min_temperature=minimum, max_temperature=maximum,
+            temperature_step=self.get_temperature_step(entity_id),
+            preparation_direction=preparation.direction if preparation else None,
+            fixed_direction=fixed_direction, hysteresis_phase=hysteresis_phase,
+            hysteresis_target=hysteresis_target, deadband_low=deadband_low,
+            deadband_high=deadband_high)
 
     def _room_sensor_assist_range_direction(
         self,
@@ -12931,25 +13081,29 @@ class VelairScheduler:
         if scalar_result is None and direction == "heat":
             boundary_error = target_temp_low - room_temperature
             correction = min(config["room_sensor_assist_max_delta"], boundary_error)
-            correction, margin_active = margin_correction(config, correction)
             anchor = _room_sensor_assist_step_temperature(
                 climate_temperature + correction, step, "heat", minimum
             )
+            correction, margin_active = margin_correction(config, correction)
             if margin_active:
                 anchor = margin_step_temperature(climate_temperature, correction,
-                    config["room_sensor_assist_max_delta"], step, minimum)
+                    config["room_sensor_assist_max_delta"], step, minimum,
+                    ordinary_temperature=anchor,
+                    minimum_margin=config.get("room_sensor_assist_minimum_margin", 0.0))
             desired_shift = anchor - target_temp_low
             assist_delta = correction
         elif scalar_result is None and direction == "cool":
             boundary_error = room_temperature - target_temp_high
             correction = -min(config["room_sensor_assist_max_delta"], boundary_error)
-            correction, margin_active = margin_correction(config, correction)
             anchor = _room_sensor_assist_step_temperature(
                 climate_temperature + correction, step, "cool", minimum
             )
+            correction, margin_active = margin_correction(config, correction)
             if margin_active:
                 anchor = margin_step_temperature(climate_temperature, correction,
-                    config["room_sensor_assist_max_delta"], step, minimum)
+                    config["room_sensor_assist_max_delta"], step, minimum,
+                    ordinary_temperature=anchor,
+                    minimum_margin=config.get("room_sensor_assist_minimum_margin", 0.0))
             desired_shift = anchor - target_temp_high
             assist_delta = abs(correction)
         elif scalar_result is None:
@@ -12978,53 +13132,13 @@ class VelairScheduler:
             else:
                 desired_shift = max(lower_shift, min(upper_shift, 0.0))
 
-        requested_low = round(target_temp_low + desired_shift, 6)
-        requested_high = round(target_temp_high + desired_shift, 6)
-        if desired_shift > upper_shift + 0.000001:
-            limited_by: Literal["minimum", "maximum"] | None = "maximum"
-            limit_temperature: float | None = maximum
-        elif desired_shift < lower_shift - 0.000001:
-            limited_by = "minimum"
-            limit_temperature = minimum
-        else:
-            limited_by = None
-            limit_temperature = None
-        shift = max(lower_shift, min(upper_shift, desired_shift))
-        applied_low = self.normalize_target_temperature(
-            entity_id,
-            target_temp_low + shift,
-        )
-        applied_high = self.normalize_target_temperature(
-            entity_id,
-            applied_low + width,
-        )
-        if scalar_result is not None:
-            margin_active = bool(scalar_result.minimum_margin and scalar_result.minimum_margin["active"])
-            correction = ((1 if preparation.direction == "heat" else -1) if preparation is not None else
-                          (1 if scalar_result.hysteresis_phase == "towards_upper" else -1)
-                          if scalar_result.hysteresis_phase else
-                          (1 if scalar_result.requested_temperature > climate_temperature else -1))
-        applied_anchor = applied_low if reference == "low" or (reference is None and direction == "heat") else applied_high
-        margin_limit = "range_width" if limited_by is not None else (
-            scalar_result.minimum_margin.get("limited_by")
-            if scalar_result is not None and scalar_result.minimum_margin is not None else
-            "step" if margin_active and abs(anchor - climate_temperature) > config["room_sensor_assist_max_delta"] + 0.000001 else None
-        )
-        margin = margin_status(config, margin_active, correction=correction,
-                               current=climate_temperature, applied=applied_anchor,
-                               limited_by=margin_limit)
-        return _RoomSensorAssistRangeResult(
-            applied_low=applied_low,
-            applied_high=applied_high,
-            assist_delta=round(abs(assist_delta), 3),
-            range_shift=round(applied_low - target_temp_low, 6),
-            requested_low=requested_low,
-            requested_high=requested_high,
-            limited_by=limited_by,
-            limit_temperature=limit_temperature,
-            scalar_result=scalar_result,
-            minimum_margin=margin,
-        )
+        return compose_range(config, target_temp_low, target_temp_high, climate_temperature,
+            desired_shift, assist_delta=assist_delta, minimum=minimum, maximum=maximum, step=step,
+            lower_shift=lower_shift, upper_shift=upper_shift, scalar_result=scalar_result,
+            direction=direction, reference=reference,
+            preparation_direction=preparation.direction if preparation else None,
+            margin_active=margin_active, correction=correction,
+            anchor=anchor if scalar_result is None and direction is not None else 0.0)
 
     def _room_sensor_assist_candidate_climates(self) -> set[str]:
         """Read maintained candidates instead of discovering every zone."""
@@ -13152,7 +13266,7 @@ class VelairScheduler:
         entities = self._schedule_projection.candidates | set(self._room_sensor_assist_states)
         seconds = [self._schedule_projection.preconditioning[entity]["room_sensor_assist_debounce_seconds"]
                    for entity in entities if entity in self._schedule_projection.preconditioning]
-        return timedelta(seconds=min(seconds)) if seconds else timedelta(0)
+        return timedelta(seconds=effective_delay(seconds))
 
     @callback
     def _handle_room_sensor_assist_timer(self, now: datetime) -> None:
@@ -13174,6 +13288,13 @@ class VelairScheduler:
                     and self._room_sensor_assist_states[entity].room_temperature_entity_id in sources)]
         if not entity_ids:
             _LOGGER.debug("Room Sensor Assist refresh skipped: no active candidates")
+            return
+        self._queue_room_sensor_assist_entities(entity_ids)
+
+    @callback
+    def _queue_room_sensor_assist_entities(self, entity_ids) -> None:
+        """Coalesce a resolved entity scope into the existing assist worker."""
+        if self._stopped or not entity_ids:
             return
         self._pending_room_sensor_assist_entities.update(entity_ids)
         if self._room_sensor_assist_worker_token is not None:
@@ -15512,6 +15633,7 @@ class VelairScheduler:
         deadband_high: float | None = None,
         braking: dict | None = None,
         minimum_margin: dict | None = None,
+        target_limit: dict | None = None,
     ) -> None:
         """Fire a room sensor assist automation event."""
         data = {
@@ -15556,6 +15678,8 @@ class VelairScheduler:
                 )
         if minimum_margin is not None:
             data["minimum_margin"] = dict(minimum_margin)
+        if target_limit is not None:
+            data["target_limit"] = deepcopy(target_limit)
         if braking is not None:
             data["braking"] = dict(braking)
         self._async_fire_event(event_name, data)
@@ -16465,36 +16589,6 @@ def _humidity_is_supported(value: object, supported_values: list[str]) -> bool:
     except (IndexError, TypeError, ValueError):
         return False
     return min_humidity <= humidity <= max_humidity
-
-
-def _room_sensor_assist_step_temperature(
-    temperature: float,
-    step: float | None,
-    direction: str,
-    minimum: float = 0.0,
-) -> float:
-    """Align an assisted target to the climate temperature step."""
-    if not isinstance(step, int | float) or not math.isfinite(step) or step <= 0:
-        return temperature
-
-    units = (temperature - minimum) / step
-    if direction == "heat":
-        return minimum + math.floor(units + 0.000001) * step
-    return minimum + math.ceil(units - 0.000001) * step
-
-
-def _room_sensor_assist_nearest_step_temperature(
-    temperature: float,
-    step: float | None,
-    minimum: float = 0.0,
-) -> float:
-    """Align an auto-mode holding target to the nearest supported step."""
-    if not isinstance(step, int | float) or not math.isfinite(step) or step <= 0:
-        return temperature
-
-    return minimum + math.floor(
-        ((temperature - minimum) / step) + 0.5 + 0.000000001
-    ) * step
 
 
 def _state_temperature(state) -> float | None:

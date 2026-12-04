@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](climate-profiles.md) · [Español](climate-p
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.6 |
-| Última sincronización | 2026-11-25 |
+| Versión de referencia | 1.9.3-beta.7 |
+| Última sincronización | 2026-12-03 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -71,6 +71,10 @@ estado. Los estados históricos no cambian. Las acciones existentes
 ## Configurar un Perfil
 
 Abre **Planificación**, elige **Planificaciones de Perfiles** y utiliza el botón de añadir para crear un Perfil vacío. Selecciónalo en la lista para editar su color, icono, nombre, descripción y comportamiento de los termostatos. El espacio de trabajo muestra un termostato seleccionado cada vez para que el editor completo siga siendo utilizable en ordenador, tableta y móvil. El nombre del perfil se edita desde el encabezado, junto al lápiz. Su ID estable de automatización aparece debajo y en la lista de perfiles para copiarlo a servicios, scripts y automatizaciones sin confundirlo con el nombre editable. Los iconos usan claves de Material Design Icons como `mdi:briefcase-outline`; el editor muestra una vista previa con el color elegido, enlaza al catálogo de iconos con buscador e indica claves que no siguen `mdi:icon-name`. Las descripciones tienen un límite de 500 caracteres y se muestra el espacio restante. Velair asigna un color estable a perfiles nuevos y existentes; puede cambiarse con el selector o un valor `#RRGGBB` editable. Los valores no válidos se resaltan y no se pueden guardar. El color se incluye en las exportaciones portátiles. La selección incorporada Predeterminado conserva su color fijo.
+
+**Mostrar en Configuración activa** controla si este Perfil aparece en el selector manual abierto con **Cambiar**, tanto en el panel como en las tarjetas de Configuración activa. Desactívalo para Perfiles aplicados normalmente por automatizaciones, como habitaciones de invitados individuales. Las opciones visibles conservan el orden guardado de la biblioteca. La preferencia se aplica al guardar el Perfil y se comparte entre todos los clientes. No cambia la configuración activa: un Perfil oculto sigue apareciendo en el resumen de **Base** o **Excepciones** cuando está activo. Los Perfiles ocultos permanecen en la biblioteca, el editor de Modos, los destinos de Regreso a casa y las entradas de automatizaciones y API. Las acciones y API compatibles siguen pudiendo activarlos o aplicarlos como excepciones. Los Perfiles existentes y nuevos se muestran por defecto.
+
+Usa **Subir** y **Bajar** junto a los Perfiles y Modos personalizados para ordenar sus bibliotecas. Cada movimiento se guarda independientemente del borrador abierto. El mismo orden aparece en Configuración activa, los Perfiles disponibles del editor de Modos, los destinos de Regreso a casa y el selector nativo de Modos de Home Assistant. Las opciones integradas conservan sus posiciones. Consulta [Orden de las bibliotecas](usage.es.md#library-order).
 
 Cada fila de Perfil mantiene sus acciones en una columna independiente a la derecha: establecer como base, aplicar como excepción de zona y eliminar. Las acciones permanecen junto al nombre en anchos reducidos en lugar de pasar debajo. Los botones tienen fondo transparente y separación del borde; los estados activos usan el icono y el color. La descripción sigue visible, con chips compactos **Base** y **Excepción** debajo para sus usos actuales. Los Perfiles sin uso no tienen chips; la acción de base permanece neutra hasta que el Perfil pertenece a la base. Un Perfil usado solo como excepción resalta su acción de capas, no la de base. Una base completamente sustituida por excepciones conserva su identidad de base. Estos estados describen la selección guardada, no si un termostato está funcionando. Seleccionar la fila abre el editor; activar o aplicar excepciones no cambia la selección de edición. Confirmar la eliminación del Perfil editado limpia ese editor.
 
@@ -287,6 +291,11 @@ El [blueprint de selección climática estacional](blueprints/seasonal-climate-s
 - Room Assist sigue el objetivo del horario efectivo del perfil.
 - Confort ambiental sigue siendo solo observación y no cambia.
 - Calefacción, refrigeración, calor/frío, bloques Apagado y controles climáticos opcionales compatibles funcionan igual que en los horarios predeterminados.
+
+<a id="planned-return"></a>
+## Regreso a casa
+
+En **Regreso a casa > Ausencia y regreso**, ambos selectores aceptan Predeterminado, un Modo guardado o un Perfil guardado. Puedes usar Perfiles directamente sin crear Modos y combinar un Perfil en un extremo con un Modo en el otro. Un Perfil seleccionado aquí sustituye la base y borra las excepciones de habitación; las habitaciones que no cubre siguen sus horarios Predeterminados. La preparación usa el horario del destino a la hora de llegada guardada. Cancelar restaura la selección completa anterior. Los Perfiles referenciados no pueden eliminarse hasta elegir otra configuración en la rutina. Consulta [Regreso a casa](planned-return.es.md) para el comportamiento de presencia y preparación.
 
 <a id="restart-and-portability"></a>
 

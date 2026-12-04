@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-dev.20261120233407 |
-| Letzte Synchronisierung | 2026-11-21 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -24,6 +24,8 @@ Die gemeinsame Klimaversorgung schätzt den Heiz- oder Kühlbedarf zugeordneter 
 ## Eine Versorgung einrichten
 
 Öffne **Versorgungssteuerung** im Velair-Panel und wähle **Versorgung hinzufügen**. Wähle eine Versorgung aus der Liste, um ihre Details daneben zu bearbeiten; auf schmalen Bildschirmen stehen sie darunter. Ohne vorhandene Versorgungen bietet der leere Bereich dieselbe Aktion an. **Gemeinsame Versorgungen** enthält gesteuerte Heiz- oder Kühlkreise und ist von einer allgemeinen Thermostatgruppierung getrennt.
+
+Mit **Nach oben** und **Nach unten** neben gespeicherten Versorgungen ordnest du diese Liste. Die Versorgungsauswahl im Karteneditor verwendet dieselbe Reihenfolge. Eine Verschiebung speichert die Anzeigeposition unabhängig von ungespeicherten Versorgungsänderungen und erhält die gespeicherte automatische Steuerung. Siehe [Bibliotheksreihenfolge](usage.de.md#library-order).
 
 Gib den **Versorgungsnamen** ein, wähle einen vorhandenen **Versorgungsschalter**, den **Versorgungszweck** (Heizen oder Kühlen) und die verwalteten Thermostate dieses Kreises. Jeder Schalter darf nur einer Versorgung gehören. Velairs eigene Steuerschalter sind keine zulässigen Versorgungsausgänge.
 

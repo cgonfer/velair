@@ -733,6 +733,7 @@ def _convert_scheduler_temperatures(
                     "cooling_setpoint_offset",
                     "room_sensor_assist_deadband",
                     "room_sensor_assist_minimum_margin",
+                    "room_sensor_assist_withdrawal_margin",
                     "room_sensor_assist_max_delta",
                 ):
                     if isinstance(pre.get(key), (int, float)):

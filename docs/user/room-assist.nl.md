@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](room-assist.md) · [Español](room-assist.es.md)
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.5 |
-| Laatst gesynchroniseerd | 2026-11-25 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-05 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -55,8 +55,9 @@ Bij **Niet ingesteld** worden vaste paren ongewijzigd zonder Room Assist-correct
 5. Stel de Room Assist-dode band in voor vast verwarmen of koelen rond het enkele doel of de gekozen bereikreferentie; bij automatische enkeldoelmodi en oorspronkelijke `heat_cool`-banden bepaalt deze de neutrale marge.
 6. Pas Maximale correctie aan als de standaard te klein is voor die kamer of onder het verschil ligt dat de thermostaat nodig kan hebben om verwarmen/koelen te stoppen.
 7. Kies eventueel **Afremming: Gemiddeld** of **Hoog** om de vraag sterker terug te nemen. Deze niveaus vereisen een Room Assist-dode band groter dan nul. **Standaard** behoudt het bestaande gedrag.
-8. Stel eventueel **Minimale regelmarge** in als kleine correcties de thermostaat niet laten reageren. Verhoog zo nodig eerst **Maximale correctie**; de marge mag deze niet overschrijden. Laat de marge op `0` om het bestaande gedrag te behouden.
-9. Pas Vernieuwingsvertraging aan als sensorupdates te traag of te frequent aanvoelen.
+8. Stel eventueel **Minimale aanvraagmarge** in als kleine correcties de thermostaat niet laten reageren. **Minimale terugnamemarge** volgt die aanvankelijk; voer een eigen waarde in of herstel overerving met **Aanvraagmarge gebruiken**. Beide moeten binnen **Maximale correctie** passen. Aanvraag `0` en overgeërfde terugname behouden het bestaande gedrag.
+9. Schakel eventueel **Instelpunt begrenzen tot schemadoel** in voor vast verwarmen of koelen. Dit voorkomt dat het uiteindelijke geassisteerde instelpunt onder het verwarmingsdoel of boven het koeldoel van het schema komt. Standaard staat dit uit.
+10. Pas Vernieuwingsvertraging aan als sensorupdates te traag of te frequent aanvoelen.
 
 Alleen een kamersensor kiezen bewaart die sensor. Velair gebruikt deze pas als effectieve kamertemperatuur wanneer Ondersteuning via kamersensor is ingeschakeld.
 
@@ -72,6 +73,27 @@ De actuele grafiek tekent de nominale dode zone als dunne gearceerde strook dire
 
 Alleen de gekozen optie wordt getoond. Wanneer **Vaste sensor** al de opgeslagen werkwijze is, wordt een andere sensor direct opgeslagen. Wisselen tussen **Vaste sensor** en **Volgens schema** wijzigt een concept: **Opslaan** past de werkwijze en de instellingen toe, en **Annuleren** herstelt de opgeslagen configuratie. De vaste sensor en het opgeslagen schema blijven bij het wisselen bewaard; beide worden niet tegelijk ingeschakeld.
 
+
+<a id="understand-and-try"></a>
+### Begrijpen en uitproberen
+
+De instellingen zijn naar doel gegroepeerd en beginnen allemaal ingeklapt; open de benodigde groepen. **Wanneer aanvragen en terugnemen** bevat de band en afremming. **Thermostaatrespons** bevat beide minimale marges en **Maximale correctie**. **Bescherming en updates** bevat de schemadoelbegrenzing en Vernieuwingsvertraging. Gesloten groepen vatten opgeslagen waarden samen, inclusief overerving van de terugnamemarge en een ingeschakelde doelbegrenzing. Gewone regelaars slaan nog steeds direct op. Langere uitleg staat achter hulpknoppen in plaats van permanent in het formulier.
+
+Kies **Begrijpen en uitproberen**, of **Effect bekijken** in veldhulp, om een onafhankelijke proef te openen. De grafiek staat bovenaan. Vragen eronder leggen aanpassingen uit en tonen de regelaars; een vraag openen kiest geen waarden. Bij algemeen openen zijn de vragen gesloten. **Effect bekijken** opent de vraag voor het betreffende veld. Elke vraag biedt een manier om wijzigingen te vergelijken; veldbeschrijvingen verklaren wat de regelaars doen. Een melding boven de grafiek volgt de gekozen stap zonder inhoud te bedekken. Het zichtbare voorbeeldbericht zegt dat geen opdrachten worden verstuurd en tijdelijke voorbereiding ontbreekt. **Kamer**, **Doel**, **Apparaat** en **Instelpunt** heten hetzelfde als in de livegrafiek. Instelpunt is hier een berekende voorbeeldaanvraag, nooit bewijs van verzending. De melding onderscheidt dit apparaatinstelpunt van de kamermeting waarbij vraag stopt of hervat.
+
+1. Kies vast Verwarmen of Koelen voor het voorbeeld. Enkele doelen en vaste bereiken met ingestelde referentie worden ondersteund. Auto en native Verwarmen/Koelen blijven instelbaar, maar worden hier niet nagebootst.
+2. Open een vraag en bewerk proefwaarden. Verwante regelaars staan samen, bijvoorbeeld aanvraagmarge en maximale correctie. Een terugnamewaarde van nul blijft onafhankelijk; **Aanvraagmarge gebruiken** herstelt overerving. Een compacte vergelijking naast de actieve regelaars blijft op mobiel bereikbaar. De uitleg volgt de bewerkte of expliciet gekozen instelling; naar een ander invoerveld tabben schrijft de vorige wijziging daar niet aan toe. Bij meerdere wijzigingen vergelijkt **Huidig**/**Proef** de volledige proef. **Bekijken waar het verandert** navigeert opgeslagen resultaten zonder waarden te wijzigen of een nieuwe preview-aanvraag te versturen. Een instelling hoeft niet elk voorbeeld te wijzigen; apparaatstappen, grenzen en fase kunnen het effect opvangen.
+3. Wissel tussen **Huidig** en **Proef** op dezelfde voorbeeldstap. Speel af, pauzeer of stap vooruit/achteruit. Afspelen beweegt de grafiek vloeiend tussen berekende voorbeelden; pauzeren bevriest de gehele zichtbare overgang met alle markeringen, verbindingen en cirkelgroottes. De grafiek reserveert hoogte zodat overlappende labels de bediening niet verschuiven. **Voorbeeld** en **Instelpunt** tonen berekende aanvragen, geen verstuurde opdrachten. Apparaatstappen, fysieke grenzen en beveiligingen kunnen een wijziging opvangen. Tijdens pauze behoudt **Instelpunt** zijn naam en benoemt een aparte uitleg de laatst berekende apparaatwaarde; dit is geen geïnterpoleerde opdracht. De Kamer-chip toont de meting op de bevroren positie. Een regelinstelling bewerken behoudt die kamermeting en de heen- of teruggaande richting van de cyclus. Beide varianten herberekenen hun eigen fasegeschiedenis bij die meting; het oude voorbeeldnummer vervangt niet dezelfde temperatuur. Een bandwijziging werkt arcering en legenda bij, ook als Hoog nog bij het schemadoel terugneemt.
+4. Open **Voorbeeldgegevens en details** om voorbeelddoel en interne meting te bekijken of bewerken. Beschikbare echte waarden initialiseren het voorbeeld; aangevulde waarden worden aangeduid wanneer een meting ontbrak. Deze invoer wordt nooit op het echte schema of de apparaatmodus toegepast. Grafiekdetails, technische gegevens en snelkoppelingen naar de cyclusfasen zijn altijd beschikbaar. Een andere voorbeeldmodus, doel of interne meting start een nieuwe cyclus. Voorbeeldbereiken moeten een positieve uitvoerbare breedte behouden binnen apparaatstappen en grenzen. Onverenigbare waarden worden afgewezen in plaats van de band stil te versmallen. Corrigeer ze in de voorbeeldgegevens; ze blijven na een fout bewaard en de eerdere grafiek wordt aangeduid als het laatst berekende voorbeeld.
+5. Controleer na bewerken de uitgelijnde kolommen **Huidig** en **Proef** onder **Toe te passen wijzigingen** en kies **Wijzigingen toepassen**, of verwerp de proef. Alleen bewerkte Room Assist-instellingen worden opgeslagen. Als configuratie, eigenaarschap, mogelijkheden of eenheden wijzigen, werk het voorbeeld bij en controleer het vóór toepassen. Een mislukte aanvraag behoudt het concept voor correctie of opnieuw proberen.
+
+Klik buiten het dialoogvenster, gebruik de sluitknop, Escape of **Verwerpen** om te vertrekken. Als Room Assist-instellingen afwijken van opgeslagen waarden, bevestig je het verwerpen; annuleren houdt de proef open. Wijzigingen in voorbeeldmetingen, voorbeeldmodus en afspelen vragen geen bevestiging. Het venster blijft open tijdens opslaan via **Wijzigingen toepassen**.
+
+Kamermetingen volgen een illustratieve heen-en-terugweg; de interne meting staat vast totdat je haar bewerkt. Het voorbeeld voorspelt geen kamertemperatuurverloop, thermische traagheid of verwarmings-/koeltijd. Het toont normale regeling zonder tijdelijke voorbereidingstoeslag. Hoog gebruikt het aantal stappen dat al in Instellingen is opgeslagen; de diepte is geen tweede bewerkbare proefinstelling.
+
+Vernieuwingsvertraging heeft een aparte virtuele gebeurtenisreeks. De eerste meting start het updatevenster; latere metingen werken de invoer bij zonder de deadline te verlengen. Velair gebruikt momenteel de kleinste vertraging van actieve Room Assist-kandidaten. Het voorbeeld toont ingestelde en effectieve vertraging wanneer een andere zone die verkort. Virtuele seconden beschrijven dit gebeurtenisvenster, geen thermische voorspelling. De gebeurtenisweergave bewaart de gepauzeerde cycluspositie. **Terug naar cyclus** of de vertragingsvraag sluiten herstelt die positie en behoudt de proefinstellingen. Vertraging wijzigt timing, niet de ruimtelijke regelband.
+
+Afspelen, pauzeren en hervatten hergebruiken berekende resultaten zonder preview-aanvragen. Pauzeren legt de illustratie onmiddellijk vast en vervangt haar niet door een eerder of later berekend voorbeeld. Een instellingswijziging beoordeelt de bevroren kamermeting via de alleen-lezen preview. Volledige cirkels veranderen vloeiend van grootte als temperaturen samenvallen of uiteenlopen; de livegrafiek houdt bestaande markeringen. Visuele beweging interpoleert geen nieuwe regelbeslissingen: numerieke aanvragen blijven de berekende voorbeeldwaarden. Afspelen pauzeert wanneer de pagina verborgen is en stopt bij sluiten; gebruikers met verminderde beweging kunnen zonder automatisch afspelen navigeren. Expliciete grafieknavigatie laat de bevroren illustratie los naar het berekende voorbeeld. Verkennen verstuurt nooit klimaatopdrachten, slaat geen configuratie op, wijzigt geen livefase en voegt geen leerwaarnemingen toe.
 
 <a id="optional-braking"></a>
 
@@ -112,23 +134,38 @@ Fysieke minimum- en maximuminstelpunten kunnen de beschikbare afremming beperken
 
 Afremming vermindert de gevraagde verwarming of koeling; het bevestigt niet dat klep, compressor of thermostaat gestopt is. Apparaatregeling, minimale looptijden en thermische traagheid kunnen nog steeds overschrijding veroorzaken. Deze instelling leert geen cycli en neemt de vraag niet vóór het geplande doel terug. Controleer haar met echte verwarmings- en koelcycli voordat je voor een bepaalde kamer op een niveau vertrouwt.
 
-Draagbare exports gebruiken model **30** om het aantal afremstappen voor Hoog, het afremniveau, voorbereidingsverschuivingen en de minimale regelmarge te bewaren. Oudere ondersteunde imports zonder een aantal stappen voor Hoog gebruiken `2`. Bewaar een back-up uit de eerdere versie als je wilt kunnen teruggaan; oudere Velair-versies kunnen model 30 niet importeren.
+Draagbare exports gebruiken model **32** om aparte aanvraag- en terugnamemarges, de optionele schemadoelbegrenzing, het aantal stappen voor Hoog, het afremniveau en voorbereidingsverschuivingen te bewaren. Oudere ondersteunde imports zonder aantal stappen voor Hoog gebruiken `2`. Bewaar een back-up uit de eerdere versie als je wilt kunnen teruggaan; oudere Velair-versies kunnen model 32 niet importeren.
 
 <a id="minimum-control-margin"></a>
 ### Minimale regelmarge
 
-Sommige thermostaten reageren pas als er een aanzienlijk verschil is tussen hun interne temperatuur en de gevraagde instelwaarde. Een sensor op de radiator kan enkele graden boven de kamertemperatuur meten terwijl de externe kamersensor nog warmte vraagt. **Minimale regelmarge** vraagt minstens dit verschil bij een toepasselijke Room Assist-correctie. De instelling is optioneel en staat standaard op `0`.
+Sommige thermostaten reageren pas bij een aanzienlijk verschil tussen hun interne temperatuur en het gevraagde instelpunt. Een radiatorsensor kan enkele graden boven de kamer meten terwijl de externe sensor nog warmte vraagt. **Minimale aanvraagmarge** vraagt minstens dit verschil bij verwarmen of koelen. **Minimale terugnamemarge** versterkt de correctie in tegengestelde richting bij terugnemen van vraag. Aanvraag is standaard `0`; terugname volgt de aanvraag totdat je een eigen waarde invoert. Het standaardgedrag blijft behouden, ook bij updates vanuit oudere clients.
 
 Deze instellingen hebben verschillende functies:
 
 | Instelling | Doel |
 | --- | --- |
 | Dode zone Room Assist | Bepaalt de schakelgrenzen of neutrale band van de externe kamertemperatuur. |
-| Minimale regelmarge | Versterkt een toepasselijke correctie ten opzichte van de interne meting van de thermostaat. |
+| Minimale aanvraagmarge | Versterkt een aanvraag ten opzichte van de interne thermostaatmeting. |
+| Minimale terugnamemarge | Versterkt terugname; volgt aanvankelijk de aanvraagmarge. |
 | Maximale correctie | Begrenst die correctie; alleen het maximum verhogen vraagt geen grotere correctie. |
 | Afremming | Wijzigt de grenzen voor het intrekken van de vraag en voegt bescherming van het geplande doel toe. |
 
-De marge ondersteunt `0–10 °C` (`0–18 °F`) en mag **Maximale correctie** niet overschrijden. Bij conflicterende instellingen vraagt Velair eerst het maximum te verhogen of de marge te verlagen. Geen van beide instellingen wordt automatisch veranderd. De invoerstappen volgen de effectieve doelstap van het apparaat.
+Beide marges ondersteunen `0–10 °C` (`0–18 °F`) en mogen **Maximale correctie** niet overschrijden. Bij conflicterende instellingen vraagt Velair eerst het maximum te verhogen of de marge te verlagen. Geen van beide instellingen wordt automatisch veranderd. De invoerstappen volgen de effectieve doelstap van het apparaat.
+
+Room Assist vergelijkt eerst het normaal afgeronde instelpunt met de interne apparaatmeting. Als het verschil in de gevraagde richting al het minimum bereikt en binnen het maximum blijft, blijft het instelpunt behouden. Het minimum wordt niet bij een al voldoende correctie opgeteld.
+
+Bij een effectieve stap van `0.5 °C`:
+
+| Interne meting | Gewoon instelpunt | Minimum | Resultaat vóór latere beveiligingen |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` omhoog | Behoud `23.5 °C`: het verschil is al `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` omhoog | Gebruik `23 °C`: `22.5 °C` biedt slechts `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` omlaag | Gebruik `21.5 °C`: `22 °C` biedt slechts `0.3 °C`. |
+
+Omhoog geldt voor warmte aanvragen of koeling terugnemen; omlaag voor koeling aanvragen of warmte terugnemen. De vergelijking gebruikt de gemelde interne meting zonder deze eerst op de instelpuntstap af te ronden.
+
+Een positief minimum behoudt ook de bestaande bescherming van de maximale correctie. Bij warmte terugnemen met intern `21.4 °C` ligt een gewoon instelpunt van `20.5 °C` op `0.9 °C` afstand. Met maximum `0.6 °C` en minimum `0.1 °C` wordt `21 °C` gebruikt om binnen het maximum te blijven. Nul als minimum behoudt de eerdere berekening en afronding. Geen van beide minima verandert de schakelband van de kamer.
 
 Stel bijvoorbeeld een verwarmingsdoel van `19.5 °C`, dode zone `±0.3 °C`, afremming **Standaard**, en zowel marge als maximum van `10 °C` in. Met een interne meting van `21.5 °C` en een passende doelstap van `0.5 °C`:
 
@@ -149,6 +186,17 @@ Apparaatstappen en fysieke grenzen kunnen de gevraagde marge verhinderen. Bij in
 Bescherming van het geplande doel, afremming en tijdelijke voorbereidingsverschuivingen kunnen een uiteindelijke afwijking groter dan Maximale correctie geven. Die instelling begrenst de Room Assist-correctie, niet elke volgende bescherming of tijdelijke extra. Tijdens voorbereiding volgt de marge de huidige voorbereidingsrichting voordat de extra wordt toegevoegd.
 
 Deze functie vraagt een verschil tussen instelwaarde en interne meting. Ze bevestigt geen fysieke klepopening, compressorwerking of onmiddellijke stop. Gebruik de laagste marge die voor jouw apparaat werkt en controleer volledige echte verwarmings- of koelcycli.
+
+Terugname `0` verwijdert alleen de minimale versterking. Normale correctie met teken en gekozen afremming blijven gelden. Met verwarmingsdoel `20 °C`, kamer `21 °C`, apparaat `20 °C`, dode band nul en Standaard-afremming kan Room Assist nog `19 °C` vragen. Bij koeldoel `24 °C`, kamer `23 °C` en apparaat `24 °C` kan het eveneens `25 °C` vragen. Kies **Aanvraagmarge gebruiken** om de afwijking te verwijderen in plaats van de huidige aanvraagwaarde te kopiëren; toekomstige aanvraagwijzigingen beïnvloeden dan ook de terugname.
+
+<a id="optional-scheduled-target-limit"></a>
+### Optionele schemadoelbegrenzing
+
+**Instelpunt begrenzen tot schemadoel** voegt een uiteindelijke bescherming toe aan Room Assist-uitvoer. Verwarmen kan geen instelpunt onder het nominale schemadoel versturen; koelen geen instelpunt erboven. De voorbeelden hierboven versturen daarom minstens `20 °C` bij verwarmen en hoogstens `24 °C` bij koelen. Een verwarmingsdoel tussen apparaatstappen gebruikt de eerste geldige stap erboven; koelen de eerste eronder. Vaste bereiken gebruiken de ingestelde referentie en verplaatsen beide grenzen samen met behoud van uitvoerbare breedte. Als geen geldig doel binnen fysieke grenzen en stap past, verschijnt de bestaande verzendfout in plaats van de grens te overschrijden.
+
+Deze bescherming volgt na gewone correctie, minimale marges, afremming en voorbereidingstoeslag. Ze kan een afreminstelpunt van Gemiddeld of Hoog overrulen, maar wijzigt niet de stop-/hervatdrempels van de kamer. **Maximale correctie** begrenst nog de eerdere correctie; de uiteindelijke bescherming kan die grens overschrijden. Grafiek en technische gegevens tonen de uiteindelijke aanvraag en verklaren een onderschepte afremaanvraag. De effectieve voorbereidingstoeslag kan deels of helemaal worden opgevangen; basis plus effectieve toeslag blijft gelijk aan de uiteindelijke aanvraag.
+
+De instelling blijft opgeslagen, maar is niet actief bij automatische modi, native Verwarmen/Koelen-banden of niet-toepasselijke Room Assist; de status legt uit waarom. Behouden en Alleen temperatuur gebruiken haar bij effectief vast verwarmen of koelen. Nieuwe schemablokken, Profielen en expliciete gebruikersopdrachten kunnen het nominale doel nog wijzigen. Gedeelde klimaattoevoer blijft de bestaande kamervraag en drempels gebruiken, onafhankelijk van deze uiteindelijke instelpuntbescherming.
 
 <a id="optional-sensor-schedule-beta"></a>
 
@@ -314,6 +362,12 @@ De koelvoorbeelden gebruiken schema `22 °C`, dode band `0 °C`, stap `0.5 °C` 
 Bij verwarmen geldt hetzelfde principe. Met een geplande doeltemperatuur van `20 °C`, een externe kamersensor die `21 °C` meet en een interne sensor die `24 °C` meet, is het resultaat `23 °C`; de bescherming begrenst dit op het geplande maximum van `20 °C`. Wanneer de externe kamersensor `24 °C` meet en de interne sensor `21.5 °C`, is het sterkere omgekeerde resultaat van `17.5 °C` al veilig en blijft het behouden.
 
 Omkering blijft dus nuttig: ze kan verder naar de niet-vragende kant gaan als de apparaatmeting dit toelaat; bescherming vangt interne metingen aan de verkeerde kant op.
+
+Wanneer bescherming van het geplande doel de uiteindelijke aanvraag bepaalt zonder latere aanpassing, benoemt de livegrafiek dit naast **Instelpunt**. Als een andere grens het uiteindelijke resultaat wijzigt, krijgt die bestaande aanduiding voorrang en blijft de eerdere bescherming in de details uitgelegd. Aanwijzen, focus of tikken toont berekende waarde, toepasselijke grens en bekend eindresultaat. **Uitleg** en **Technische gegevens** gebruiken hetzelfde bewijs. De aanduiding vereist een vastgelegde ingreep; alleen overeenkomen met **Doel** betekent niet dat bescherming de aanvraag heeft gewijzigd.
+
+Het begeleide voorbeeld toont dezelfde oorzaak in grafiek, uitleg en compacte vergelijking. Het zijn berekende aanvragen, geen verstuurde opdrachten. **Huidig** en **Proef** kunnen gelijke uiteindelijke instelpunten hebben terwijl maar één werd begrensd; de uitleg noemt de betreffende variant zonder die bescherming aan de andere toe te schrijven. Bij bereiken benoemen tussenwaarden de gekozen referentie en blijft het uiteindelijke Instelpunt het volledige paar. Afremming behoudt haar naam. Latere stap-, bereik-, fysieke of optionele doelgrenzen worden apart gemeld, in plaats van het hele resultaat aan de eerdere bescherming toe te schrijven.
+
+Deze terugnamebescherming verschilt van **Instelpunt begrenzen tot schemadoel**: de gewone verwarmingsbovengrens/koelondergrens voorkomt dat een niet-aandrijvende aanvraag naar de vragende kant gaat. De optionele grens voorkomt een verwarmingsinstelpunt onder Doel of koelinstelpunt boven Doel. Geen van beide verklaringen bevestigt dat de apparatuur fysiek is gestopt.
 
 Met niet-nul dode band gebruiken vaste `heat` en `cool` de beschreven onthouden cyclus, niet omschakelen bij het centrale doel. Bij dode band `0` blijft de eerdere berekening met teken: correctie wisselt teken bij passeren van het geplande doel, zonder hysteresegeheugen.
 

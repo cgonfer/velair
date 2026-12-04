@@ -126,7 +126,8 @@ class MinimumMarginTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(after.hysteresis_phase, before.hysteresis_phase)
         self.assertEqual(after.applied_temperature, 31.5)
         status = self.scheduler.get_room_sensor_assist_status(self.entity_id)
-        self.assertEqual(status["minimum_margin"], {"configured": 10, "active": True, "limited_by": None})
+        self.assertEqual(status["minimum_margin"], {"configured": 10, "active": True, "limited_by": None,
+                          "selected": "request", "request": 10, "withdrawal": 10, "withdrawal_inherited": True})
         status["minimum_margin"]["configured"] = 0
         self.assertEqual(after.minimum_margin["configured"], 10)
 
@@ -181,7 +182,7 @@ class MarginPortabilityTest(unittest.TestCase):
         config = runtime["storage"].data["zones"]["climate.salon"]["preconditioning"]
         config.update(room_sensor_assist_minimum_margin=10, room_sensor_assist_max_delta=10)
         payload = api_module._build_export_payload(runtime, ["zones"])
-        self.assertEqual(payload["model_version"], 30)
+        self.assertEqual(payload["model_version"], 32)
         imported = api_module._build_import_data(fixture._runtime(api_module.FAHRENHEIT), payload, ["zones"])
         self.assertEqual(imported["zones"]["climate.salon"]["preconditioning"]["room_sensor_assist_minimum_margin"], 18)
         old = deepcopy(payload)

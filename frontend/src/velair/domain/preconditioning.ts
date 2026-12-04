@@ -87,6 +87,9 @@ export function preconditioningSettings(
     ),
     room_sensor_assist_max_delta: Number(value?.room_sensor_assist_max_delta ?? defaultRoomAssistDelta(temperatureUnit)),
     room_sensor_assist_minimum_margin: Number(value?.room_sensor_assist_minimum_margin ?? 0),
+    room_sensor_assist_withdrawal_margin: value?.room_sensor_assist_withdrawal_margin == null
+      ? null : Number(value.room_sensor_assist_withdrawal_margin),
+    room_sensor_assist_target_limit_enabled: Boolean(value?.room_sensor_assist_target_limit_enabled ?? false),
     room_sensor_assist_debounce_seconds: Number(
       value?.room_sensor_assist_debounce_seconds ?? 20,
     ),

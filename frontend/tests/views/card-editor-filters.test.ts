@@ -19,6 +19,30 @@ function editor(view: string, entities?: string[]) {
 }
 
 describe("physical card editor selections", () => {
+  it("keeps the chosen supply selected after native user changes and a library reorder", async () => {
+    const element = editor("supply-live");
+    const living = { id: "living", name: "Living room" }, office = { id: "office", name: "Office" };
+    element._scheduleData = { settings: { shared_demand_groups: [living, office] } };
+    element.setConfig({ view: "supply-live", supply_id: "living" });
+    document.body.append(element);
+    const update = async () => { element.requestUpdate(); await element.updateComplete; };
+    await update();
+    const select = element.shadowRoot!.querySelector(".supply-live-selector") as HTMLSelectElement;
+    // Visiting both options gives them native dirty selectedness before the rows move.
+    for (const id of ["office", "living", "office"]) {
+      select.value = id; select.dispatchEvent(new Event("change")); await update();
+      expect(select.value).toBe(id); expect(element._config.supply_id).toBe(id);
+    }
+    element._scheduleData = { settings: { shared_demand_groups: [office, living] } }; await update();
+    expect([...select.options].map(option => option.value)).toEqual(["", "office", "living"]);
+    expect(select.value).toBe("office"); expect(element._config.supply_id).toBe("office");
+    expect([...select.selectedOptions].map(option => option.value)).toEqual(["office"]);
+    element._scheduleData = { settings: { shared_demand_groups: [living] } }; await update();
+    expect(select.value).toBe("office"); expect(element._config.supply_id).toBe("office");
+    element._scheduleData = { settings: { shared_demand_groups: [office, living] } }; await update();
+    expect(select.value).toBe("office");
+    element.remove();
+  });
   it("defaults group visibility on and persists the editor switch independently of the name", () => {
     const element = editor("climate");
     const container = document.createElement("div");

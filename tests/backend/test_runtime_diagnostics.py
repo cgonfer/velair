@@ -1301,6 +1301,39 @@ class RuntimeDiagnosticsTest(unittest.TestCase):
         self.assertEqual(diagnostics_module._replace_entity_ids(item, {})['data']['away_mode_id'], 'REDACTED')
         self.assertEqual(len(diagnostics_module.RuntimeDiagnosticsManager(self.hass, [])._history), 0)
 
+    def test_return_target_identifiers_are_private_in_snapshots_and_history(self) -> None:
+        self.runtime['scheduler'].get_planned_return_status = lambda: {
+            'state': 'away', 'error': None, 'origin': 'manual',
+            'away_target': {'kind': 'profile', 'id': 'private_absence'},
+            'destination_target': {'kind': 'mode', 'id': 'private_arrival'},
+            'preparation': {
+                'target': {'kind': 'profile', 'id': 'private_preparation'},
+                'zones': [{'target': {'temperature': 21, 'hvac_mode': 'heat'}}],
+            },
+        }
+        self.manager._handle_event(SimpleNamespace(data={
+            'domain': 'velair', 'event': 'planned_return_changed', 'transition': 'departed',
+            'away_target': {'kind': 'profile', 'id': 'private_absence', 'unsafe': 'secret'},
+            'destination_target': {'kind': 'default', 'unsafe': 'secret'},
+        }, time_fired=None))
+        snapshot = self.manager.snapshot(self.runtime)
+        self.assertEqual(snapshot['planned_return']['away_target']['id'], 'private_absence')
+        history = snapshot['history'][-1]['data']
+        self.assertEqual(history['away_target'], {'kind': 'profile', 'id': 'private_absence'})
+        self.assertEqual(history['destination_target'], {'kind': 'default'})
+        for redact in (True, False):
+            report = self.manager.export_snapshot(self.runtime, redact_entity_ids=redact)['diagnostics']
+            for key, kind in (('away_target', 'profile'), ('destination_target', 'mode')):
+                self.assertEqual(report['planned_return'][key], {'kind': kind, 'id': 'REDACTED'})
+            self.assertEqual(report['planned_return']['preparation']['target'],
+                             {'kind': 'profile', 'id': 'REDACTED'})
+            self.assertEqual(report['planned_return']['preparation']['zones'][0]['target'],
+                             {'temperature': 21, 'hvac_mode': 'heat'})
+            self.assertEqual(report['history'][-1]['data']['destination_target'], {'kind': 'default'})
+            for identifier in ('private_absence', 'private_arrival', 'private_preparation'):
+                self.assertNotIn(identifier, repr(report))
+            self.assertNotIn('secret', repr(report))
+
     def test_all_history_categories_keep_useful_safe_evidence(self) -> None:
         events = (
             ("future_control_event", {"temperature": 20, "unsafe": "secret"}),

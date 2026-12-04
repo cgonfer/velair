@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](seasonal-climate-selection.md) ·
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.4 |
-| Ostatnia synchronizacja | 2026-10-21 |
+| Wersja odniesienia | 1.9.3-beta.7 |
+| Ostatnia synchronizacja | 2026-12-03 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -37,7 +37,7 @@ Zarówno czujnik dziennej prognozy, jak i często zmieniający się czujnik zewn
 <a id="requirements"></a>
 ## Wymagania
 
-- Blueprint 1.1.0 i Home Assistant 2024.6.0 lub nowszy.
+- Blueprint 1.2.0 i Home Assistant 2024.6.0 lub nowszy.
 - Jeden liczbowy czujnik z klasą temperatury i zadeklarowaną jednostką °C lub °F.
 - Velair jest potrzebny tylko dla działań używających jego encji lub usług. Zwykłe skrypty i inne działania Home Assistant działają bez Velair.
 - Jeśli dostawca pogody udostępnia prognozy, nie czujnik liczbowy, przygotuj taki czujnik osobno. Blueprint nie pobiera prognoz.
@@ -55,13 +55,13 @@ Tryby i natywny selektor Trybu Velair są dostępne od Velair 1.6.0. Współdzie
 | Summer threshold | Wartości powyżej progu uruchamiają działania letnie; domyślnie 27 |
 | Winter / Mild-weather / Summer actions | Standardowe sekwencje działań Home Assistant; początkowo puste |
 | Range confirmation delay | Czas pozostawania temperatury w nowym zakresie sezonowym; domyślnie 30 minut |
-| Language for diagnostic notifications | Dowolny język Velair dla trwałych ostrzeżeń czujnika i konfiguracji; domyślnie angielski |
+| Fallback language for diagnostic notifications | Język używany tylko przy niedostępnej usłudze tekstów powiadomień Velair; domyślnie angielski |
 
 Próg zimowy musi być niższy od letniego, a opóźnienie dodatnie. Wybór Fahrenheita nie zmienia automatycznie liczb progów: wpisz samodzielnie zamierzone progi w °F.
 
-Oba wybory są jawne, ponieważ Home Assistant nie udostępnia szablonom blueprintów globalnych preferencji jednostki temperatury i języka. Język użytkownika przeglądarki również nie jest ustawieniem automatyzacji. Zadeklarowana jednostka czujnika jest odczytywana automatycznie, a wartość przeliczana na jednostkę progów; powiadomienia diagnostyczne używają wybranego tu języka.
+Jednostkę progów wybierz jawnie, ponieważ Home Assistant nie udostępnia globalnych preferencji jednostek szablonom blueprintów. Zadeklarowana jednostka czujnika jest odczytywana automatycznie i przeliczana na wybraną jednostkę. Przy dostępnej usłudze tekstów powiadomienia pobierają ogólny język Home Assistant z Velair, z angielskim dla brakujących tłumaczeń. Język przeglądarki i profilu użytkownika nie wpływa na ten wybór. Bez usługi stosowany jest dotychczasowy wybór języka zastępczego, więc blueprint nadal działa bez Velair.
 
-Wybór języka zmienia tylko tekst powiadomień diagnostycznych. Etykiety i opisy formularza blueprintu pozostają po angielsku; nie tłumaczy on formularza konfiguracji Home Assistant.
+Wybór języka zastępczego zmienia tekst powiadomień diagnostycznych tylko wtedy, gdy usługa tekstów jest niedostępna. Etykiety i opisy formularza blueprintu pozostają po angielsku; nie tłumaczy on formularza konfiguracji Home Assistant.
 
 Pusta sekwencja działań niczego nie robi. Nie wyłącza encji, nie wstrzymuje Velair ani nie wybiera harmonogramu domyślnego.
 
@@ -119,7 +119,7 @@ Wyjście z zakresu natychmiast anuluje jego oczekujące potwierdzenie. Krótkie 
 
 Uruchomienie Home Assistant sprawdza wyłącznie diagnostykę. Nie wybiera sezonowego Trybu. Oczekujące timery nie przetrwają restartu, przeładowania automatyzacji ani wyłączenia i ponownego włączenia. Zakres obecny podczas dołączania wyzwalaczy jest stanem początkowym: późniejsze zmiany w jego obrębie nie wybierają go. Przejście między zakresami lub odzyskanie prawidłowych odczytów rozpoczyna potwierdzanie. Nie ma wyzwalacza okresowego ani codziennego ani trwałego pomocnika zapisującego ostatni wybór. Jeśli encji brakowało podczas dołączania wyzwalaczy, jej pierwsze pojawienie się ustala zakres początkowy bez jego wybierania.
 
-Sprawdzanie czujnika działa osobno od potwierdzania sezonu. Brak encji, `unknown`, `unavailable`, wartość nieskończona lub nieliczbowa albo nieobsługiwana jednostka natychmiast tworzy jedno trwałe powiadomienie przypisane do automatyzacji w wybranym języku. Wskazuje ono automatyzację i czujnik oraz wyjaśnia wstrzymanie działań sezonowych. Nieprawidłowa konfiguracja ma osobne powiadomienie.
+Walidacja czujnika działa niezależnie od potwierdzania sezonu. Brak encji, `unknown`, `unavailable`, wartość nieskończona lub nieliczbowa albo nieobsługiwana jednostka od razu tworzy jedno trwałe powiadomienie dla tej automatyzacji, w ogólnym języku Home Assistant przy dostępnej usłudze tekstów lub w wybranym języku zastępczym w przeciwnym razie. Wskazuje ono automatyzację i czujnik oraz wyjaśnia zawieszenie działań sezonowych. Nieprawidłowa konfiguracja używa osobnego powiadomienia.
 
 Nieprawidłowe odczyty anulują oczekiwanie. Odzyskanie danych po stanie nieliczbowym lub nieobsługiwanej jednostce rozpoczyna pełne nowe opóźnienie potwierdzenia. To nowy nieprzerwany okres prawidłowych odczytów, więc odzyskanie danych może ponownie wykonać te same działania sezonowe. Usuwa też ostrzeżenie czujnika.
 
@@ -165,5 +165,7 @@ Nadal obowiązuje zachowanie Trybów/Profili Velair, w tym pierwszeństwo pauzy 
 ## Aktualizacja i dostosowanie
 
 Zaimportuj blueprint jawnie; instalacja lub aktualizacja Velair przez HACS go nie instaluje. Zaimportuj ponownie ten sam bieżący adres `main` dla zgodnych aktualizacji. Wersja 1.1.0 zastępuje sposób odmierzania czasu z początkowej bety pod tym samym adresem, z tymi samymi nazwami parametrów i bez opcji zachowania dawnego zachowania czasowego. Zaimportuj ponownie i przeładuj objęte automatyzacje, aby korzystać z potwierdzania zakresu. Inne blueprinty zachowują opublikowane zasady zgodności.
+
+Wersja 1.2.0 używa też ogólnego języka Home Assistant dla powiadomień, gdy usługa tekstów Velair jest dostępna. Po aktualizacji Velair zaimportuj blueprint ponownie, aby włączyć to działanie.
 
 Home Assistant odpowiada za wynikową automatyzację. Velair nie migruje automatyzacji ani `.storage`. Użyj **Take control** dla innej logiki, pamiętając, że niezależna automatyzacja przestaje otrzymywać aktualizacje blueprintu. Wspólne zasady dystrybucji i aktualizacji opisuje [katalog blueprintów](../blueprints.pl.md).

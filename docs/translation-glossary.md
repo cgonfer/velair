@@ -23,13 +23,30 @@ in the active Celsius or Fahrenheit unit. Match these panel labels:
 | --- | --- | --- |
 | High braking steps | Pasos de frenado Alto | Pas de freinage Élevé |
 
-The Room Assist **Minimum control margin** sets a minimum requested gap from
-the equipment's internal reading. It does not widen the room's deadband or
-change braking thresholds. Match the maintained panel label in translated guides:
+The former Room Assist **Minimum control margin** is now **Minimum request
+margin**. **Minimum withdrawal margin** follows it unless customized; zero is
+an independent value. They set minimum requested gaps from the equipment's
+internal reading and do not widen the room's deadband or change braking
+thresholds.
 
-| English | Spanish | French |
-| --- | --- | --- |
-| Minimum control margin | Margen mínimo de control | Marge minimale de commande |
+**Limit setpoint to scheduled target** is a separate optional output protection:
+a floor in fixed heating and a ceiling in fixed cooling. It is disabled by
+default and does not disable ordinary correction when withdrawal margin is
+zero. Do not reuse a braking or deadband label for this switch.
+
+Use the maintained panel labels for these controls and the guided explorer:
+
+| Language | Minimum request margin | Minimum withdrawal margin | Limit setpoint to scheduled target | Understand and try |
+| --- | --- | --- | --- | --- |
+| Spanish | Margen mínimo de solicitud | Margen mínimo de retirada | Limitar consigna al objetivo programado | Entender y probar |
+| French | Marge minimale de demande | Marge minimale de retrait | Limiter la consigne à la cible programmée | Comprendre et essayer |
+| German | Mindestanforderungsabstand | Mindestrücknahmeabstand | Sollwert auf Zeitplanziel begrenzen | Verstehen und ausprobieren |
+| Italian | Margine minimo di richiesta | Margine minimo di ritiro | Limita la temperatura impostata all’obiettivo programmato | Comprendi e prova |
+| Dutch | Minimale aanvraagmarge | Minimale terugnamemarge | Instelpunt begrenzen tot schemadoel | Begrijpen en uitproberen |
+| Polish | Minimalny margines żądania | Minimalny margines wycofania | Ogranicz wartość zadaną do celu harmonogramu | Zrozum i wypróbuj |
+| Portuguese (Brazil) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
+| Portuguese (Portugal) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
+| Russian | Минимальный запас запроса | Минимальный запас снятия запроса | Ограничивать заданную температуру целью расписания | Разобраться и попробовать |
 
 | English | Spanish | French |
 | --- | --- | --- |
@@ -93,6 +110,13 @@ The shared graph uses **Normal** and **Detailed** for its presentation modes.
 **Explanation** and **Technical data** open alternate views in the same inline
 detail area. Use these maintained panel labels for literal control references;
 an explanation of a request does not confirm physical equipment operation.
+The temperature roles are **Room**, **Target**, **Equipment** and **Setpoint**.
+Guided examples reuse these same panel keys, including while paused. Their
+**Example** context and separate sample help identify computed values rather
+than delivered commands; do not introduce a second set of temperature names.
+Scheduled-target withdrawal protection, active braking and the optional final
+target limit are distinct causes. Preserve their distinction in chip help and
+explanations; a calculated example request is not an applied equipment command.
 
 | Language | Normal | Detailed | Explanation | Technical data |
 | --- | --- | --- | --- | --- |

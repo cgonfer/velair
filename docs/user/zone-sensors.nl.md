@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](zone-sensors.md) · [Español](zone-sensors.es.m
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.1 |
-| Laatst gesynchroniseerd | 2026-11-14 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -28,6 +28,23 @@ Ze beschrijven verschillende lagen. Een zone kan automatisch worden bestuurd ter
 De afzonderlijke sensor **Omgevingsconditie** biedt ingeschakelde `derived_metrics` en de geordende runtime-inzichten `insights` wanneer Comfort actief is. Inzichten bevatten `code`, `kind`, `tone` en onderbouwende `metrics`; ze dienen alleen ter informatie en voeren nooit klimaatopdrachten uit. Zie [Omgevingscomfort](comfort.nl.md#comfort-insights).
 
 Met optionele buitenvergelijking bevat dezelfde sensor ook `outdoor`: bronmetingen, afzonderlijke absolute luchtvochtigheid binnen en buiten, onafhankelijke kwaliteit en de betekenisvolle ventilatiekans of afweging. Velair maakt geen proxy-entiteiten voor afzonderlijke metingen. Wel wordt één aparte enum-sensor **Ventilatiemogelijkheid** gemaakt voor de door de backend bepaalde automatiseringssamenvatting hieronder.
+
+<a id="comfort-history"></a>
+## Comfortgeschiedenis
+
+Als deze entiteiten zijn opgenomen in Home Assistant Recorder, blijven hun hoofdstatussen geregistreerd. Om databasegroei te beperken registreert Velair naast die statussen alleen de volgende aangepaste Comfort-attributen:
+
+| Sensor | Aangepaste attributen behouden in nieuwe Recorder-geschiedenis |
+| --- | --- |
+| Omgevingsconditie | `data_quality`, `data_issues` |
+| Ventilatiekans | `reason`, `blocked_by` |
+| Luchtkwaliteit | `availability` |
+
+Andere Comfort-attributen, waaronder `comfort_zone`, `derived_metrics`, `outdoor`, bronverwijzingen en inzichten, blijven live beschikbaar met hun oorspronkelijke namen en structuur. Sjablonen en automatiseringen kunnen nog op wijzigingen reageren, maar kunnen deze details niet uit nieuwe historische registraties ophalen. Standaard entiteitsmetadata van Home Assistant blijven ongewijzigd.
+
+Dit beleid geldt voor Eenvoudige, Begeleide en eigen temperatuurafhankelijke Comfort-modellen, inclusief optionele meetwaarden en buitenvergelijking. De registratie van oorspronkelijke temperatuur-, vochtigheids- of CO2-bronentiteiten verandert niet en blijft je eigen Recorder-configuratie volgen.
+
+Bestaande geschiedenis wordt niet herschreven of verwijderd. De wijziging vermindert toekomstige opslaggroei; oude registraties blijven onder de ingestelde bewaartermijn en het onderhoud van Home Assistant vallen. Een upgrade verkleint het databasebestand dus niet meteen.
 
 <a id="environmental-condition"></a>
 ## Omgevingsconditie

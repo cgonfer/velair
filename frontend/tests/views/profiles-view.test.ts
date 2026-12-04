@@ -1076,7 +1076,7 @@ describe("profiles view", () => {
 
     const row = element.shadowRoot?.querySelector(".mode-item:not(.built-in)");
     expect(row?.querySelector(".mode-item-main")?.getAttribute("aria-pressed")).toBe("false");
-    expect(row?.querySelector(".mode-item-identity > ha-icon")?.getAttribute("icon")).toBe("mdi:format-list-bulleted");
+    expect(row?.querySelector(".library-item-leading > ha-icon")?.getAttribute("icon")).toBe("mdi:format-list-bulleted");
     expect(row?.querySelector(".mode-map-arrow")).toBeNull();
     expect(row?.querySelector(".mode-profile-avatar ha-icon")?.getAttribute("icon")).toBe("mdi:briefcase-outline");
     expect(row?.querySelector(".mode-profile-avatar")?.getAttribute("style")).toContain("#123456");
@@ -1283,12 +1283,13 @@ describe("profiles view", () => {
     expect(element.shadowRoot?.querySelector(".profile-editor")).toBeNull();
     await selectFirstProfile(element);
     expect(element.shadowRoot?.querySelector(".profile-editor")).not.toBeNull();
-    expect(element.shadowRoot?.querySelectorAll(".profile-metadata-row").length).toBe(3);
+    expect(element.shadowRoot?.querySelectorAll(".profile-metadata-row").length).toBe(4);
     expect([...element.shadowRoot!.querySelector(".metadata")!.children]
       .map((child) => child.classList[0])).toEqual([
       "profile-color-field",
       "profile-icon-field",
       "description",
+      "profile-metadata-row",
     ]);
     expect(element.shadowRoot?.querySelector(".profile-name-input-wrap input")).not.toBeNull();
     expect(element.shadowRoot?.querySelector(".profile-heading-id")?.textContent).toContain("away");
@@ -3113,7 +3114,10 @@ it.each([
   document.body.append(element); await element.updateComplete;
   const row = element.shadowRoot!.querySelector(".profile-list .template-item")!;
   const rail = row.querySelector(".profile-item-actions")!;
-  expect(row.children).toHaveLength(2);
+  expect(row.children).toHaveLength(3);
+  expect(row.firstElementChild?.classList.contains("library-item-leading")).toBe(true);
+  expect(row.firstElementChild?.querySelector(".library-item-leading-icon")).not.toBeNull();
+  expect(row.firstElementChild?.querySelector(".library-order-controls")).toBeNull();
   expect([...rail.querySelectorAll("button")].map((button) => button.classList.contains("profile-item-activate") ? "base" : button.classList.contains("profile-item-apply") ? "exception" : "delete"))
     .toEqual(["base", "exception", "delete"]);
   expect(rail.querySelector(".profile-item-activate")?.getAttribute("aria-pressed")).toBe(String(basePressed));

@@ -8,8 +8,8 @@ Traducciones: [Original en inglés](shared-climate-supply.md) · [Español](shar
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-dev.20261120233407 |
-| Última sincronización | 2026-11-21 |
+| Versión de referencia | 1.9.3-beta.7 |
+| Última sincronización | 2026-12-03 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -24,6 +24,8 @@ El suministro climático compartido estima si los termostatos asociados necesita
 ## Configurar un suministro
 
 Abre **Control de suministro** en el panel de Velair y elige **Añadir suministro**. Selecciona una entrada para editarla junto al listado o debajo en pantallas estrechas. Si no hay suministros, el estado vacío ofrece **Añadir suministro**. El listado **Suministros compartidos** contiene circuitos controlados de calefacción o refrigeración; es independiente de la agrupación general de termostatos.
+
+Usa **Subir** y **Bajar** junto a las alimentaciones guardadas para ordenar esta lista. El selector de alimentación del editor de tarjetas usa el mismo orden. Mover una alimentación guarda su posición independientemente de los cambios pendientes y conserva su configuración de control automático. Consulta [Orden de las bibliotecas](usage.es.md#library-order).
 
 Indica el **Nombre del suministro**, elige un interruptor existente, selecciona la **Función del suministro** (Calefacción o Refrigeración) y los termostatos gestionados que abastece el circuito. Cada interruptor solo puede pertenecer a un suministro. Los interruptores de control de Velair no pueden utilizarse como salidas.
 

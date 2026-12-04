@@ -342,6 +342,16 @@
           "description": "Zakończ tę pauzę na początku następnego bloku harmonogramu. Termin jest ustalany przy wywołaniu i nie zmienia się po późniejszych edycjach harmonogramu. Nie można łączyć z duration_minutes. Wywołanie nie powiedzie się bez przyszłego bloku; inne powody pauzy pozostaną aktywne."
         }
       }
+    },
+    "get_notification_text": {
+      "name": "Pobierz tekst powiadomienia",
+      "description": "Zwraca szablony tytułu i treści powiadomienia blueprintu Velair w ogólnym języku Home Assistant, z angielskim jako językiem zastępczym. Ta akcja tylko zwraca tekst, nie tworzy powiadomienia ani nie zmienia sterowania klimatem.",
+      "fields": {
+        "notification": {
+          "name": "Powiadomienie",
+          "description": "Powiadomienie blueprintu do przetłumaczenia. Przed wyświetleniem uzupełnij zwrócone nazwane symbole zastępcze kontekstem automatyzacji."
+        }
+      }
     }
   },
   "selector": {
@@ -359,5 +369,29 @@
         "turn_off": "Wyłącz"
       }
     }
+  },
+  "common": {
+    "notification_room_assist_maximum_title": "Velair: ograniczona nastawa Room Assist",
+    "notification_room_assist_maximum_message": "Room Assist osiągnął maksymalną temperaturę zadaną obsługiwaną przez `{entity_id}`. Zażądano {requested}; obsługiwany limit wynosi {limit}, więc Velair zastosował {applied}. Dalsza korekta jest ograniczona, dopóki odczyty nie powrócą do zakresu obsługiwanego przez termostat. [Otwórz Velair](/velair).",
+    "notification_room_assist_minimum_title": "Velair: ograniczona nastawa Room Assist",
+    "notification_room_assist_minimum_message": "Room Assist osiągnął minimalną temperaturę zadaną obsługiwaną przez `{entity_id}`. Zażądano {requested}; obsługiwany limit wynosi {limit}, więc Velair zastosował {applied}. Dalsza korekta jest ograniczona, dopóki odczyty nie powrócą do zakresu obsługiwanego przez termostat. [Otwórz Velair](/velair).",
+    "notification_temperature_reset_title": "Wymagany reset Velair",
+    "notification_temperature_reset_message": "Ta wersja Velair znalazła opublikowane wcześniej dane w stopniach Celsjusza w starym formacie, podczas gdy Home Assistant używa stopni Fahrenheita. Harmonogram został zatrzymany. [Otwórz Velair](/velair) i użyj opcji Zresetuj Velair, aby utworzyć bezpieczne wartości domyślne w stopniach Fahrenheita.",
+    "notification_temperature_unit_changed_title": "Velair: zmieniono jednostkę temperatury",
+    "notification_temperature_unit_changed_message": "Home Assistant używa teraz innej jednostki temperatury niż zapisane dane Velair. Harmonogram został zatrzymany, aby uniknąć zastosowania nieprawidłowych nastaw. [Otwórz Velair](/velair), sprawdź zmianę i przelicz wszystkie zapisane temperatury na bieżącą jednostkę.",
+    "notification_supply_correction_heat_title": "Velair: wyłączono wspólne zasilanie",
+    "notification_supply_correction_heat_message": "Velair wyłączył {name} ({output}) dla wspólnego zasilania \"{supply_name}\" po wykryciu zewnętrznego włączenia. Automatyczne sterowanie zasilaniem było włączone, a powiązane termostaty nie miały szacowanego zapotrzebowania na ogrzewanie. Sprawdź lub wyłącz sterowanie automatyczne w sekcji Sterowanie zasilaniem. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair: wyłączono wspólne zasilanie",
+    "notification_supply_correction_cool_message": "Velair wyłączył {name} ({output}) dla wspólnego zasilania \"{supply_name}\" po wykryciu zewnętrznego włączenia. Automatyczne sterowanie zasilaniem było włączone, a powiązane termostaty nie miały szacowanego zapotrzebowania na chłodzenie. Sprawdź lub wyłącz sterowanie automatyczne w sekcji Sterowanie zasilaniem. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: automatyczne sterowanie zasilaniem wstrzymane",
+    "notification_supply_paused_message": "{name} ({output}) dla wspólnego zasilania \"{supply_name}\" wyłączono poza Velair. Automatyczne sterowanie zasilaniem pozostanie wstrzymane do jego wznowienia. Otwórz Sterowanie zasilaniem i wybierz Wznów sterowanie automatyczne. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair nie może bezpiecznie wznowić wybranych termostatów",
+    "notification_window_unavailable_message": "Co najmniej jeden czujnik otwarcia okna lub drzwi nie może potwierdzić, że strefa jest zamknięta:\n\n{contacts}\n\nDotyczy termostatów:\n\n{climates}\n\nVelair nie wznowi tych termostatów, dopóki wszystkie wybrane czujniki nie zgłoszą zamknięcia (`off`). Sterowanie klimatyzacją nadal reaguje na czujniki, które wiarygodnie zgłaszają otwarcie (`on`).",
+    "notification_occupancy_unavailable_title": "Velair: stan obecności niedostępny",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) zgłasza `{state}`. Działania W domu i Poza domem w Velair nie są wykonywane, dopóki ta encja nie zgłosi prawidłowego stanu obecności (`on`/`home`) lub nieobecności (`off`/`not_home`).",
+    "notification_seasonal_sensor_title": "Velair: temperatura niedostępna",
+    "notification_seasonal_sensor_message": "Automatyzacja {automation_name} ({automation_id}) nie może użyć {sensor_name} ({sensor_id}): wartość `{value}`, jednostka `{unit}`. Wymagana jest liczba skończona i jednostka °C lub °F. Działania sezonowe są wstrzymane; bieżący wybór zostaje zachowany.",
+    "notification_seasonal_configuration_title": "Velair: nieprawidłowa konfiguracja sezonowa",
+    "notification_seasonal_configuration_message": "Sprawdź {automation_name} ({automation_id}): dolny próg musi być niższy niż górny, jednostką musi być °C lub °F, a opóźnienie musi być dodatnie. Działania sezonowe nie zostaną wykonane do czasu poprawienia konfiguracji."
   }
 }

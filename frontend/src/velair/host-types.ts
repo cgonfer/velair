@@ -14,6 +14,7 @@ import type {
   HomeAssistant,
   NormalizedBlocks,
   PanelSettings,
+  PlannedReturnTarget,
   PortableSection,
   PreconditioningSettings,
   PreconditioningSettingsUpdate,
@@ -58,13 +59,14 @@ export type VelairViewHost = {
   _templateLibrarySource: "templates" | "presets";
   _selectTemplateLibrarySource(source: "templates" | "presets"): void;
   _editPreset?(key: string): void;
-  _setPresetLibraryDirty?(dirty: boolean, draft?: import("./types").PresetLibraryDraft): void;
+  _setPresetLibraryDirty?(dirty: boolean, draft?: import("./types").PresetLibraryDraft, busy?: boolean): void;
+  _presetLibraryBusy?: boolean;
   _presetLibraryDraft?: import("./types").PresetLibraryDraft;
   _sharedSupplyLibraryDraft?: import("./components/shared-demand-settings-element").SharedSupplyLibraryDraft;
   _setSharedSupplyLibraryState?(dirty: boolean, draft?: import("./components/shared-demand-settings-element").SharedSupplyLibraryDraft, busy?: boolean): void;
   _resourceProfileKey?: string;
   _openResourceUsage?(usage: import("./types").ResourceUsage): void;
-  _openNextEventSchedule?(entityId: string, weekday?: string, modeId?: string): void | Promise<void>;
+  _openNextEventSchedule?(entityId: string, weekday?: string, target?: string | PlannedReturnTarget): void | Promise<void>;
   _draftTemplateLink?: import("./types").TemplateLink;
   _draftConfigurationRevision?: number;
   _materializingTemplate?: boolean;
@@ -167,7 +169,7 @@ export type VelairViewHost = {
   _diagnosticsExportOpen: boolean;
   _diagnosticsRedactEntityIds: boolean;
   _temperatureMigrationAction?: "°C" | "°F";
-  _templateAction?: "save" | "delete";
+  _templateAction?: "save" | "delete" | "order";
   _blockEditorIdPrefix?: string;
   _targetFormatEntityId?: string;
   _templateApplication?: import("./controllers/template-application").TemplateApplicationState;
@@ -186,6 +188,7 @@ export type VelairViewHost = {
   _api(): VelairApiClient | undefined;
   _applySelectedDayToZones(): Promise<void>;
   _applyScheduleData(data: ScheduleResponse, options?: { forceDraft?: boolean }): void;
+  _isScheduleResponseCurrent?(data: ScheduleResponse): boolean;
   _openLearningDiagnostics(entityId: string): void;
   _applyDiagnosticsSnapshot(diagnostics?: DiagnosticsSnapshot): void;
   _setDiagnosticsSourceFilterOpen(open: boolean, returnFocus?: boolean): void;
@@ -276,6 +279,7 @@ export type VelairViewHost = {
     phase?: "entering" | "active" | "leaving";
   }[];
   _moveSettingsZone(entityId: string, direction: -1 | 1): void;
+  _moveTemplateItem(id: string, direction: -1 | 1): Promise<void>;
   _orderedWeekdays(): string[];
   _orderedZoneIds(entityIds: string[]): string[];
   _visibleZoneIds(entityIds: string[]): string[];

@@ -9,8 +9,8 @@ Traductions: [Original en anglais](room-assist.md) · [Español](room-assist.es.
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.5 |
-| Dernière synchronisation | 2026-11-25 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-05 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -56,11 +56,33 @@ Avec **Non configurée**, les paires en mode fixe sont envoyées sans modificati
 5. Réglez la bande morte de Room Assist pour définir les limites basse et haute du chauffage ou refroidissement fixe autour de la cible unique ou de la référence de plage choisie, ou la marge neutre des modes automatiques à cible unique et des bandes natives `heat_cool`.
 6. Ajustez **Écart d’assistance maximal** si la valeur par défaut est trop faible pour la pièce ou inférieure à l’écart de consigne dont le thermostat peut avoir besoin pour arrêter de chauffer ou refroidir.
 7. Choisissez éventuellement **Freinage : Modéré** ou **Élevé** pour retirer la demande plus fermement. Ces niveaux nécessitent une bande morte Room Assist supérieure à zéro. **Par défaut** conserve le fonctionnement existant.
-8. Configurez éventuellement **Marge minimale de commande** si les petites corrections ne font pas réagir le thermostat. Augmentez d’abord l’Écart d’assistance maximal si nécessaire ; la marge ne peut pas le dépasser. Laissez-la à `0` pour conserver le comportement existant.
-9. Ajustez **Délai d’actualisation** si les mises à jour semblent trop lentes ou trop fréquentes.
+8. Configurez éventuellement **Marge minimale de demande** si les petites corrections ne font pas réagir le thermostat. **Marge minimale de retrait** la suit initialement ; saisissez une valeur distincte ou choisissez **Utiliser la marge de demande** pour rétablir l’héritage. Les deux marges doivent respecter l’Écart d’assistance maximal. Laissez la demande à `0` et le retrait hérité pour conserver le comportement existant.
+9. Activez éventuellement **Limiter la consigne à la cible programmée** en chauffage ou refroidissement fixe. Cela empêche la consigne assistée finale de descendre sous la cible de chauffage programmée ou de dépasser la cible de refroidissement. L’option est désactivée par défaut.
+10. Ajustez **Délai d’actualisation** si les mises à jour semblent trop lentes ou trop fréquentes.
 
 Seule l’option sélectionnée est affichée. Lorsque **Capteur fixe** est déjà le mode enregistré, changer son capteur est enregistré immédiatement. Passer de **Capteur fixe** à **Selon les horaires**, ou inversement, modifie un brouillon : **Enregistrer** applique le mode et ses réglages, et **Annuler** rétablit la configuration enregistrée. Le capteur fixe et la programmation enregistrée sont conservés lors du changement ; les deux ne sont pas activés en même temps.
 
+
+<a id="understand-and-try"></a>
+### Comprendre et essayer
+
+Les réglages sont regroupés par fonction et tous les groupes sont initialement repliés ; développez ceux dont vous avez besoin. **Quand demander et retirer** contient la bande et le freinage. **Réponse du thermostat** contient les deux marges minimales et l’Écart d’assistance maximal. **Protection et mises à jour** contient la limite de cible programmée et le délai d’actualisation. Les groupes fermés résument les valeurs enregistrées, notamment l’héritage du retrait et une limite de cible activée. Les commandes normales continuent d’enregistrer dès modification. Les explications longues restent accessibles par les boutons d’aide sans occuper constamment la configuration.
+
+Choisissez **Comprendre et essayer**, ou **Voir l’effet** dans l’aide d’un champ, pour ouvrir un essai indépendant. Le graphique vient en premier. Les questions dessous expliquent les réglages et révèlent leurs commandes ; ouvrir une question ne choisit aucune valeur. L’entrée générale laisse les questions fermées ; **Voir l’effet** ouvre celle du champ concerné. Chaque question propose une manière de comparer les changements et ses descriptions expliquent les commandes. Un message au-dessus du graphique suit l’étape sélectionnée sans la masquer. L’avis visible précise qu’aucune commande n’est envoyée et que la préparation temporaire est exclue. **Pièce**, **Cible**, **Appareil** et **Consigne** gardent les noms du graphique en direct. Ici, Consigne est une demande calculée d’exemple, jamais une preuve de transmission. Le message distingue cette consigne d’équipement de la mesure de pièce à laquelle la demande s’arrête ou reprend.
+
+1. Sélectionnez le mode fixe Chauffage ou Refroidissement de l’exemple. Les cibles uniques et les plages fixes avec référence configurée sont prises en charge. Auto et Chauffage/Refroidissement natif restent configurables mais ne sont pas reproduits ici.
+2. Ouvrez une question et modifiez ses valeurs d’essai. Les commandes liées apparaissent ensemble, par exemple marge de demande et correction maximale. Un retrait à zéro reste indépendant ; **Utiliser la marge de demande** rétablit l’héritage. Une comparaison compacte près des commandes garde le résultat accessible sur mobile. Son explication suit le réglage modifié ou explicitement choisi ; passer à un autre champ avec Tab ne lui attribue pas le changement précédent. Avec plusieurs modifications, Actuel/Essai compare l’essai complet. **Voir où cela change** parcourt les résultats en cache sans changer les valeurs ni demander un autre aperçu. Un réglage ne change pas forcément chaque échantillon : pas, limites et phase de l’appareil peuvent absorber son effet.
+3. Alternez **Actuel** et **Essai** à la même étape. Lancez, mettez en pause ou avancez/reculez d’une étape. La lecture déplace doucement le graphique entre les échantillons calculés ; la pause fige toute la transition visible, y compris repères, connecteurs et taille des cercles. La hauteur réservée évite que les libellés superposés déplacent les commandes. Le graphique indique **Exemple** et **Consigne** : ce sont des demandes calculées, pas des commandes transmises. Pas, limites physiques et protections peuvent absorber un changement. En pause, **Consigne** garde son nom et identifie la dernière valeur d’équipement calculée avec une explication distincte ; ce n’est pas une commande interpolée. La pastille Pièce montre la mesure figée. Modifier un réglage de régulation conserve cette mesure et la partie aller ou retour du cycle. Les deux variantes recalculent leur propre historique de phases à cette température, sans utiliser l’ancien numéro d’échantillon à sa place. Changer la bande actualise les hachures et la légende même si le freinage Élevé retire toujours à la cible.
+4. Développez **Données et détails de l’exemple** pour consulter ou modifier la cible et la mesure interne. Les valeurs réelles disponibles initialisent l’exemple ; les valeurs fournies sont signalées lorsqu’une mesure manquait. Elles ne s’appliquent jamais au programme réel ni au mode de l’équipement. Les détails du graphique, les données techniques et les raccourcis vers les étapes du cycle sont toujours disponibles. Modifier mode, cible ou mesure interne lance un nouveau cycle. Les plages doivent conserver une largeur positive réalisable avec le pas et les limites de l’appareil. Les valeurs incompatibles sont refusées sans rétrécir discrètement la bande. Corrigez-les dans les données de l’exemple : elles sont conservées après une erreur et le graphique précédent est identifié comme dernier exemple calculé.
+5. Vérifiez les colonnes alignées **Actuel** et **Essai** dans **Changements à appliquer**, puis choisissez **Appliquer les changements** ou abandonnez l’essai. Seuls les réglages Room Assist modifiés sont enregistrés. Si configuration, autorité de contrôle, capacités ou unités changent, actualisez et vérifiez l’exemple avant d’appliquer. Un échec conserve le brouillon pour correction ou nouvel essai.
+
+Cliquez hors de la boîte de dialogue, utilisez son bouton de fermeture, Échap ou **Abandonner** pour quitter. Si des réglages Room Assist diffèrent des valeurs enregistrées, confirmez leur abandon ; annuler garde l’essai ouvert. Modifier les mesures illustratives, le mode d’exemple ou la lecture ne demande pas de confirmation. La boîte reste ouverte pendant l’enregistrement par **Appliquer les changements**.
+
+Les mesures de pièce suivent un parcours illustratif aller-retour ; la mesure interne reste figée sauf modification. L’exemple ne prédit ni l’évolution de la pièce, ni l’inertie thermique, ni la durée de chauffage/refroidissement. Il montre la régulation normale sans supplément temporaire de préparation. Élevé utilise le nombre de pas déjà configuré dans Réglages ; sa profondeur n’est pas un second réglage d’essai.
+
+Le délai d’actualisation a sa propre séquence virtuelle d’événements. La première mesure ouvre la fenêtre ; les suivantes actualisent ses entrées sans repousser l’échéance. Velair utilise actuellement le plus petit délai parmi les candidats Room Assist actifs. L’exemple affiche délais configuré et effectif lorsqu’une autre zone le réduit. Les secondes virtuelles décrivent cette fenêtre, pas une prévision thermique. Visiter cette vue conserve la position en pause du cycle. **Revenir au cycle**, ou fermer la question du délai, rétablit cette position et garde les réglages d’essai. Le délai change le rythme des mises à jour, pas la bande spatiale de commande.
+
+Lecture, pause et reprise réutilisent les résultats sans nouvelles demandes d’aperçu. La pause capture immédiatement l’illustration sans la remplacer par un échantillon calculé antérieur ou ultérieur. Modifier un réglage évalue la mesure figée de la pièce via l’aperçu en lecture seule. Les cercles complets changent doucement de taille lorsque les températures se rejoignent ou se séparent ; le graphique en direct garde ses repères. Le mouvement visuel n’interpole pas de nouvelles décisions : les demandes numériques restent celles des échantillons calculés. La lecture se met en pause lorsque la page est masquée et s’arrête à la fermeture ; la réduction des animations permet une navigation sans lecture automatique. Une navigation explicite entre vues du graphique libère l’illustration figée vers son échantillon calculé. Explorer n’envoie jamais de commande climatique, n’enregistre aucune configuration, ne change pas la phase réelle et n’ajoute aucune observation d’apprentissage.
 
 <a id="optional-braking"></a>
 
@@ -101,24 +123,39 @@ Les consignes physiques minimale et maximale peuvent limiter le freinage disponi
 
 Le freinage réduit la demande de chauffage ou refroidissement ; il ne confirme pas l’arrêt de la vanne, du compresseur ou du thermostat. Le contrôle de l’équipement, ses durées minimales de fonctionnement et l’inertie thermique peuvent toujours provoquer un dépassement. Ce réglage n’apprend pas les cycles et ne retire pas la demande avant la cible programmée. Validez-le avec des cycles réels avant de vous fier à un niveau pour une pièce donnée.
 
-Les exports portables utilisent le modèle **30** pour conserver le nombre de pas du freinage Élevé, le niveau de freinage, les décalages de préparation et la marge minimale de commande. Les imports anciens compatibles sans nombre de pas Élevé utilisent `2`. Gardez une sauvegarde de la version précédente pour un éventuel retour en arrière ; les anciennes versions de Velair ne peuvent pas importer les exports du modèle 30.
+Les exports portables utilisent le modèle **32** pour conserver les marges distinctes de demande et de retrait, la limite facultative de cible programmée, le nombre de pas du freinage Élevé, le niveau de freinage et les décalages de préparation. Les imports anciens compatibles sans nombre de pas Élevé utilisent `2`. Gardez une sauvegarde de la version précédente pour un retour en arrière ; les anciennes versions de Velair ne peuvent pas importer les exports du modèle 32.
 
 <a id="minimum-control-margin"></a>
 
 ### Marge minimale de commande
 
-Certains thermostats ont besoin d’un écart important entre leur température interne et la consigne demandée avant de réagir. Un capteur fixé au radiateur peut mesurer plusieurs degrés de plus que la pièce alors que le capteur externe demande encore du chauffage. **Marge minimale de commande** demande au moins cet écart pendant une correction Room Assist à laquelle elle peut s’appliquer. Elle est facultative et vaut `0` par défaut.
+Certains thermostats ont besoin d’un écart important entre leur température interne et la consigne avant de réagir. Un capteur fixé au radiateur peut mesurer plusieurs degrés de plus que la pièce alors que le capteur externe demande encore du chauffage. **Marge minimale de demande** demande au moins cet écart pendant la demande de chauffage ou de refroidissement. **Marge minimale de retrait** renforce la correction opposée pendant le retrait. La demande vaut `0` par défaut ; le retrait la suit jusqu’à la saisie d’un nombre distinct. Le comportement par défaut reste inchangé, y compris les mises à jour depuis d’anciens clients.
 
 Ces réglages ont des fonctions différentes :
 
 | Réglage | Fonction |
 | --- | --- |
 | Zone morte de Room Assist | Détermine la bande de commutation ou neutre du capteur externe de la pièce. |
-| Marge minimale de commande | Renforce une correction applicable par rapport à la mesure interne du thermostat. |
+| Marge minimale de demande | Renforce une demande par rapport à la mesure interne du thermostat. |
+| Marge minimale de retrait | Renforce le retrait ; suit initialement la marge de demande. |
 | Écart d’assistance maximal | Plafonne cette correction ; augmenter seulement le maximum ne demande pas une correction plus forte. |
 | Freinage | Modifie les seuils de retrait de la demande et ajoute une protection de la consigne programmée. |
 
-La marge accepte `0–10 °C` (`0–18 °F`) et ne peut pas dépasser l’Écart d’assistance maximal. Si les réglages sont incompatibles, Velair demande d’augmenter d’abord le maximum ou de réduire la marge. Il ne modifie aucun des deux automatiquement. Les incréments du champ suivent le pas effectif de consigne de l’appareil.
+Les deux marges acceptent `0–10 °C` (`0–18 °F`) et ne peuvent pas dépasser l’Écart d’assistance maximal. Si les réglages sont incompatibles, Velair demande d’augmenter d’abord le maximum ou de réduire la marge. Il ne modifie aucun des deux automatiquement. Les incréments du champ suivent le pas effectif de consigne de l’appareil.
+
+Room Assist compare d’abord sa consigne arrondie habituelle à la mesure interne de l’équipement. Si l’écart atteint déjà le minimum choisi dans le sens demandé et respecte le maximum, la consigne est conservée. Le minimum n’est pas ajouté à une correction déjà suffisante.
+
+Avec un pas effectif de `0.5 °C` :
+
+| Mesure interne | Consigne habituelle | Minimum | Résultat avant les protections ultérieures |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` vers le haut | Garder `23.5 °C` : l’écart est déjà de `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` vers le haut | Utiliser `23 °C` : `22.5 °C` ne donne que `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` vers le bas | Utiliser `21.5 °C` : `22 °C` ne donne que `0.3 °C`. |
+
+Vers le haut correspond à demander du chauffage ou retirer du refroidissement ; vers le bas, à demander du refroidissement ou retirer du chauffage. La comparaison utilise la mesure interne telle que rapportée, sans l’arrondir d’abord au pas de consigne.
+
+Un minimum positif conserve aussi la protection existante de correction maximale. Par exemple, en retrait de chauffage avec mesure interne `21.4 °C`, une consigne habituelle de `20.5 °C` est distante de `0.9 °C`. Avec maximum `0.6 °C` et minimum `0.1 °C`, utilisez `21 °C` pour respecter le maximum. Un minimum nul conserve le calcul et l’arrondi antérieurs. Aucun minimum ne change la bande de commutation de la pièce.
 
 Par exemple, configurez une cible de chauffage de `19.5 °C`, une zone morte de `±0.3 °C`, le freinage **Par défaut**, et la marge ainsi que le maximum à `10 °C`. Avec une mesure interne de `21.5 °C` et un pas de consigne compatible de `0.5 °C` :
 
@@ -139,6 +176,17 @@ Le pas et les limites physiques peuvent empêcher d’atteindre la marge demand�
 La protection de la consigne programmée, le freinage et les décalages temporaires de préparation peuvent produire un déplacement final supérieur à l’Écart d’assistance maximal. Ce réglage limite la correction Room Assist, et non chaque protection ou supplément temporaire appliqué ensuite. Pendant la préparation, la marge suit sa direction actuelle avant l’ajout du supplément.
 
 Cette fonction demande un écart de consigne. Elle ne confirme ni l’ouverture physique de la vanne, ni le fonctionnement du compresseur, ni un arrêt immédiat. Utilisez la plus petite marge efficace pour votre équipement et vérifiez des cycles réels complets de chauffage ou de refroidissement.
+
+Régler le retrait sur `0` supprime uniquement son renforcement minimal. La correction signée normale et le freinage choisi s’appliquent toujours. Par exemple, avec cible de chauffage `20 °C`, pièce `21 °C`, équipement `20 °C`, bande nulle et freinage Par défaut, Room Assist peut encore demander `19 °C`. En refroidissement, cible `24 °C`, pièce `23 °C` et équipement `24 °C` peuvent demander `25 °C`. Choisissez **Utiliser la marge de demande** pour supprimer la personnalisation plutôt que copier sa valeur actuelle : les futures modifications de demande agiront alors aussi sur le retrait.
+
+<a id="optional-scheduled-target-limit"></a>
+### Limite facultative de cible programmée
+
+**Limiter la consigne à la cible programmée** ajoute une protection finale à la sortie Room Assist. En chauffage, aucune consigne ne peut être sous la cible nominale programmée ; en refroidissement, aucune ne peut être au-dessus. Les exemples précédents envoient donc au moins `20 °C` en chauffage et au plus `24 °C` en refroidissement. Une cible de chauffage hors grille utilise le premier pas valide supérieur ; en refroidissement, le premier inférieur. Les plages en mode fixe utilisent la référence configurée et déplacent les deux limites ensemble en conservant leur largeur réalisable. Si aucune cible valide ne respecte limites physiques et pas, l’erreur de transmission existante apparaît au lieu de franchir la frontière.
+
+Cette protection intervient après correction normale, marges minimales, freinage et supplément de préparation. Elle peut remplacer une consigne de freinage Modéré ou Élevé sans changer les seuils d’arrêt/reprise de la pièce. L’Écart d’assistance maximal limite toujours la correction précédente ; la protection finale peut dépasser cette limite. Le graphique et les données techniques montrent la demande finale et expliquent une demande de freinage interceptée. Le supplément effectif de préparation peut être absorbé en partie ou totalement ; sa base plus le supplément effectif reste égale à la demande finale.
+
+Le réglage reste enregistré mais inactif en modes automatiques, bandes natives Chauffage/Refroidissement ou lorsque Room Assist ne s’applique pas ; son état explique pourquoi. Conserver et Température uniquement l’utilisent si le mode effectif est Chauffage ou Refroidissement fixe. Les nouveaux blocs programmés, Profils et ordres explicites peuvent toujours changer la cible nominale. L’alimentation climatique partagée continue d’utiliser demande et seuils existants de la pièce, indépendamment de cette protection finale de consigne.
 
 <a id="optional-sensor-schedule-beta"></a>
 
@@ -316,6 +364,12 @@ Les exemples suivants utilisent une programmation de refroidissement à `22 °C`
 | `21 °C` | `25 °C` | `25 °C` | `26 °C` | `26 °C` | La consigne inverse plus forte est déjà au-dessus de la programmation, du côté sûr ; elle est conservée. |
 
 Le chauffage est symétrique. Avec une programmation à `20 °C`, une mesure externe de `21 °C` et interne de `24 °C`, le résultat signé est `23 °C` ; la protection applique plutôt le plafond programmé de `20 °C`. Si la pièce est à `24 °C` et la mesure interne à `21.5 °C`, le résultat inverse plus fort de `17.5 °C` est déjà sûr et reste inchangé.
+
+Lorsque la protection de la cible programmée détermine la demande finale sans ajustement ultérieur, le graphique en direct l’identifie à côté de **Consigne**. Si une autre limite change la demande finale, son indication existante garde la priorité et la protection précédente reste expliquée dans les détails. Survolez, ciblez au clavier ou touchez la pastille pour voir la valeur calculée, la frontière applicable et le résultat final connu. **Explication** et **Données techniques** utilisent les mêmes éléments. L’indication exige une intervention enregistrée ; correspondre à **Cible** ne signifie pas que la protection a changé la demande.
+
+L’exemple guidé montre la même cause dans son graphique, son explication et sa comparaison compacte. Ce sont des demandes calculées, pas des commandes transmises. **Actuel** et **Essai** peuvent avoir des consignes finales identiques alors qu’une seule a été limitée ; l’explication nomme la variante concernée sans attribuer sa protection à l’autre. Pour les plages, les valeurs intermédiaires identifient la référence choisie et la Consigne finale reste la paire complète. Le freinage garde son nom et les limites ultérieures de pas, de plage, physiques ou de cible facultative sont indiquées séparément sans attribuer tout le résultat final à la protection précédente.
+
+Cette protection de retrait diffère de **Limiter la consigne à la cible programmée** : le plafond habituel en chauffage/plancher en refroidissement empêche une demande non motrice de passer du côté demandant une activité. La limite facultative empêche une consigne de chauffage sous la Cible ou de refroidissement au-dessus. Aucune explication ne confirme l’arrêt physique de l’équipement.
 
 L’inversion reste donc utile avec la protection : elle peut aller plus loin du côté ne demandant pas de fonctionnement si la mesure de l’appareil le permet, tandis que la protection couvre les cas où cette mesure a dérivé du mauvais côté.
 

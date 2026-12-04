@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](shared-climate-supply.md) · [Español](shared-c
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-dev.20261120233407 |
-| Laatst gesynchroniseerd | 2026-11-21 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -24,6 +24,8 @@ Gedeelde klimaattoevoer schat of gekoppelde thermostaten verwarming of koeling n
 ## Een toevoer instellen
 
 Open **Toevoerregeling** in het Velair-paneel en kies **Toevoer toevoegen**. Selecteer een toevoer in de lijst om de details ernaast te bewerken, of eronder op een smal scherm. De lege lijst biedt dezelfde toevoegactie. **Gedeelde toevoeren** bevat geregelde verwarmings- of koelcircuits en staat los van algemene thermostaatgroepen.
+
+Gebruik **Omhoog verplaatsen** en **Omlaag verplaatsen** naast opgeslagen toevoeren om deze lijst te ordenen. De toevoerkiezer in de kaarteditor gebruikt dezelfde volgorde. Een verplaatsing slaat de weergavepositie op, onafhankelijk van openstaande toevoerwijzigingen, en behoudt de opgeslagen automatische regeling. Zie [Bibliotheekvolgorde](usage.nl.md#library-order).
 
 Vul de **Toevoernaam** in, kies een bestaande **Toevoerschakelaar**, het **Doel van de toevoer** (Verwarmen of Koelen) en de beheerde thermostaten van dat circuit. Elke schakelaar mag bij slechts één toevoer horen. Velairs eigen bedieningsschakelaars mogen geen toevoeruitgangen zijn.
 

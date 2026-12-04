@@ -8,8 +8,8 @@ Traduções: [Original em inglês](shared-climate-supply.md) · [Español](share
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-dev.20261120233407 |
-| Última sincronização | 2026-11-21 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -33,6 +33,8 @@ ou abaixo em uma tela estreita. Sem fornecimentos, o convite inicial oferece a
 mesma ação. A lista **Fornecimentos compartilhados** representa circuitos de
 aquecimento ou resfriamento controlados, separados de agrupamentos gerais de
 termostatos.
+
+Use **Subir** e **Mover para baixo** ao lado dos fornecimentos salvos para organizar esta lista. O seletor de fornecimento no editor do cartão usa a mesma ordem. Mover um fornecimento salva sua posição independentemente de edições pendentes e preserva a configuração salva do controle automático. Consulte [Ordem das bibliotecas](usage.pt-br.md#library-order).
 
 Defina o **Nome do fornecimento**, escolhe um interruptor existente e a
 **Finalidade do fornecimento** (Aquecimento ou Resfriamento), e seleciona os

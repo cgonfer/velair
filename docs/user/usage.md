@@ -12,6 +12,31 @@ The group owns one schedule, Profile assignment and learning model; Overview
 continues to show the individual devices. Configure membership in the Room groups
 tab and display order in Settings.
 
+## Library order
+
+Use the **Move up** and **Move down** buttons beside saved entries to arrange
+Profiles, custom Modes, Templates, Climate presets, Room groups and shared
+supplies. The buttons appear only when at least two saved entries are visible;
+new drafts do not count and do not receive arrows. The controls are available
+on mobile, tablet and desktop. Each move is saved immediately, independently of
+changes pending in the resource editor. Discarding a draft keeps the saved order.
+
+Selectors reuse the corresponding library order, including Active setup,
+Profiles inside Modes, schedule templates and presets, Planned Return targets,
+and the supply selector in the card editor. Built-in choices retain their
+positions. New Profiles, custom Modes, Templates, presets and supplies appear at
+the end; renaming an entry keeps its position.
+
+Room groups share the unit order configured in Settings. Moving a group in its
+library changes the groups' relative order in other unit-based views while
+keeping independent climates in their existing positions. A new group initially
+takes the position of its earliest member. Member order inside a group remains
+a separate setting.
+
+Order is stored by Velair and shared across browsers. Include **Settings** when
+exporting and importing a backup to carry the library preferences. Importing
+resources alone retains compatible local ordering preferences.
+
 ## Climate name display
 
 In the sidebar panel's **Settings**, **Climate name display** chooses how managed
@@ -448,9 +473,9 @@ view: planned-return
 ```
 
 For a normal pending departure, a timer row explains the empty-home check and
-shows its backend deadline in Home Assistant local time. The Away Mode activates
+shows its backend deadline in Home Assistant local time. The Away setup activates
 only after confirmation if all sources still report absence. There is no live
-countdown or departure timeline before confirmation. With **Apply Away mode now**,
+countdown or departure timeline before confirmation. With **Apply Away setup now**,
 Away and its timeline start immediately; departure confirmation separately gates
 automatic return from presence while scheduled preparation and arrival stay active.
 
@@ -462,7 +487,7 @@ occupancy sources, these indicators are omitted: **Plan return** explicitly
 confirms departure and activates Away immediately, without waiting. The saved
 arrival still controls preparation and destination activation; Velair cannot
 detect physical arrival without sources. Configured unknown/unavailable sources
-keep their normal waiting behavior unless **Apply Away mode now** is selected,
+keep their normal waiting behavior unless **Apply Away setup now** is selected,
 and the weekly routine requires sources. Set a future return date and time before leaving or
 while already away. An active episode offers only **Cancel** and **Change
 arrival**. Cancel stops the return automation and restores the previous
@@ -1221,6 +1246,15 @@ Detailed heating, cooling, automation, and Lovelace examples are documented in [
 
 Room Sensor Assist is an advanced option that requires a room temperature sensor but does not require Adaptive Preconditioning. For a fixed `heat` or `cool` block with a non-zero deadband, Velair treats the lower and upper deadband edges as switching limits. It retains one runtime phase until the external sensor reaches the opposite edge, then reverses: fixed heating initializes safely towards the lower edge and fixed cooling towards the upper edge. Maximum assist delta caps the signed correction from the currently active edge. A deadband of `0` preserves the previous signed correction around the central target. Scalar `auto` and `heat_cool` targets retain that neutral behavior, and native `heat_cool` ranges retain their stable holding-band behavior, so Velair does not force an automatic unit to alternate actively between heating and cooling. The deadband defaults to `0.3 °C` or `1 °F`, supports `0.1` degree steps from `0` through `5 °C` or `9 °F`, and applies immediately when saved. Maximum assist delta defaults to `2 °C` or `4 °F` and can be configured in `0.1` degree steps up to `10 °C` or `18 °F`. The visible schedule target or range remains unchanged, and target-step alignment, scheduled protection, and physical climate limits still apply. The phase is runtime-only and starts fresh after a block, target or mode change, Room Assist clearing, or integration reload. Velair influences the unit through its target; it cannot override device hysteresis, compressor protection, or minimum run time, so use an `Off` block when an explicit shutdown is required.
 
+Room Assist settings are grouped into **When to request and withdraw**,
+**Thermostat response**, and **Protection and updates**, with saved-value
+summaries. The normal controls retain immediate saving. **Understand and try**
+opens a separate draft and a bounded illustrated Heat/Cool cycle using the same
+control calculations. Nothing is sent or saved until **Apply changes**; the
+example does not predict physical heating/cooling time. See
+[the guided example](room-assist.md#understand-and-try) for comparison, inheritance,
+effective update delay and supported fixed-range references.
+
 Velair follows Home Assistant's configured temperature unit. There is no separate Celsius or
 Fahrenheit setting. Settings shows that Home Assistant unit as a
 read-only value so the active behavior can be verified; change it from Home
@@ -1245,9 +1279,9 @@ Celsius without asking, keeps the scheduler stopped, and directs the user to
 fresh Fahrenheit defaults. After that upgrade, later Home Assistant unit
 changes use the full explicit conversion described above and preserve data.
 
-Current portable model v30 exports preserve raw values and declare their unit.
-Earlier Velair versions cannot import v30 exports; use a version that supports
-v30 to restore them. Older supported files, including v4, v5, v8, and v9,
+Current portable model v32 exports preserve raw values and declare their unit.
+Earlier Velair versions cannot import v32 exports; use a version that supports
+v32 to restore them. Older supported files, including v4, v5, v8, and v9,
 remain importable. Imports
 convert selected thermal data when the file and the current Home Assistant unit
 differ. Older files without a unit are treated as Celsius because all published
@@ -1561,11 +1595,12 @@ The file can contain:
 - climate profile definitions.
 - mode definitions.
 
-Current model 30 exports preserve both template link types, preset references,
+Current model 32 exports preserve both template link types, preset references,
 Preconditioning master relationships, target-format and reference policies,
 room-group ownership and shared configuration. Zone settings also retain optional
 Room Assist sensor schedules, the selected braking level, per-zone High braking
-step count and the minimum control margin, independently of
+step count, separate request/withdrawal minimum margins and the optional
+scheduled-target limit, independently of
 thermal schedules and Profiles.
 Accepted master execution anchors
 remain local and are not exported. Exporting schedules or Profiles includes
@@ -1574,7 +1609,7 @@ data is involved, required room groups, schedules and Profiles are also included
 even when starting from a learning export. Imports validate the combined configuration, including existing
 consumers of replaced shared resources. Presets merge by stable key: matching keys
 are replaced, while local presets absent from the file remain. Existing backups
-remain importable; older Velair versions cannot import model 30 files. Keep a
+remain importable; older Velair versions cannot import model 32 files. Keep a
 backup from the previous version if you might need to downgrade. See
 [the backup example](linked-schedule-examples.md#back-up-the-whole-setup).
 

@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](room-groups.md) · [Español](room-groups.es.md)
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.6 |
-| Laatst gesynchroniseerd | 2026-11-08 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -125,6 +125,8 @@ Deze Handmatig/Automatisch-besturing staat los van de modus **Handmatig** bij di
 ## Weergavevolgorde
 
 Verplaats groepen en onafhankelijke apparaten met de bestaande volgorderegelaars in Instellingen. Een nieuwe groep neemt eerst de positie van zijn vroegste lid. Orden leden in het detailpaneel bij Kamergroepen. Overzicht vouwt de groep uit in opeenvolgende individuele items in die volgorde; schemakeuzes tonen één groepsitem. Het backend bewaart beide volgorden.
+
+De bibliotheek **Kamergroepen** biedt ook **Omhoog verplaatsen** en **Omlaag verplaatsen**. Hiermee verplaats je groepen binnen dezelfde opgeslagen eenheidsvolgorde: onafhankelijke klimaatapparaten behouden hun plaats, terwijl de groepen hun posities uitwisselen. Het resultaat wordt gedeeld met Instellingen en andere eenheidsweergaven. Een verplaatsing wordt direct opgeslagen, onafhankelijk van openstaande wijzigingen in groepsleden of configuratie.
 
 De ledenlijst toont alleen geselecteerde apparaten. Nieuwe worden achteraan toegevoegd zonder de bestaande volgorde te veranderen. Gebruik pijlen om te ordenen en verwijderen om een lid weg te halen. Lange lijsten kunnen volledig worden uitgeklapt. Lidmaatschapswijzigingen worden pas na controleren en opslaan toegepast.
 

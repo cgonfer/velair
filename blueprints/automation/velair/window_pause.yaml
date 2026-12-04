@@ -1,4 +1,4 @@
-# Velair blueprint version: 1.0.0
+# Velair blueprint version: 1.1.0
 # Minimum Velair version: 1.6.0
 # Minimum Home Assistant version: 2024.6.0
 blueprint:
@@ -7,7 +7,7 @@ blueprint:
     Pause one or more Velair-managed climates after any selected window or door
     remains open, then resume them only after every selected contact is closed.
     Unavailable contacts block resumption and produce one delayed diagnostic
-    notification for the selected thermostats. Blueprint version 1.0.0.
+    notification for the selected thermostats. Blueprint version 1.1.0.
     Requires Velair 1.6.0 or newer and Home Assistant 2024.6.0 or newer.
   domain: automation
   author: Cristian Gonzalez Fernandez
@@ -182,29 +182,51 @@ action:
               {{ expand(opening_entities)
                  | selectattr('state', 'in', ['unknown', 'unavailable'])
                  | list | count > 0 }}
-          - service: persistent_notification.create
-            data:
-              notification_id: "{{ availability_notification_id }}"
-              title: "Velair cannot safely resume {{ managed_climates | count }} managed thermostat{{ '' if managed_climates | count == 1 else 's' }}"
-              message: >-
+          - variables:
+              notification_contacts: >-
                 {% set contacts = expand(opening_entities)
-                   | selectattr('state', 'in', ['unknown', 'unavailable'])
-                   | list %}
-                One or more window or door contacts cannot confirm that the zone is closed:
-
+                   | selectattr('state', 'in', ['unknown', 'unavailable']) | list %}
                 {% for contact in contacts -%}
                 - {{ contact.name or contact.entity_id }} ({{ contact.entity_id }}): {{ contact.state }}
                 {% endfor %}
-
-                Affected thermostats:
-
+              notification_climates: >-
                 {% for climate in managed_climates -%}
                 - {{ state_attr(climate, 'friendly_name') or climate }} ({{ climate }})
                 {% endfor %}
+              notification_text:
+                title: Velair cannot safely resume the selected thermostats
+                message: |-
+                  One or more window or door contacts cannot confirm that the zone is closed:
 
-                Velair will not resume these climates until every selected contact
-                reports closed (`off`). Climate control still reacts to contacts
-                that reliably report open (`on`).
+                  {contacts}
+
+                  Affected thermostats:
+
+                  {climates}
+
+                  Velair will not resume these climates until every selected contact reports closed (`off`). Climate control still reacts to contacts that reliably report open (`on`).
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set support = namespace(available=false) %}
+                  {% for entity_id in integration_entities('velair') %}
+                    {% if state_attr(entity_id, 'velair_notification_text') == 1 %}
+                      {% set support.available = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ support.available }}
+            then:
+              - service: velair.get_notification_text
+                continue_on_error: true
+                data:
+                  notification: window_unavailable
+                response_variable: notification_text
+          - service: persistent_notification.create
+            data:
+              notification_id: "{{ availability_notification_id }}"
+              title: "{{ notification_text.title }}"
+              message: >-
+                {{ notification_text.message.format(contacts=notification_contacts, climates=notification_climates) }}
           - if:
               - condition: template
                 value_template: >-
@@ -314,28 +336,51 @@ action:
                               {{ expand(opening_entities)
                                  | selectattr('state', 'in', ['unknown', 'unavailable'])
                                  | list | count > 0 }}
-                          - service: persistent_notification.create
-                            data:
-                              notification_id: "{{ availability_notification_id }}"
-                              title: "Velair cannot safely resume {{ managed_climates | count }} managed thermostat{{ '' if managed_climates | count == 1 else 's' }}"
-                              message: >-
+                          - variables:
+                              notification_contacts: >-
                                 {% set contacts = expand(opening_entities)
-                                   | selectattr('state', 'in', ['unknown', 'unavailable'])
-                                   | list %}
-                                One or more window or door contacts cannot confirm that the zone is closed:
-
+                                   | selectattr('state', 'in', ['unknown', 'unavailable']) | list %}
                                 {% for contact in contacts -%}
                                 - {{ contact.name or contact.entity_id }} ({{ contact.entity_id }}): {{ contact.state }}
                                 {% endfor %}
-
-                                Affected thermostats:
-
+                              notification_climates: >-
                                 {% for climate in managed_climates -%}
                                 - {{ state_attr(climate, 'friendly_name') or climate }} ({{ climate }})
                                 {% endfor %}
+                              notification_text:
+                                title: Velair cannot safely resume the selected thermostats
+                                message: |-
+                                  One or more window or door contacts cannot confirm that the zone is closed:
 
-                                Velair will not resume these climates until every
-                                selected contact reports closed (`off`).
+                                  {contacts}
+
+                                  Affected thermostats:
+
+                                  {climates}
+
+                                  Velair will not resume these climates until every selected contact reports closed (`off`). Climate control still reacts to contacts that reliably report open (`on`).
+                          - if:
+                              - condition: template
+                                value_template: >-
+                                  {% set support = namespace(available=false) %}
+                                  {% for entity_id in integration_entities('velair') %}
+                                    {% if state_attr(entity_id, 'velair_notification_text') == 1 %}
+                                      {% set support.available = true %}
+                                    {% endif %}
+                                  {% endfor %}
+                                  {{ support.available }}
+                            then:
+                              - service: velair.get_notification_text
+                                continue_on_error: true
+                                data:
+                                  notification: window_unavailable
+                                response_variable: notification_text
+                          - service: persistent_notification.create
+                            data:
+                              notification_id: "{{ availability_notification_id }}"
+                              title: "{{ notification_text.title }}"
+                              message: >-
+                                {{ notification_text.message.format(contacts=notification_contacts, climates=notification_climates) }}
                           - if:
                               - condition: template
                                 value_template: >-

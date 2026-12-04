@@ -12,6 +12,8 @@ from uuid import uuid4
 from typing import Any, Literal, NotRequired, TypedDict
 
 from .room_assist_braking import normalize_high_braking_steps
+from .planned_return_targets import target_from_mapping, target_mode_id, validate_return_target
+from .library_order import library_settings, normalize_library_order
 
 from .const import (
     ACTION_SET_CLIMATE_OPTIONS,
@@ -220,6 +222,8 @@ class PreconditioningData(TypedDict):
     room_sensor_assist_braking_level: str
     room_sensor_assist_high_braking_steps: int
     room_sensor_assist_minimum_margin: float
+    room_sensor_assist_withdrawal_margin: float | None
+    room_sensor_assist_target_limit_enabled: bool
     room_sensor_assist_max_delta: float
     room_sensor_assist_debounce_seconds: int
 
@@ -420,6 +424,7 @@ class PanelSettingsData(TypedDict):
     first_weekday: str
     zone_order: list[str]
     unit_order: NotRequired[list[str]]
+    library_order: NotRequired[dict[str, list[str]]]
     entity_name_display: NotRequired[str]
     min_temperature: float
     max_temperature: float
@@ -458,6 +463,7 @@ class ClimateProfileData(TypedDict):
     icon: str
     color: str
     description: str
+    show_in_active_setup: bool
     zones: dict[str, ClimateProfileZoneData]
 
 
@@ -1084,7 +1090,7 @@ def normalize_schedule_data(
     overrides = {entity: key for entity, key in raw_overrides.items()
                  if entity in zones and (key is None or isinstance(key, str) and entity in profile_zones.get(key, set()))} if isinstance(raw_overrides, dict) else {}
 
-    planned_return = normalize_planned_return(data.get("planned_return"), modes)
+    planned_return = normalize_planned_return(data.get("planned_return"), modes, profiles)
     return {
         "version": 7,
         "block_presets": deepcopy(data.get("block_presets", [])),
@@ -1112,7 +1118,8 @@ def normalize_schedule_data(
             "zone_profile_overrides": overrides,
         },
         "settings": {
-            **normalize_panel_settings(data.get("settings"), climate_entities),
+            **library_settings(normalize_panel_settings(data.get("settings"), climate_entities),
+                               {**data, "profiles": profiles, "modes": modes, "templates": templates}),
             "zone_order": normalize_panel_settings(data.get("settings"), physical_entities)["zone_order"],
         },
         "templates": templates,
@@ -1142,6 +1149,8 @@ def default_planned_return() -> dict[str, Any]:
     return {
         "enabled": False,
         "occupancy_entity_ids": [],
+        "away_target": {"kind": "default"},
+        "destination_target": {"kind": "default"},
         "away_mode_id": "default",
         "destination_mode_id": "default",
         "absence_delay_minutes": 10,
@@ -1149,8 +1158,8 @@ def default_planned_return() -> dict[str, Any]:
     }
 
 
-def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
-    """Strictly validate a routine and its stable mode references."""
+def validate_planned_return(raw: Any, modes: Any, profiles: Any = ()) -> dict[str, Any]:
+    """Strictly validate a routine and its stable Mode or Profile references."""
     defaults = default_planned_return()
     if not isinstance(raw, dict) or set(raw) - (set(defaults) | {"occupancy_entity_id"}):
         raise ValueError("Planned return configuration is not valid")
@@ -1175,13 +1184,10 @@ def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
         raise ValueError("Occupancy sources must be unique")
     if result["enabled"] and not entities:
         raise ValueError("An occupancy source is required")
-    mode_keys = (
-        {mode["key"] for mode in modes if isinstance(mode, dict) and isinstance(mode.get("key"), str)}
-        if isinstance(modes, list) else set(modes)
-    )
-    for field in ("away_mode_id", "destination_mode_id"):
-        if not isinstance(result[field], str) or result[field] not in {"default", *mode_keys}:
-            raise ValueError("Planned return references an unknown mode")
+    for endpoint in ("away", "destination"):
+        target = validate_return_target(target_from_mapping(raw, endpoint), modes, profiles)
+        result[f"{endpoint}_target"] = target
+        result[f"{endpoint}_mode_id"] = target_mode_id(target)
     delay = result["absence_delay_minutes"]
     if isinstance(delay, bool) or not isinstance(delay, int) or not 0 <= delay <= 1440:
         raise ValueError("Absence confirmation must be between 0 and 1440 minutes")
@@ -1198,10 +1204,10 @@ def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
     return result
 
 
-def normalize_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
+def normalize_planned_return(raw: Any, modes: Any, profiles: Any = ()) -> dict[str, Any]:
     """Default legacy or damaged routines to a safe disabled configuration."""
     try:
-        return validate_planned_return(raw, modes)
+        return validate_planned_return(raw, modes, profiles)
     except (TypeError, ValueError):
         return default_planned_return()
 
@@ -1224,7 +1230,13 @@ def normalize_planned_return_episode(raw: Any, config: dict[str, Any]) -> dict[s
             return None
         if state == "armed" and not config.get("occupancy_entity_ids"):
             return None
-    if any(raw.get(field) != config[field] for field in ("away_mode_id", "destination_mode_id")):
+    if any(f"{endpoint}_target" not in raw and f"{endpoint}_mode_id" not in raw for endpoint in ("away", "destination")):
+        return None
+    try:
+        targets = {endpoint: target_from_mapping(raw, endpoint) for endpoint in ("away", "destination")}
+        if any(target != target_from_mapping(config, endpoint) for endpoint, target in targets.items()):
+            return None
+    except ValueError:
         return None
     for field in ("started_at", "return_at"):
         value = raw.get(field)
@@ -1247,8 +1259,11 @@ def normalize_planned_return_episode(raw: Any, config: dict[str, Any]) -> dict[s
     ):
         return None
     episode = {key: deepcopy(raw.get(key)) for key in (
-        "state", "started_at", "return_at", "away_mode_id", "destination_mode_id"
+        "state", "started_at", "return_at"
     )} | {"origin": origin, "preparing_entities": list(dict.fromkeys(preparing))}
+    for endpoint, target in targets.items():
+        episode[f"{endpoint}_target"] = target
+        episode[f"{endpoint}_mode_id"] = target_mode_id(target)
     if "awaiting_departure_confirmation" in raw:
         if not isinstance(raw["awaiting_departure_confirmation"], bool):
             return None
@@ -1310,10 +1325,9 @@ def serialize_schedule_data(data: SchedulerData) -> dict[str, Any]:
         "room_groups": deepcopy(data.get("room_groups", {})),
         "member_comfort": deepcopy(data.get("member_comfort", {})),
         "global": data["global_"],
-        "settings": data.get(
-            "settings",
-            normalize_panel_settings(None, list(data["zones"])),
-        ),
+        "settings": library_settings(data.get(
+            "settings", normalize_panel_settings(None, list(data["zones"])),
+        ), data),
         "templates": data.get("templates", []),
         "templates_seeded": data.get("templates_seeded", False),
         "templates_seeded_version": data.get("templates_seeded_version", 0),
@@ -1526,6 +1540,7 @@ def normalize_climate_profiles(
                 "icon": str(raw_profile.get("icon", "")).strip(),
                 "color": color.lower(),
                 "description": str(raw_profile.get("description", "")).strip(),
+                "show_in_active_setup": raw_profile.get("show_in_active_setup") is not False,
                 "zones": zones,
             }
         )
@@ -1544,7 +1559,7 @@ def validate_climate_profiles(
     managed = set(climate_entities)
     seen_keys: set[str] = set()
     prepared: list[dict[str, Any]] = []
-    profile_fields = {"key", "name", "icon", "color", "description", "zones"}
+    profile_fields = {"key", "name", "icon", "color", "description", "show_in_active_setup", "zones"}
     zone_fields = {"behavior", "action", "schedule", "template_links", "day_layout_key"}
     block_fields = {
         "preset_key",
@@ -1585,6 +1600,8 @@ def validate_climate_profiles(
         color = raw_profile.get("color")
         if "color" in raw_profile and not is_valid_climate_profile_color(color):
             raise ValueError("Profile color must use the #RRGGBB format")
+        if "show_in_active_setup" in raw_profile and not isinstance(raw_profile["show_in_active_setup"], bool):
+            raise ValueError(f"Profile show_in_active_setup must be a boolean for {key}")
 
         raw_zones = raw_profile.get("zones", {})
         if not isinstance(raw_zones, dict):
@@ -1752,6 +1769,7 @@ def validate_climate_profiles(
                 "icon": raw_profile.get("icon", "").strip(),
                 **({"color": color} if color is not None else {}),
                 "description": raw_profile.get("description", "").strip(),
+                "show_in_active_setup": raw_profile.get("show_in_active_setup", True),
                 "zones": prepared_zones,
             }
         )
@@ -1822,6 +1840,8 @@ def normalize_panel_settings(
         **({"unit_order": list(dict.fromkeys(entity for entity in settings["unit_order"]
                                         if isinstance(entity, str) and entity in known_entities))}
            if isinstance(settings.get("unit_order"), list) else {}),
+        **({"library_order": normalize_library_order(settings["library_order"])}
+           if "library_order" in settings else {}),
         "min_temperature": min_temperature,
         "max_temperature": max_temperature,
         **({"shared_demand_groups": deepcopy(settings["shared_demand_groups"])}
@@ -2028,6 +2048,10 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
         "room_sensor_assist_minimum_margin": _normalize_float(
             data.get("room_sensor_assist_minimum_margin"), 0.0, minimum=0.0, maximum=18.0,
         ),
+        "room_sensor_assist_withdrawal_margin": _normalize_withdrawal_margin(
+            data.get("room_sensor_assist_withdrawal_margin")
+        ),
+        "room_sensor_assist_target_limit_enabled": data.get("room_sensor_assist_target_limit_enabled") is True,
         "room_sensor_assist_max_delta": _normalize_float(
             data.get("room_sensor_assist_max_delta"),
             DEFAULT_ROOM_SENSOR_ASSIST_MAX_DELTA,
@@ -2944,6 +2968,15 @@ def _normalize_float(
     except (TypeError, ValueError):
         return fallback
     return max(minimum, min(number, maximum))
+
+
+def _normalize_withdrawal_margin(value: Any) -> float | None:
+    """Keep inheritance explicit; an invalid stored override safely inherits."""
+    try:
+        margin = float(value)
+    except (TypeError, ValueError):
+        return None
+    return margin if isfinite(margin) and 0 <= margin <= 18.0 else None
 
 
 def _normalize_preconditioning_offset(value: Any) -> float:

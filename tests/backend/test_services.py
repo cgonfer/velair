@@ -37,12 +37,14 @@ class _ServiceRegistry:
     def __init__(self) -> None:
         self.handlers: dict[tuple[str, str], tuple[object, object]] = {}
         self.removed: list[tuple[str, str]] = []
+        self.response_modes = {}
 
     def has_service(self, domain: str, service: str) -> bool:
         return (domain, service) in self.handlers
 
-    def async_register(self, domain, service, handler, *, schema=None) -> None:
+    def async_register(self, domain, service, handler, *, schema=None, supports_response=None) -> None:
         self.handlers[(domain, service)] = (handler, schema)
+        self.response_modes[(domain, service)] = supports_response
 
     def async_remove(self, domain: str, service: str) -> None:
         self.removed.append((domain, service))

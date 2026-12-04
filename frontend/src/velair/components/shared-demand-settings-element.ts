@@ -1,3 +1,7 @@
+import { movedLibrarySubsetIds, libraryItemsInOrder, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
+import { handleLibraryItemClick } from "../views/library-item-interactions";
+import { VelairApiClient } from "../api/client";
 import { controlUnitIds, controlUnitState } from "../domain/control-units";
 import { LitElement, css, html, noChange, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -272,7 +276,51 @@ export class VelairSharedDemandSettings extends LitElement {
   }
 
   private _supplies(): SharedSupply[] {
-    return this._draft ?? this.data?.settings?.shared_demand_groups ?? [];
+    const saved = this.data?.settings?.shared_demand_groups ?? [];
+    return this._draft ? libraryItemsInOrder(this._draft, saved.map(item => item.id), item => item.id) : saved;
+  }
+
+  private _renderOrderControls(supply: SharedSupply) {
+    const ids = this._visibleSavedSupplyIds();
+    return renderLibraryOrderControls({ library: "shared_demand_groups", id: supply.id, name: supply.name || this.host!._t("sharedDemandName"),
+      index: ids.indexOf(supply.id), total: ids.length,
+      disabled: this._controlsDisabled || !this.host?.hass || this.data?.configuration_revision === undefined || !ids.includes(supply.id),
+      t: key => this.host!._t(key), move: direction => void this._moveLibrary(supply.id, direction) });
+  }
+
+  private _visibleSavedSupplyIds(): string[] {
+    const saved = new Set((this.data?.settings?.shared_demand_groups ?? []).map(item => item.id));
+    return this._supplies().map(item => item.id).filter(id => saved.has(id));
+  }
+
+  private async _moveLibrary(id: string, direction: -1 | 1): Promise<void> {
+    if (!this.host?.hass || this._controlsDisabled || this.data?.configuration_revision === undefined) return;
+    const saved = this.data.settings.shared_demand_groups ?? [];
+    const order = movedLibrarySubsetIds(saved.map(item => item.id), this._visibleSavedSupplyIds(), id, direction);
+    if (!order) return;
+    const revision = this.data.configuration_revision;
+    const connection = this.host.hass.connection;
+    const currentDraft = this._revision === revision && this._snapshot === JSON.stringify(saved);
+    this._busy = true;
+    this._error = "";
+    try {
+      const response = await new VelairApiClient(this.host.hass).reorderLibrary("shared_demand_groups", order, revision);
+      if (this.host.hass?.connection !== connection || !libraryOrderResponseIsCurrent(response, this.data)
+        || !libraryOrderResponseIsCurrent(response, this.host._data) || this.host._isScheduleResponseCurrent?.(response) === false) return;
+      if (this._draft && currentDraft) {
+        const confirmed = response.settings.shared_demand_groups ?? [];
+        this._revision = response.configuration_revision ?? this._revision;
+        this._snapshot = JSON.stringify(confirmed);
+        this._draft = libraryItemsInOrder(this._draft, confirmed.map(item => item.id), item => item.id);
+      }
+      this.data = response;
+      this.host._applyScheduleData(response);
+    } catch (error) { this._error = backendErrorMessage(error, this.host._t("unableSave")); }
+    finally {
+      this._busy = false;
+      await this.updateComplete;
+      focusLibraryOrderControl(this.renderRoot, "shared_demand_groups", id, direction);
+    }
   }
 
   private _begin(): SharedSupply[] {
@@ -807,7 +855,8 @@ export class VelairSharedDemandSettings extends LitElement {
               <button class="icon-button primary" data-action="add" type="button" title=${t("sharedDemandAdd")} aria-label=${t("sharedDemandAdd")} ?disabled=${this._controlsDisabled} @click=${this._add}><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon></button>
             </div>
             <div class="template-list" role="group" aria-label=${t("sharedDemandSelectSupply")}>
-              ${repeat(supplies, supply => supply.id, supply => html`<div class=${supply.id === selected?.id ? "template-item shared-demand-list-item active" : "template-item shared-demand-list-item"}>
+              ${repeat(supplies, supply => supply.id, supply => html`<div class=${supply.id === selected?.id ? "template-item shared-demand-list-item library-order-item library-selectable-item active" : "template-item shared-demand-list-item library-order-item library-selectable-item"} @click=${handleLibraryItemClick}>
+                ${this._renderOrderControls(supply)}
                 <button class="template-item-main" type="button" data-select-supply=${supply.id} aria-pressed=${String(supply.id === selected?.id)} ?disabled=${this._controlsDisabled} @click=${() => this._select(supply.id)}>
                   <span class="resource-item-heading"><strong title=${supply.name || t("sharedDemandName")}>${supply.name || t("sharedDemandName")}</strong></span>
                   <span class="shared-demand-list-summary">

@@ -8,8 +8,8 @@ Traduções: [Original em inglês](climate-profiles.md) · [Español](climate-pr
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.6 |
-| Última sincronização | 2026-11-25 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -68,6 +68,10 @@ estado. Os estados históricos mantêm-se inalterados. As ações existentes
 
 Abra **Programações**, escolha **Programações de perfil** e utilize o botão de adicionar para criar um Perfil vazio. Selecione-o na lista para editar cor, ícone, nome, descrição e comportamento dos termóstatos. A área de edição mostra um termóstato por vez para manter o editor completo utilizável em computador, tablet e telemóvel. O nome é editado no cabeçalho, junto ao lápis. O seu ID estável de automação aparece logo abaixo e na lista de perfis, para ser copiado em serviços, scripts e automações sem o confundir com o nome apresentado editável.
 Ícones usam chaves Material Design Icons como `mdi:briefcase-outline`; o editor mostra uma pré-visualização com a cor do perfil, um ligação para o catálogo pesquisável de ícones e avisos para chaves fora do formato `mdi:icon-name`. Descrições têm limite de 500 caracteres, com contagem restante. O Velair atribui uma cor estável a perfis novos e existentes; ela pode ser alterada pelo seletor de cores ou valor editável `#RRGGBB`. Valores inválidos são destacados e não podem ser guardados. A cor é incluída nas exportações portáteis. A seleção integrada Predefinição mantém a sua cor fixa.
+
+**Mostrar na Configuração ativa** controla se este Perfil aparece no seletor manual aberto por **Alterar**, tanto no painel como nos cartões de Configuração ativa. Desative para Perfis normalmente aplicados por automatizações, como divisões individuais de hóspedes. As opções visíveis seguem a ordem guardada da biblioteca. A preferência entra em vigor ao guardar o Perfil e é partilhada por todos os clientes. Não altera a configuração ativa: um Perfil oculto continua a aparecer no resumo de **Base** ou **Exceções** quando ativo. Perfis ocultos permanecem na biblioteca, no editor de Modos, nos destinos do Regresso planeado e nas entradas de automatizações/API. As ações e APIs compatíveis continuam a poder ativá-los ou aplicá-los como exceções. Os Perfis existentes e novos são mostrados por predefinição.
+
+Use **Subir** e **Mover para baixo** junto dos Perfis e Modos personalizados para ordenar as bibliotecas. Cada movimento é guardado independentemente do rascunho aberto. A mesma ordem aparece na Configuração ativa, nos Perfis disponíveis no editor de Modos, nos destinos do Regresso planeado e no seletor nativo de Modos do Home Assistant. As opções integradas mantêm as posições. Consulte [Ordem das bibliotecas](usage.pt-pt.md#library-order).
 
 Cada linha de Perfil mantém as ações numa coluna separada à direita: definir como base, aplicar como exceção por zona e eliminir. Em larguras estreitas, elas permanecem ao lado do nome, sem passar para baixo. Os botões têm fundo transparente e espaço até a borda; estados ativos usam ícone e cor. A descrição permanece visível, com etiquetas compactas **Base** e **Exceção** abaixo para seus usos atuais. Perfis não usados não mostram essas etiquetas; a ação de base permanece neutra até o Perfil pertencer à base. Um Perfil usado apenas como exceção destaca sua ação de camadas, não a ação de base. Uma base totalmente substituída por exceções mantém sua identidade. Esses estados descrevem a seleção guardada, não se um termóstato está funcionando. Selecionar a linha abre o editor; ações de ativação e exceção não mudam a seleção de edição. Confirmar a eliminsão do Perfil editado limpa o editor.
 
@@ -287,6 +291,11 @@ O [blueprint de seleção sazonal da climatização](blueprints/seasonal-climate
 - O Room Assist segue a temperatura-alvo dessa programação.
 - O conforto ambiental continua apenas em monitorização e não é alterado.
 - Aquecimento, arrefecimento, aquecer/arrefecer, blocos Desligar e controlos opcionais compatíveis funcionam como nas programações predefinidas.
+
+<a id="planned-return"></a>
+## Regresso planeado
+
+Em **Regresso planeado > Ausência e regresso**, ambos os seletores aceitam Predefinição, um Modo guardado ou um Perfil guardado. Pode usar Perfis diretamente, sem criar Modos, e combinar um Perfil numa extremidade com um Modo na outra. Um Perfil selecionado aqui substitui a base e remove as exceções das divisões; as divisões fora dele seguem as suas programações Predefinição. A preparação usa a programação do destino à hora de chegada guardada. Cancelar restaura a seleção anterior completa. Não é possível eliminar Perfis referenciados até a rotina selecionar outra configuração. Consulte [Regresso planeado](planned-return.pt-pt.md) para os detalhes de presença e preparação.
 
 <a id="restart-and-portability"></a>
 ## Reinício e portabilidade

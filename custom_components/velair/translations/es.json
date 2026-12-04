@@ -162,174 +162,13 @@
     }
   },
   "services": {
-    "start_planned_return": {
-      "name": "Voy a salir",
-      "description": "Planifica un regreso puntual para una fecha y hora futuras usando los modos guardados y la programación automática. Con fuentes de ocupación configuradas, espera a confirmar la ausencia salvo que se active Aplicar modo de ausencia ahora; sin fuentes, activa Ausencia inmediatamente. Funciona con la rutina semanal desactivada y actualiza una ausencia activa.",
+    "get_notification_text": {
+      "name": "Obtener texto de notificación",
+      "description": "Devuelve plantillas de título y mensaje para una notificación de blueprint de Velair en el idioma general de Home Assistant, con inglés como alternativa. Esta acción solo devuelve texto; no crea notificaciones ni cambia el control de climatización.",
       "fields": {
-        "return_date": {
-          "name": "Fecha de regreso",
-          "description": "Fecha de llegada en la zona horaria de Home Assistant. La fecha y hora juntas deben ser futuras."
-        },
-        "return_time": {
-          "name": "Hora de regreso",
-          "description": "Hora de llegada en la fecha seleccionada y la zona horaria de Home Assistant. Utiliza HH:MM en YAML; los segundos opcionales deben ser 00. Se rechazan las horas inexistentes por el cambio de horario."
-        },
-        "apply_away_now": {
-          "name": "Aplicar modo de ausencia ahora",
-          "description": "Aplica inmediatamente el modo de ausencia configurado. Con fuentes de ocupación, el regreso automático por presencia solo se habilita tras una ausencia continua durante el tiempo de confirmación configurado. La preparación y la llegada programadas siguen activas."
-        }
-      }
-    },
-    "cancel_planned_return": {
-      "name": "Cancelar regreso previsto",
-      "description": "Cancela un regreso previsto o cierra un aviso de regreso inactivo. Tras aplicar Ausencia, incluida la activación manual inmediata antes de confirmar la salida supervisada, restaura el modo y los perfiles seleccionados antes de iniciar el episodio. Una salida pendiente normal no cambia la selección. Detiene el regreso automático para esta ausencia. Después puedes planificar expresamente otro regreso."
-    },
-    "update_block_preset": {
-      "name": "Actualizar preset de Velair",
-      "description": "Actualiza de forma persistente un preset compartido existente y reconcilia sus programaciones. En update se conservan los valores omitidos.",
-      "fields": {
-        "preset_key": {
-          "name": "Identificador del preset de Velair",
-          "description": "Identificador estable copiado del editor. Los cambios afectan a todas sus referencias."
-        },
-        "temperature": {
-          "name": "Temperatura objetivo",
-          "description": "Objetivo único en la unidad de temperatura de Velair. Omítelo para conservarlo."
-        },
-        "target_temp_low": {
-          "name": "Temperatura objetivo inferior",
-          "description": "Envía ambos límites del rango. Un rango sustituye al objetivo único."
-        },
-        "target_temp_high": {
-          "name": "Temperatura objetivo superior",
-          "description": "Envía ambos límites del rango. Un rango sustituye al objetivo único."
-        },
-        "hvac_mode": {
-          "name": "Modo HVAC",
-          "description": "Omítelo para conservar el modo. Para una acción solo de apagado, utiliza replace con action turn_off."
-        },
-        "fan_mode": {
-          "name": "Modo del ventilador"
-        },
-        "preset_mode": {
-          "name": "Preset del dispositivo",
-          "description": "Preset del dispositivo, distinto del preset compartido de Velair."
-        },
-        "swing_mode": {
-          "name": "Oscilación"
-        },
-        "swing_horizontal_mode": {
-          "name": "Oscilación horizontal"
-        },
-        "humidity": {
-          "name": "Humedad objetivo"
-        },
-        "operation": {
-          "name": "Operación",
-          "description": "update conserva los campos omitidos y la acción. replace elimina los campos omitidos y requiere action."
-        },
-        "action": {
-          "name": "Acción de reemplazo",
-          "description": "Solo para replace. Elige la acción completa resultante."
-        },
-        "clear_fields": {
-          "name": "Retirar ajustes",
-          "description": "Solo para update. Retira ajustes sin restablecerlos en el dispositivo. El resultado debe ser válido."
-        },
-        "temperature_only": {
-          "name": "Solo temperatura",
-          "description": "Actualiza las temperaturas objetivo sin solicitar un cambio de modo HVAC ni el encendido. Requiere una acción de temperatura sin opciones del dispositivo. Usa clear_fields o replace para eliminar un modo HVAC u opciones existentes."
-        }
-      },
-      "sections": {
-        "temperature_range": {
-          "name": "Rango de temperatura"
-        },
-        "climate_settings": {
-          "name": "Modo y ajustes adicionales"
-        },
-        "advanced": {
-          "name": "Avanzado"
-        }
-      }
-    },
-    "copy_day_schedule": {
-      "name": "Clonar programación diaria",
-      "description": "Clona un día guardado a los días y termostatos gestionados de destino, conservando los vínculos con plantillas y las referencias a presets de Velair.",
-      "fields": {
-        "entity_id": {
-          "name": "Termostato de origen",
-          "description": "Termostato gestionado cuyo día guardado se clonará."
-        },
-        "source_weekday": {
-          "name": "Día de origen",
-          "description": "Día guardado que se clonará, incluyendo su vínculo con la plantilla y sus referencias a presets."
-        },
-        "target_weekdays": {
-          "name": "Días de destino",
-          "description": "Sustituye estos días guardados en cada termostato de destino seleccionado. Los demás días no cambian."
-        },
-        "target_entity_ids": {
-          "name": "Termostatos de destino",
-          "description": "Omítelos para clonar dentro del termostato de origen. Todos los destinos se validan y guardan juntos."
-        },
-        "expected_revision": {
-          "name": "Revisión de configuración",
-          "description": "Comprobación opcional de concurrencia. Omítela para clonar el origen guardado más reciente bajo el bloqueo de configuración."
-        }
-      }
-    },
-    "activate_profile": {
-      "name": "Activar perfil de climatización",
-      "description": "Establece un perfil de climatización guardado como base completa y elimina todas las excepciones por zona. Las zonas que no cubre usan sus horarios predeterminados. Deja vacío el ID del perfil para devolver todas las zonas a Predeterminado.",
-      "fields": {
-        "profile_id": {
-          "name": "ID del perfil",
-          "description": "Clave estable del perfil que se activará. Vacío elimina el conjunto activo y selecciona Predeterminado."
-        }
-      }
-    },
-    "deactivate_profile": {
-      "name": "Desactivar perfil de climatización",
-      "description": "Devuelve todas las zonas a Predeterminado eliminando los perfiles base y todas las excepciones por zona."
-    },
-    "activate_profiles": {
-      "name": "Activar perfiles de climatización como base",
-      "description": "Reemplaza la base completa por perfiles sin zonas compartidas y elimina todas las excepciones por zona. Una lista vacía selecciona Predeterminado. La selección de perfiles no garantiza el envío físico simultáneo.",
-      "fields": {
-        "profile_ids": {
-          "name": "IDs de perfiles",
-          "description": "Lista ordenada de IDs estables de perfiles. Los perfiles no deben incluir una misma zona."
-        }
-      }
-    },
-    "apply_profiles": {
-      "name": "Aplicar perfiles de climatización como excepciones",
-      "description": "Reemplaza las excepciones solo en las zonas incluidas explícitamente en estos perfiles. Las demás zonas mantienen su selección. Si los perfiles de esta solicitud comparten zonas, se rechaza toda la acción; una lista vacía no hace nada. Cancela un Regreso a casa pendiente.",
-      "fields": {
-        "profile_ids": {
-          "name": "IDs de perfiles",
-          "description": "Lista de IDs estables de los perfiles cuyas zonas explícitas deben usar estos perfiles como excepciones."
-        }
-      }
-    },
-    "set_zone_profile": {
-      "name": "Establecer excepción de perfil de una zona",
-      "description": "Aplica solo una zona de un perfil guardado y mantiene la selección de las demás zonas. El perfil debe incluir esta zona. Usa null de YAML para Predeterminado; usa Borrar excepciones de perfil para heredar la base. Cancela un Regreso a casa pendiente.",
-      "fields": {
-        "profile_id": {
-          "name": "ID del perfil",
-          "description": "ID estable del perfil, o null de YAML para usar explícitamente el horario predeterminado de la zona."
-        }
-      }
-    },
-    "clear_profile_overrides": {
-      "name": "Borrar excepciones de perfil",
-      "description": "Restaura la base actual para las zonas seleccionadas explícitamente. No restaura excepciones anteriores. Una lista vacía no hace nada. Cancela un Regreso a casa pendiente cuando se solicitan zonas.",
-      "fields": {
-        "entity_id": {
-          "name": "Entidades de climatización",
-          "description": "Una entidad de climatización gestionada o una lista. Todos los destinos deben ser válidos antes de eliminar cualquier excepción."
+        "notification": {
+          "name": "Notificación",
+          "description": "Notificación del blueprint que se traducirá. Sustituye los marcadores de posición con nombre devueltos por los valores del contexto de la automatización antes de mostrarla."
         }
       }
     },
@@ -340,6 +179,177 @@
         "until_next_block": {
           "name": "Hasta el siguiente bloque",
           "description": "Finaliza esta pausa al inicio del siguiente bloque programado. El vencimiento se fija al solicitarla y no sigue los cambios posteriores del horario. No se puede combinar con duration_minutes. Falla si no existe ningún bloque futuro; los demás motivos de pausa siguen activos."
+        }
+      }
+    },
+    "start_planned_return": {
+      "name": "Me voy",
+      "description": "Planifica un regreso puntual para una fecha y hora futuras con los Modos guardados y la programación automática. Con fuentes de ocupación configuradas, espera a confirmar la ausencia salvo que se active Aplicar modo de ausencia ahora; sin fuentes, activa Ausencia inmediatamente. Funciona con la rutina semanal desactivada y actualiza una ausencia activa.",
+      "fields": {
+        "return_date": {
+          "name": "Fecha de regreso",
+          "description": "Fecha de llegada en la zona horaria de Home Assistant. La fecha y la hora juntas deben estar en el futuro."
+        },
+        "return_time": {
+          "name": "Hora de regreso",
+          "description": "Hora de llegada en la fecha seleccionada y la zona horaria de Home Assistant. Usa HH:MM en YAML; los segundos opcionales deben ser 00. Se rechazan las horas inexistentes por el cambio al horario de verano."
+        },
+        "apply_away_now": {
+          "name": "Aplicar modo de ausencia ahora",
+          "description": "Aplica inmediatamente el modo de ausencia configurado. Con fuentes de ocupación, el retorno automático por presencia solo se habilita tras una ausencia continua durante el tiempo de confirmación configurado. La preparación y la llegada programadas siguen activas."
+        }
+      }
+    },
+    "cancel_planned_return": {
+      "name": "Cancelar regreso previsto",
+      "description": "Cancela un regreso previsto o cierra un aviso de regreso inactivo. Si se aplicó Ausencia, incluida su aplicación manual inmediata antes de confirmar la salida monitorizada, restaura el Modo y los Perfiles seleccionados antes del episodio. Una salida normal pendiente no cambia la selección. Detiene el retorno automático para esta ausencia. Después puedes planificar explícitamente otro regreso."
+    },
+    "update_block_preset": {
+      "name": "Actualizar preset de Velair",
+      "description": "Actualiza de forma persistente un preset compartido y reajusta sus horarios. En el modo update se conservan los valores omitidos.",
+      "fields": {
+        "preset_key": {
+          "name": "Identificador del preset de Velair",
+          "description": "Identificador estable copiado del editor de presets. Los cambios afectan a todas sus referencias."
+        },
+        "temperature": {
+          "name": "Temperatura objetivo",
+          "description": "Objetivo único en la unidad de temperatura de Velair. Omítelo para conservarlo."
+        },
+        "target_temp_low": {
+          "name": "Temperatura objetivo inferior",
+          "description": "Envía ambos límites del intervalo. Un intervalo sustituye al objetivo único."
+        },
+        "target_temp_high": {
+          "name": "Temperatura objetivo superior",
+          "description": "Envía ambos límites del intervalo. Un intervalo sustituye al objetivo único."
+        },
+        "temperature_only": {
+          "name": "Solo temperatura",
+          "description": "Actualiza los objetivos sin solicitar un cambio de modo HVAC ni encender el equipo. Requiere una acción de temperatura sin opciones del dispositivo. Usa clear_fields o replace para eliminar un modo HVAC u opciones existentes."
+        },
+        "hvac_mode": {
+          "name": "Modo HVAC",
+          "description": "Omítelo para conservar el modo. Para una acción solo de apagado, usa replace con la acción turn_off."
+        },
+        "fan_mode": {
+          "name": "Modo del ventilador"
+        },
+        "preset_mode": {
+          "name": "Preset del dispositivo",
+          "description": "Modo preset del dispositivo, distinto del preset compartido de Velair."
+        },
+        "swing_mode": {
+          "name": "Modo de oscilación"
+        },
+        "swing_horizontal_mode": {
+          "name": "Modo de oscilación horizontal"
+        },
+        "humidity": {
+          "name": "Humedad objetivo"
+        },
+        "operation": {
+          "name": "Operación",
+          "description": "update conserva los campos y la acción omitidos. replace elimina los campos omitidos y requiere action."
+        },
+        "action": {
+          "name": "Acción de sustitución",
+          "description": "Solo para replace. Selecciona la acción completa resultante."
+        },
+        "clear_fields": {
+          "name": "Eliminar ajustes",
+          "description": "Solo para update. Elimina ajustes sin restablecer el dispositivo. El resultado debe seguir siendo válido."
+        }
+      },
+      "sections": {
+        "temperature_range": {
+          "name": "Intervalo de temperatura"
+        },
+        "climate_settings": {
+          "name": "Modo y ajustes adicionales"
+        },
+        "advanced": {
+          "name": "Avanzado"
+        }
+      }
+    },
+    "copy_day_schedule": {
+      "name": "Clonar horario de un día",
+      "description": "Clona un día guardado a los días y equipos gestionados de destino, conservando los vínculos a plantillas y las referencias a presets de Velair.",
+      "fields": {
+        "entity_id": {
+          "name": "Equipo de origen",
+          "description": "Equipo de climatización gestionado cuyo día guardado se clonará."
+        },
+        "source_weekday": {
+          "name": "Día de origen",
+          "description": "Día guardado que se clonará, incluidos su vínculo a plantilla y sus referencias a presets."
+        },
+        "target_weekdays": {
+          "name": "Días de destino",
+          "description": "Sustituye estos días guardados en cada equipo de destino seleccionado. Los demás días no cambian."
+        },
+        "target_entity_ids": {
+          "name": "Equipos de destino",
+          "description": "Omítelos para clonar dentro del equipo de origen. Todos los destinos se validan y guardan juntos."
+        },
+        "expected_revision": {
+          "name": "Revisión de configuración",
+          "description": "Comprobación opcional de concurrencia optimista. Omítela para clonar el último origen guardado bajo el bloqueo de configuración."
+        }
+      }
+    },
+    "activate_profile": {
+      "name": "Activar perfil climático",
+      "description": "Establece un perfil climático guardado como base completa y borra todas las excepciones de zona. Las zonas que no cubre usan sus horarios predeterminados. Deja vacío el ID del perfil para devolver todas las zonas a Predeterminado.",
+      "fields": {
+        "profile_id": {
+          "name": "ID del perfil",
+          "description": "Clave estable del perfil que se activará. Vacío borra el conjunto activo y selecciona Predeterminado."
+        }
+      }
+    },
+    "deactivate_profile": {
+      "name": "Desactivar perfil climático",
+      "description": "Devuelve todas las zonas a Predeterminado borrando los perfiles base y todas las excepciones de zona."
+    },
+    "activate_profiles": {
+      "name": "Activar perfiles climáticos como base",
+      "description": "Sustituye la base completa por perfiles sin solapamientos y borra todas las excepciones de zona. Una lista vacía selecciona Predeterminado. Seleccionar perfiles no garantiza la entrega física simultánea.",
+      "fields": {
+        "profile_ids": {
+          "name": "IDs de los perfiles",
+          "description": "Lista ordenada de IDs estables de Perfiles. Los perfiles no deben incluir la misma zona."
+        }
+      }
+    },
+    "apply_profiles": {
+      "name": "Aplicar perfiles climáticos como excepciones",
+      "description": "Sustituye las excepciones solo en las zonas incluidas explícitamente por estos perfiles. Las demás conservan su selección. Si los perfiles de esta solicitud se solapan se rechaza toda la acción; una lista vacía no hace nada. Cancela un Regreso a casa pendiente.",
+      "fields": {
+        "profile_ids": {
+          "name": "IDs de los perfiles",
+          "description": "Lista de IDs estables de Perfiles cuyas zonas explícitas deben usar estos perfiles como excepciones."
+        }
+      }
+    },
+    "set_zone_profile": {
+      "name": "Establecer excepción de perfil de zona",
+      "description": "Aplica solo una zona de un perfil guardado y conserva la selección de las demás. El perfil debe incluir esta zona. Usa null de YAML para Predeterminado; usa Borrar excepciones de perfil para heredar la base. Cancela un Regreso a casa pendiente.",
+      "fields": {
+        "profile_id": {
+          "name": "ID del perfil",
+          "description": "ID estable de Perfil o null de YAML para usar explícitamente el horario Predeterminado de la zona."
+        }
+      }
+    },
+    "clear_profile_overrides": {
+      "name": "Borrar excepciones de perfil",
+      "description": "Restaura la base actual en las zonas seleccionadas explícitamente. No restaura excepciones anteriores. Una lista vacía no hace nada. Cancela un Regreso a casa pendiente cuando se solicitan zonas.",
+      "fields": {
+        "entity_id": {
+          "name": "Entidades de climatización",
+          "description": "Una entidad de climatización gestionada o una lista. Todos los destinos deben ser válidos antes de eliminar ninguna excepción."
         }
       }
     }
@@ -359,5 +369,29 @@
         "turn_off": "Apagar"
       }
     }
+  },
+  "common": {
+    "notification_room_assist_maximum_title": "Velair: consigna de Room Assist limitada",
+    "notification_room_assist_maximum_message": "Room Assist ha alcanzado la consigna máxima admitida por `{entity_id}`. Solicitó {requested}; el límite admitido es {limit}, por lo que Velair aplicó {applied}. La corrección adicional queda limitada hasta que las lecturas vuelvan al rango admitido por el termostato. [Abrir Velair](/velair).",
+    "notification_room_assist_minimum_title": "Velair: consigna de Room Assist limitada",
+    "notification_room_assist_minimum_message": "Room Assist ha alcanzado la consigna mínima admitida por `{entity_id}`. Solicitó {requested}; el límite admitido es {limit}, por lo que Velair aplicó {applied}. La corrección adicional queda limitada hasta que las lecturas vuelvan al rango admitido por el termostato. [Abrir Velair](/velair).",
+    "notification_temperature_reset_title": "Velair necesita un restablecimiento",
+    "notification_temperature_reset_message": "Esta versión de Velair ha encontrado datos antiguos en Celsius mientras Home Assistant utiliza Fahrenheit. El planificador se ha detenido. [Abre Velair](/velair) y utiliza Restablecer Velair para crear valores predeterminados seguros en Fahrenheit.",
+    "notification_temperature_unit_changed_title": "Velair: ha cambiado la unidad de temperatura",
+    "notification_temperature_unit_changed_message": "Home Assistant utiliza ahora una unidad de temperatura distinta de la de los datos guardados de Velair. El planificador se ha detenido para evitar aplicar consignas incorrectas. [Abre Velair](/velair), revisa el cambio y migra todas las temperaturas guardadas a la unidad actual.",
+    "notification_supply_correction_heat_title": "Velair: suministro compartido apagado",
+    "notification_supply_correction_heat_message": "Velair apagó {name} ({output}) del suministro compartido \"{supply_name}\" tras detectar un encendido externo. El control automático del suministro estaba activado y los termostatos asociados no tenían demanda estimada de calefacción. Revisa o desactiva el control automático en Control de suministro. [Abrir Control de suministro](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair: suministro compartido apagado",
+    "notification_supply_correction_cool_message": "Velair apagó {name} ({output}) del suministro compartido \"{supply_name}\" tras detectar un encendido externo. El control automático del suministro estaba activado y los termostatos asociados no tenían demanda estimada de refrigeración. Revisa o desactiva el control automático en Control de suministro. [Abrir Control de suministro](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: control automático del suministro pausado",
+    "notification_supply_paused_message": "{name} ({output}) del suministro compartido \"{supply_name}\" se apagó fuera de Velair. El control automático del suministro queda pausado hasta que lo reanudes. Abre Control de suministro y selecciona Reanudar control automático. [Abrir Control de suministro](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair no puede reanudar con seguridad los termostatos seleccionados",
+    "notification_window_unavailable_message": "Uno o más contactos de ventanas o puertas no pueden confirmar que la zona esté cerrada:\n\n{contacts}\n\nTermostatos afectados:\n\n{climates}\n\nVelair no reanudará estos termostatos hasta que todos los contactos seleccionados indiquen que están cerrados (`off`). El control de climatización seguirá respondiendo a los contactos que indiquen de forma fiable que están abiertos (`on`).",
+    "notification_occupancy_unavailable_title": "Velair: estado de presencia no disponible",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) indica `{state}`. Las acciones En casa y Fuera de Velair no se ejecutarán hasta que esta entidad indique un estado válido de ocupación (`on`/`home`) o ausencia (`off`/`not_home`).",
+    "notification_seasonal_sensor_title": "Velair: temperatura no disponible",
+    "notification_seasonal_sensor_message": "La automatización {automation_name} ({automation_id}) no puede utilizar {sensor_name} ({sensor_id}): valor `{value}`, unidad `{unit}`. Se requiere un número finito y una unidad °C o °F. Las acciones estacionales están suspendidas; se conserva la selección vigente.",
+    "notification_seasonal_configuration_title": "Velair: configuración estacional incorrecta",
+    "notification_seasonal_configuration_message": "Revisa {automation_name} ({automation_id}): el umbral inferior debe ser menor que el superior, la unidad debe ser °C o °F y el retraso debe ser positivo. No se ejecutarán acciones estacionales hasta corregirlo."
   }
 }

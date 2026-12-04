@@ -647,6 +647,87 @@ class SensorEntitiesTest(unittest.IsolatedAsyncioTestCase):
             },
         )
 
+    def test_comfort_recorder_policy_preserves_live_payloads_and_state_changes(self) -> None:
+        """Keep the tested history policy separate from the live entity contract."""
+        cases = (
+            (sensor_module.ZoneEnvironmentalConditionSensor,
+             {"data_quality", "data_issues"},
+             {"range_summary", "ventilation_opportunity", "comfort_zone",
+              "temperature_source", "humidity_source", "derived_metrics",
+              "outdoor", "insights"}),
+            (sensor_module.ZoneVentilationOpportunitySensor,
+             {"reason", "blocked_by"},
+             {"evaluation_scope", "data_quality", "data_issues",
+              "outdoor_temperature_source", "outdoor_humidity_source",
+              "potential_effects"}),
+            (sensor_module.ZoneAirQualitySensor,
+             {"availability"}, {"co2_source"}),
+        )
+        for model in ("simple", "guided", "temperature_aware"):
+            assessment = {
+                "condition": "comfortable",
+                "air_quality": "good",
+                "data_quality": "partial",
+                "data_issues": ["humidity_unverified"],
+                "temperature": {"entity_id": "sensor.room_temperature"},
+                "humidity": {"entity_id": "sensor.room_humidity"},
+                "comfort_zone": {
+                    "model": model,
+                    "points": [{"temperature": 22, "humidity_min": 40,
+                                "humidity_max": 60}],
+                    "effective_humidity_range": {
+                        "temperature": 24, "minimum": 40, "maximum": 60,
+                    },
+                },
+                "range_summary": {"status": "within_range"},
+                "derived_metrics": {
+                    "dew_point": {"availability": "current", "value": 12.3},
+                    "absolute_humidity": {"availability": "current", "value": 9.8},
+                    "humidex": {"availability": "current", "value": 25.4},
+                },
+                "outdoor": {
+                    "data_quality": "partial",
+                    "data_issues": ["humidity_unverified"],
+                    "temperature": {"entity_id": "sensor.outdoor_temperature"},
+                    "humidity": {"entity_id": "sensor.outdoor_humidity"},
+                },
+                "ventilation_opportunity": {
+                    "state": "already_comfortable",
+                    "reason": "already_comfortable",
+                    "blocked_by": [],
+                    "potential_effects": ["cooling"],
+                    "evaluation_scope": "temperature_and_humidity",
+                },
+                "co2": {"availability": "current", "entity_id": "sensor.room_co2"},
+                "insights": [{"code": "temperature_in_range", "metrics": ["temperature"]}],
+            }
+            entry = self._entry(SimpleNamespace(
+                get_comfort_assessment=lambda _entity_id: assessment,
+            ), ["climate.living_room"])
+            for sensor_type, retained, excluded in cases:
+                with self.subTest(model=model, sensor=sensor_type.__name__):
+                    entity = sensor_type(entry, "climate.living_room")
+                    live = entity.extra_state_attributes
+                    self.assertIsInstance(entity._unrecorded_attributes, frozenset)
+                    self.assertEqual(entity._unrecorded_attributes, excluded)
+                    self.assertEqual(set(live), retained | excluded)
+                    # The policy never edits or shortens the live attributes.
+                    self.assertEqual(entity.extra_state_attributes, live)
+
+            environmental = sensor_module.ZoneEnvironmentalConditionSensor(
+                entry, "climate.living_room"
+            )
+            self.assertEqual(environmental.native_value, "comfortable")
+            self.assertEqual(environmental.extra_state_attributes["comfort_zone"],
+                             assessment["comfort_zone"])
+            assessment["comfort_zone"]["effective_humidity_range"]["temperature"] = 26
+            assessment["condition"] = "hot"
+            self.assertEqual(environmental.native_value, "hot")
+            self.assertEqual(environmental.extra_state_attributes["comfort_zone"]
+                             ["effective_humidity_range"]["temperature"], 26)
+            self.assertIsInstance(environmental.extra_state_attributes
+                                  ["comfort_zone"]["points"][0], dict)
+
     def test_optional_feature_sensors_expose_clear_inactive_states(self) -> None:
         scheduler = SimpleNamespace(
             get_comfort_assessment=lambda entity_id: {

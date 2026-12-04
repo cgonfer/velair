@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.6 |
-| Letzte Synchronisierung | 2026-11-25 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -72,6 +72,10 @@ Zustandsänderung reagieren. Historische Zustände bleiben unverändert. Bestehe
 Den Profilnamen bearbeitest du in der Überschrift neben dem Stiftsymbol. Seine stabile Automations-ID erscheint direkt darunter und in der Profilliste. Sie lässt sich in Dienste, Skripte und Automationen kopieren, ohne sie mit dem bearbeitbaren Anzeigenamen zu verwechseln.
 
 Symbole verwenden Material-Design-Icons-Schlüssel wie `mdi:briefcase-outline`. Der Editor zeigt eine Vorschau in der Profilfarbe, verlinkt den durchsuchbaren Material-Design-Icons-Katalog und meldet Schlüssel außerhalb des erwarteten Formats `mdi:icon-name`. Beschreibungen sind auf 500 Zeichen begrenzt; der Editor zeigt die verbleibende Anzahl. Velair weist neuen und bestehenden Profilen eine stabile Farbe zu, die sich mit Farbauswahl oder einem bearbeitbaren Wert `#RRGGBB` ändern lässt. Ungültige Werte werden markiert und können nicht gespeichert werden. Die Farbe ist in portablen Exporten enthalten. Die integrierte Standardauswahl behält ihre feste Farbe.
+
+**In aktiver Konfiguration anzeigen** bestimmt, ob dieses Profil in der manuellen Auswahl unter **Ändern** erscheint, sowohl im Panel als auch in Karten der aktiven Konfiguration. Deaktiviere es für Profile, die üblicherweise Automationen anwenden, etwa einzelne Gästezimmer. Die gespeicherte Bibliotheksreihenfolge gilt auch für sichtbare Optionen. Die Präferenz wird mit dem Profil gespeichert und von allen Clients geteilt. Sie ändert nicht die aktive Konfiguration: Ein ausgeblendetes Profil erscheint bei aktiver Verwendung weiterhin in **Basis** oder **Ausnahmen**. Ausgeblendete Profile bleiben in Profilbibliothek, Moduseditor, Rückkehrzielen und Automations-/API-Eingaben verfügbar. Unterstützte Profilaktionen und APIs können sie weiterhin aktivieren oder als Ausnahmen anwenden. Bestehende und neue Profile werden standardmäßig angezeigt.
+
+Mit **Nach oben** und **Nach unten** neben Profilen und eigenen Modi ordnest du ihre Bibliotheken. Jede Verschiebung wird unabhängig vom offenen Bearbeitungsentwurf gespeichert. Dieselbe Reihenfolge gilt für aktive Konfiguration, verfügbare Profile im Moduseditor, Rückkehrziele und die native Home-Assistant-Modusauswahl. Integrierte Optionen behalten ihre Positionen. Siehe [Bibliotheksreihenfolge](usage.de.md#library-order).
 
 Jede Profilzeile hält ihre Aktionen in einer eigenen rechten Spalte: als Basis festlegen, als Zonenausnahme anwenden und löschen. Auch bei geringer Breite bleiben sie neben dem Namen. Die Schaltflächen sind transparent und haben Abstand zum Rand; aktive Zustände verwenden Symbol und Farbe. Unter der Beschreibung stehen kompakte **Basis**-/ **Ausnahme**-Kennzeichnungen für aktuelle Verwendungen. Unbenutzte Profile haben keine Kennzeichnung. Die Basisaktion bleibt neutral, bis das Profil zur Basis gehört. Reine Ausnahmen heben die Ebenenaktion hervor. Eine vollständig übersteuerte Basis behält ihre Basisidentität. Dies beschreibt die gespeicherte Auswahl, nicht laufende Geräte. Die Zeile öffnet den Editor; Aktivierung und Ausnahmen ändern dessen Auswahl nicht. Wird das bearbeitete Profil nach Bestätigung gelöscht, wird sein Editor geleert.
 
@@ -294,6 +298,11 @@ Blöcke mit **Nur Temperatur** behalten ihre Richtlinie in Profilen, Presets, Vo
 - Room Assist folgt dem Ziel des wirksamen Profilzeitplans.
 - Umgebungskomfort bleibt reine Überwachung und wird nicht verändert.
 - Heizen, Kühlen, Heiz-/Kühlbereiche, Ausschaltblöcke und unterstützte optionale Klimabedienelemente funktionieren wie in Standardzeitplänen.
+
+<a id="planned-return"></a>
+## Geplante Rückkehr
+
+Unter **Geplante Rückkehr > Abwesenheit und Rückkehr** nehmen beide Auswahlen Standard, einen gespeicherten Modus oder ein gespeichertes Profil an. Du kannst Profile direkt ohne eigene Modi nutzen oder ein Profil am einen und einen Modus am anderen Ende kombinieren. Ein hier gewähltes Profil ersetzt die Basis und löscht Raumausnahmen; Räume außerhalb folgen ihren Standardzeitplänen. Die Rückkehrvorbereitung verwendet den Zielzeitplan zur gespeicherten Ankunftszeit. Abbrechen stellt die vorherige vollständige Auswahl wieder her. Referenzierte Profile können erst gelöscht werden, nachdem die Routine eine andere Konfiguration ausgewählt hat. Siehe [Geplante Rückkehr](planned-return.de.md) zu Anwesenheit und Vorbereitung.
 
 <a id="restart-and-portability"></a>
 ## Neustart und Übertragbarkeit

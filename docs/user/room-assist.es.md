@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](room-assist.md) · [Español](room-assist.es
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.5 |
-| Última sincronización | 2026-11-25 |
+| Versión de referencia | 1.9.3-beta.7 |
+| Última sincronización | 2026-12-05 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -58,11 +58,33 @@ Con **Sin configurar**, los pares de modo fijo se envían sin cambios ni correcc
 5. Ajusta la banda muerta de Room Assist para definir los límites inferior y superior de conmutación en calor o frío fijo alrededor de su objetivo único o referencia de intervalo elegida, o el margen neutro para modos automáticos de una consigna y bandas nativas `heat_cool`.
 6. Modifica Ajuste máximo de control si el valor predeterminado es insuficiente para esa habitación o menor que la diferencia de consigna que el termostato puede necesitar para dejar de calentar o enfriar.
 7. Opcionalmente, elige **Frenado: Moderado** o **Alto** para retirar la demanda con más firmeza. Estos niveles requieren una banda muerta de Room Assist mayor que cero. **Predeterminado** conserva el comportamiento existente.
-8. Opcionalmente, configura **Margen mínimo de control** si las correcciones pequeñas no hacen responder al termostato. Aumenta primero el Ajuste máximo de control si hace falta; el margen no puede superarlo. Déjalo en `0` para conservar el comportamiento existente.
-9. Ajusta Retraso de actualización si las actualizaciones de sensores parecen demasiado lentas o frecuentes.
+8. Opcionalmente, configura **Margen mínimo de solicitud** si las correcciones pequeñas no hacen responder al termostato. **Margen mínimo de retirada** lo sigue inicialmente; introduce un valor independiente o elige **Usar margen de solicitud** para restaurar la herencia. Ambos márgenes deben caber dentro del Ajuste máximo de control. Deja la solicitud en `0` y la retirada heredada para conservar el comportamiento existente.
+9. Opcionalmente, activa **Limitar consigna al objetivo programado** en calefacción o refrigeración fija. Impide que la consigna asistida final quede por debajo del objetivo de calefacción programado o por encima del de refrigeración. Está desactivado por defecto.
+10. Ajusta Retraso de actualización si las actualizaciones de sensores parecen demasiado lentas o frecuentes.
 
 Solo se muestra la opción seleccionada. Si **Sensor fijo** ya es la modalidad guardada, cambiar su sensor se guarda inmediatamente. Alternar entre **Sensor fijo** y **Por horario** cambia un borrador: **Guardar** aplica la modalidad y sus ajustes, y **Cancelar** restaura la configuración guardada. Al alternar se conservan el sensor fijo y la programación guardada; no se activan ambos a la vez.
 
+
+<a id="understand-and-try"></a>
+### Entender y probar
+
+Los ajustes se agrupan por finalidad y todos los grupos comienzan contraídos; abre los que necesites. **Cuándo solicitar y retirar** contiene la banda y el frenado. **Respuesta del termostato** contiene ambos márgenes mínimos y el Ajuste máximo de control. **Protección y actualizaciones** contiene el límite de objetivo programado y la demora de actualización. Los grupos cerrados resumen los valores guardados, incluida la herencia de retirada y el límite de objetivo activado. Los controles normales siguen guardando al cambiarlos. Las explicaciones largas están en los botones de ayuda, sin ocupar permanentemente la configuración.
+
+Elige **Entender y probar**, o **Ver efecto** en la ayuda de un campo, para abrir una prueba independiente. El gráfico aparece primero. Las preguntas inferiores explican los ajustes y muestran sus controles; abrir una pregunta no elige valores. La entrada general comienza con las preguntas cerradas; **Ver efecto** abre la correspondiente al campo. Cada pregunta ofrece cómo comparar cambios y sus descripciones explican cada control. Un mensaje informativo encima del gráfico sigue el paso seleccionado sin taparlo. El aviso visible aclara que no se envían órdenes ni se incluye preparación temporal. **Habitación**, **Objetivo**, **Equipo** y **Consigna** conservan los nombres del gráfico en directo. Aquí Consigna es una solicitud calculada de ejemplo, nunca evidencia de entrega. El mensaje distingue esa consigna del equipo de la lectura de habitación donde se retira o reanuda la demanda.
+
+1. Selecciona Calor o Frío fijo para el ejemplo. Se admiten objetivos únicos e intervalos fijos con referencia configurada. Auto y Calor/Frío nativo siguen siendo configurables, pero no se reproducen aquí.
+2. Abre una pregunta y edita los valores de prueba. Los controles relacionados aparecen juntos, como margen de solicitud y corrección máxima. Una retirada de cero sigue siendo independiente; **Usar margen de solicitud** restaura la herencia. La comparación compacta junto a los controles mantiene el resultado accesible en móvil. Su explicación sigue el ajuste editado o seleccionado explícitamente; pasar con Tab a otro campo no le atribuye el cambio anterior. Con varios cambios pendientes, Actual/Prueba compara la prueba completa. **Ver dónde cambia** navega por resultados en caché sin cambiar valores ni solicitar otra vista previa. Un ajuste no tiene por qué cambiar cada muestra: el paso, los límites y la fase del dispositivo pueden absorber su efecto.
+3. Alterna **Actual** y **Prueba** en el mismo paso. Reproduce, pausa o avanza/retrocede por pasos. La reproducción mueve suavemente el gráfico entre muestras calculadas; la pausa congela toda la transición visible, incluidos marcadores, conectores y tamaños de círculos. La altura reservada impide que las etiquetas solapadas desplacen los controles. El gráfico indica **Ejemplo** y **Consigna**: son solicitudes calculadas, no órdenes entregadas. El paso, los límites físicos y las protecciones pueden absorber un cambio. En pausa, **Consigna** mantiene su nombre e identifica el último valor calculado del equipo con una explicación aparte; no es una orden interpolada. El indicador Habitación muestra la lectura congelada. Editar un ajuste de regulación conserva esa lectura y el tramo de ida o vuelta del ciclo. Ambas variantes recalculan su propio historial de fases a esa temperatura, sin sustituirla por el número de muestra anterior. Cambiar la banda actualiza el rayado y la leyenda aunque el frenado Alto siga retirando en el objetivo.
+4. Abre **Datos y detalles del ejemplo** para revisar o editar el objetivo y la lectura interna. Los valores reales disponibles inicializan el ejemplo; se identifican los valores proporcionados cuando faltaba una lectura. Nunca se aplican al horario real ni al modo del equipo. Los detalles del gráfico, los datos técnicos y los accesos a las etapas del ciclo están siempre disponibles. Cambiar modo, objetivo o lectura interna inicia otro ciclo. Los intervalos deben mantener una amplitud positiva que el paso y los límites del equipo permitan entregar. Los valores incompatibles se rechazan sin estrechar silenciosamente la banda. Corrígelos en los datos del ejemplo: se conservan tras un error y el gráfico anterior se identifica como el último ejemplo calculado.
+5. Revisa las columnas alineadas **Actual** y **Prueba** de **Cambios por aplicar** y elige **Aplicar cambios** o descarta la prueba. Solo se guardan los ajustes de Room Assist editados. Si cambian la configuración, la titularidad del control, las capacidades o las unidades, actualiza y revisa el ejemplo antes de aplicar. Un fallo conserva el borrador para corregirlo o reintentarlo.
+
+Pulsa fuera del diálogo, usa su botón de cierre, Escape o **Descartar** para salir. Si los ajustes de Room Assist difieren de los guardados, confirma antes de descartarlos; cancelar mantiene la prueba abierta. Los cambios de lecturas ilustrativas, modo del ejemplo o reproducción no requieren confirmación. El diálogo permanece abierto mientras **Aplicar cambios** guarda.
+
+Las lecturas de habitación siguen un recorrido ilustrativo de ida y vuelta; la interna permanece congelada salvo edición. El ejemplo no predice la evolución de la habitación, la inercia térmica ni el tiempo de calentamiento o enfriamiento. Muestra regulación normal sin extra temporal de preparación. Alto usa los pasos ya configurados en Ajustes; su profundidad no es otro ajuste editable de la prueba.
+
+La demora de actualización tiene una secuencia virtual de eventos independiente. La primera lectura abre la ventana de actualización; las siguientes actualizan sus datos sin prolongar el plazo. Velair usa actualmente la menor demora entre los candidatos activos de Room Assist. El ejemplo muestra la demora configurada y efectiva cuando otra zona la reduce. Los segundos virtuales describen esa ventana, no una predicción térmica. Visitar los eventos conserva la posición pausada del ciclo. **Volver al ciclo**, o cerrar la pregunta de demora, recupera esa posición y conserva los ajustes de prueba. La demora cambia los tiempos de actualización, no la banda espacial de control.
+
+Reproducir, pausar y reanudar reutiliza resultados sin solicitar vistas previas. La pausa captura inmediatamente la ilustración, sin sustituirla por una muestra calculada anterior o posterior. Editar un ajuste evalúa la lectura de habitación congelada mediante la vista previa de solo lectura. Los círculos completos cambian suavemente de tamaño cuando coinciden o se separan temperaturas; el gráfico en directo conserva sus marcadores. El movimiento visual no interpola decisiones nuevas: las solicitudes numéricas siguen siendo los valores de las muestras calculadas. La reproducción se pausa al ocultar la página y se detiene al cerrar; con movimiento reducido se puede navegar sin reproducción automática. Navegar explícitamente por las vistas del gráfico libera la ilustración congelada a su muestra calculada. Explorar nunca envía órdenes, guarda configuración, cambia la fase real ni añade observaciones de aprendizaje.
 
 <a id="optional-braking"></a>
 
@@ -103,24 +125,39 @@ Las consignas físicas mínima y máxima pueden limitar el frenado disponible. C
 
 El frenado reduce la demanda de calor o frío; no confirma que la válvula, el compresor o el termostato se hayan detenido. El control del equipo, sus tiempos mínimos de funcionamiento y la inercia térmica pueden seguir causando sobrepasos. Este ajuste no aprende ciclos ni retira demanda antes del objetivo programado. Valídalo con ciclos reales de calefacción y refrigeración antes de confiar en un nivel para una habitación concreta.
 
-Las exportaciones portables utilizan el modelo **30** para conservar el número de pasos de frenado Alto, el nivel de frenado, las compensaciones de preparación y el margen mínimo de control. Las importaciones antiguas compatibles sin un número de pasos de Alto utilizan `2`. Guarda una copia de la versión anterior si necesitas volver a ella; las versiones antiguas de Velair no pueden importar archivos del modelo 30.
+Las exportaciones portables usan el modelo **32** para conservar los márgenes independientes de solicitud y retirada, el límite opcional del objetivo programado, los pasos de frenado Alto, el nivel de frenado y las compensaciones de preparación. Las importaciones antiguas compatibles sin número de pasos de Alto usan `2`. Conserva una copia de la versión anterior si necesitas volver a ella; las versiones antiguas de Velair no pueden importar exportaciones del modelo 32.
 
 <a id="minimum-control-margin"></a>
 
 ### Margen mínimo de control
 
-Algunos termostatos necesitan una diferencia considerable entre su temperatura interna y la consigna solicitada antes de responder. Un sensor montado en un radiador puede marcar varios grados más que la habitación mientras el sensor externo sigue pidiendo calor. **Margen mínimo de control** solicita al menos esa diferencia durante una corrección de Room Assist en la que se pueda aplicar. Es opcional y su valor predeterminado es `0`.
+Algunos termostatos necesitan una diferencia considerable entre su temperatura interna y la consigna para responder. Un sensor montado en el radiador puede medir varios grados más que la habitación mientras el sensor externo aún pide calor. **Margen mínimo de solicitud** pide al menos esa diferencia al solicitar calefacción o refrigeración. **Margen mínimo de retirada** refuerza la corrección opuesta al retirar la demanda. La solicitud vale `0` por defecto; la retirada la sigue hasta introducir un número independiente. El comportamiento predeterminado no cambia, incluidas las actualizaciones desde clientes antiguos.
 
 Estos ajustes tienen funciones distintas:
 
 | Ajuste | Función |
 | --- | --- |
 | Banda de control de Room Assist | Determina la banda de conmutación o neutra del sensor externo de la habitación. |
-| Margen mínimo de control | Refuerza una corrección aplicable respecto a la lectura interna del termostato. |
+| Margen mínimo de solicitud | Refuerza una solicitud respecto a la lectura interna del termostato. |
+| Margen mínimo de retirada | Refuerza la retirada; inicialmente sigue el margen de solicitud. |
 | Ajuste máximo de control | Limita esa corrección; aumentar solo el máximo no solicita una corrección mayor. |
 | Frenado | Cambia los umbrales de retirada de demanda y añade una protección de la consigna programada. |
 
-El margen admite `0–10 °C` (`0–18 °F`) y no puede superar el Ajuste máximo de control. Si los ajustes son incompatibles, Velair pide aumentar primero el máximo o reducir el margen. No modifica ninguno automáticamente. Los incrementos del campo siguen el paso efectivo de consigna del equipo.
+Ambos márgenes admiten `0–10 °C` (`0–18 °F`) y no pueden superar el Ajuste máximo de control. Si los ajustes son incompatibles, Velair pide aumentar primero el máximo o reducir el margen. No modifica ninguno automáticamente. Los incrementos del campo siguen el paso efectivo de consigna del equipo.
+
+Room Assist comprueba primero su consigna redondeada habitual frente a la lectura interna del equipo. Si la diferencia ya alcanza el mínimo seleccionado en la dirección solicitada y respeta el máximo, conserva la consigna. No añade el mínimo a una corrección ya suficiente.
+
+Con un paso efectivo de `0.5 °C`:
+
+| Lectura interna | Consigna habitual | Mínimo | Resultado antes de protecciones posteriores |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` hacia arriba | Conserva `23.5 °C`: la diferencia ya es `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` hacia arriba | Usa `23 °C`: `22.5 °C` solo aporta `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` hacia abajo | Usa `21.5 °C`: `22 °C` solo aporta `0.3 °C`. |
+
+Hacia arriba corresponde a pedir calor o retirar refrigeración; hacia abajo, a pedir refrigeración o retirar calor. Se compara la lectura interna tal como se comunica, sin redondearla antes al paso de consigna.
+
+Un mínimo positivo conserva también la protección de corrección máxima existente. Por ejemplo, al retirar calor con lectura interna de `21.4 °C`, una consigna habitual de `20.5 °C` está a `0.9 °C`. Con máximo `0.6 °C` y mínimo `0.1 °C`, usa `21 °C` para respetar el máximo. Un mínimo de cero conserva el cálculo y redondeo anteriores. Ninguno cambia la banda de conmutación de la habitación.
 
 Por ejemplo, configura un objetivo de calefacción de `19.5 °C`, una banda de control de `±0.3 °C`, frenado **Predeterminado** y tanto el margen como el máximo en `10 °C`. Con una lectura interna de `21.5 °C` y un paso de consigna compatible de `0.5 °C`:
 
@@ -141,6 +178,17 @@ El paso y los límites físicos del equipo pueden impedir alcanzar el margen sol
 La protección de la consigna programada, el frenado y las compensaciones temporales de preparación pueden producir un desplazamiento final mayor que el Ajuste máximo de control. Ese ajuste limita la corrección de Room Assist, no cada protección o incremento temporal posterior. Durante la preparación, el margen sigue su dirección actual antes de añadir la compensación.
 
 Esta función solicita una diferencia de consigna. No confirma la apertura física de la válvula, el funcionamiento del compresor ni una parada inmediata. Utiliza el menor margen que funcione con tu equipo y comprueba ciclos reales completos de calefacción o refrigeración.
+
+Configurar la retirada en `0` elimina solo su refuerzo mínimo. La corrección normal con signo y el frenado seleccionado siguen aplicándose. Por ejemplo, con objetivo de calefacción `20 °C`, habitación `21 °C`, equipo `20 °C`, banda cero y frenado Predeterminado, Room Assist aún puede solicitar `19 °C`. En refrigeración, objetivo `24 °C`, habitación `23 °C` y equipo `24 °C` pueden solicitar `25 °C`. Elige **Usar margen de solicitud** para eliminar la personalización en lugar de copiar el valor actual: los cambios futuros de solicitud afectarán también a la retirada.
+
+<a id="optional-scheduled-target-limit"></a>
+### Límite opcional del objetivo programado
+
+**Limitar consigna al objetivo programado** añade una protección final a la salida de Room Assist. En calefacción no permite una consigna inferior al objetivo nominal programado; en refrigeración no permite una superior. Los ejemplos anteriores envían por tanto al menos `20 °C` en calefacción y como máximo `24 °C` en refrigeración. Si el objetivo de calefacción no coincide con la rejilla, usa el primer paso válido superior; en refrigeración, el primero inferior. Los intervalos de modo fijo usan la referencia configurada y desplazan ambos límites juntos, conservando su amplitud entregable. Si ningún objetivo válido respeta límites físicos y paso, se muestra el error de entrega existente en lugar de cruzar la frontera.
+
+Esta protección se aplica después de la corrección normal, márgenes mínimos, frenado y extras de preparación. Puede sustituir una consigna de frenado Moderado o Alto, sin cambiar los umbrales de parada/reanudación de la habitación. El Ajuste máximo de control sigue limitando la corrección anterior; la protección final puede superarlo. El gráfico y los datos técnicos muestran la solicitud final y explican una solicitud de frenado interceptada. El extra efectivo de preparación puede absorberse parcial o totalmente; su base más el extra efectivo sigue igualando la solicitud final.
+
+El ajuste se conserva pero queda inactivo en modos automáticos y bandas nativas Calor/Frío, o si Room Assist no es aplicable; su estado explica el motivo. Mantener y Solo temperatura lo usan cuando el modo efectivo es calefacción o refrigeración fija. Los nuevos bloques programados, Perfiles y órdenes explícitas aún pueden cambiar el objetivo nominal. El Control de alimentación compartida sigue usando la demanda y umbrales existentes de la habitación, independientemente de esta protección final de consigna.
 
 <a id="optional-sensor-schedule-beta"></a>
 
@@ -321,6 +369,12 @@ Los ejemplos de refrigeración siguientes utilizan un horario de `22 °C`, una b
 | `21 °C` | `25 °C` | `25 °C` | `26 °C` | `26 °C` | El objetivo inverso mayor ya está de forma segura por encima del horario, por lo que se conserva. |
 
 La calefacción es simétrica. Con un horario de calefacción de `20 °C`, una lectura externa de `21 °C` y una interna de `24 °C`, el resultado con signo es `23 °C`; la protección aplica en su lugar el límite superior programado de `20 °C`. Si la habitación externa está a `24 °C` y la lectura interna es `21.5 °C`, el resultado inverso más intenso es `17.5 °C`, que ya es seguro y permanece sin cambios.
+
+Cuando la protección del objetivo programado determina la solicitud final sin ajustes posteriores, el gráfico en directo la identifica junto a **Consigna**. Si otro límite cambia la solicitud final, su indicación existente tiene prioridad y la protección anterior sigue explicada en los detalles. Pasa el ratón, enfoca o toca el indicador para ver el valor calculado, la frontera aplicable y el resultado final cuando se conoce. **Explicación** y **Datos técnicos** usan la misma evidencia. La indicación requiere una intervención registrada; coincidir con **Objetivo** no significa que la protección haya cambiado la solicitud.
+
+El ejemplo guiado muestra la misma causa en su gráfico, explicación y comparación compacta. Son solicitudes calculadas, no órdenes entregadas. **Actual** y **Prueba** pueden tener consignas finales idénticas aunque solo una haya sido recortada; la explicación nombra la variante afectada sin atribuir su protección a la otra. En intervalos, los valores intermedios identifican la referencia elegida y la Consigna final conserva el par completo. El frenado mantiene su nombre y los límites posteriores de paso, intervalo, físicos u objetivo opcional se indican aparte, sin atribuir todo el resultado final a la protección anterior.
+
+Esta protección de retirada se distingue de **Limitar consigna al objetivo programado**: el techo habitual de calefacción o suelo de refrigeración impide que una solicitud sin demanda cruce al lado que solicita actividad. El límite opcional impide una consigna de calefacción inferior al Objetivo o una de refrigeración superior. Ninguna explicación confirma que el equipo se haya detenido físicamente.
 
 Por eso la inversión sigue siendo útil incluso con protección programada: puede alejar el objetivo del lado que solicita climatización cuando la lectura del equipo lo permite, mientras la protección cubre los casos en que la lectura interna ha pasado al lado incorrecto.
 

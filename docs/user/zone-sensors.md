@@ -28,6 +28,34 @@ or trade-off. Velair creates no proxy entities for individual readings. It
 does create one separate **Ventilation opportunity** enum sensor for the
 backend-owned automation summary described below.
 
+## Comfort History
+
+When these entities are included in Home Assistant Recorder, their main states
+continue to be recorded. To limit database growth, Velair records only the
+following custom Comfort attributes alongside those states:
+
+| Sensor | Custom attributes retained in new Recorder history |
+| --- | --- |
+| Environmental condition | `data_quality`, `data_issues` |
+| Ventilation opportunity | `reason`, `blocked_by` |
+| Air quality | `availability` |
+
+Other Comfort attributes, including `comfort_zone`, `derived_metrics`,
+`outdoor`, source references, and insights, remain available live with their
+original names and structure. Templates and automations can still react to
+their changes, but cannot retrieve those details from new historical records.
+Home Assistant's standard entity metadata is unaffected.
+
+This policy applies to Simple, Guided, and custom temperature-aware Comfort
+models, including optional metrics and outdoor comparison. It does not change
+recording of the original temperature, humidity, or CO2 source entities, which
+continues to follow your own Recorder configuration.
+
+Existing history is not rewritten or deleted. The change reduces future
+storage growth; old records remain subject to Home Assistant's configured
+retention and maintenance, so upgrading does not immediately shrink the
+database file.
+
 ## Environmental Condition
 
 The **Environmental condition** sensor is the current-state surface for

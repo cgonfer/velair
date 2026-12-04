@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](zone-sensors.md) · [Español](zone-sensors.
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.1 |
-| Última sincronización | 2026-11-14 |
+| Versión de referencia | 1.9.3-beta.7 |
+| Última sincronización | 2026-12-03 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -28,6 +28,23 @@ Describen capas diferentes. Una zona puede estar bajo control automático mientr
 
 El sensor independiente **Estado ambiental** expone las `derived_metrics` habilitadas y la lista ordenada `insights`, disponible solo durante la ejecución, cuando Confort está activado. Las observaciones contienen `code`, `kind`, `tone` y `metrics` de apoyo; son observacionales y nunca ejecutan acciones climáticas. Consulta [Confort ambiental](comfort.es.md#comfort-insights).
 Cuando se activa la comparación exterior opcional, ese mismo sensor expone también el subárbol `outdoor`. Contiene las lecturas de origen, la humedad absoluta interior y exterior explícita, su calidad independiente y una oportunidad de ventilación o una mejora que implique empeorar otra condición. Velair no crea entidades intermediarias para las lecturas individuales. Sí crea un sensor enumerado independiente de **Oportunidad de ventilación** para el resumen destinado a automatizaciones, calculado por el backend y descrito a continuación.
+
+<a id="comfort-history"></a>
+## Historial de Confort
+
+Cuando estas entidades están incluidas en Recorder de Home Assistant, sus estados principales siguen registrándose. Para limitar el crecimiento de la base de datos, Velair solo registra estos atributos personalizados de Confort junto a los estados:
+
+| Sensor | Atributos personalizados conservados en el nuevo historial de Recorder |
+| --- | --- |
+| Estado ambiental | `data_quality`, `data_issues` |
+| Oportunidad de ventilación | `reason`, `blocked_by` |
+| Calidad del aire | `availability` |
+
+Los demás atributos de Confort, incluidos `comfort_zone`, `derived_metrics`, `outdoor`, las referencias de fuentes y las observaciones, siguen disponibles en directo con sus nombres y estructura originales. Las plantillas y automatizaciones pueden reaccionar a sus cambios, pero no recuperar esos detalles de los nuevos registros históricos. Los metadatos estándar de entidades de Home Assistant no cambian.
+
+La política se aplica a los modelos Simple, Guiado y personalizados de Confort que tienen en cuenta la temperatura, incluidas las métricas opcionales y la comparación exterior. No cambia el registro de las entidades originales de temperatura, humedad o CO2, que sigue tu propia configuración de Recorder.
+
+El historial existente no se reescribe ni elimina. El cambio reduce el crecimiento futuro del almacenamiento; los registros antiguos siguen sujetos a la retención y mantenimiento configurados en Home Assistant. Actualizar no reduce inmediatamente el archivo de la base de datos.
 
 <a id="environmental-condition"></a>
 

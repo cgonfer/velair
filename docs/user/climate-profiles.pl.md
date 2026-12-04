@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](climate-profiles.md) · [Español
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.6 |
-| Ostatnia synchronizacja | 2026-11-25 |
+| Wersja odniesienia | 1.9.3-beta.7 |
+| Ostatnia synchronizacja | 2026-12-03 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -68,6 +68,10 @@ Stany historyczne pozostają bez zmian. Istniejące akcje
 Otwórz **Harmonogramy**, przejdź do harmonogramów Profili i dodaj pusty Profil. Wybierz go z listy, aby edytować kolor, ikonę, nazwę, opis i zachowanie termostatów. Edytor pokazuje jeden termostat naraz, dzięki czemu pozostaje wygodny na komputerze, tablecie i telefonie. Nazwę zmienisz przyciskiem z ołówkiem w nagłówku. Stały identyfikator automatyzacji pod nazwą i na liście można kopiować do usług lub skryptów; nie należy mylić go z edytowalną nazwą.
 
 Ikony podaje się jako klucze MDI, np. `mdi:briefcase-outline`. Edytor wyświetla kolorowy podgląd, odnośnik do przeszukiwalnego katalogu Material Design Icons i komunikat przy nieprawidłowym formacie `mdi:icon-name`. Opis może mieć do 500 znaków; licznik pokazuje, ile pozostało. Nowe i istniejące Profile mają zapisany kolor, który można zmienić selektorem lub wartością `#RRGGBB`. Nieprawidłowy kolor uniemożliwia zapis. Kolor jest częścią eksportu, a Default używa stałego koloru.
+
+**Pokaż w aktywnej konfiguracji** określa, czy Profil pojawia się w ręcznym wyborze otwieranym przez **Zmiana**, zarówno w panelu, jak i kartach aktywnej konfiguracji. Wyłącz dla Profili zwykle stosowanych przez automatyzacje, np. pojedynczych pokoi gościnnych. Zapisana kolejność biblioteki nadal dotyczy widocznych opcji. Preferencja działa po zapisaniu Profilu i jest wspólna dla wszystkich klientów. Nie zmienia aktywnej konfiguracji: ukryty Profil nadal pojawia się w **Bazie** lub **Wyjątkach**, gdy jest aktywny. Ukryte Profile pozostają w bibliotece, edytorze Trybów, celach Planowanego powrotu i wejściach automatyzacji/API. Obsługiwane akcje i API nadal mogą je aktywować lub stosować jako wyjątki. Istniejące i nowe Profile są domyślnie widoczne.
+
+Użyj **Przesuń w górę** i **Przesuń w dół** obok Profili oraz niestandardowych Trybów, aby uporządkować biblioteki. Każde przesunięcie zapisuje się niezależnie od otwartego szkicu. Ta sama kolejność pojawia się w aktywnej konfiguracji, dostępnych Profilach edytora Trybów, celach Planowanego powrotu i natywnym selektorze Trybu Home Assistant. Wbudowane opcje zachowują pozycje. Zobacz [Kolejność w bibliotekach](usage.pl.md#library-order).
 
 Każdy wiersz Profilu ma oddzielną prawą kolumnę działań: ustawienie bazy, zastosowanie wyjątku, usunięcie. Przy małej szerokości pozostają obok nazwy. Przyciski mają przezroczyste tło i odstęp od krawędzi; aktywność wskazuje ikona i kolor. Opis jest widoczny, a pod nim kompaktowe etykiety **Baza** i **Wyjątek** pokazują bieżące użycie. Nieużywane Profile nie mają etykiet, a ikona bazy pozostaje neutralna, dopóki Profil nie należy do bazy. Profil używany tylko jako wyjątek podświetla warstwy, a nie bazę. Całkowicie nadpisana baza zachowuje tożsamość bazy. To stan wyboru, nie pracy urządzenia. Wiersz otwiera edytor; działania aktywacji i wyjątków nie zmieniają wyboru edycji. Potwierdzone usunięcie edytowanego Profilu zamyka jego edytor.
 
@@ -278,6 +282,11 @@ Wybór zapisuje się razem, ale urządzenia reagują w różnych chwilach lub zg
 - Room Assist podąża za temperaturą docelową efektywnego harmonogramu Profilu.
 - Komfort otoczenia nadal wyłącznie monitoruje i pozostaje bez zmian.
 - Ogrzewanie, chłodzenie, heat/cool, bloki Off i obsługiwane dodatkowe opcje urządzenia działają tak samo jak w harmonogramach domyślnych.
+
+<a id="planned-return"></a>
+## Planowany powrót
+
+W **Planowany powrót > Nieobecność i powrót** oba selektory przyjmują Domyślne, zapisany Tryb lub zapisany Profil. Możesz używać Profili bez tworzenia Trybów i połączyć Profil po jednej stronie z Trybem po drugiej. Wybrany tutaj Profil zastępuje bazę i usuwa wyjątki pomieszczeń; pomieszczenia poza nim wykonują harmonogramy domyślne. Przygotowanie powrotu korzysta z harmonogramu docelowego na zapisaną godzinę przybycia. Anulowanie przywraca cały poprzedni wybór. Wskazanego Profilu nie można usunąć, dopóki rutyna nie wybierze innej konfiguracji. Zobacz [Planowany powrót](planned-return.pl.md), aby poznać zasady obecności i przygotowania.
 
 <a id="restart-and-portability"></a>
 ## Restart i przenoszenie

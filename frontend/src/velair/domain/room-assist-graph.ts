@@ -20,6 +20,20 @@ export function layoutRoomAssistChips(inputs: GraphChipInput[], width: number) {
   for (const chip of chips) if (chip.below) chip.top = axis + 58;
   return { chips, axis };
 }
+
+/** Fixed role lanes keep an example's axis stable even when readings coincide. */
+export function layoutRoomAssistExampleChips(inputs: GraphChipInput[], width: number) {
+  const lanes:Record<string,number>={room:0,target:1,equipment:2,setpoint:3};
+  const rowHeight=28;
+  return {
+    axis:rowHeight*4+14,
+    chips:inputs.map(input=>{
+      const chipWidth=Math.min(input.width,Math.max(0,width-8));
+      const lane=lanes[input.id] ?? 3;
+      return {...input,width:chipWidth,left:Math.max(4,Math.min(width-chipWidth-4,input.x-chipWidth/2)),top:lane*rowHeight+2,lane,below:false};
+    }),
+  };
+}
 export function roomAssistRailLabelPlacement(from: number, to: number, labelWidth: number) {
   const center = (from + to) / 2;
   return { center, inline: Math.abs(to - from) >= labelWidth + 24 };

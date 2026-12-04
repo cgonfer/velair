@@ -18,6 +18,11 @@ screen. When no supplies exist, the empty prompt offers **Add supply**.
 The **Shared supplies** list contains controlled heating or cooling circuits; it
 is separate from general thermostat grouping.
 
+Use **Move up** and **Move down** beside saved supplies to arrange this list.
+The supply selector in the card editor uses the same order. Moving a supply
+saves its display position independently of pending supply edits and keeps its
+saved automatic-control configuration. See [Library order](usage.md#library-order).
+
 Set **Supply name**, choose
 an existing supply switch, select its **Supply purpose** (Heating or Cooling), and select the managed
 thermostats supplied by that circuit. Each switch can belong to only one supply.

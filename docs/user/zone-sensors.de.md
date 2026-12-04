@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.1 |
-| Letzte Synchronisierung | 2026-11-14 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -27,6 +27,23 @@ Sie beschreiben unterschiedliche Ebenen. Eine Zone kann automatisch gesteuert we
 
 Der separate Sensor **Raumklima** stellt bei aktiviertem Komfort die eingeschalteten `derived_metrics` und die geordnete, nur zur Laufzeit vorhandene Liste `insights` bereit. Hinweise enthalten `code`, `kind`, `tone` und zugehörige `metrics`. Sie dienen der Beobachtung und führen niemals Klimasteuerungsaktionen aus. Siehe [Umgebungskomfort](comfort.de.md#comfort-insights).
 Bei aktiviertem Außenvergleich stellt derselbe Sensor außerdem den Teilbaum `outdoor` bereit. Dieser enthält Quellmesswerte, die ausdrücklich ausgewiesene absolute Luftfeuchtigkeit innen und außen, unabhängige Angaben zur Datenqualität und eine fachliche Bewertung der Lüftungsmöglichkeit beziehungsweise eines Zielkonflikts. Velair erstellt keine Stellvertreterentitäten für einzelne Messwerte. Für die unten beschriebene, vom Backend bestimmte Zusammenfassung für Automatisierungen gibt es jedoch einen separaten Enum-Sensor **Lüftungsmöglichkeit**.
+
+<a id="comfort-history"></a>
+## Komfortverlauf
+
+Wenn diese Entitäten in Home Assistant Recorder aufgenommen sind, werden ihre Hauptzustände weiterhin aufgezeichnet. Um das Datenbankwachstum zu begrenzen, zeichnet Velair daneben nur folgende benutzerdefinierte Komfortattribute auf:
+
+| Sensor | In neuem Recorder-Verlauf erhaltene benutzerdefinierte Attribute |
+| --- | --- |
+| Raumklima | `data_quality`, `data_issues` |
+| Lüftungsmöglichkeit | `reason`, `blocked_by` |
+| Luftqualität | `availability` |
+
+Andere Komfortattribute wie `comfort_zone`, `derived_metrics`, `outdoor`, Quellenreferenzen und Hinweise bleiben live mit ihren bisherigen Namen und Strukturen verfügbar. Vorlagen und Automationen können weiterhin auf Änderungen reagieren, diese Details aber nicht aus neuen historischen Datensätzen abrufen. Standardmetadaten von Home-Assistant-Entitäten bleiben unverändert.
+
+Dies gilt für einfache, geführte und eigene temperaturabhängige Komfortmodelle, einschließlich optionaler Kennwerte und Außenvergleich. Die Aufzeichnung der ursprünglichen Temperatur-, Feuchte- oder CO2-Quellentitäten bleibt von deiner Recorder-Konfiguration abhängig und wird nicht verändert.
+
+Bestehender Verlauf wird weder umgeschrieben noch gelöscht. Die Änderung reduziert zukünftiges Speicherwachstum; alte Daten unterliegen weiterhin der Aufbewahrung und Wartung von Home Assistant. Ein Upgrade verkleinert die Datenbankdatei daher nicht sofort.
 
 <a id="environmental-condition"></a>
 ## Umgebungszustand

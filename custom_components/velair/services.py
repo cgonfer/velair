@@ -9,10 +9,12 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
+
+from .notification_text import BLUEPRINT_NOTIFICATIONS, async_get_notification_text
 
 from .const import (
     ACTION_OPTIONS,
@@ -374,12 +376,24 @@ START_PLANNED_RETURN_SCHEMA = vol.All(
     _validate_start_return_data,
 )
 CANCEL_PLANNED_RETURN_SCHEMA = vol.Schema({}, extra=vol.PREVENT_EXTRA)
+GET_NOTIFICATION_TEXT_SCHEMA = vol.Schema(
+    {vol.Required("notification"): vol.In(BLUEPRINT_NOTIFICATIONS)},
+    extra=vol.PREVENT_EXTRA,
+)
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:
     """Register integration services."""
     if hass.services.has_service(DOMAIN, SERVICE_SET_TEMPERATURE):
         return
+
+    async def async_notification_text(call: ServiceCall) -> dict[str, str]:
+        return await async_get_notification_text(hass, call.data["notification"])
+
+    hass.services.async_register(
+        DOMAIN, "get_notification_text", async_notification_text,
+        schema=GET_NOTIFICATION_TEXT_SCHEMA, supports_response=SupportsResponse.ONLY,
+    )
 
     async def async_start_planned_return(call: ServiceCall) -> None:
         # Reuse the scheduler's DST occurrence resolver; explicit nonexistent
@@ -839,6 +853,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 async def async_unload_services(hass: HomeAssistant) -> None:
     """Remove integration services."""
     for service in (
+        "get_notification_text",
         SERVICE_UPDATE_BLOCK_PRESET,
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,

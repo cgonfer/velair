@@ -92,6 +92,11 @@ export function activeClimateProfiles(data?: ScheduleResponse): ClimateProfile[]
     .filter((profile): profile is ClimateProfile => Boolean(profile));
 }
 
+/** Manual choices only; configuration and active summaries use all Profiles. */
+export function visibleActiveSetupProfiles(profiles: readonly ClimateProfile[] = []): ClimateProfile[] {
+  return profiles.filter(profile => profile.show_in_active_setup !== false);
+}
+
 /** Resolve ownership separately from behavior: explicit Default still claims a zone. */
 export function effectiveZoneProfileId(data: ScheduleResponse | undefined, entityId: string): string | null {
   entityId = controlUnitId(data, entityId);
@@ -359,6 +364,7 @@ export function climateProfileInput(draft: ClimateProfileDraft): ClimateProfileI
     ...(draft.icon?.trim() ? { icon: draft.icon.trim() } : {}),
     ...(draft.color ? { color: draft.color.toLowerCase() } : {}),
     ...(draft.description?.trim() ? { description: draft.description.trim() } : {}),
+    ...(draft.show_in_active_setup !== undefined ? { show_in_active_setup: draft.show_in_active_setup } : {}),
     zones,
   };
 }

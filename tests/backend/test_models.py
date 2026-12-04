@@ -702,6 +702,8 @@ class ScheduleBlockNormalizationTest(unittest.TestCase):
                 "room_sensor_assist_high_braking_steps": 2,
                 "room_sensor_assist_deadband": 0.3,
                 "room_sensor_assist_minimum_margin": 0.0,
+                "room_sensor_assist_withdrawal_margin": None,
+                "room_sensor_assist_target_limit_enabled": False,
                 "room_sensor_assist_max_delta": 2.0,
                 "room_sensor_assist_debounce_seconds": 20,
             },

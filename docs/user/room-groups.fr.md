@@ -8,8 +8,8 @@ Traductions: [Original en anglais](room-groups.md) · [Español](room-groups.es.
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.6 |
-| Dernière synchronisation | 2026-11-08 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-03 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -125,6 +125,8 @@ Ce contrôle Manuel/Automatique est distinct du Mode **Manuel** utilisé pour s�
 ## Ordre d’affichage
 
 Utilisez les commandes d’ordre dans Réglages pour déplacer groupes et équipements indépendants. Un nouveau groupe prend initialement la position de son premier membre. Ordonnez les membres dans le détail de l’onglet Groupes de pièce. La Vue d’ensemble développe le groupe en entrées individuelles consécutives selon cet ordre ; les sélecteurs de programmation affichent une entrée commune. Les deux ordres sont enregistrés par le backend.
+
+La bibliothèque Groupes de pièce propose aussi **Monter** et **Descendre**. Ces commandes déplacent les groupes dans le même ordre d’unités enregistré : les équipements indépendants gardent leur position tandis que les groupes échangent les leurs. Le résultat est partagé avec Réglages et les autres vues par unité. Chaque déplacement est enregistré immédiatement, indépendamment des modifications de membres ou de configuration en attente.
 
 La liste n’affiche que les équipements sélectionnés. Les nouveaux sont ajoutés à la fin sans changer l’ordre existant. Utilisez les flèches pour réordonner et la corbeille pour retirer un membre. Les listes longues peuvent être développées. Les changements de membres ne s’appliquent qu’après vérification et enregistrement.
 

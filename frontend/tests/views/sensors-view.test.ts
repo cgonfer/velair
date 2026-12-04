@@ -30,6 +30,7 @@ function host(options: {
   hysteresisTarget?: number;
   maxDelta?: number;
   minimumMargin?: number;
+  withdrawalMargin?: number | null;
   temperatureUnit?: string;
   temperatureStep?: number;
   limitedBy?: "minimum" | "maximum";
@@ -67,6 +68,7 @@ function host(options: {
             room_sensor_assist_high_braking_steps: options.highBrakingSteps,
             room_sensor_assist_max_delta: options.maxDelta ?? 5,
             room_sensor_assist_minimum_margin: options.minimumMargin ?? 0,
+            room_sensor_assist_withdrawal_margin: options.withdrawalMargin,
             room_sensor_assist_debounce_seconds: options.debounceSeconds ?? 20,
           },
           schedule: {},
@@ -81,6 +83,7 @@ function host(options: {
             room_sensor_assist_high_braking_steps: options.highBrakingSteps,
             room_sensor_assist_max_delta: options.maxDelta ?? 2,
             room_sensor_assist_minimum_margin: options.minimumMargin ?? 0,
+            room_sensor_assist_withdrawal_margin: options.withdrawalMargin,
             room_sensor_assist_debounce_seconds: options.debounceSeconds ?? 20,
           },
           schedule: {},
@@ -189,6 +192,53 @@ function host(options: {
 }
 
 describe("sensors view", () => {
+  it("groups configuration by purpose, preserves disclosure choices and summarizes inheritance", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds: ["climate.second"], minimumMargin: 1 });
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+    const groups = [...container.querySelectorAll<HTMLDetailsElement>(".sensor-assist-settings > details")];
+    expect(groups).toHaveLength(3);
+    expect(groups.map(group => group.open)).toEqual([false, false, false]);
+    expect(groups[1].querySelector("summary")?.textContent).toContain("roomSensorAssistWithdrawalInheritedState");
+    expect(groups[2].querySelector("summary")?.textContent).toContain("roomSensorStatusDisabled");
+    groups[0].open = true;
+    groups[1].open = true;
+    viewHost._data!.zones["climate.second"].preconditioning!.room_sensor_assist_withdrawal_margin = 0;
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+    expect(groups.map(group => group.open)).toEqual([true, true, false]);
+    expect(groups[1].querySelector("summary")?.textContent).not.toContain("roomSensorAssistWithdrawalInheritedState");
+    expect(saveZonePreconditioning).not.toHaveBeenCalled();
+  });
+
+  it("exposes only the card's visible settings to exploration", () => {
+    const { viewHost } = host({ expandedZoneIds: ["climate.second"] });
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.second"], { showDeadband: false, showMaxDelta: false }), container);
+    const explorer = container.querySelector("velair-room-assist-explorer") as HTMLElement & { availableFields: string[] };
+    expect(explorer.availableFields).toEqual(["room_sensor_assist_debounce_seconds"]);
+    expect(container.querySelectorAll(".sensor-assist-settings > details")).toHaveLength(1);
+    render(renderSensorsView(viewHost, ["climate.second"], { showDeadband: false, showMaxDelta: false, showDebounce: false }), container);
+    expect(container.querySelector("velair-room-assist-explorer")).toBeNull();
+    expect(container.querySelector("velair-room-sensor-schedule")).not.toBeNull();
+  });
+
+  it("opens the selected zone's example from field help after closing that help", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds: ["climate.first", "climate.second"] });
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.first", "climate.second"]), container);
+    const explorers = [...container.querySelectorAll("velair-room-assist-explorer")] as (HTMLElement & { open: ReturnType<typeof vi.fn> })[];
+    explorers.forEach(explorer => { explorer.open = vi.fn(); });
+    const field = container.querySelector('input[id="room-sensor-climate-second-room_sensor_assist_withdrawal_margin"]')!.closest(".sensor-config-row")!;
+    const dialog = field.querySelector<HTMLDialogElement>("dialog")!;
+    dialog.open = true;
+    Object.defineProperty(dialog, "close", { value: () => { dialog.open = false; dialog.dispatchEvent(new Event("close")); } });
+    field.querySelector<HTMLButtonElement>(".sensor-explore-action")!.click();
+    expect(dialog.open).toBe(false);
+    expect(explorers[0].open).not.toHaveBeenCalled();
+    expect(explorers[1].open).toHaveBeenCalledWith("room_sensor_assist_withdrawal_margin");
+    expect(saveZonePreconditioning).not.toHaveBeenCalled();
+  });
+
   it.each([["°C", .5, "1.5 °C"], ["°F", .9, "2.7 °F"]])("shows High's configured count and %s equivalent while retaining the selector", (unit, step, equivalent) => {
     const { viewHost } = host({ expandedZoneIds: ["climate.second"], brakingLevel: "high", highBrakingSteps: 3, temperatureUnit: unit as string, temperatureStep: step as number });
     const container = document.createElement("div");
@@ -232,6 +282,60 @@ describe("sensors view", () => {
     expect(saveZonePreconditioning).toHaveBeenCalledWith("climate.second", { [field]: 4 });
   });
 
+  it("shows inherited withdrawal and saves an explicit zero without changing request", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds: ["climate.second"], minimumMargin: 1 });
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+    const input = container.querySelector<HTMLInputElement>('input[id$="room_sensor_assist_withdrawal_margin"]')!;
+    expect(input.value).toBe("1");
+    expect(input.closest(".sensor-config-row")!.textContent).toContain("roomSensorAssistWithdrawalInherited");
+    expect(container.querySelector(".sensor-margin-reset")).toBeNull();
+    input.value = "0";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(saveZonePreconditioning).toHaveBeenCalledWith("climate.second", { room_sensor_assist_withdrawal_margin: 0 });
+  });
+
+  it("restores inheritance with null and validates customized withdrawal against maximum", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds: ["climate.second"], withdrawalMargin: 2, maxDelta: 3 });
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+    const maximum = container.querySelector<HTMLInputElement>('input[id$="room_sensor_assist_max_delta"]')!;
+    maximum.value = "1";
+    maximum.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(maximum.getAttribute("aria-invalid")).toBe("true");
+    expect(saveZonePreconditioning).not.toHaveBeenCalled();
+    container.querySelector<HTMLButtonElement>(".sensor-margin-reset")!.click();
+    expect(saveZonePreconditioning).toHaveBeenCalledWith("climate.second", { room_sensor_assist_withdrawal_margin: null });
+  });
+
+  it("saves the target limit without altering other control settings", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds: ["climate.second"] });
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+    const control = container.querySelector<HTMLInputElement>('ha-switch[id$="target-limit"]')!;
+    expect(control.checked).toBe(false);
+    control.checked = true;
+    control.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(saveZonePreconditioning).toHaveBeenCalledWith("climate.second", { room_sensor_assist_target_limit_enabled: true });
+    viewHost._settingsSaving = true;
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+    expect(control.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("retains an enabled target limit in automatic mode and explains its inactivity", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds: ["climate.second"], hvacMode: "heat_cool" });
+    viewHost._data!.zones["climate.second"].preconditioning!.room_sensor_assist_target_limit_enabled = true;
+    viewHost._data!.room_sensor_assist!["climate.second"].target_limit = {
+      enabled: true, applicable: false, active: false, reason: "unsupported_mode", direction: null,
+      boundary: null, requested_target: null, applied_target: null, absorbed_extra: null,
+    };
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+    expect(container.querySelector<HTMLInputElement>('ha-switch[id$="target-limit"]')!.checked).toBe(true);
+    expect(container.textContent).toContain("roomSensorAssistTargetLimitUnsupported");
+    expect(saveZonePreconditioning).not.toHaveBeenCalled();
+  });
+
   it("keeps the margin help linked to its canonical section and shares maximum visibility", () => {
     const { viewHost } = host({ expandedZoneIds: ["climate.second"] });
     viewHost.hass!.language = "es";
@@ -252,7 +356,7 @@ describe("sensors view", () => {
     render(renderSensorsView(viewHost, ["climate.second"]), container);
     const input = container.querySelector<HTMLInputElement>('input[id$="room_sensor_assist_minimum_margin"]')!;
     expect(input.disabled).toBe(true);
-    expect(input.closest(".sensor-config-row")!.textContent).toContain("Margen mínimo de control");
+    expect(input.closest(".sensor-config-row")!.textContent).toContain(translate("es", "roomSensorAssistRequestMargin"));
     input.value = "1";
     input.dispatchEvent(new Event("change", { bubbles: true }));
     expect(saveZonePreconditioning).not.toHaveBeenCalled();
@@ -315,7 +419,7 @@ describe("sensors view", () => {
     expect(container.querySelector("velair-room-assist-graph")).toBeNull();
   });
 
-  it("shows braking in its own row with the shared select and visible explanation", () => {
+  it("keeps braking in the timing group with short copy and detailed help", () => {
     const { viewHost } = host({ expandedZoneIds: ["climate.second"] });
     const container = document.createElement("div");
     document.body.append(container);
@@ -324,14 +428,15 @@ describe("sensors view", () => {
       const select = container.querySelector<HTMLSelectElement>(".sensor-braking-select")!;
       const row = select.closest(".sensor-config-row")!;
       expect(row.classList.contains("sensor-braking-row")).toBe(true);
-      expect(row.parentElement?.classList.contains("sensor-assist-settings")).toBe(true);
-      expect(row.nextElementSibling?.classList.contains("sensor-number-fields")).toBe(true);
+      expect(row.closest("details")?.dataset.section).toContain("timing");
+      expect(row.closest("details")?.open).toBe(false);
       expect(row.querySelector(".select-wrap > select")).toBe(select);
       expect(row.querySelector(".inline-help")).toBeNull();
       const description = row.querySelector(".sensor-field-description")!;
       expect(select.getAttribute("aria-describedby")).toBe(description.id);
       expect(description.textContent).toContain("roomSensorAssistBrakingDescription");
-      expect(description.textContent).toContain("roomSensorAssistBrakingConfigurableHelp");
+      expect(description.textContent).not.toContain("roomSensorAssistBrakingConfigurableHelp");
+      expect(row.querySelector(".documentation-dialog-summary")?.textContent).toContain("roomSensorAssistBrakingConfigurableHelp");
       expect(row.querySelector("label")?.htmlFor).toBe(select.id);
       expect(container.querySelector(".sensor-number-fields .sensor-braking-select")).toBeNull();
     } finally {
@@ -692,7 +797,6 @@ describe("sensors view", () => {
   it.each(["roomSensorAssistDeadbandHelp", "roomSensorAssistMaxDeltaHelp"].flatMap(helpKey =>
     [true, false].map(assistEnabled => ({ helpKey, assistEnabled })),
   ))("opens field help only from its icon: $helpKey (enabled=$assistEnabled)", ({ helpKey, assistEnabled }) => {
-    vi.useFakeTimers();
     const { viewHost } = host({
       expandedZoneIds: ["climate.first"],
       roomTemperatureEntityId: "sensor.bedroom_temperature",
@@ -701,58 +805,52 @@ describe("sensors view", () => {
     const container = document.createElement("div");
     try {
       render(renderSensorsView(viewHost, ["climate.first"]), container);
-      const help = container.querySelector<HTMLButtonElement>(`.sensor-number-fields .inline-help[aria-label="${helpKey}"]`)!;
-      const row = help.closest<HTMLElement>(".sensor-config-row")!;
+      const field = helpKey === "roomSensorAssistDeadbandHelp" ? "room_sensor_assist_deadband" : "room_sensor_assist_max_delta";
+      const row = container.querySelector<HTMLInputElement>(`input[id$="${field}"]`)!.closest<HTMLElement>(".sensor-config-row")!;
+      const help = row.querySelector<HTMLButtonElement>(".documentation-help-button")!;
       const input = row.querySelector<HTMLInputElement>("input[type=number]")!;
       const label = row.querySelector<HTMLLabelElement>("label")!;
-      const tooltip = container.querySelector<HTMLElement>(`#${help.getAttribute("aria-controls")}`)!;
+      const dialog = row.querySelector<HTMLDialogElement>("dialog")!;
+      const show = vi.fn(() => { dialog.open = true; });
+      Object.defineProperty(dialog, "showModal", { value: show });
       expect(label.htmlFor).toBe(input.id);
       expect(input.labels).toHaveLength(1);
-      expect(container.querySelectorAll(".sensor-number-fields .inline-help")).toHaveLength(2);
+      expect(container.querySelectorAll(".sensor-config-row .documentation-help-button")).toHaveLength(7);
       expect(container.querySelector(".sensor-assist-settings h4 .inline-help")).toBeNull();
 
       for (const outside of [row, label, input]) {
         outside.click();
         outside.dispatchEvent(new Event("pointerenter"));
-        vi.advanceTimersByTime(600);
-        expect(tooltip.classList.contains("visible")).toBe(false);
+        expect(dialog.open).toBe(false);
       }
 
       help.click();
-      expect(tooltip.classList.contains("visible")).toBe(true);
-      expect(tooltip.textContent).toContain(helpKey);
-      help.click();
-      expect(tooltip.classList.contains("visible")).toBe(false);
-      // Delayed hover remains attached to the existing icon button.
-      document.body.append(container);
-      help.dispatchEvent(new Event("pointerenter"));
-      vi.advanceTimersByTime(499);
-      expect(tooltip.classList.contains("visible")).toBe(false);
-      vi.advanceTimersByTime(1);
-      expect(tooltip.classList.contains("visible")).toBe(true);
-      help.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      expect(tooltip.classList.contains("visible")).toBe(false);
+      expect(show).toHaveBeenCalledOnce();
+      expect(dialog.open).toBe(true);
+      expect(dialog.textContent).toContain(helpKey);
+      expect(dialog.querySelector(".sensor-explore-action")?.textContent).toContain("roomAssistPreviewSeeEffect");
     } finally {
       container.remove();
-      vi.useRealTimers();
     }
   });
 
-  it.each([true, false])("keeps every field description visible below its value (enabled=%s)", assistEnabled => {
+  it.each([true, false])("keeps each field's title and description together and associated with its control (enabled=%s)", assistEnabled => {
     const { viewHost, saveZonePreconditioning } = host({
       expandedZoneIds: ["climate.first"],
       roomTemperatureEntityId: "sensor.bedroom_temperature", assistEnabled,
     });
     const container = document.createElement("div");
     render(renderSensorsView(viewHost, ["climate.first"]), container);
-    const descriptions = ["roomSensorAssistDeadbandDescription", "roomSensorAssistMinimumMarginDescription", "roomSensorAssistMaxDeltaDescription", "roomSensorAssistDebounceDescription"];
-    const inputs = [...container.querySelectorAll<HTMLInputElement>(".sensor-number-fields input")];
-    expect(inputs).toHaveLength(4);
+    const descriptions = ["roomSensorAssistDeadbandDescription", "roomSensorAssistRequestMarginDescription", "roomSensorAssistWithdrawalInherited", "roomSensorAssistMaxDeltaDescription", "roomSensorAssistDebounceDescription"];
+    const inputs = [...container.querySelectorAll<HTMLInputElement>(".sensor-config-row input[type=number]")];
+    expect(inputs).toHaveLength(5);
     inputs.forEach((input, index) => {
       const description = document.getElementById(input.getAttribute("aria-describedby")!.split(" ")[0])
         ?? container.querySelector(`#${input.getAttribute("aria-describedby")!.split(" ")[0]}`)!;
       expect(description.textContent).toBe(descriptions[index]);
-      expect(input.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+      const copy = input.closest(".sensor-config-row")!.querySelector(".sensor-field-copy")!;
+      expect(copy.contains(description)).toBe(true);
+      expect(copy.querySelector("label")!.htmlFor).toBe(input.id);
       expect(input.disabled).toBe(!assistEnabled);
       expect(input.labels).toHaveLength(1);
     });
@@ -871,7 +969,7 @@ describe("scheduled Room Assist references", () => {
     const read = referenceStore(viewHost, saveZonePreconditioning);
     const { container, reference } = await mountReference(viewHost);
     expect(container.querySelectorAll("velair-room-sensor-schedule")).toHaveLength(1);
-    expect(container.querySelectorAll("ha-switch")).toHaveLength(1);
+    expect(container.querySelectorAll(".sensor-zone-actions ha-switch")).toHaveLength(1);
     expect(reference.shadowRoot!.querySelector("ha-switch")).toBeNull();
     expect(reference.shadowRoot!.querySelector('[data-field="fixed-source"]')).not.toBeNull();
     expect(reference.shadowRoot!.querySelector(".schedule-fields")).toBeNull();
@@ -888,7 +986,7 @@ describe("scheduled Room Assist references", () => {
     settings.room_sensor_schedule = { enabled: true, default_source: null, periods: [{ weekdays: ["monday"], start: "08:00", end: "17:00", source: "sensor.bedroom_temperature" }] };
     const read = referenceStore(viewHost, saveZonePreconditioning);
     const { container, reference } = await mountReference(viewHost);
-    expect(container.querySelectorAll("ha-switch")).toHaveLength(1);
+    expect(container.querySelectorAll(".sensor-zone-actions ha-switch")).toHaveLength(1);
     expect(reference.shadowRoot!.querySelector("ha-switch")).toBeNull();
     expect(reference.shadowRoot!.querySelector('[data-field="fixed-source"]')).toBeNull();
     expect(reference.shadowRoot!.querySelectorAll("[data-period]")).toHaveLength(1);

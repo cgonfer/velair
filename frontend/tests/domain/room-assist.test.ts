@@ -7,6 +7,7 @@ import {
   roomAssistDeadbandZone,
   roomAssistRangeShift,
   scheduledAssistRange,
+  roomAssistScheduledProtection,
 } from "../../src/velair/domain/room-assist";
 import type { RoomSensorAssistStatus } from "../../src/velair/types";
 
@@ -18,6 +19,51 @@ function status(values: Partial<RoomSensorAssistStatus>): RoomSensorAssistStatus
     ...values,
   };
 }
+
+describe("reported scheduled-target protection",()=>{
+  const guarded=(direction:"heat"|"cool",kind:"default"|"braking"="default",reference?:"low"|"high")=>{
+    const nominal=direction === "heat" ? 20 : 24,boundary=kind === "braking" ? nominal+(direction === "heat"?-1:1) : nominal;
+    const evidence={calculated_temperature:direction === "heat"?23:21,requested_temperature:boundary,applied_temperature:boundary,
+      scheduled_target_guard:direction === "heat"?"heating_ceiling" as const:"cooling_floor" as const};
+    return status({status:"holding",hvac_mode:direction,target_temperature:reference?null:nominal,...(reference?{target_boundary:reference,target_temp_low:reference === "low"?nominal:nominal-4,target_temp_high:reference === "high"?nominal:nominal+4,
+      applied_target_temp_low:reference === "low"?boundary:boundary-4,applied_target_temp_high:reference === "high"?boundary:boundary+4,
+      reference_setpoint:{boundary:reference,...evidence,pre_step_temperature:null,target_temp_step:.5}}:evidence),
+      control_intent:{active:true,valid:true,demand:false,direction,source:"normal"},
+      braking:{configured_level:kind === "default"?"default":"high",effective_level:kind === "default"?"default":"high",active:kind === "braking",reason:null,setpoint_bound:kind === "braking"?boundary:null,stop_temperature:nominal,resume_temperature:nominal}});
+  };
+  it.each((["heat","cool"] as const).flatMap(direction=>(["default","braking"] as const).flatMap(kind=>([undefined,"low","high"] as const).map(reference=>({direction,kind,reference})))))
+    ("describes $direction $kind reference=$reference from actual stages",({direction,kind,reference})=>{
+      const state=guarded(direction,kind,reference),model=roomAssistScheduledProtection(state)!;
+      expect(model.kind).toBe(kind);expect(model.final).toBe(model.boundary);expect(model.laterCause).toBeUndefined();
+      expect(model.calculated).toBe(direction === "heat"?23:21);
+    });
+  it.each(["heat","cool"] as const)("requires actual changed evidence for %s and distinguishes computed examples from receipts",direction=>{
+    const state=guarded(direction);
+    expect(roomAssistScheduledProtection({...state,control_intent:{...state.control_intent!,valid:false}})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,status:"ready"})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,control_intent:undefined,status:undefined},{computed:true,demand:false})).toBeDefined();
+    expect(roomAssistScheduledProtection({...state,calculated_temperature:state.applied_temperature})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,requested_temperature:state.calculated_temperature,applied_temperature:state.calculated_temperature})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,scheduled_target_guard:null})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,hvac_mode:"auto"})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,hvac_mode:"heat_cool"})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,control_intent:{...state.control_intent!,demand:true}})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,control_intent:{...state.control_intent!,direction:null}})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,hvac_mode:"keep",effective_hvac_mode:direction})).toBeDefined();
+    expect(roomAssistScheduledProtection(state,{preparation:true})).toBeUndefined();
+    expect(roomAssistScheduledProtection({...state,calculated_temperature:undefined})).toBeUndefined();
+  });
+  it("keeps earlier protection separate from physical, step, range and optional final adjustments",()=>{
+    const scalar=guarded("heat");
+    expect(roomAssistScheduledProtection({...scalar,limited_by:"minimum",applied_temperature:20.5})!.laterCause).toBe("physical");
+    expect(roomAssistScheduledProtection({...scalar,target_temperature:20.1,pre_step_temperature:20.1,applied_temperature:20})!.laterCause).toBe("step");
+    expect(roomAssistScheduledProtection({...scalar,target_limit:{enabled:true,applicable:true,active:true,reason:null,direction:"heat",boundary:20,requested_target:null,applied_target:null,absorbed_extra:null}})!.laterCause).toBe("target_limit");
+    const range=guarded("heat","default","low");
+    const model=roomAssistScheduledProtection({...range,applied_target_temp_low:20.5,applied_target_temp_high:24.5})!;
+    expect(model.final).toBe(20.5);expect(model.finalRange).toEqual({low:20.5,high:24.5});expect(model.laterCause).toBe("range");
+    expect(roomAssistScheduledProtection({...range,applied_target_temp_low:undefined})!.finalRange).toBeUndefined();
+  });
+});
 
 describe("Room Assist applied offset", () => {
   it.each([

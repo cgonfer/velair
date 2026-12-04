@@ -4,6 +4,14 @@ import { preconditioningMasterCandidates, preconditioningSettings, preconditioni
 import type { ScheduleResponse } from "../../src/velair/types";
 
 describe("preconditioning settings", () => {
+  it("preserves withdrawal inheritance and explicit zero independently of request margin", () => {
+    expect(preconditioningSettings().room_sensor_assist_withdrawal_margin).toBeNull();
+    expect(preconditioningSettings({ room_sensor_assist_minimum_margin: 2 }).room_sensor_assist_withdrawal_margin).toBeNull();
+    expect(preconditioningSettings({ room_sensor_assist_withdrawal_margin: null }).room_sensor_assist_withdrawal_margin).toBeNull();
+    expect(preconditioningSettings({ room_sensor_assist_minimum_margin: 2, room_sensor_assist_withdrawal_margin: 0 }).room_sensor_assist_withdrawal_margin).toBe(0);
+    expect(preconditioningSettings().room_sensor_assist_target_limit_enabled).toBe(false);
+    expect(preconditioningSettings({ room_sensor_assist_target_limit_enabled: true }).room_sensor_assist_target_limit_enabled).toBe(true);
+  });
   it("defaults minimum control margin to zero and retains saved native values", () => {
     expect(preconditioningSettings().room_sensor_assist_minimum_margin).toBe(0);
     expect(preconditioningSettings(undefined, "°F").room_sensor_assist_minimum_margin).toBe(0);

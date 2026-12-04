@@ -9,8 +9,8 @@ Traductions: [Original en anglais](climate-profiles.md) · [Español](climate-pr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.6 |
-| Dernière synchronisation | 2026-11-25 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-03 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -70,6 +70,10 @@ continuent à fonctionner.
 ## Configurer un Profil
 
 Ouvrez **Programmes**, choisissez **Planifications des Profils** et utilisez le bouton d’ajout pour créer un Profil vide. Sélectionnez-le dans la liste pour modifier sa couleur, son icône, son nom, sa description et le comportement des thermostats. L’espace de travail du Profil affiche un thermostat à la fois pour que l’éditeur complet reste utilisable sur ordinateur, tablette et mobile.
+
+**Afficher dans Configuration active** détermine si ce Profil apparaît dans le sélecteur manuel ouvert avec **Modifier**, dans le panneau et les cartes Configuration active. Désactivez-le pour les Profils généralement appliqués par des automatisations, comme une chambre d’amis individuelle. Les choix visibles suivent toujours l’ordre enregistré de la bibliothèque. Cette préférence prend effet à l’enregistrement du Profil et est partagée par tous les clients. Elle ne modifie pas la configuration active : un Profil masqué figure toujours dans le résumé **Base** ou **Exceptions** lorsqu’il est actif. Les Profils masqués restent dans la bibliothèque, l’éditeur de Modes, les destinations de Retour prévu et les entrées d’automatisation/API. Les actions et API compatibles peuvent toujours les activer ou les appliquer comme exceptions. Les Profils existants et nouveaux sont affichés par défaut.
+
+Utilisez **Monter** et **Descendre** à côté des Profils et Modes personnalisés pour organiser leurs bibliothèques. Chaque déplacement est enregistré indépendamment du brouillon ouvert. Le même ordre apparaît dans Configuration active, les Profils disponibles de l’éditeur de Modes, les destinations de Retour prévu et le sélecteur Mode natif de Home Assistant. Les choix intégrés gardent leur position. Consultez [Ordre des bibliothèques](usage.fr.md#library-order).
 
 Le nom du profil se modifie dans le titre, à côté de l’icône de crayon. Son ID d’automatisation stable apparaît directement sous le nom et dans la liste des profils, afin de pouvoir le copier dans les services, scripts et automatisations sans le confondre avec le nom d’affichage modifiable.
 
@@ -283,6 +287,11 @@ Le [blueprint de sélection climatique saisonnière](blueprints/seasonal-climate
 - Room Assist suit la cible de la programmation effective du profil.
 - Le Confort environnemental reste uniquement une surveillance et n’est pas modifié.
 - Le chauffage, le refroidissement, le mode chaud/froid, les blocs d’arrêt et les commandes climatiques facultatives prises en charge fonctionnent comme dans les programmations par défaut.
+
+<a id="planned-return"></a>
+## Retour prévu
+
+Dans **Retour prévu > Absence et retour**, les deux sélecteurs acceptent Par défaut, un Mode enregistré ou un Profil enregistré. Vous pouvez utiliser directement des Profils sans créer de Modes et combiner un Profil à une extrémité avec un Mode à l’autre. Un Profil sélectionné ici remplace la base et efface les exceptions de pièce ; les pièces non couvertes suivent leurs programmes Par défaut. La préparation utilise le programme de la destination à l’heure d’arrivée enregistrée. L’annulation restaure la sélection complète précédente. Un Profil référencé ne peut être supprimé avant de choisir une autre configuration dans la routine. Consultez [Retour prévu](planned-return.fr.md) pour la présence et la préparation.
 
 <a id="restart-and-portability"></a>
 ## Redémarrage et portabilité

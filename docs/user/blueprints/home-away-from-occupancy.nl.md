@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](home-away-from-occupancy.md) · [Español](home-
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.2 |
-| Laatst gesynchroniseerd | 2026-10-17 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -35,7 +35,7 @@ Gebruik deze blueprint als Home Assistant al één entiteit heeft die aangeeft o
 <a id="requirements"></a>
 ## Vereisten
 
-- Blueprintversie 1.0.0 en Home Assistant 2024.6.0 of nieuwer.
+- Blueprintversie 1.1.0 en Home Assistant 2024.6.0 of nieuwer.
 - Eén `binary_sensor` of `input_boolean` met `on`/`off`, of een personengroep met `home`/`not_home`.
 - Velair is alleen vereist als de gekozen acties de modi, profielen, entiteiten of services ervan gebruiken. Anders kan de blueprint standaard Home Assistant-acties zonder Velair uitvoeren.
 
@@ -82,6 +82,8 @@ Modi zijn doorgaans duidelijker voor thuis-, afwezigheids- en vakantiekeuzes, om
 De statustriggers voor bezet (`on`/`home`) en leeg (`off`/`not_home`) gebruiken de oorspronkelijke `for`-duur van Home Assistant. De status moet dus de hele vertraging ononderbroken blijven gelden. Aparte beschikbaarheidssjabloontriggers detecteren een aanhoudende status `unknown`/`unavailable` en herstel naar een ondersteunde status. Home Assistant maakt na de waarschuwingsvertraging één blijvende melding per automatisering, werkt die bij zonder duplicaten en verwijdert haar na herstel. Thuis- en afwezigheidsacties draaien niet zonder geldige entiteitsstatus.
 
 Bij opstarten lopen bezet-, leeg- en beschikbaarheidscontroles als interne parallelle takken. Elke tak controleert de beginstatus, wacht onderbreekbaar op de tegengestelde status tot de ingestelde termijn, gaat alleen door bij timeout en controleert opnieuw vóór uitvoering. Door de begrensde buitenste parallelle modus kan een beschikbaarheidswachttijd bij opstarten een latere geldige bezettingswijziging niet blokkeren. Er is geen polling.
+
+Meldingen gebruiken de algemene taal van Home Assistant wanneer Velairs meldingstekstservice beschikbaar is, met Engels als terugval voor ontbrekende vertalingen. Zonder de service blijven ze Engels. Importeer deze blueprint na het bijwerken van Velair opnieuw om dit te activeren; alleen de integratie bijwerken vervangt geïmporteerde blueprints niet.
 
 <a id="safety-and-precedence"></a>
 ## Veiligheid en voorrang

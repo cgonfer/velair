@@ -80,6 +80,18 @@ values are highlighted and cannot be saved. The color is included in portable
 exports. The built-in Default selection keeps
 its fixed color.
 
+**Show in Active setup** controls whether this Profile appears in the manual
+chooser opened with **Change**, in both the panel and Active setup cards. Turn
+it off for Profiles normally applied by automations, such as individual guest
+rooms. The saved library order still applies to the visible choices. This
+preference takes effect when the Profile is saved and is shared by all clients.
+It does not change the active setup: a hidden Profile still appears in the
+**Base** or **Exceptions** summary whenever it is active. Hidden Profiles remain
+in the Profile library, Mode editor, Planned Return targets, and automation/API
+inputs. Supported Profile actions and APIs can still activate them or apply
+them as exceptions.
+Existing and newly created Profiles are shown by default.
+
 Each Profile row keeps its actions in a separate right-hand column: set as
 base, apply as a zone exception, then delete. Actions remain beside the name
 at narrow widths instead of wrapping below it. The buttons have transparent
@@ -92,6 +104,12 @@ overridden base still retains its base identity. These states describe saved
 selection, not whether a thermostat is currently running. Selecting the row
 opens its editor; activation and exception actions do not change the editing
 selection. Confirming deletion of the edited Profile clears that editor.
+
+Use **Move up** and **Move down** beside Profiles and custom Modes to arrange
+their libraries. Each move is saved independently of the open editing draft.
+The same order appears in Active setup, the Mode editor's available Profiles,
+Planned Return targets and the native Home Assistant Mode selector. Built-in
+choices retain their positions. See [Library order](usage.md#library-order).
 
 For each managed climate, choose one behavior:
 
@@ -554,6 +572,17 @@ presence rules: another stable reading can replace a manually selected Away Mode
 - Environmental Comfort remains monitoring-only and is not changed.
 - Heating, cooling, heat/cool, Off blocks, and supported optional climate
   controls work the same way as in default schedules.
+
+## Planned Return
+
+In **Planned return > Away and return**, both selectors accept Default, a saved
+Mode, or a saved Profile. You can use Profiles directly without creating Modes,
+and mix a Profile at one endpoint with a Mode at the other. A Profile selected
+here replaces the base and clears room exceptions; rooms outside it follow their
+Default schedules. Return preparation uses the destination's schedule at the
+saved arrival time. Cancellation restores the previous complete selection.
+Referenced Profiles cannot be deleted until the routine selects another setup.
+See [Planned Return](planned-return.md) for presence and preparation behavior.
 
 ## Restart And Portability
 

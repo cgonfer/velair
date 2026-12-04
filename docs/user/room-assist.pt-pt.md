@@ -8,8 +8,8 @@ Traduções: [Original em inglês](room-assist.md) · [Español](room-assist.es.
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.5 |
-| Última sincronização | 2026-11-25 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-05 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -55,11 +55,33 @@ Com **Não configurado**, pares em modo fixo são entregues sem alteração nem 
 5. Ajuste a banda morta do Room Assist para os limites inferior e superior em aquecimento ou arrefecimento fixo ao redor do alvo escalar ou referência de faixa selecionada, ou a margem neutra em modos automáticos escalares e bandas nativas `heat_cool`.
 6. Ajuste o Delta de assistência máxima se o valor predefinido for demasiado pequeno para a divisão ou inferior à diferença de temperatura definida de que o termóstato precisa para interromper o aquecimento ou arrefecimento.
 7. Opcionalmente, escolha **Travagem: Moderada** ou **Elevada** para retirar a procura com mais firmeza. Estes níveis exigem uma zona morta do Room Assist superior a zero. **Predefinida** mantém o comportamento existente.
-8. Opcionalmente, defina **Margem mínima de controlo** se pequenas correções não fizerem o termóstato responder. Aumente primeiro o Delta de assistência máxima, se necessário; a margem não pode ultrapassá-lo. Deixe a margem em `0` para manter o comportamento atual.
-9. Ajuste o atraso de atualização se as atualizações do sensor parecerem lentas ou demasiado frequentes.
+8. Opcionalmente, ajuste **Margem mínima de solicitação** se pequenas correções não fizerem o termóstato responder. A **Margem mínima de retirada** segue-a inicialmente; introduza outro valor ou escolha **Usar margem de solicitação** para restaurar a herança. Ambas têm de respeitar o Delta de assistência máxima. Deixe a margem de solicitação em `0` e a de retirada herdada para preservar o comportamento existente.
+9. Opcionalmente, ative **Limitar temperatura solicitada à temperatura-alvo programada** para aquecimento ou arrefecimento fixo. Isto impede que a temperatura definida final assistida fique abaixo do alvo programado de aquecimento ou acima do alvo programado de arrefecimento. A opção está desativada por predefinição.
+10. Ajuste o atraso de atualização se as atualizações do sensor parecerem lentas ou demasiado frequentes.
 
 Apenas a opção selecionada é apresentada. Quando **Sensor fixo** já é a modalidade guardada, a alteração do seu sensor é guardada imediatamente. Alternar entre **Sensor fixo** e **Por horário** altera um rascunho: **Guardar** aplica a modalidade e as respetivas definições, e **Cancelar** restaura a configuração guardada. O sensor fixo e a programação guardada são mantidos ao alternar; ambos não são ativados ao mesmo tempo.
 
+
+<a id="understand-and-try"></a>
+### Entender e experimentar
+
+As definições estão agrupadas por finalidade e todos os grupos começam recolhidos; expanda os que forem necessários. **Quando solicitar e retirar** contém a banda e a travagem. **Resposta do termóstato** contém ambas as margens mínimas e o Delta de assistência máxima. **Proteção e atualizações** contém o limite da temperatura-alvo programada e o Atraso de atualização. Os grupos recolhidos resumem os valores guardados, incluindo a herança da margem de retirada e a ativação do limite da temperatura-alvo. Os controlos normais continuam a guardar as alterações imediatamente. As explicações mais longas estão disponíveis nos respetivos botões de ajuda.
+
+Escolha **Entender e experimentar**, ou **Ver efeito** na ajuda de um campo, para abrir um ensaio independente. O gráfico aparece primeiro. As perguntas abaixo explicam as definições disponíveis e apresentam os respetivos controlos; abrir uma pergunta não escolhe valores. Ao abrir o ensaio pela opção geral, as perguntas começam fechadas. **Ver efeito** abre a pergunta correspondente ao campo. Cada pergunta permite comparar alterações, e as descrições dos campos explicam o que cada controlo altera. Uma mensagem informativa acima do gráfico acompanha a etapa selecionada sem cobrir o conteúdo. O aviso visível informa que não são enviados comandos e que a preparação temporária não está incluída. **Divisão**, **Alvo**, **Equipamento** e **Alvo enviado** têm os mesmos nomes do gráfico em tempo real. Aqui, Alvo enviado é um pedido calculado do exemplo, nunca uma prova de entrega. A mensagem distingue essa temperatura definida para o equipamento da leitura da divisão à qual a procura é retirada ou retomada.
+
+1. Selecione o modo fixo Aquecimento ou Arrefecimento do exemplo. São suportados alvos escalares e intervalos fixos com uma referência configurada. Auto e Aquecimento/Arrefecimento nativo continuam a ser configuráveis, mas não são reproduzidos aqui.
+2. Abra uma pergunta e edite os valores do ensaio. Os controlos relacionados aparecem juntos, como a margem de solicitação e a correção máxima. Um valor de retirada igual a zero continua a ser independente; **Usar margem de solicitação** restaura a herança. A comparação compacta junto dos controlos ativos mantém o resultado acessível no telemóvel. A explicação acompanha a definição editada ou explicitamente selecionada; passar para outro campo com Tab não atribui a alteração anterior a esse campo. Se houver várias alterações pendentes, Atual/Ensaio compara o ensaio completo. **Ver onde muda** percorre os resultados em cache sem alterar valores nem enviar outro pedido de pré-visualização. Uma definição não precisa de alterar todas as amostras: os passos, os limites e a fase do dispositivo podem absorver o seu efeito.
+3. Alterne entre **Atual** e **Ensaio** na mesma etapa do exemplo. Reproduza, coloque em pausa ou avance/recue por etapas. A reprodução move o gráfico suavemente entre amostras calculadas; a pausa fixa toda a transição visível, incluindo os marcadores, as ligações e o tamanho dos círculos. O gráfico reserva a sua altura para evitar que a sobreposição de rótulos desloque os controlos à volta. As indicações **Exemplo** e **Alvo enviado** referem-se a pedidos calculados, não a comandos entregues. Os passos, os limites físicos e as proteções podem absorver uma alteração. Durante a pausa, **Alvo enviado** mantém o nome e identifica o último valor calculado do equipamento através de uma explicação separada; não é um comando interpolado. O indicador Divisão mostra a leitura na posição fixa. Editar uma definição de regulação mantém essa leitura e o percurso de ida ou de volta do ciclo. Ambas as variantes recalculam o seu próprio histórico de fase nessa leitura; o número da amostra anterior não é usado como substituto da mesma temperatura. Alterar a banda atualiza o sombreado e a legenda, mesmo quando a travagem Elevada continua a retirar a procura na temperatura-alvo programada.
+4. Expanda **Dados e detalhes do exemplo** para verificar ou editar a temperatura-alvo e a leitura interna do exemplo. Os valores reais disponíveis inicializam o exemplo; os valores fornecidos são identificados quando uma leitura estava indisponível. Estes campos nunca são aplicados à programação ou ao modo real do equipamento. Os detalhes do gráfico, os dados técnicos e os atalhos para as etapas do ciclo estão sempre disponíveis. Alterar o modo, o alvo ou a leitura interna do exemplo inicia um novo ciclo. Os intervalos do exemplo têm de manter uma largura positiva que possa ser aplicada com os passos e limites do equipamento. Os valores incompatíveis são rejeitados, em vez de estreitarem silenciosamente a banda. Corrija-os nos dados do exemplo: são preservados após um erro, e o gráfico anterior fica identificado como o último exemplo calculado.
+5. Reveja as colunas alinhadas **Atual** e **Ensaio** em **Alterações a aplicar** e escolha **Aplicar alterações**, ou descarte o ensaio. Apenas são guardadas as definições do Room Assist que foram editadas. Se a configuração, a atribuição do controlo, as capacidades ou as unidades mudarem, atualize e reveja o exemplo antes de aplicar. Se um pedido falhar, o rascunho é preservado para correção ou nova tentativa.
+
+Clique fora da janela, use o botão de fechar, prima Escape ou escolha **Descartar** para sair do exemplo. Se as definições do Room Assist diferirem dos valores guardados, confirme antes de as descartar; cancelar mantém o ensaio aberto. As alterações das leituras ilustrativas, do modo do exemplo e da reprodução não requerem confirmação. A janela permanece aberta enquanto **Aplicar alterações** está a guardar.
+
+As leituras da divisão seguem um percurso ilustrativo de ida e volta; a leitura interna permanece fixa até ser editada. O exemplo não prevê a evolução real da temperatura, a inércia térmica nem o tempo de aquecimento/arrefecimento. Mostra a regulação normal sem uma componente extra temporária de preparação. A travagem Elevada usa o número de passos já configurado em Definições; a sua profundidade não é uma segunda definição editável no ensaio.
+
+O Atraso de atualização tem uma sequência virtual de eventos separada. A primeira leitura inicia a janela de atualização; as leituras posteriores atualizam os dados de entrada sem prolongar o prazo. Atualmente, o Velair usa o menor atraso entre os candidatos ativos do Room Assist. O exemplo mostra os atrasos configurado e efetivo quando outra zona reduz esse atraso. Os segundos virtuais descrevem esta janela de eventos, não uma previsão térmica. Visitar esta vista preserva a posição em pausa do ciclo da divisão para regressar ao gráfico. **Voltar ao ciclo**, ou fechar a pergunta sobre o atraso, restaura essa posição e mantém as definições do ensaio. O atraso altera o momento das atualizações, não a banda espacial de controlo.
+
+A reprodução, a pausa e a retoma reutilizam os resultados calculados sem novos pedidos de pré-visualização. A pausa fixa a ilustração imediatamente; não a substitui por uma amostra calculada anterior ou posterior. Editar uma definição avalia a leitura fixa da divisão através da pré-visualização apenas de leitura. Os círculos completos mudam suavemente de tamanho quando as temperaturas coincidem ou se afastam; o gráfico em tempo real mantém os seus marcadores existentes. O movimento visual não interpola novas decisões de controlo: os pedidos numéricos continuam a ser os valores calculados das amostras. A reprodução é colocada em pausa quando a página fica oculta e para quando é fechada; os utilizadores com movimento reduzido podem navegar sem reprodução automática. A navegação explícita entre vistas do gráfico faz a ilustração fixa regressar à amostra calculada. Explorar nunca envia comandos de climatização, guarda configurações, altera a fase em tempo real ou acrescenta observações de aprendizagem.
 
 <a id="optional-braking"></a>
 
@@ -100,32 +122,38 @@ Os alvos físicos mínimo e máximo podem limitar a travagem disponível. Com do
 
 A travagem reduz o pedido de aquecimento ou arrefecimento; não confirma que a válvula, o compressor ou o termóstato pararam. O controlo do equipamento, os tempos mínimos de funcionamento e a inércia térmica podem continuar a causar ultrapassagens. Esta definição não aprende ciclos nem retira a procura antes do alvo programado. Valide-a com ciclos reais antes de confiar num nível para uma divisão específica.
 
-As exportações portáveis utilizam o modelo **30** para preservar o número de passos da travagem Elevada, o nível de travagem, os deslocamentos de preparação e a margem mínima de controlo. Importações antigas suportadas sem um número de passos de Elevada utilizam `2`. Mantenha uma cópia de segurança da versão anterior se precisar de regressar a ela; versões antigas do Velair não podem importar o modelo 30.
+As exportações portáteis usam o modelo **32** para preservar as margens separadas de solicitação e retirada, o limite opcional da temperatura-alvo programada, o número de passos da travagem Elevada, o nível de travagem e os deslocamentos de preparação. As importações antigas suportadas sem um número de passos de Elevada usam `2`. Mantenha uma cópia de segurança da versão anterior se precisar de regressar a ela; as versões antigas do Velair não importam exportações do modelo 32.
 
 <a id="minimum-control-margin"></a>
 ### Margem mínima de controlo
 
-Alguns termóstatos precisam de uma diferença considerável entre a leitura de
-temperatura interna e a temperatura definida solicitada antes de responder.
-Um sensor montado no radiador pode indicar vários graus acima da temperatura
-da divisão enquanto o sensor ambiente externo ainda solicita calor.
-**Margem mínima de controlo** solicita pelo menos essa diferença durante uma
-correção aplicável do Room Assist. É opcional e o seu valor predefinido é `0`.
+Alguns termóstatos precisam de uma diferença considerável entre a temperatura interna e a temperatura solicitada antes de responderem. Um sensor montado no radiador pode indicar vários graus acima da temperatura da divisão enquanto o sensor externo ainda solicita calor. **Margem mínima de solicitação** pede pelo menos essa diferença ao solicitar aquecimento ou arrefecimento. **Margem mínima de retirada** reforça a correção no sentido oposto ao retirar a procura. A margem de solicitação tem o valor predefinido `0`; a de retirada segue-a até ser introduzido um número separado. O comportamento predefinido não muda, incluindo nas atualizações provenientes de clientes antigos.
 
 Estas definições têm funções diferentes:
 
 | Definição | Função |
 | --- | --- |
 | Zona morta Room Assist | Determina a banda de comutação ou neutra do sensor ambiente externo. |
-| Margem mínima de controlo | Reforça uma correção aplicável em relação à leitura interna do termóstato. |
+| Margem mínima de solicitação | Reforça um pedido em relação à leitura interna do termóstato. |
+| Margem mínima de retirada | Reforça a retirada; inicialmente segue a margem de solicitação. |
 | Delta de assistência máxima | Limita essa correção; aumentar apenas o máximo não solicita uma correção maior. |
 | Travagem | Altera os limiares de retirada da procura e acrescenta proteção do alvo programado. |
 
-A margem aceita `0–10 °C` (`0–18 °F`) e não pode ultrapassar o Delta de
-assistência máxima. Se as definições entrarem em conflito, o Velair pede que
-aumente primeiro o máximo ou reduza a margem. Nenhum dos valores é alterado
-automaticamente. Os incrementos do campo seguem o passo efetivo da temperatura
-definida do equipamento.
+Ambas as margens aceitam `0–10 °C` (`0–18 °F`) e não podem ultrapassar o Delta de assistência máxima. Se houver um conflito, o Velair pede que aumente primeiro o máximo ou reduza a margem. Não altera nenhuma das definições automaticamente. Os incrementos do campo seguem o passo efetivo do equipamento.
+
+O Room Assist começa por comparar a temperatura solicitada após o arredondamento normal com a leitura interna do equipamento. Se a diferença já atingir o mínimo selecionado no sentido solicitado e respeitar o máximo, a temperatura solicitada é mantida. O mínimo não é somado a uma correção que já seja suficiente.
+
+Com um passo efetivo de `0.5 °C`:
+
+| Leitura interna | Temperatura solicitada normal | Mínimo | Resultado antes das proteções posteriores |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` para cima | Manter `23.5 °C`: a diferença já é `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` para cima | Usar `23 °C`: `22.5 °C` oferece apenas `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` para baixo | Usar `21.5 °C`: `22 °C` oferece apenas `0.3 °C`. |
+
+Para cima corresponde a solicitar aquecimento ou retirar arrefecimento; para baixo, a solicitar arrefecimento ou retirar aquecimento. A comparação usa a leitura interna tal como é comunicada, sem a arredondar primeiro ao passo da temperatura solicitada.
+
+Um mínimo positivo também mantém a proteção existente da correção máxima. Por exemplo, ao retirar aquecimento com uma leitura interna de `21.4 °C`, um pedido normal de `20.5 °C` fica a `0.9 °C` dessa leitura. Com um máximo de `0.6 °C` e um mínimo de `0.1 °C`, usa-se `21 °C` para respeitar o máximo. Um mínimo de zero mantém o cálculo e o arredondamento anteriores. Nenhum dos mínimos altera a banda de comutação da divisão.
 
 Por exemplo, configure um alvo de aquecimento de `19.5 °C`, uma zona morta de
 `±0.3 °C`, a travagem **Predefinida** e a margem e o máximo em `10 °C`.
@@ -180,6 +208,17 @@ Esta funcionalidade solicita uma diferença entre a temperatura definida e a
 leitura interna. Não confirma a abertura física da válvula, o funcionamento do
 compressor ou uma paragem imediata. Utilize a menor margem que funcione no seu
 equipamento e verifique ciclos reais completos de aquecimento ou arrefecimento.
+
+Definir a retirada como `0` remove apenas o seu reforço mínimo. A correção normal com sinal e a travagem selecionada continuam a aplicar-se. Por exemplo, com um alvo de aquecimento de `20 °C`, uma leitura da divisão de `21 °C`, uma leitura do equipamento de `20 °C`, zona morta zero e travagem Predefinida, o Room Assist ainda pode solicitar `19 °C`. Em arrefecimento, um alvo de `24 °C`, uma leitura da divisão de `23 °C` e uma leitura do equipamento de `24 °C` podem, de igual modo, resultar num pedido de `25 °C`. Escolha **Usar margem de solicitação** para remover a substituição, em vez de copiar o valor atual da margem de solicitação: as alterações futuras dessa margem também afetarão a retirada.
+
+<a id="optional-scheduled-target-limit"></a>
+### Limite opcional da temperatura-alvo programada
+
+**Limitar temperatura solicitada à temperatura-alvo programada** acrescenta uma proteção final à saída do Room Assist. O aquecimento não pode enviar uma temperatura definida abaixo do alvo nominal programado; o arrefecimento não pode enviá-la acima desse alvo. Os exemplos anteriores enviam, portanto, pelo menos `20 °C` em aquecimento e no máximo `24 °C` em arrefecimento. Um alvo de aquecimento fora da grelha usa o primeiro passo válido acima dele; o arrefecimento usa o primeiro passo abaixo. Os intervalos de modo fixo usam a referência configurada e deslocam ambos os limites em conjunto, preservando a largura que pode ser aplicada. Se nenhum alvo válido respeitar os limites físicos e o passo, é apresentado o erro de entrega existente, em vez de ultrapassar a fronteira.
+
+Esta proteção é aplicada após a correção normal, as margens mínimas, a travagem e qualquer componente extra de preparação. Pode sobrepor-se à temperatura definida pela travagem Moderada ou Elevada, mas não altera os limiares de paragem/retoma da divisão. O Delta de assistência máxima continua a limitar a correção anterior; a proteção final pode exceder esse limite. O gráfico e os dados técnicos mostram o pedido final e explicam um pedido de travagem que tenha sido limitado. A componente extra efetiva de preparação pode ser parcialmente ou totalmente absorvida; a sua base somada à componente extra efetiva continua a ser igual ao pedido final.
+
+A opção permanece guardada, mas inativa nos modos automáticos e nas bandas nativas Aquecimento/Arrefecimento, ou quando o Room Assist não se aplica; o estado explica o motivo. Manter e Apenas temperatura usam esta opção quando o modo efetivo é aquecimento ou arrefecimento fixo. Os novos blocos programados, Perfis e comandos explícitos do utilizador continuam a poder alterar o alvo nominal. O Fornecimento climático partilhado continua a usar a procura e os limiares existentes da divisão, independentemente desta proteção final da temperatura definida.
 
 <a id="optional-sensor-schedule-beta"></a>
 
@@ -355,6 +394,12 @@ Os exemplos de arrefecimento abaixo usam programação de `22 °C`, zona morta d
 | `21 °C` | `25 °C` | `25 °C` | `26 °C` | `26 °C` | O alvo inverso mais forte já está seguramente acima da programação, então é mantido. |
 
 O aquecimento é simétrico. Com programação de `20 °C`, leitura ambiente separada de `21 °C` e interna de `24 °C`, o resultado com sinal é `23 °C`; a proteção aplica o teto programado de `20 °C`. Se o sensor separado informar `24 °C` e o interno `21.5 °C`, o resultado inverso mais forte é `17.5 °C`, já seguro, e permanece inalterado.
+
+Quando a proteção do alvo programado determina o pedido final sem um ajuste posterior, o gráfico em tempo real identifica-a junto de **Alvo enviado**. Se outro limite alterar o pedido final, a indicação existente desse limite tem prioridade, e a proteção anterior continua explicada nos detalhes. Passe o ponteiro, dê foco ou toque no indicador para ver o valor calculado, a fronteira aplicável e o resultado final, quando conhecido. **Explicação** e **Dados técnicos** usam a mesma evidência. A indicação exige uma intervenção registada; a simples coincidência com **Alvo** não significa que a proteção tenha alterado o pedido.
+
+O exemplo guiado mostra a mesma causa no gráfico, na explicação e na comparação compacta. São pedidos calculados, não comandos entregues. **Atual** e **Ensaio** podem ter temperaturas definidas finais idênticas, mesmo quando apenas uma foi limitada; a explicação identifica a variante afetada sem atribuir a sua proteção à outra. Para os intervalos, os valores intermédios identificam a referência selecionada, e o Alvo enviado final continua a ser o par completo. A travagem mantém o seu próprio nome; os limites posteriores de passo, intervalo, físicos ou do alvo opcional são apresentados separadamente, sem atribuir todo o resultado final à proteção anterior.
+
+Esta proteção de retirada difere de **Limitar temperatura solicitada à temperatura-alvo programada**: o limite superior normal do aquecimento e o inferior do arrefecimento impedem que um pedido sem procura passe para o lado que a provoca. O limite opcional impede uma temperatura definida de aquecimento abaixo do Alvo ou de arrefecimento acima dele. Nenhuma das explicações confirma que o equipamento tenha parado fisicamente.
 
 Por isso a inversão continua útil mesmo com proteção: pode avançar mais para o lado que não estimula atuação quando a leitura do dispositivo permite, enquanto a proteção cobre casos em que a leitura interna se deslocou para o lado errado.
 

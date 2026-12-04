@@ -13,7 +13,7 @@ async function editor(config: Record<string, unknown> = {}, supplies: { id: stri
   const element = document.createElement("test-supply-live-card-editor") as any;
   const sendMessagePromise = vi.fn().mockResolvedValue({ configured_entities: [], settings: { shared_demand_groups: supplies } });
   element.setConfig({ view: "supply-live", ...config });
-  element.hass = { connection: { sendMessagePromise } };
+  element.hass = { connection: { sendMessagePromise, subscribeMessage: vi.fn().mockResolvedValue(() => undefined) } };
   document.body.append(element);
   await element.updateComplete;
   await Promise.resolve();

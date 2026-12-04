@@ -124,11 +124,13 @@ _MANUAL_CONTROL_EVENTS = {
     "external_climate_change_detected",
     "zone_control_changed",
 }
+_RETURN_TARGET_FIELDS = ("away_target", "destination_target", "target")
 _FEATURE_EVENT_FIELDS: dict[str, tuple[str, ...]] = {
     "planned_return": (
         "event", "transition", "origin", "state", "previous_state", "reason",
         "departure_at", "return_at", "previous_return_at", "absence_confirm_at",
         "away_mode_id", "destination_mode_id", "mode_id", "profile_id", "effect",
+        *_RETURN_TARGET_FIELDS,
     ),
     "room_assist": (
         "applied_offset",
@@ -540,6 +542,9 @@ class RuntimeDiagnosticsManager:
             for key in safe_fields
             if key in data and key != "changed_fields"
         }
+        for field in _RETURN_TARGET_FIELDS:
+            if field in safe_data:
+                safe_data[field] = _sanitized_return_target(safe_data[field])
         if "preconditioning_dependency" in safe_data:
             dependency = safe_data["preconditioning_dependency"]
             safe_data["preconditioning_dependency"] = {
@@ -1497,6 +1502,9 @@ def _replace_entity_ids(value: Any, aliases: dict[str, str]) -> Any:
             _replace_entity_ids_in_string(str(key), aliases): (
                 "REDACTED"
                 if _redacted_operational_identifier(key, item)
+                else _redacted_return_target(item)
+                if key in ("away_target", "destination_target")
+                or key == "target" and isinstance(item, dict) and "kind" in item
                 else _replace_entity_ids(item, aliases)
             )
             for key, item in value.items()
@@ -1506,6 +1514,26 @@ def _replace_entity_ids(value: Any, aliases: dict[str, str]) -> Any:
     if isinstance(value, str):
         return _replace_entity_ids_in_string(value, aliases)
     return value
+
+
+def _sanitized_return_target(value: Any) -> dict[str, str] | None:
+    """Retain only the typed reference, excluding arbitrary event payload data."""
+    if not isinstance(value, dict):
+        return None
+    kind = value.get("kind")
+    if kind == "default":
+        return {"kind": "default"}
+    if kind in ("mode", "profile") and isinstance(value.get("id"), str) and value["id"]:
+        return {"kind": kind, "id": value["id"]}
+    return None
+
+
+def _redacted_return_target(value: Any) -> dict[str, str] | None:
+    """Preserve the destination type without exporting its user-chosen key."""
+    target = _sanitized_return_target(value)
+    if target is not None and "id" in target:
+        target["id"] = "REDACTED"
+    return target
 
 
 def _replace_entity_ids_in_string(value: str, aliases: dict[str, str]) -> str:

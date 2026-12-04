@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.6 |
-| Dernière synchronisation | 2026-11-25 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-04 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -22,6 +22,17 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 Ce guide présente Velair du point de vue d’un utilisateur de Home Assistant.
 
 Utilisez les [Groupes de pièce](room-groups.fr.md) lorsque plusieurs équipements contrôlent une même pièce. Le groupe possède une programmation, une affectation de Profil et un modèle d’apprentissage ; la Vue d’ensemble conserve les appareils individuels. Configurez les membres dans Groupes de pièce et l’ordre d’affichage dans Paramètres.
+
+<a id="library-order"></a>
+## Ordre des bibliothèques
+
+Utilisez **Monter** et **Descendre** à côté des entrées enregistrées pour organiser les Profils, Modes personnalisés, Modèles, Préréglages climatiques, Groupes de pièce et alimentations partagées. Les boutons apparaissent lorsqu’au moins deux entrées enregistrées sont visibles ; les nouveaux brouillons ne comptent pas et n’ont pas de flèches. Ils sont disponibles sur mobile, tablette et ordinateur. Chaque déplacement est enregistré immédiatement, indépendamment des modifications en attente dans l’éditeur. Abandonner un brouillon conserve l’ordre enregistré.
+
+Les sélecteurs reprennent l’ordre de leur bibliothèque : Configuration active, Profils des Modes, modèles et préréglages de programme, destinations de Retour prévu et alimentation dans l’éditeur de cartes. Les choix intégrés gardent leur position. Les nouveaux Profils, Modes personnalisés, Modèles, préréglages et alimentations apparaissent à la fin ; les renommer conserve leur position.
+
+Les Groupes de pièce partagent l’ordre des unités défini dans Réglages. Déplacer un groupe dans sa bibliothèque modifie l’ordre relatif des groupes dans les autres vues par unité tout en gardant les équipements indépendants à leur position. Un nouveau groupe prend initialement la position de son premier membre. L’ordre des membres reste un réglage distinct.
+
+Velair enregistre l’ordre et le partage entre navigateurs. Incluez **Réglages** lors de l’export et de l’import d’une sauvegarde pour transférer ces préférences. Importer les ressources seules conserve les préférences locales d’ordre compatibles.
 
 <a id="climate-name-display"></a>
 
@@ -455,7 +466,7 @@ type: custom:velair-card
 view: planned-return
 ```
 
-Pour un départ normal en attente, une ligne de temporisation explique la vérification du logement vide et affiche son échéance backend à l’heure locale de Home Assistant. Le Mode Absence s’active seulement après confirmation si toutes les sources indiquent toujours une absence. Aucun compte à rebours en direct ni aucune chronologie de départ ne s’affiche avant cette confirmation. Avec **Appliquer le mode Absence maintenant**, Absence et sa chronologie démarrent immédiatement ; la confirmation du départ conditionne séparément le retour automatique par présence tandis que la préparation et l’arrivée programmées restent actives.
+Pour un départ normal en attente, une ligne de temporisation explique la vérification du logement vide et affiche son échéance backend à l’heure locale de Home Assistant. La configuration d’absence s’active seulement après confirmation si toutes les sources indiquent toujours une absence. Aucun compte à rebours en direct ni aucune chronologie de départ ne s’affiche avant cette confirmation. Avec **Appliquer la configuration d’absence maintenant**, Absence et sa chronologie démarrent immédiatement ; la confirmation du départ conditionne séparément le retour automatique par présence tandis que la préparation et l’arrivée programmées restent actives.
 
 L’éditeur visuel de la carte appelle cette vue **Retour prévu**. Elle affiche
 uniquement les commandes compactes de **Retour ponctuel**, avec les nombres de
@@ -466,7 +477,7 @@ omis : **Planifier le retour** confirme explicitement le départ et active Absen
 immédiatement, sans attendre. L’arrivée enregistrée continue à contrôler la
 préparation et l’activation de la destination ; Velair ne peut pas détecter une
 arrivée physique sans sources. Les sources configurées inconnues ou
-indisponibles gardent leur comportement d’attente normal sauf si **Appliquer le mode Absence maintenant** est sélectionné, et la routine
+indisponibles gardent leur comportement d’attente normal sauf si **Appliquer la configuration d’absence maintenant** est sélectionné, et la routine
 hebdomadaire exige des sources. Définissez une date et une heure futures de
 retour avant de partir ou lorsque vous êtes déjà absent. Un épisode actif
 propose uniquement **Annuler** et **Modifier l’arrivée**. Annuler arrête
@@ -1142,6 +1153,8 @@ contourner l’hystérésis de l’appareil, la protection du compresseur ou la 
 minimale de fonctionnement. Utilisez donc un bloc `Arrêt` lorsqu’un arrêt
 explicite est nécessaire.
 
+Les réglages Room Assist sont regroupés dans **Quand demander et retirer**, **Réponse du thermostat** et **Protection et mises à jour**, avec un résumé des valeurs enregistrées. Les commandes normales conservent leur enregistrement immédiat. **Comprendre et essayer** ouvre un brouillon distinct et un cycle illustré borné Chauffage/Refroidissement avec les mêmes calculs de commande. Rien n’est envoyé ni enregistré avant **Appliquer les changements** ; l’exemple ne prédit pas la durée physique de chauffage ou de refroidissement. Consultez [l’exemple guidé](room-assist.fr.md#understand-and-try) pour la comparaison, l’héritage, le délai effectif et les références de plages fixes prises en charge.
+
 Velair suit l’unité de température configurée dans Home Assistant. Il n’existe
 pas de paramètre Celsius ou Fahrenheit séparé. Paramètres affiche l’unité
 Home Assistant en lecture seule pour vérifier le comportement actif ;
@@ -1171,9 +1184,9 @@ et crée atomiquement de nouvelles valeurs Fahrenheit par défaut. Après cette
 mise à niveau, les changements ultérieurs d’unité Home Assistant utilisent
 la conversion explicite complète décrite ci-dessus et conservent les données.
 
-Les exports actuels du format portable v30 conservent les valeurs brutes et
+Les exports actuels du format portable v32 conservent les valeurs brutes et
 déclarent leur unité. Les anciennes versions de Velair ne peuvent pas importer
-les exports v30 ; utilisez une version prenant en charge v30 pour les
+les exports v32 ; utilisez une version prenant en charge v32 pour les
 restaurer. Les anciens fichiers pris en charge, notamment v4, v5, v8 et v9,
 restent importables. Les imports convertissent les données thermiques
 sélectionnées lorsque l’unité du fichier diffère de celle de Home Assistant.
@@ -1588,7 +1601,7 @@ Le fichier peut contenir :
 - les définitions de profils climatiques ;
 - les définitions de modes.
 
-Les exports actuels du modèle 30 conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone et la marge minimale de commande, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les anciennes sauvegardes restent importables ; les anciennes versions ne peuvent importer le modèle 30. Conservez une sauvegarde de la version précédente si vous pourriez avoir besoin d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
+Les exports actuels du modèle 32 conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les anciennes sauvegardes restent importables ; les anciennes versions ne peuvent importer le modèle 32. Conservez une sauvegarde de la version précédente si vous pourriez avoir besoin d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
 
 À l’import, Velair permet de choisir les sections à écraser. L’import
 remplace les données sélectionnées : exportez d’abord si vous avez besoin

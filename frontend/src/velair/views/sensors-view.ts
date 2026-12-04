@@ -1,15 +1,17 @@
 import { renderRoomAssistGraph } from "../components/room-assist-graph-element";
 import { html, nothing } from "lit";
 import "../components/room-sensor-schedule-element";
+import "../components/room-assist-explorer-element";
 import { brakingStepEquivalent, hasRoomAssistScheduledTarget } from "../domain/room-assist";
 import { temperatureMatchesStep } from "../domain/climate";
 import { preconditioningSettings } from "../domain/preconditioning";
 import { temperatureDeltaMaximum, temperatureDeltaMinimum } from "../domain/temperature-units";
 import type { VelairViewHost } from "../host-types";
 import type { TranslationKey } from "../translations";
-import type { PreconditioningSettings, RoomAssistBrakingLevel, RoomSensorAssistStatus } from "../types";
+import type { PreconditioningSettings, RoomAssistBrakingLevel, RoomAssistPreviewField, RoomSensorAssistStatus } from "../types";
 import { renderInlineHelp } from "./inline-help";
 import { renderDocumentationHelp } from "./documentation-links";
+import { renderSettingsDisclosure } from "./settings-disclosure";
 
 type SensorsViewHost = VelairViewHost;
 
@@ -27,7 +29,20 @@ const SENSOR_HELP_KEYS: Partial<Record<TranslationKey, TranslationKey>> = {
   roomSensorAssistDeadband: "roomSensorAssistDeadbandHelp",
   roomSensorAssistMaxDelta: "roomSensorAssistMaxDeltaHelp",
   roomSensorAssistDebounce: "roomSensorAssistDebounceHelp",
+  roomSensorAssistRequestMargin: "roomSensorAssistRequestMarginHelp",
+  roomSensorAssistWithdrawalMargin: "roomSensorAssistWithdrawalMarginHelp",
+  roomSensorAssistTargetLimit: "roomSensorAssistTargetLimitHelp",
+  roomSensorAssistBraking: "roomSensorAssistBrakingConfigurableHelp",
   roomSensorTemperatureEntity: "roomSensorTemperatureEntityHelp",
+};
+const SENSOR_PREVIEW_FIELDS: Partial<Record<TranslationKey, RoomAssistPreviewField>> = {
+  roomSensorAssistDeadband: "room_sensor_assist_deadband",
+  roomSensorAssistBraking: "room_sensor_assist_braking_level",
+  roomSensorAssistRequestMargin: "room_sensor_assist_minimum_margin",
+  roomSensorAssistWithdrawalMargin: "room_sensor_assist_withdrawal_margin",
+  roomSensorAssistMaxDelta: "room_sensor_assist_max_delta",
+  roomSensorAssistTargetLimit: "room_sensor_assist_target_limit_enabled",
+  roomSensorAssistDebounce: "room_sensor_assist_debounce_seconds",
 };
 const DEFAULT_ROOM_SENSOR_VIEW_OPTIONS: RoomSensorViewOptions = {
   showAssistSwitch: true,
@@ -198,6 +213,19 @@ function renderSensorConfiguration(
     return nothing;
   }
 
+  const unit = host._temperatureUnit(entityId);
+  const inactive = !(settings.room_temperature_entity_id || settings.room_sensor_schedule?.enabled)
+    || !settings.room_sensor_assist_enabled;
+  const fields: RoomAssistPreviewField[] = [];
+  if (options.showDeadband) fields.push("room_sensor_assist_deadband", "room_sensor_assist_braking_level");
+  if (options.showMaxDelta) fields.push("room_sensor_assist_minimum_margin", "room_sensor_assist_withdrawal_margin", "room_sensor_assist_max_delta", "room_sensor_assist_target_limit_enabled");
+  if (options.showDebounce) fields.push("room_sensor_assist_debounce_seconds");
+  const amount = (value: number) => host._formatTemperature(value, entityId);
+  const number = (label: TranslationKey, field: Parameters<typeof renderSensorNumber>[3], value: number, min: number, max: number, step: number, suffix = unit) =>
+    renderSensorNumber(host, entityId, label, field, value, min, max, step, suffix, { inactive });
+  const group = (id: string, icon: string, label: TranslationKey, body: ReturnType<typeof html>, open: boolean, summary: ReturnType<typeof html>) =>
+    renderSettingsDisclosure(`room-assist-${entityId}-${id}`, icon, host._t(label), body, open, summary);
+
   return html`
     <section class="sensor-config-section">
       ${!options.showRoomSensor ? html`<h3><ha-icon icon="mdi:tune-variant"></ha-icon>${renderSensorLabel(host, "roomSensorAssist")}</h3>` : nothing}
@@ -211,79 +239,64 @@ function renderSensorConfiguration(
           : nothing}
         ${options.showDeadband || options.showMaxDelta || options.showDebounce ? html`
         <section class="sensor-assist-settings" aria-label=${host._t("roomSensorAssistSettings")}>
-          <h4>${host._t("roomSensorAssistSettings")}</h4>
-        ${options.showDeadband ? renderBrakingConfiguration(host, entityId, settings) : nothing}
-          <div class="sensor-number-fields">
-        ${options.showDeadband
-          ? renderSensorNumber(
-              host,
-              entityId,
-              "roomSensorAssistDeadband",
-              "room_sensor_assist_deadband",
-              settings.room_sensor_assist_deadband,
-              0,
-              temperatureDeltaMaximum(host._temperatureUnit(entityId), 5),
-              0.1,
-              host._temperatureUnit(entityId),
-              {
-                inactive:
-                  !(settings.room_temperature_entity_id || settings.room_sensor_schedule?.enabled)
-                  || !settings.room_sensor_assist_enabled,
-              },
-            )
-          : nothing}
-        ${options.showMaxDelta
-          ? renderSensorNumber(
-              host, entityId, "roomSensorAssistMinimumMargin", "room_sensor_assist_minimum_margin",
-              settings.room_sensor_assist_minimum_margin ?? 0, 0,
-              maxAssistDeltaForUnit(host._temperatureUnit(entityId)),
-              host._temperatureStep?.(undefined, entityId) ?? 1,
-              host._temperatureUnit(entityId),
-              { inactive: !(settings.room_temperature_entity_id || settings.room_sensor_schedule?.enabled)
-                  || !settings.room_sensor_assist_enabled },
-            )
-          : nothing}
-        ${options.showMaxDelta
-          ? renderSensorNumber(
-              host,
-              entityId,
-              "roomSensorAssistMaxDelta",
-              "room_sensor_assist_max_delta",
-              settings.room_sensor_assist_max_delta,
-              minAssistDeltaForUnit(host._temperatureUnit(entityId)),
-              maxAssistDeltaForUnit(host._temperatureUnit(entityId)),
-              minAssistDeltaForUnit(host._temperatureUnit(entityId)),
-              host._temperatureUnit(entityId),
-              {
-                inactive:
-                  !(settings.room_temperature_entity_id || settings.room_sensor_schedule?.enabled)
-                  || !settings.room_sensor_assist_enabled,
-              },
-            )
-          : nothing}
-        ${options.showDebounce
-          ? renderSensorNumber(
-              host,
-              entityId,
-              "roomSensorAssistDebounce",
-              "room_sensor_assist_debounce_seconds",
-              settings.room_sensor_assist_debounce_seconds,
-              0,
-              300,
-              1,
-              host._t("secondsShort"),
-              {
-                inactive:
-                  !(settings.room_temperature_entity_id || settings.room_sensor_schedule?.enabled)
-                  || !settings.room_sensor_assist_enabled,
-              },
-            )
-          : nothing}
+          <div class="sensor-assist-settings-heading">
+            <h4>${host._t("roomSensorAssistSettings")}</h4>
+            <velair-room-assist-explorer .host=${host} .entityId=${entityId}
+              .data=${host._data} .hass=${host.hass} .availableFields=${fields}></velair-room-assist-explorer>
           </div>
+          ${options.showDeadband ? group("timing", "mdi:thermometer-lines", "roomAssistGroupTiming", html`
+            ${number("roomSensorAssistDeadband", "room_sensor_assist_deadband", settings.room_sensor_assist_deadband,
+              0, temperatureDeltaMaximum(unit, 5), .1)}
+            ${renderBrakingConfiguration(host, entityId, settings)}`, false,
+            html`±${amount(settings.room_sensor_assist_deadband)} · ${host._t(settings.room_sensor_assist_braking_level === "high" ? "roomSensorAssistBrakingHigh" : settings.room_sensor_assist_braking_level === "moderate" ? "roomSensorAssistBrakingModerate" : "roomSensorAssistBrakingDefault")}`) : nothing}
+          ${options.showMaxDelta ? group("equipment", "mdi:tune", "roomAssistGroupEquipment", html`
+            <div class="sensor-number-fields">
+              ${number("roomSensorAssistRequestMargin", "room_sensor_assist_minimum_margin", settings.room_sensor_assist_minimum_margin ?? 0,
+                0, maxAssistDeltaForUnit(unit), host._temperatureStep?.(undefined, entityId) ?? 1)}
+              ${number("roomSensorAssistWithdrawalMargin", "room_sensor_assist_withdrawal_margin", settings.room_sensor_assist_withdrawal_margin ?? settings.room_sensor_assist_minimum_margin ?? 0,
+                0, maxAssistDeltaForUnit(unit), host._temperatureStep?.(undefined, entityId) ?? 1)}
+              ${number("roomSensorAssistMaxDelta", "room_sensor_assist_max_delta", settings.room_sensor_assist_max_delta,
+                minAssistDeltaForUnit(unit), maxAssistDeltaForUnit(unit), minAssistDeltaForUnit(unit))}
+            </div>`, false, html`
+              ${host._t("roomSensorAssistMarginRequest")} ${amount(settings.room_sensor_assist_minimum_margin ?? 0)} ·
+              ${host._t("roomSensorAssistMarginWithdrawal")} ${settings.room_sensor_assist_withdrawal_margin == null ? host._t("roomSensorAssistWithdrawalInheritedState") : amount(settings.room_sensor_assist_withdrawal_margin)} ·
+              ${host._t("roomSensorAssistMaxDelta")} ${amount(settings.room_sensor_assist_max_delta)}`) : nothing}
+          ${options.showMaxDelta || options.showDebounce ? group("protection", "mdi:shield-outline", "roomAssistGroupProtection", html`
+            ${options.showMaxDelta ? renderTargetLimitConfiguration(host, entityId, settings) : nothing}
+            ${options.showDebounce ? number("roomSensorAssistDebounce", "room_sensor_assist_debounce_seconds", settings.room_sensor_assist_debounce_seconds,
+              0, 300, 1, host._t("secondsShort")) : nothing}`, false, html`
+              ${options.showMaxDelta ? html`${host._t("roomSensorAssistTargetLimitShort")}: ${host._t(settings.room_sensor_assist_target_limit_enabled ? "enabled" : "roomSensorStatusDisabled")}` : nothing}
+              ${options.showMaxDelta && options.showDebounce ? " · " : nothing}
+              ${options.showDebounce ? html`${host._t("roomSensorAssistDebounce")} ${settings.room_sensor_assist_debounce_seconds} ${host._t("secondsShort")}` : nothing}`) : nothing}
         </section>` : nothing}
       </div>
     </section>
   `;
+}
+
+function renderTargetLimitConfiguration(host: SensorsViewHost, entityId: string, settings: PreconditioningSettings) {
+  const inputId = `room-sensor-${entityId.replace(/[^a-zA-Z0-9_-]/g, "-")}-target-limit`;
+  const limit = host._data?.room_sensor_assist?.[entityId]?.target_limit;
+  return html`<div class="sensor-config-row sensor-switch-row">
+    <div class="sensor-field-copy">
+      ${renderSensorLabel(host, "roomSensorAssistTargetLimit", { inputId, helpId: `${inputId}-help`, entityId })}
+      <small class="sensor-field-description" id=${`${inputId}-description`}>
+        ${host._t("roomSensorAssistTargetLimitDescription")}
+        ${settings.room_sensor_assist_target_limit_enabled && !limit?.applicable
+          ? html`<span>${host._t(limit?.reason === "unsupported_mode" ? "roomSensorAssistTargetLimitUnsupported" : "roomSensorAssistTargetLimitInactive")}</span>` : nothing}
+      </small>
+    </div>
+    <ha-switch id=${inputId} aria-label=${host._t("roomSensorAssistTargetLimit")}
+      aria-describedby=${`${inputId}-description`}
+      .checked=${settings.room_sensor_assist_target_limit_enabled ?? false}
+      ?disabled=${host._settingsSaving}
+      @change=${(event: Event) => {
+        if (host._settingsSaving) return;
+        void host._saveZonePreconditioning(entityId, {
+          room_sensor_assist_target_limit_enabled: Boolean((event.target as HTMLInputElement).checked),
+        });
+      }}></ha-switch>
+  </div>`;
 }
 
 function renderBrakingConfiguration(host: SensorsViewHost, entityId: string, settings: PreconditioningSettings) {
@@ -298,7 +311,19 @@ function renderBrakingConfiguration(host: SensorsViewHost, entityId: string, set
   const equivalent = brakingStepEquivalent(highSteps, step, host._temperatureUnit(entityId));
   return html`
     <div class=${`sensor-config-row sensor-braking-row ${inactive ? "inactive" : ""}`}>
-      ${renderSensorLabel(host, "roomSensorAssistBraking", { inputId, showHelp: false })}
+      <div class="sensor-field-copy">
+        ${renderSensorLabel(host, "roomSensorAssistBraking", { inputId, entityId })}
+        <small class="sensor-field-description" id=${`${inputId}-description`}>
+          ${host._t("roomSensorAssistBrakingDescription")}
+          ${level === "high" ? html`<span class="sensor-braking-depth">${equivalent !== undefined
+            ? host._t("roomSensorAssistHighBrakingDepth", { steps: highSteps, value: equivalent })
+            : host._t("roomSensorAssistHighBrakingSteps", { steps: highSteps })}</span>` : nothing}
+          ${settings.room_sensor_assist_deadband <= 0
+            ? html`<span class="sensor-braking-requirement">${host._t("roomSensorAssistBrakingRequiresBand")}</span>` : nothing}
+          ${braking?.reason && braking.configured_level !== "default"
+            ? html`<span class="sensor-braking-inactive">${brakingInactiveText(host, braking.reason)}</span>` : nothing}
+        </small>
+      </div>
       <span class="select-wrap sensor-braking-control">
       <select id=${inputId} class="sensor-braking-select" .value=${level}
         aria-describedby=${`${inputId}-description`} ?disabled=${disabled}
@@ -318,17 +343,6 @@ function renderBrakingConfiguration(host: SensorsViewHost, entityId: string, set
         <option value="high" ?disabled=${settings.room_sensor_assist_deadband <= 0}>${host._t("roomSensorAssistBrakingHigh")}</option>
       </select>
       </span>
-      <small class="sensor-field-description" id=${`${inputId}-description`}>
-        ${host._t("roomSensorAssistBrakingDescription")}
-        <span class="sensor-braking-explanation">${host._t("roomSensorAssistBrakingConfigurableHelp")}</span>
-        ${level === "high" ? html`<span class="sensor-braking-depth">${equivalent !== undefined
-          ? host._t("roomSensorAssistHighBrakingDepth", { steps: highSteps, value: equivalent })
-          : host._t("roomSensorAssistHighBrakingSteps", { steps: highSteps })}</span>` : nothing}
-        ${settings.room_sensor_assist_deadband <= 0 || level !== "default"
-          ? html`<span class="sensor-braking-requirement">${host._t("roomSensorAssistBrakingRequiresBand")}</span>` : nothing}
-        ${braking?.reason && braking.configured_level !== "default"
-          ? html`<span class="sensor-braking-inactive">${brakingInactiveText(host, braking.reason)}</span>` : nothing}
-      </small>
     </div>`;
 }
 
@@ -421,17 +435,25 @@ function renderSensorIdleState(host: SensorsViewHost) {
 function renderSensorLabel(
   host: SensorsViewHost,
   labelKey: TranslationKey,
-  options: { helpId?: string; inputId?: string; showHelp?: boolean } = {},
+  options: { helpId?: string; inputId?: string; showHelp?: boolean; entityId?: string } = {},
 ) {
   const helpKey = SENSOR_HELP_KEYS[labelKey];
   const help = helpKey ? host._t(helpKey) : "";
+  const field = SENSOR_PREVIEW_FIELDS[labelKey];
 
   return html`
     <span class="label sensor-config-label">
       ${options.inputId
         ? html`<label for=${options.inputId}>${host._t(labelKey)}</label>`
         : html`<span>${host._t(labelKey)}</span>`}
-      ${labelKey === "roomSensorAssistMinimumMargin"
+      ${field && options.entityId && helpKey && options.showHelp !== false
+        ? renderDocumentationHelp(host, field === "room_sensor_assist_minimum_margin" ? "roomAssistMinimumMargin" : "roomAssist", {
+          title: labelKey, summary: helpKey,
+          action: html`<button type="button" class="sensor-explore-action" @click=${(event: Event) => openSensorExample(event, options.entityId!, field)}>
+            <ha-icon icon="mdi:play-circle-outline" aria-hidden="true"></ha-icon>${host._t("roomAssistPreviewSeeEffect")}
+          </button>`,
+        })
+        : labelKey === "roomSensorAssistMinimumMargin" || labelKey === "roomSensorAssistRequestMargin"
         ? renderDocumentationHelp(host, "roomAssistMinimumMargin")
         : helpKey && options.showHelp !== false
         ? renderInlineHelp(options.helpId ?? `sensor-${labelKey}-help`, help, help)
@@ -440,11 +462,25 @@ function renderSensorLabel(
   `;
 }
 
+function openSensorExample(event: Event, entityId: string, field: RoomAssistPreviewField) {
+  event.stopPropagation();
+  const button = event.currentTarget as HTMLElement;
+  const root = button.getRootNode() as ParentNode;
+  const explorer = [...root.querySelectorAll<HTMLElement & { entityId: string; open(field: RoomAssistPreviewField): void }>("velair-room-assist-explorer")]
+    .find((element) => element.entityId === entityId);
+  if (!explorer) return;
+  const dialog = button.closest<HTMLDialogElement>("dialog");
+  if (dialog?.open) {
+    dialog.addEventListener("close", () => explorer.open(field), { once: true });
+    dialog.close();
+  } else explorer.open(field);
+}
+
 function renderSensorNumber(
   host: SensorsViewHost,
   entityId: string,
   labelKey: TranslationKey,
-  field: "room_sensor_assist_debounce_seconds" | "room_sensor_assist_deadband" | "room_sensor_assist_max_delta" | "room_sensor_assist_minimum_margin",
+  field: "room_sensor_assist_debounce_seconds" | "room_sensor_assist_deadband" | "room_sensor_assist_max_delta" | "room_sensor_assist_minimum_margin" | "room_sensor_assist_withdrawal_margin",
   value: number,
   min: number,
   max: number,
@@ -458,18 +494,32 @@ function renderSensorNumber(
   const safeEntityId = entityId.replace(/[^a-zA-Z0-9_-]/g, "-");
   const inputId = `room-sensor-${safeEntityId}-${field}`;
   const errorId = `${inputId}-error`;
-  const marginField = field === "room_sensor_assist_minimum_margin" || field === "room_sensor_assist_max_delta";
+  const marginField = field === "room_sensor_assist_minimum_margin" || field === "room_sensor_assist_max_delta" || field === "room_sensor_assist_withdrawal_margin";
+  const settings = preconditioningSettings(host._data?.zones[entityId]?.preconditioning, unit);
+  const withdrawalInherited = settings.room_sensor_assist_withdrawal_margin == null;
   const descriptionKey = field === "room_sensor_assist_deadband" ? "roomSensorAssistDeadbandDescription"
     : field === "room_sensor_assist_max_delta" ? "roomSensorAssistMaxDeltaDescription"
-    : field === "room_sensor_assist_minimum_margin" ? "roomSensorAssistMinimumMarginDescription"
+    : field === "room_sensor_assist_minimum_margin" ? "roomSensorAssistRequestMarginDescription"
+    : field === "room_sensor_assist_withdrawal_margin" ? withdrawalInherited ? "roomSensorAssistWithdrawalInherited" : "roomSensorAssistWithdrawalMarginDescription"
     : "roomSensorAssistDebounceDescription";
   return html`
     <div class=${`sensor-config-row ${options.inactive ? "inactive" : ""}`}>
-      ${renderSensorLabel(host, labelKey, {
-        helpId: `${inputId}-help`,
-        inputId,
-        showHelp: field !== "room_sensor_assist_debounce_seconds",
-      })}
+      <div class="sensor-field-copy">
+        ${renderSensorLabel(host, labelKey, {
+          helpId: `${inputId}-help`,
+          inputId,
+          entityId,
+        })}
+        <div class="sensor-field-description">
+          <span id=${`${inputId}-description`}>${host._t(descriptionKey)}</span>
+          ${field === "room_sensor_assist_withdrawal_margin" && !withdrawalInherited ? html`
+            <button type="button" class="sensor-margin-reset" ?disabled=${disabled}
+              @click=${() => { if (!disabled) void host._saveZonePreconditioning(entityId, { room_sensor_assist_withdrawal_margin: null }); }}>
+              ${host._t("roomSensorAssistWithdrawalReset")}
+            </button>` : nothing}
+          ${marginField ? html`<span class="sensor-field-error" id=${errorId} role="alert" hidden></span>` : nothing}
+        </div>
+      </div>
       <span class="sensor-number-input">
         <input
           id=${inputId}
@@ -498,11 +548,12 @@ function renderSensorNumber(
               const input = event.currentTarget as HTMLInputElement;
               const settings = preconditioningSettings(host._data?.zones[entityId]?.preconditioning, unit);
               const margin = field === "room_sensor_assist_minimum_margin" ? rawValue : settings.room_sensor_assist_minimum_margin ?? 0;
+              const withdrawal = field === "room_sensor_assist_withdrawal_margin" ? rawValue : settings.room_sensor_assist_withdrawal_margin ?? margin;
               const maximum = field === "room_sensor_assist_max_delta" ? rawValue : settings.room_sensor_assist_max_delta;
               const invalid = inputValue === "" || !Number.isFinite(rawValue) || rawValue < min || rawValue > max;
               const message = invalid
                 ? host._t("roomSensorAssistMarginValueValidation", { minimum: min, maximum: max })
-                : margin > maximum ? host._t("roomSensorAssistMinimumMarginValidation") : "";
+                : Math.max(margin, withdrawal) > maximum ? host._t("roomSensorAssistMinimumMarginValidation") : "";
               const error = input.closest(".sensor-config-row")?.querySelector<HTMLElement>(".sensor-field-error");
               input.setCustomValidity(message);
               if (message) input.setAttribute("aria-invalid", "true");
@@ -538,10 +589,6 @@ function renderSensorNumber(
         />
         <span>${unit}</span>
       </span>
-      <div class="sensor-field-description">
-        <span id=${`${inputId}-description`}>${host._t(descriptionKey)}</span>
-        ${marginField ? html`<span class="sensor-field-error" id=${errorId} role="alert" hidden></span>` : nothing}
-      </div>
     </div>
   `;
 }

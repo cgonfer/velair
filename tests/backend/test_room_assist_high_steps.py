@@ -180,7 +180,7 @@ class HighStepsPortabilityTest(unittest.TestCase):
         runtime["storage"].data["zones"]["climate.bedroom"] = deepcopy(zone)
         runtime["storage"].data["zones"]["climate.bedroom"]["preconditioning"][HIGH_STEPS_KEY] = 5
         payload = api_module._build_export_payload(runtime, ["zones"])
-        self.assertEqual(payload["model_version"], 30)
+        self.assertEqual(payload["model_version"], 32)
         destination = fixture._runtime(api_module.FAHRENHEIT)
         destination["storage"].data["zones"]["climate.bedroom"] = deepcopy(destination["storage"].data["zones"]["climate.salon"])
         imported = api_module._build_import_data(destination, payload, ["zones"])
@@ -197,7 +197,7 @@ class HighStepsPortabilityTest(unittest.TestCase):
         restored = api_module._build_import_data(fixture._runtime(api_module.CELSIUS), old, ["zones"])
         self.assertEqual(normalize_preconditioning_data(restored["zones"]["climate.salon"]["preconditioning"])[HIGH_STEPS_KEY], 2)
         future = deepcopy(payload)
-        future["model_version"] = 31
+        future["model_version"] = api_module.EXPORT_MODEL_VERSION + 1
         with self.assertRaises(ValueError):
             api_module._build_import_data(fixture._runtime(api_module.CELSIUS), future, ["zones"])
 

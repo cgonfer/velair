@@ -14,13 +14,15 @@ snapshotted in `tests/docs/snapshots/blueprint-inputs-v1.json`.
 ## Version and compatibility policy
 
 Blueprints use semantic versions independently of the Velair integration.
-Both initial blueprints are version 1.0.0 and were released with Velair 1.6.0.
+The occupancy and window blueprints are version 1.1.0. Their initial versions
+were released with Velair 1.6.0.
 The occupancy blueprint has no intrinsic minimum Velair version because it runs
 arbitrary Home Assistant actions; the actions a user chooses may still depend
 on Velair. The window blueprint requires Velair 1.6.0 for owned simultaneous
 pause reasons. Both require Home Assistant 2024.6.0 or newer.
 
-Seasonal climate selection is version 1.0.0, included with Velair 1.9.0-beta.1.
+Seasonal climate selection is version 1.2.0. Its initial version was included
+with Velair 1.9.0-beta.1.
 It requires Home Assistant 2024.6.0 and no intrinsic minimum Velair version
 because its actions are generic.
 
@@ -61,6 +63,35 @@ The compatibility rules are:
   updates by re-importing, or opt out with **Take control**.
 
 This policy is the public maintenance contract for Velair blueprints.
+
+## Diagnostic notification language
+
+Before creating each warning, every blueprint discovers Velair entities through
+Home Assistant's native `integration_entities('velair')` template function and
+checks for the `velair_notification_text: 1` capability attribute. This advertises
+the response service without hardcoded entity IDs or adding a Velair dependency
+to generic automations. An entity's state may legitimately be `unknown` or
+`unavailable`; only its capability attribute matters. When present, the blueprint requests
+its notification's title and message templates in Home Assistant's general
+language, with English fallback per missing or invalid translation. It then
+formats only the documented context placeholders. The backend owns language
+selection; browser and user-profile languages do not affect these warnings.
+
+The response-only service does not create notifications. The blueprint retains
+its automation-scoped notification IDs, creation conditions and recovery
+checks. A failed text request continues with the already prepared fallback,
+so diagnostics do not acquire a new control dependency.
+
+When the service is unavailable, the window and occupancy warnings retain
+English text. Seasonal warnings retain their existing `notification_language`
+selection, including the English default and every previous option. The
+selector is now labelled **Fallback language for diagnostic notifications**;
+it is used only without the service. Occupancy and seasonal actions therefore
+continue to work without installing Velair.
+
+Users need both a Velair version providing the text service and a re-imported
+blueprint for automatic notification language selection. Installing or updating
+the integration does not replace existing Home Assistant blueprint files.
 
 ## Temperature-only schedule compatibility
 

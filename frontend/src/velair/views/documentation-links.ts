@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import { documentationDestination, type DocumentationTopic } from "../domain/documentation";
 import type { TranslationKey } from "../translations";
 import type { HomeAssistant } from "../types";
@@ -12,6 +12,7 @@ type DocumentationHelpOptions = {
   title?: TranslationKey;
   summary?: TranslationKey;
   label?: TranslationKey;
+  action?: TemplateResult;
 };
 
 const TOPIC_COPY: Record<DocumentationTopic, { title: TranslationKey; summary: TranslationKey }> = {
@@ -112,6 +113,7 @@ export function renderDocumentationHelp(
       </header>
       <p class="documentation-dialog-summary">${host._t(options.summary ?? copy.summary)}</p>
       <footer class="documentation-dialog-footer">
+        ${options.action ?? nothing}
         ${renderGuide(host, topic, "documentationViewGuide")}
         ${topic === "diagnostics" ? renderGuide(host, "troubleshooting", "documentationTroubleshooting") : ""}
       </footer>

@@ -29,6 +29,7 @@ custom_components/velair/
   entity_registry.py   cleanup for retired and removed-climate entities
   frontend.py          panel and static frontend registration
   models.py            typed normalization, preconditioning prediction, serialization
+  library_order.py     pure display preferences and ordered resource projections
   runtime_diagnostics.py bounded runtime health/history projection and report redaction
   save_timing.py       opt-in DEBUG phase timings without configuration payloads
   scheduler.py         event calculation, timers, overrides, preconditioning runtime
@@ -143,11 +144,20 @@ A grouped member does not inherit the group's Room Assist sensor automatically.
 
 Planned Return adds backend-owned `planned_return` configuration and a persisted
 `planned_return_episode`. `planned_return.py` owns combined-occupancy
-listeners, absence confirmation and arrival timers. It resolves arrival targets
-through the existing effective weekly schedule, predictor and serialized delivery
+listeners, absence confirmation and arrival timers. Both Away and destination
+use typed Default/Mode/Profile references, preserving stable keys across renames.
+Direct Profiles select a single base without a custom Mode marker; both automatic
+endpoint transitions clear Profile exceptions while preserving climate overrides.
+Legacy Mode references in configuration and episodes normalize together before
+identity checks, keeping accepted absence authority and previous-selection data.
+Older accepted return-preparation anchors migrate only after their old episode
+and dependency fingerprints match current prepared authority. Completion evidence
+is verified separately; an invalid completion cannot erase a valid accepted start.
+Typed targets participate in modern return fingerprints to avoid key collisions.
+It resolves arrival targets through the existing effective weekly schedule, predictor and serialized delivery
 authority. Temporary preparation participates in Room Assist without changing
 weekly blocks. Completed/cancelled episodes remain latched until occupied.
-Automatic Mode transitions preserve explicit overrides; manual selections cancel
+Automatic endpoint transitions preserve explicit overrides; manual selections cancel
 pending or active episodes. Fresh episodes persist the previous selected Mode
 and ordered Profile IDs: one-off returns record them at manual registration,
 weekly returns immediately before confirmed departure applies Away. Explicit
@@ -746,14 +756,22 @@ untagged learning belongs to offset zero. Changing a configured offset atomicall
 clears only that direction's retained history; combined imports install compatible
 supplied learning after clearing incompatible retained history.
 This does not change the internal storage version. Earlier supported portable
-models remain importable; older Velair versions cannot import model 30 exports.
+models remain importable; older Velair versions cannot import model 32 exports.
+
+Model 32 adds a nullable withdrawal margin and optional directional target limit.
+An absent/null withdrawal remains inherited through storage and portable data;
+zero is a separate override. A final pure projection reuses one prepared nominal
+boundary for both the ordinary base and preparation-extra request. This preserves
+the delivered base-plus-extra identity without repeating the controller. These
+settings reuse existing control-tuning listeners and do not clear learning,
+restart completed preparation or change Shared Climate Supply demand.
 
 The current export format is:
 
 ```json
 {
   "format": "velair_portable_data",
-  "model_version": 30,
+  "model_version": 32,
   "temperature_unit": "°F",
   "exported_at": "2026-05-25T00:00:00+00:00",
   "sections": {

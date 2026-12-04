@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 import importlib
+import json
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
@@ -49,6 +50,7 @@ def _install_homeassistant_stubs() -> None:
     core.CALLBACK_TYPE = object
     core.HomeAssistant = object
     core.ServiceCall = object
+    core.SupportsResponse = SimpleNamespace(ONLY="only")
     core.callback = _callback
     core.valid_entity_id = lambda value: (
         isinstance(value, str)
@@ -82,6 +84,19 @@ def _install_homeassistant_stubs() -> None:
     storage = ModuleType("homeassistant.helpers.storage")
     storage.Store = object
     sys.modules["homeassistant.helpers.storage"] = storage
+
+    translation = ModuleType("homeassistant.helpers.translation")
+
+    async def async_get_translations(hass, language, category, integrations):
+        path = ROOT / "custom_components/velair/translations" / f"{language}.json"
+        if not path.is_file():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {f"component.velair.{category}.{key}": value
+                for key, value in data.get(category, {}).items()}
+
+    translation.async_get_translations = async_get_translations
+    sys.modules["homeassistant.helpers.translation"] = translation
 
     dispatcher = ModuleType("homeassistant.helpers.dispatcher")
     dispatcher.async_dispatcher_connect = lambda *args, **kwargs: (lambda: None)

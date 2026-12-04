@@ -636,7 +636,7 @@ class FrontendSourceContractTest(unittest.TestCase):
             "export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnosticsStyles, inlineHelpStyles, loadingStyles, noticeStyles, operationStatusStyles, overviewStyles, portabilityStyles, preconditioningStyles, sensorsStyles, settingsStyles, templateStyles, timelineStyles, linkedHoursStyles, resourceUsageStyles, documentationStyles, plannedReturnPreparationStatusStyles, css`",
             styles_source,
         )
-        self.assertIn("`, responsiveStyles];", styles_source)
+        self.assertRegex(styles_source, r"`,\s*responsiveStyles(?:,\s*\w+Styles)*\];")
         self.assertIn("export const baseStyles = css`", base_styles_source)
         self.assertIn("export const loadingStyles = css`", loading_styles_source)
         self.assertNotIn("animation:", loading_styles_source)

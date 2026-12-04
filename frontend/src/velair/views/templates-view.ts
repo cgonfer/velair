@@ -1,3 +1,5 @@
+import { renderLibraryOrderControls } from "./library-order-controls";
+import { handleLibraryItemClick } from "./library-item-interactions";
 import { renderTemplateApplication as renderTemplateApplyPanel } from "./template-application-view";
 import { html, nothing } from "lit";
 import { renderDocumentationHelp } from "./documentation-links";
@@ -18,11 +20,11 @@ export function renderTemplatesView(host: TemplatesViewHost, selectedEntity?: st
   return html`<div class="templates-view">
     <div class="schedule-source-selector" role="group" aria-label=${host._t("templates")}>
       <div class=${host._templateLibrarySource !== "presets" ? "schedule-source-option active" : "schedule-source-option"}>
-      <button class=${host._templateLibrarySource !== "presets" ? "active" : ""} type="button" ?disabled=${host._templateAction === "save"} @click=${() => host._selectTemplateLibrarySource("templates")}><ha-icon icon="mdi:content-copy"></ha-icon><span><strong>${host._t("templates")}</strong><small>${host._t("templatesPanelIntro")}</small></span></button>
+      <button class=${host._templateLibrarySource !== "presets" ? "active" : ""} type="button" ?disabled=${Boolean(host._templateAction) || host._presetLibraryBusy} @click=${() => host._selectTemplateLibrarySource("templates")}><ha-icon icon="mdi:content-copy"></ha-icon><span><strong>${host._t("templates")}</strong><small>${host._t("templatesPanelIntro")}</small></span></button>
       ${renderDocumentationHelp(host, "linkedSchedules", { title: "templates", summary: "linkedHoursHelp" })}
       </div>
       <div class=${host._templateLibrarySource === "presets" ? "schedule-source-option active" : "schedule-source-option"}>
-      <button class=${host._templateLibrarySource === "presets" ? "active" : ""} type="button" ?disabled=${host._templateAction === "save"} @click=${() => host._selectTemplateLibrarySource("presets")}><ha-icon icon="mdi:thermometer-lines"></ha-icon><span><strong>${host._t("blockPresets")}</strong><small>${host._t("presetLibraryHelp")}</small></span></button>
+      <button class=${host._templateLibrarySource === "presets" ? "active" : ""} type="button" ?disabled=${Boolean(host._templateAction) || host._presetLibraryBusy} @click=${() => host._selectTemplateLibrarySource("presets")}><ha-icon icon="mdi:thermometer-lines"></ha-icon><span><strong>${host._t("blockPresets")}</strong><small>${host._t("presetLibraryHelp")}</small></span></button>
       ${renderDocumentationHelp(host, "blockPresets", { title: "blockPresets", summary: "presetSharedEditHelp" })}
       </div>
     </div>
@@ -32,7 +34,7 @@ export function renderTemplatesView(host: TemplatesViewHost, selectedEntity?: st
 
 export function renderPresetLibrary(host: TemplatesViewHost) {
   return html`<velair-preset-library .host=${host} .data=${host._data} .hass=${host.hass} .draft=${host._presetLibraryDraft}
-    @velair-dirty-changed=${(event: CustomEvent) => host._setPresetLibraryDirty?.(event.detail.dirty, event.detail.draft)}></velair-preset-library>`;
+    @velair-dirty-changed=${(event: CustomEvent) => host._setPresetLibraryDirty?.(event.detail.dirty, event.detail.draft, event.detail.busy)}></velair-preset-library>`;
 }
 
 function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: string) {
@@ -65,7 +67,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
     return html`
       <section class="templates-view">
         <div class="template-library">
-          ${renderEmptyLibrary({ message: host._t("noTemplates"), addLabel: host._t("createTemplate"), disabled: host._templateAction === "save", onAdd: () => host._createTemplate() })}
+          ${renderEmptyLibrary({ message: host._t("noTemplates"), addLabel: host._t("createTemplate"), disabled: Boolean(host._templateAction), onAdd: () => host._createTemplate() })}
         </div>
       </section>
     `;
@@ -84,7 +86,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
             <button
               class="icon-button primary"
               type="button"
-              ?disabled=${host._templateAction === "save"}
+              ?disabled=${Boolean(host._templateAction)}
               @click=${() => host._createTemplate()}
               title=${host._t("createTemplate")}
             >
@@ -94,11 +96,15 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
           <div class="template-list" @scroll=${host._handleTemplateListScroll}>
             ${templates.map(
               (template: ScheduleTemplate) => html`
-                <div class=${template.key === selectedTemplate?.key ? "template-item active" : "template-item"}>
+                <div class=${template.key === selectedTemplate?.key ? "template-item library-order-item library-selectable-item active" : "template-item library-order-item library-selectable-item"} @click=${handleLibraryItemClick}>
+                  ${renderLibraryOrderControls({ library: "templates", id: template.key, name: host._templateLabel(template),
+                    index: templates.findIndex(item => item.key === template.key), total: templates.length,
+                    disabled: Boolean(host._templateAction) || host._applyingTemplateTargets || host._data?.configuration_revision === undefined,
+                    t: key => host._t(key), move: direction => void host._moveTemplateItem(template.key, direction) })}
                   <button
                     class="template-item-main"
                     type="button"
-                    ?disabled=${host._templateAction === "save"}
+                    ?disabled=${Boolean(host._templateAction)}
                     @click=${() => host._selectTemplate(template.key)}
                   >
                     <span class="resource-item-heading">
@@ -116,7 +122,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                   <button
                     class="icon-button danger template-item-delete"
                     type="button"
-                    ?disabled=${host._templateAction === "delete" || !!host._data?.resource_usages?.templates?.[template.key]?.length}
+                    ?disabled=${Boolean(host._templateAction) || !!host._data?.resource_usages?.templates?.[template.key]?.length}
                     @click=${(event: Event) => {
                       event.stopPropagation();
                       if (host._data?.resource_usages?.templates?.[template.key]?.length) return;
@@ -143,7 +149,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                     <div class="template-name-input-wrap">
                       <ha-icon icon="mdi:pencil"></ha-icon>
                       <input
-                        ?disabled=${host._templateAction === "save"}
+                        ?disabled=${Boolean(host._templateAction)}
                         aria-label=${host._t("customTemplateName")}
                         .value=${templateName}
                         @input=${(event: Event) =>
@@ -168,7 +174,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                     <button
                       class="icon-button primary"
                       type="button"
-                      ?disabled=${host._templateAction === "save" || !templateName.trim() || hasValidationError}
+                      ?disabled=${Boolean(host._templateAction) || !templateName.trim() || hasValidationError}
                       @click=${() => {
                         void host._saveSelectedTemplateFromLibrary(selectedTemplate);
                       }}
@@ -180,7 +186,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                 </div>
                 ${renderTemplateUsages(host, selectedTemplate.key)}
                 ${renderTemplateApplyPanel(host, selectedTemplate)}
-                <fieldset class="editor template-editor" ?disabled=${host._templateAction === "save"}>
+                <fieldset class="editor template-editor" ?disabled=${Boolean(host._templateAction)}>
                   ${renderTimeline(host, selectedEntity, "template")}
                   <div class="draft-list template-block-list">
                     ${templateDraftBlocks.length
@@ -361,7 +367,7 @@ function renderDestinationAssignments(host: TemplatesViewHost, impact: NonNullab
         const label = manual ? host._t("templateAssignmentManual") : proposal
           ? host._t(`templateAssignmentOrigin_${proposal.origin}`, { time: proposal.donor_start ?? "" })
           : host._t("templateAssignmentPending");
-        return html`<fieldset class="template-assignment-slot" ?disabled=${host._templateAction === "save"}>
+        return html`<fieldset class="template-assignment-slot" ?disabled=${Boolean(host._templateAction)}>
           ${renderAssignmentStatus(pending || invalid ? "mdi:alert-circle-outline" : "mdi:check-circle-outline", label)}
           ${pending || invalid ? renderAssignmentStatus("mdi:alert-circle-outline", pending?.message ?? host._t("templateAssignmentPending")) : nothing}
           <div class="draft-list template-assignment-block-list">

@@ -392,19 +392,35 @@ For a positive margin M and maximum D, resolve a signed request as follows:
 - During preparation, the preparation objective and direction take priority
   over a retained phase. Add the existing temporary offset after this base result.
 
-For an active margin, choose a point on the effective device grid that reaches
-the requested correction without exceeding D when one exists. If the grid and
-cap cannot both satisfy the request, use the nearest valid correction within
-the cap when possible. Physical limits and complete-pair width can further
-reduce the result. Preserve stronger scheduled guards and braking; these and
-preparation offsets can exceed D in the final delivered setpoint.
+First calculate the ordinary step-aligned candidate from the proportional
+correction, before applying the minimum. Compare its signed gap against the
+original, unrounded internal reading, using the existing phase/correction sign.
+For positive M, keep this candidate when its gap is at least M and at most D,
+within the existing tolerance. A positive margin alone must not switch an already
+sufficient, cap-valid request to outward rounding. This selection is shared by
+scalar requests, fixed-reference pairs and active native-range boundaries; the
+preview uses the same pure calculation as production.
+
+If the candidate falls short, use the first effective grid point that meets M.
+If it exceeds D, retain the existing positive-margin cap protection even if M
+already passes. The grid remains anchored at the physical minimum. If no grid
+point can satisfy both M and D, keep the existing cap-aware fallback and limitation
+evidence. The zero-margin path, including legacy rounding, remains unchanged.
+
+Physical limits and complete-pair width can further reduce the result. Preserve
+stronger scheduled guards and braking; these and preparation offsets can exceed
+D in the final delivered setpoint. Never enforce the minimum again after those
+protections, the preparation offset or the optional scheduled-target limit.
 
 The additive `minimum_margin` metadata contains `configured` (a runtime-unit
 delta), `active` (applicable to this calculation, not proof of physical demand),
 and `limited_by` (`step`, `minimum`, `maximum`, `range_width`, or `null`). Carry
 this detached metadata through committed state, calculation evidence and update
-events. Preserve existing meanings of `assist_delta`, `applied_offset`, and
-`range_shift`. Do not infer Supply demand from the sign of the final offset.
+events. `active` remains applicability, not evidence that the minimum changed
+the ordinary candidate. Preserve `assist_delta` as the continuous requested
+correction strengthened to M and capped by D; `applied_offset` and `range_shift`
+describe the actual applied result. Do not infer Supply demand from the sign of
+the final offset.
 
 Changing only the margin recalculates after a successful save while retaining
 a valid hysteresis phase. Failed saves or failed/superseded deliveries do not
@@ -510,6 +526,108 @@ scheduled-to-applied displacement after step alignment and physical limits.
 
 Velair ignores target movements smaller than the effective published or
 configured target step.
+
+## Split Margins And Final Target Limit
+
+The saved `room_sensor_assist_minimum_margin` is the minimum request margin.
+`room_sensor_assist_withdrawal_margin` remains nullable through normalization,
+storage, patches and portable conversion: null or absence inherits request,
+whereas zero is an independent override. Resolve the existing direction/phase
+once to select request, withdrawal or neutral; preparation uses its current
+request direction. Zero withdrawal leaves ordinary correction and braking intact.
+Automatic holding does not strengthen an opposite-direction request.
+
+The optional `room_sensor_assist_target_limit_enabled` defaults to false. For
+effective fixed Heat/Cool (including a fixed range's configured reference),
+prepare a minimum-anchored step boundary from the nominal target: round upward
+for heating and downward for cooling. Project the final deliverable request
+after margins, braking and the preparation extra. Move a complete range by a
+common shift and reject an impossible physical/grid result through existing
+delivery. Group preflight validates all members before an incompatible request
+can be sent. Auto/native Heat/Cool retain the option with an inactive reason.
+
+Project the offset's base with the same boundary and record final minus projected
+base as its effective extra. Keep the offset object when this difference is zero
+and preserve earlier physical limitation causes. Runtime state, graph, events
+and Logbook describe the accepted final request. If preparation ends without
+changing that request, retire its intent and complete learning once without a
+duplicate physical delivery. Shared Climate Supply retains the room-based
+demand and thresholds; it does not infer demand from the limited setpoint.
+
+These are control-tuning settings using the existing update listeners. They do
+not reset learning, restart completed preparation or add timers/polling.
+
+## Read-only Guided Examples
+
+The guided explorer calls `velair/preview_room_sensor_assist` for a managed
+control unit, a fixed Heat/Cool mode, an optional patch of the seven Room Assist
+controls and optional example target/internal reading. The response includes a
+capability/context snapshot, configuration revision, effective current/trial
+settings, shared-path frames and configured/effective delay examples.
+Example range validation reuses the device's effective grid and range validation
+to reject a width that cannot be preserved or would collapse. It does not silently
+replace the supplied pair or change real range composition. Off-grid nominal
+references remain valid where the existing target contract permits them.
+
+Fixed phase, scalar correction and range composition live in shared pure
+evaluation helpers. The scheduler resolves real inputs before calling them;
+the explorer resolves isolated illustrative inputs with no preparation context.
+Each variant retains its own simulated phase along the same bounded path, with
+at most 64 evaluations. The delay example shares the runtime minimum policy and
+models the first-event deadline with virtual events, without HA timers.
+
+The preview never calls configuration mutations, services, delivery, event
+publication, learning or live phase advancement. Its graph model is explicitly
+computed/example data, not a fabricated accepted `control_intent`. The client
+displays cached frames during playback and discards obsolete responses.
+The example graph animates only presentation geometry between those cached
+frames using browser animations. Numeric requests remain calculated device-step
+values; no controller runs per display frame. Pause latches the complete rendered
+transition and synchronously pins native animation time. Example coincidences
+use complete concentric circles with radius transitions. No pause-time request
+replaces the scene: its raw room cursor is used only for a later explicit edit,
+and request chips identify their cached calculated sample. Resume continues the
+remaining native motion. Manual navigation, context changes and
+closing cancel it; hiding the page pauses it. A playback generation prevents an
+earlier edit response from restarting playback after a later user action.
+Fixed example lanes and reserved height prevent label coincidences from resizing
+the canvas. This presentation is separate from the live graph.
+
+Example role labels reuse the live graph's Room, Target, Equipment and Setpoint
+translation keys. A separate example/sample explanation distinguishes calculated
+requests from delivery; pausing never changes the role's name. The main message
+and compact result beside the active question use the same cached frame data.
+Keyboard focus does not change the setting being explained. Explanations use
+existing result/protection evidence, without implementing a controller in the
+client or treating minimum applicability as proof of intervention. Multiple
+pending edits are compared as a complete trial, not attributed to one field.
+Difference navigation scans the bounded cached comparison. Leaving the delay
+question or choosing Return to cycle reuses the retained thermal position and
+draft rather than starting a new cycle. Invalid example inputs retain the draft
+and last valid graph, clearly marked as previous, while Apply is blocked.
+
+Scheduled-target protection presentation is shared by the live graph and the
+explorer. It consumes `scheduled_target_guard` and the existing scalar or
+`reference_setpoint` evidence; it does not rerun or reproduce the controller.
+Live explanations require valid accepted intent, whereas example explanations
+explicitly describe computed frames without fabricated confirmation. A request
+equal to its target is not sufficient evidence of intervention. Default guards,
+active braking and the optional final target limit retain distinct meanings.
+Known later physical/grid/range effects remain separate from the earlier guard;
+missing intermediate values are not reconstructed as if they were reported.
+Each comparison cause is attributed to its own variant, including when both
+variants have equal outputs and only one reports a guard. The selected graph
+never inherits the other variant's protection. For fixed ranges, intermediate
+values identify the selected reference boundary and the final Setpoint is the
+reported complete pair, not a single endpoint. Role names continue
+to reuse the live Room/Target/Equipment/Setpoint keys in fallback messages.
+
+Applying a trial uses only its changed settings through the existing update API.
+Optional `expected_revision` is checked under the configuration mutation lock
+before delivery invalidation. Preconditioning writes, including legacy clients
+without the guard and resets, advance the persisted configuration revision
+atomically and restore it on save failure. Existing delivery behavior remains
+outside pure evaluation and runs only after a real settings save.
 
 ## Clearing And Restoring
 

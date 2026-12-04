@@ -8,8 +8,8 @@ Traductions: [Original en anglais](shared-climate-supply.md) · [Español](share
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-dev.20261120233407 |
-| Dernière synchronisation | 2026-11-21 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-03 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -24,6 +24,8 @@ L’alimentation climatique partagée estime si les thermostats associés ont be
 ## Configurer une alimentation
 
 Ouvrez **Contrôle de l’alimentation** dans le panneau Velair et choisissez **Ajouter une alimentation**. Sélectionnez une entrée pour modifier ses détails à côté de la liste, ou dessous sur un écran étroit. Si aucune alimentation n’existe, l’invite propose **Ajouter une alimentation**. La liste **Alimentations partagées** contient des circuits de chauffage ou de refroidissement commandés ; elle est distincte du regroupement général des thermostats.
+
+Utilisez **Monter** et **Descendre** à côté des alimentations enregistrées pour organiser cette liste. Le sélecteur d’alimentation de l’éditeur de cartes reprend cet ordre. Déplacer une alimentation enregistre sa position indépendamment des modifications en attente et conserve sa configuration de contrôle automatique. Consultez [Ordre des bibliothèques](usage.fr.md#library-order).
 
 Renseignez le **Nom de l’alimentation**, choisissez un interrupteur existant, sa **Fonction de l’alimentation** (Chauffage ou Refroidissement), puis les thermostats gérés desservis par le circuit. Chaque interrupteur ne peut appartenir qu’à une alimentation. Les interrupteurs de commande propres à Velair ne peuvent pas servir de sorties.
 

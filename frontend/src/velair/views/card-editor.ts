@@ -1,4 +1,7 @@
 import { controlUnitId, controlUnitIds, controlUnitName, controlUnitLabel, filteredPhysicalClimateIds } from "../domain/control-units";
+import { acquireLovelaceScheduleSession } from "../controllers/lovelace-schedule-sessions";
+import { rawScheduleHass } from "../controllers/panel-schedule-session";
+import { isRuntimeScheduleSnapshot } from "../controllers/schedule-runtime-updates";
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import { LOVELACE_CARD_VIEWS, WEEKDAYS } from "../constants";
@@ -11,6 +14,7 @@ import type {
   ClimateCardAction,
   ClimateCardCustomAction,
   HomeAssistant,
+  HassConnection,
   ScheduleResponse,
   VelairCardConfig,
   VelairCardView,
@@ -66,16 +70,101 @@ export class VelairCardEditor extends LitElement {
   @state() private _error?: string;
   @state() private _expandedClimateAction?: number;
   private _draggedEntity?: string;
+  private _supplySession?: ReturnType<typeof acquireLovelaceScheduleSession>;
+  private _supplyConnection?: HassConnection;
+  private _detachSupplySession?: () => void;
+  private _managedLoadGeneration = 0;
+  private _managedConnection?: HassConnection;
+  private _managedView?: VelairCardView;
+  private _resumeManagedLoad = false;
+
+  public connectedCallback(): void {
+    super.connectedCallback();
+    this._resumeManagedLoad = true;
+    this.requestUpdate();
+  }
+
+  public disconnectedCallback(): void {
+    this._releaseSupplySession();
+    this._invalidateManagedLoad();
+    super.disconnectedCallback();
+  }
+
+  private _invalidateManagedLoad(clearData = false): void {
+    ++this._managedLoadGeneration;
+    this._loading = false;
+    if (clearData) {
+      this._loaded = false;
+      this._scheduleData = undefined;
+      this._entities = [];
+      this._error = undefined;
+    }
+  }
+
+  private _releaseSupplySession(): void {
+    this._detachSupplySession?.();
+    this._detachSupplySession = undefined;
+    this._supplySession?.release();
+    this._supplySession = undefined;
+    this._supplyConnection = undefined;
+  }
+
+  private _syncSupplySession(): void {
+    if (!this.isConnected || !this.hass || this._selectedView() !== "supply-live") {
+      if (this._supplySession) { this._releaseSupplySession(); this._loading = false; }
+      return;
+    }
+    const connection = rawScheduleHass(this.hass).connection;
+    if (connection === this._supplyConnection) { this._supplySession?.session.setHass(this.hass); return; }
+    this._releaseSupplySession();
+    this._invalidateManagedLoad(true);
+    const lease = acquireLovelaceScheduleSession(this.hass, this);
+    this._supplySession = lease;
+    this._supplyConnection = connection;
+    this._detachSupplySession = lease.session.attach(state => {
+      if (this._supplySession !== lease || !this.isConnected) return;
+      this._loading = state.loading;
+      this._error = state.error;
+      if (state.data && (!this._scheduleData || !isRuntimeScheduleSnapshot(state.data)) && state.data !== this._scheduleData
+        && (state.data.configuration_revision ?? 0) >= (this._scheduleData?.configuration_revision ?? 0)) {
+        this._scheduleData = state.data;
+        this._entities = state.data.configured_entities;
+        this._loaded = true;
+        this.requestUpdate();
+      }
+    });
+  }
 
   public setConfig(config: VelairCardConfig): void {
     this._config = config ?? {};
   }
 
   protected updated(changedProperties: Map<string, unknown>): void {
+    const connection = this.hass && rawScheduleHass(this.hass).connection;
+    const view = this._selectedView();
+    const connectionChanged = connection !== this._managedConnection;
+    const viewChanged = view !== this._managedView;
+    const resume = this._resumeManagedLoad;
+    this._resumeManagedLoad = false;
+    if (connectionChanged) {
+      this._managedConnection = connection;
+      this._invalidateManagedLoad(true);
+    } else if (viewChanged && this._loading && !this._supplySession) {
+      this._invalidateManagedLoad();
+    }
+    this._managedView = view;
+    this._syncSupplySession();
+    // Native option selectedness survives user changes; inserting/removing or
+    // moving options can otherwise change the displayed choice after Lit binds it.
+    const supplySelect = this.renderRoot.querySelector<HTMLSelectElement>(".supply-live-selector");
+    const selectedSupply = this._config.supply_id ?? "";
+    if (supplySelect && supplySelect.value !== selectedSupply) supplySelect.value = selectedSupply;
     if (
-      (changedProperties.has("hass") || changedProperties.has("_config"))
+      (resume || connectionChanged || viewChanged || changedProperties.has("hass") || changedProperties.has("_config"))
+      && this.isConnected
       && this.hass
-      && (this._showsThermostatOptions() || this._showsClimateCardOptions() || this._selectedView() === "supply-live")
+      && (this._showsThermostatOptions() || this._showsClimateCardOptions())
+      && this._selectedView() !== "supply-live"
       && !this._loaded
       && !this._loading
     ) {
@@ -228,10 +317,10 @@ export class VelairCardEditor extends LitElement {
           <span>${this._t("supplyLiveCardSupply")}</span>
           <select class="supply-live-selector" .value=${selected}
             @change=${(event: Event) => this._setStringConfig("supply_id", this._inputValue(event))}>
-            <option value="" ?selected=${!selected}>${this._t("supplyLiveCardChooseSupply")}</option>
+            <option value="" .selected=${!selected}>${this._t("supplyLiveCardChooseSupply")}</option>
             ${selected && !supplies.some(supply => supply.id === selected)
-              ? html`<option value=${selected} selected>${this._t("supplyLiveCardSupplyUnavailable")} (${selected})</option>` : nothing}
-            ${supplies.map(supply => html`<option value=${supply.id} ?selected=${supply.id === selected}>${supply.name || supply.id}</option>`)}
+              ? html`<option value=${selected} .selected=${true}>${this._t("supplyLiveCardSupplyUnavailable")} (${selected})</option>` : nothing}
+            ${supplies.map(supply => html`<option value=${supply.id} .selected=${supply.id === selected}>${supply.name || supply.id}</option>`)}
           </select>
         </label>
         ${missing ? html`<div class="notice warning supply-live-unavailable">${this._t("supplyLiveCardSupplyUnavailable")}</div>` : nothing}
@@ -743,18 +832,25 @@ export class VelairCardEditor extends LitElement {
 
     this._loading = true;
     this._error = undefined;
+    const generation = ++this._managedLoadGeneration;
+    const connection = rawScheduleHass(this.hass).connection;
+    const view = this._selectedView();
+    const current = () => this.isConnected && generation === this._managedLoadGeneration
+      && this.hass !== undefined && rawScheduleHass(this.hass).connection === connection && this._selectedView() === view;
     try {
-      const data = await this.hass.connection.sendMessagePromise<ScheduleResponse>({
+      const data = await connection.sendMessagePromise<ScheduleResponse>({
         type: "velair/get_schedule",
       });
+      if (!current()) return;
       this._entities = data.configured_entities;
       this._scheduleData = data;
       this._loaded = true;
     } catch (error) {
+      if (!current()) return;
       this._error = error instanceof Error ? error.message : this._t("unableLoad");
       this._entities = this._config.selected_entity ? [this._config.selected_entity] : [];
     } finally {
-      this._loading = false;
+      if (current()) this._loading = false;
     }
   }
 

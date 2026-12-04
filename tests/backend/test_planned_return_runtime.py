@@ -11,6 +11,12 @@ from .helpers import FakeHass, FakeClimateManager, VelairScheduler, NOW, normali
 from custom_components.velair.models import default_planned_return, normalize_planned_return_episode
 
 
+def set_return_mode(mapping, endpoint, key):
+    """Keep canonical fixture references coherent with legacy mode projections."""
+    mapping[f"{endpoint}_target"] = {"kind": "default"} if key == "default" else {"kind": "mode", "id": key}
+    mapping[f"{endpoint}_mode_id"] = key
+
+
 class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.hass = FakeHass()
@@ -27,7 +33,8 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_set_profile({'key': 'away_profile', 'name': 'Away', 'color': '#336699', 'zones': {'climate.salon': {'behavior': 'pause', 'action': 'turn_off'}}})
         await self.scheduler.async_set_velair_mode({'key': 'away', 'name': 'Away', 'profile_ids': ['away_profile']})
         config = default_planned_return()
-        config.update(enabled=True, occupancy_entity_ids=['binary_sensor.occupied'], away_mode_id='away', absence_delay_minutes=0)
+        config.update(enabled=True, occupancy_entity_ids=['binary_sensor.occupied'], absence_delay_minutes=0)
+        set_return_mode(config, 'away', 'away')
         config['weekly']['tuesday'] = '19:30'
         await self.scheduler.async_update_planned_return(config)
 
@@ -56,12 +63,12 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
     async def test_runtime_attribution_away_effects_and_default_ownership(self):
         await self.depart()
         status = self.read_zone(self.scheduler, 'climate.salon')
-        self.assertEqual(status['planned_return'], {'phase': 'away', 'origin': 'automatic', 'mode_id': 'away', 'profile_id': 'away_profile', 'effect': 'turn_off'})
+        self.assertEqual(status['planned_return'], {'phase': 'away', 'origin': 'automatic', 'target': {'kind': 'mode', 'id': 'away'}, 'mode_id': 'away', 'profile_id': 'away_profile', 'effect': 'turn_off'})
         self.scheduler._profile_by_id('away_profile')['zones']['climate.salon']['action'] = 'leave_as_is'
         self.assertEqual(self.read_zone(self.scheduler, 'climate.salon')['planned_return']['effect'], 'pause')
         self.scheduler._profile_by_id('away_profile')['zones'] = {}
         self.assertNotIn('planned_return', self.read_zone(self.scheduler, 'climate.salon'))
-        self.runtime.episode['away_mode_id'] = 'default'
+        set_return_mode(self.runtime.episode, 'away', 'default')
         self.data['global_']['active_mode_id'] = None
         self.data['global_']['base_mode_id'] = None
         self.data['global_']['active_profile_ids'] = []
@@ -85,7 +92,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         self.data['global_']['active_profile_ids'] = ['away_profile', 'independent_profile']
         self.data['global_']['base_profile_ids'] = ['away_profile', 'independent_profile']
         self.assertEqual(self.read_zone(self.scheduler, 'climate.salon')['planned_return']['profile_id'], 'away_profile')
-        self.runtime.episode['away_mode_id'] = 'default'
+        set_return_mode(self.runtime.episode, 'away', 'default')
         self.data['global_']['active_mode_id'] = None
         self.data['global_']['base_mode_id'] = None
         self.assertNotIn('planned_return', self.read_zone(self.scheduler, 'climate.salon'))
@@ -253,7 +260,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.read_return(self.runtime, "status")['destination_mode_id'], 'default')
         # Display identities belong to the episode, even while configuration is
         # changing or its cancellation notice is retained.
-        self.data['planned_return']['away_mode_id'] = 'default'
+        set_return_mode(self.data['planned_return'], 'away', 'default')
         self.assertEqual(self.read_return(self.runtime, "status")['away_mode_id'], 'away')
 
     async def test_manual_departure_is_confirmed_later_than_intent(self):
@@ -289,7 +296,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
             await restored.async_stop()
 
     async def test_same_active_mode_records_departure_only_after_saved_confirmation(self):
-        self.data['planned_return']['away_mode_id'] = 'default'
+        set_return_mode(self.data['planned_return'], 'away', 'default')
         await self.depart()
         self.assertEqual(self.read_return(self.runtime, "status")['departure_at'], NOW.isoformat())
         self.assertIsNone(self.scheduler.active_mode_id)
@@ -541,7 +548,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.data['planned_return_episode']['state'], 'cancelled')
 
     async def test_early_arrival_same_mode_restores_current_destination_target(self):
-        self.data['planned_return']['away_mode_id'] = 'default'
+        set_return_mode(self.data['planned_return'], 'away', 'default')
         self.data['zones']['climate.salon']['preconditioning']['enabled'] = True
         self.runtime.refresh()
         await self.depart()
@@ -572,14 +579,21 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
             await self.runtime._tick(now, self.runtime._generation)
         self.assertIsNone(self.data['planned_return_episode']['return_at'])
 
-    async def test_failed_preparation_and_cancellation_storage_does_not_spin(self):
+    async def test_failed_preparation_storage_is_room_scoped_and_does_not_spin(self):
         await self.depart()
         self.data['zones']['climate.salon']['preconditioning']['enabled'] = True
+        self.scheduler._prepare_runtime_projection(configuration=True)
         self.save.side_effect = OSError('storage unavailable')
-        with patch.object(self.scheduler, '_preconditioned_event_details', return_value=(NOW, None)):
+        with patch.object(self.scheduler, '_preconditioned_event_details', return_value=(NOW, None)), patch(
+                'custom_components.velair.planned_return.async_track_point_in_time') as timer:
             await self.runtime._tick(NOW, self.runtime._generation)
-        self.assertEqual(self.read_return(self.runtime, "status")['state'], 'error')
-        self.assertIsNone(self.runtime._timer)
+            status = self.read_return(self.runtime, "status")
+            self.assertGreater(timer.call_args.args[2], NOW)
+        self.assertEqual(status['state'], 'away')
+        self.assertEqual(status['preparation']['zones'][0]['state'], 'suspended')
+        self.assertIsNone(self.runtime.error)
+        self.assertEqual(self.runtime.episode['state'], 'away')
+        self.assertNotIn('cancelled', [item['transition'] for item in self.return_history()])
         self.save.side_effect = None
 
     async def sensorless(self):
@@ -947,7 +961,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         arrival = await self.manual_only()
         await self.scheduler.async_start_planned_return(arrival)
         config = deepcopy(self.data['planned_return'])
-        config['away_mode_id'] = 'default'
+        set_return_mode(config, 'away', 'default')
         await self.scheduler.async_update_planned_return(config)
         self.assertIsNone(self.data['planned_return_episode'])
         self.assertEqual(self.climate.calls, [])
@@ -962,10 +976,10 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await self.scheduler.async_start_planned_return(arrival)
         self.data['planned_return']['occupancy_entity_ids'] = ['binary_sensor.occupied']
-        self.data['planned_return']['away_mode_id'] = 'missing'
+        set_return_mode(self.data['planned_return'], 'away', 'missing')
         with self.assertRaises(ValueError):
             await self.scheduler.async_start_planned_return(arrival)
-        self.data['planned_return']['away_mode_id'] = 'away'
+        set_return_mode(self.data['planned_return'], 'away', 'away')
         for value in (NOW.isoformat(), (NOW - timedelta(days=1)).isoformat(), '2026-05-19T19:00:00'):
             with self.assertRaises(ValueError):
                 await self.scheduler.async_start_planned_return(value)
@@ -1103,8 +1117,9 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         self.data['planned_return_episode']['preparing_entities'] = ['climate.salon']
         self.hass.states['zone.home'] = SimpleNamespace(state='0', attributes={})
         config = deepcopy(self.data['planned_return'])
-        config.update(occupancy_entity_ids=['zone.home'], absence_delay_minutes=10,
-                      away_mode_id='default', destination_mode_id='away')
+        config.update(occupancy_entity_ids=['zone.home'], absence_delay_minutes=10)
+        set_return_mode(config, 'away', 'default')
+        set_return_mode(config, 'destination', 'away')
         await self.scheduler.async_update_planned_return(config)
         self.assertEqual(self.data['planned_return_episode']['state'], 'cancelled')
         self.assertTrue(self.read_return(self.runtime, "status")['can_start'])
@@ -1117,7 +1132,8 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.data['planned_return_episode'], {
             'state': 'armed', 'origin': 'manual', 'started_at': later.isoformat(),
             'return_at': new_arrival.isoformat(), 'away_mode_id': 'default',
-            'destination_mode_id': 'away', 'preparing_entities': [],
+            'destination_mode_id': 'away', 'away_target': {'kind': 'default'},
+            'destination_target': {'kind': 'mode', 'id': 'away'}, 'preparing_entities': [],
             'previous_selection': {'base_mode_id': 'away', 'base_profile_ids': ['away_profile'], 'zone_profile_overrides': {}},
         })
         self.assertEqual(self.runtime._confirmation, later + timedelta(minutes=10))
@@ -1651,7 +1667,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
                 await self.scheduler.async_set_profile({'key': 'destination', 'name': 'Destination', 'color': '#336699',
                     'zones': {'climate.salon': {'behavior': behavior}}})
                 await self.scheduler.async_set_velair_mode({'key': 'destination', 'name': 'Destination', 'profile_ids': ['destination']})
-                self.data['planned_return']['destination_mode_id'] = 'destination'
+                set_return_mode(self.data['planned_return'], 'destination', 'destination')
                 row = self.preparation_row()
                 self.assertEqual(row['profile_id'], 'destination')
                 self.assertEqual(row['schedule_source'], source)
@@ -1795,7 +1811,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_set_profile({'key': 'destination', 'name': 'Destination', 'color': '#336699',
             'zones': {'climate.salon': {'behavior': 'schedule', 'schedule': schedule}}})
         await self.scheduler.async_set_velair_mode({'key': 'destination', 'name': 'Destination', 'profile_ids': ['destination']})
-        self.data['planned_return']['destination_mode_id'] = 'destination'
+        set_return_mode(self.data['planned_return'], 'destination', 'destination')
         await self.depart()
         row = self.preparation_row()
         self.assertEqual(row['schedule_source'], 'profile')
@@ -2214,7 +2230,7 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_set_zone_profile('climate.salon', 'away_profile')
         self.assertEqual(self.scheduler.active_profile_ids, [])
         self.assertIsNone(self.scheduler.active_mode_id)
-        await self.runtime._select('default')
+        await self.runtime._select({'kind': 'default'})
         self.assertEqual(self.scheduler.profile_selection['zone_profile_overrides'], {})
         self.assertIsNone(self.scheduler.effective_zone_profiles['climate.salon'])
 
@@ -2253,3 +2269,154 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(restarted.effective_zone_profiles, {'climate.salon': None, 'climate.office': 'work_profile'})
         finally:
             await restarted.async_stop()
+
+
+    async def configure_targets(self, away, destination):
+        config = {key: value for key, value in deepcopy(self.runtime.config).items()
+                  if key not in ("away_mode_id", "destination_mode_id")}
+        config.update(enabled=False, occupancy_entity_ids=[],
+                      away_target=away, destination_target=destination)
+        await self.scheduler.async_update_planned_return(config)
+
+    async def test_all_nine_target_combinations_keep_colliding_mode_and_profile_keys_distinct(self):
+        week = empty_week_schedule()
+        week['tuesday'] = [{'start': '00:00', 'temperature': 22, 'hvac_mode': 'heat'}]
+        await self.scheduler.async_set_profile({'key': 'away', 'name': 'Away', 'color': '#336699',
+            'zones': {'climate.salon': {'behavior': 'schedule', 'schedule': week}}})
+        targets = [({'kind': 'default'}, [], None),
+                   ({'kind': 'mode', 'id': 'away'}, ['away_profile'], 'away'),
+                   ({'kind': 'profile', 'id': 'away'}, ['away'], None)]
+        for away, away_ids, away_mode in targets:
+            for destination, destination_ids, destination_mode in targets:
+                with self.subTest(away=away, destination=destination):
+                    await self.configure_targets(away, destination)
+                    await self.scheduler.async_start_planned_return((NOW + timedelta(minutes=90)).isoformat())
+                    self.assertEqual(self.scheduler.active_profile_ids, away_ids)
+                    self.assertEqual(self.scheduler.active_mode_id, away_mode)
+                    self.assertEqual(self.runtime.episode['away_target'], away)
+                    status = self.read_return(self.runtime, 'status')
+                    self.assertEqual(status['away_target'], away)
+                    self.assertEqual(status['preparation']['target'], destination)
+                    await self.scheduler.async_arrive_planned_return()
+                    self.assertEqual(self.scheduler.active_profile_ids, destination_ids)
+                    self.assertEqual(self.scheduler.active_mode_id, destination_mode)
+                    self.assertEqual(self.runtime.episode['state'], 'fulfilled')
+
+    async def test_profile_targets_work_without_modes_and_keep_unmapped_rooms_on_default(self):
+        await self.select_previous(combo=True)
+        previous = self.scheduler.profile_selection
+        await self.configure_targets({'kind': 'profile', 'id': 'away_profile'},
+                                     {'kind': 'profile', 'id': 'home_profile'})
+        await self.scheduler.async_delete_velair_mode('away')
+        await self.scheduler.async_delete_velair_mode('home_mode')
+        self.assertEqual(self.scheduler.get_modes(), [])
+        await self.scheduler.async_set_zone_profile('climate.salon', None)
+        previous = self.scheduler.profile_selection
+        await self.scheduler.async_start_planned_return((NOW + timedelta(minutes=90)).isoformat())
+        self.assertEqual(self.scheduler.profile_selection['zone_profile_overrides'], {})
+        self.assertIsNone(self.scheduler.active_mode_id)
+        self.assertEqual(self.scheduler.effective_zone_profiles['climate.office'], None)
+        context = self.read_zone(self.scheduler, 'climate.salon')['planned_return']
+        self.assertEqual(context['target'], {'kind': 'profile', 'id': 'away_profile'})
+        self.assertIsNone(context['mode_id'])
+        self.assertEqual(context['effect'], 'turn_off')
+        stored = normalize_schedule_data(deepcopy(self.data), ['climate.salon', 'climate.office'])
+        restarted = VelairScheduler(self.hass, stored, self.climate, self.save)
+        try:
+            self.assertEqual(restarted._planned_return.episode['destination_target'], {'kind': 'profile', 'id': 'home_profile'})
+            await restarted.async_cancel_planned_return()
+            self.assertEqual(restarted.profile_selection, previous)
+        finally:
+            await restarted.async_stop()
+
+    async def test_direct_profile_preparation_uses_arrival_block_for_heat_cool_and_ranges(self):
+        self.climate.hvac_modes['climate.salon'] = ['off', 'heat', 'cool', 'heat_cool']
+        self.climate.temperature_range_support['climate.salon'] = True
+        for mode, target, measured in [('heat', {'temperature': 23}, 16),
+                                       ('cool', {'temperature': 19}, 28),
+                                       ('heat_cool', {'target_temp_low': 19, 'target_temp_high': 23}, 28)]:
+            with self.subTest(mode=mode):
+                week = empty_week_schedule()
+                week['tuesday'] = [{'start': '00:00', 'temperature': 21, 'hvac_mode': mode},
+                                   {'start': '19:00', 'hvac_mode': mode, **target}]
+                self.hass.states['climate.salon'] = SimpleNamespace(state=mode,
+                    attributes={'current_temperature': measured, 'hvac_modes': ['off', 'heat', 'cool', 'heat_cool']})
+                self.climate.snapshots['climate.salon'] = {'state': mode, 'temperature': 21, 'hvac_mode': mode}
+                await self.scheduler.async_set_profile({'key': 'destination_profile', 'name': 'Destination', 'color': '#336699',
+                    'zones': {'climate.salon': {'behavior': 'schedule', 'schedule': week}}})
+                await self.configure_targets({'kind': 'profile', 'id': 'away_profile'},
+                                             {'kind': 'profile', 'id': 'destination_profile'})
+                self.data['zones']['climate.salon']['preconditioning']['enabled'] = True
+                await self.scheduler.async_start_planned_return((NOW + timedelta(minutes=90)).isoformat())
+                with patch.object(self.scheduler, '_preconditioned_event_details', return_value=(NOW, None)):
+                    planned = self.read_return(self.runtime, 'target', 'climate.salon')
+                    self.assertIsNotNone(planned)
+                    self.assertEqual(planned.hvac_mode, mode)
+                    for key, value in target.items():
+                        self.assertEqual(getattr(planned, key), value)
+                    await self.runtime._tick(NOW, self.runtime._generation)
+                    for _ in range(4):
+                        await asyncio.sleep(0)
+                    self.assertIn('climate.salon', self.runtime.episode['preparing_entities'])
+                    context = self.read_zone(self.scheduler, 'climate.salon')['planned_return']
+                    self.assertEqual(context['target'], {'kind': 'profile', 'id': 'destination_profile'})
+                    self.assertIsNone(context['mode_id'])
+                await self.scheduler.async_cancel_planned_return()
+
+    async def test_direct_profile_deletion_is_protected_but_renaming_and_editing_are_live(self):
+        await self.configure_targets({'kind': 'profile', 'id': 'away_profile'}, {'kind': 'default'})
+        with self.assertRaisesRegex(ValueError, 'Return home routine'):
+            await self.scheduler.async_delete_profile('away_profile')
+        profile = deepcopy(self.scheduler._profile_by_id('away_profile'))
+        profile['name'] = 'Travel'
+        profile['zones']['climate.salon'] = {'behavior': 'normal'}
+        await self.scheduler.async_set_profile(profile)
+        await self.scheduler.async_start_planned_return((NOW + timedelta(minutes=90)).isoformat())
+        self.assertEqual(self.scheduler.active_profile_ids, ['away_profile'])
+        self.assertIsNone(self.scheduler.active_mode_id)
+        self.assertEqual(self.scheduler._profile_by_id('away_profile')['name'], 'Travel')
+        self.assertEqual(self.scheduler.get_active_target_event('climate.salon').temperature, 18)
+
+    async def test_direct_profile_save_failure_preserves_previous_episode_selection_and_timer(self):
+        await self.configure_targets({'kind': 'profile', 'id': 'away_profile'}, {'kind': 'default'})
+        before = deepcopy(self.data)
+        confirmation = self.runtime._confirmation
+        self.save.side_effect = OSError('profile start save failed')
+        with self.assertRaisesRegex(OSError, 'profile start save failed'):
+            await self.scheduler.async_start_planned_return((NOW + timedelta(minutes=90)).isoformat())
+        self.save.side_effect = None
+        self.assertEqual(self.data, before)
+        self.assertIsNone(self.runtime.episode)
+        self.assertEqual(self.runtime._confirmation, confirmation)
+        self.assertTrue(self.runtime.can_start())
+
+    async def test_target_kind_changes_completion_and_projection_identity_for_the_same_profile_set(self):
+        await self.configure_targets({'kind': 'default'}, {'kind': 'mode', 'id': 'away'})
+        await self.scheduler.async_start_planned_return((NOW + timedelta(minutes=90)).isoformat())
+        mode_episode = self.scheduler._dependency_episode()
+        mode_context = self.scheduler._compute_completion_context('climate.salon', mode_episode)
+        self.runtime.episode['destination_target'] = {'kind': 'profile', 'id': 'away_profile'}
+        self.runtime.episode['destination_mode_id'] = None
+        profile_episode = self.scheduler._dependency_episode()
+        self.assertNotEqual(profile_episode, mode_episode)
+        self.assertNotEqual(self.scheduler._compute_completion_context('climate.salon', profile_episode), mode_context)
+        self.scheduler._prepare_runtime_projection(configuration=True)
+        self.assertEqual(self.runtime.status()['preparation']['target'], {'kind': 'profile', 'id': 'away_profile'})
+
+
+    async def test_profiles_only_locked_import_rejects_orphaned_retained_mode_target_atomically(self):
+        before = deepcopy(self.data)
+        self.save.reset_mock()
+        with self.assertRaisesRegex(ValueError, 'unknown mode'):
+            await self.scheduler.async_replace_portable_data(profiles=[])
+        self.assertEqual(self.data, before)
+        self.save.assert_not_awaited()
+
+    async def test_profiles_only_locked_import_rejects_orphaned_direct_profile_target_atomically(self):
+        await self.configure_targets({'kind': 'profile', 'id': 'away_profile'}, {'kind': 'default'})
+        before = deepcopy(self.data)
+        self.save.reset_mock()
+        with self.assertRaisesRegex(ValueError, 'unknown profile'):
+            await self.scheduler.async_replace_portable_data(profiles=[])
+        self.assertEqual(self.data, before)
+        self.save.assert_not_awaited()

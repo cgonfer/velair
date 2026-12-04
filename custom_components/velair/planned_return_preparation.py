@@ -6,29 +6,33 @@ from homeassistant.util import dt as dt_util
 
 from .models import normalize_preconditioning_data, temperature_target_from_mapping
 from .target_format_policy import selected_range_boundary
+from .planned_return_targets import target_mode_id
 
 
 _UNPREPARED = object()
 
 
-def preparation_status(runtime, now, arrival, mode_id, plans, *, prepared_profiles=_UNPREPARED, prepared_targets=None, prepared_predictions=None, prepared_configs=None, entities=None, prepared_rows=None):
+def preparation_status(runtime, now, arrival, target, plans, *, prepared_profiles=_UNPREPARED, prepared_targets=None, prepared_predictions=None, prepared_configs=None, entities=None, prepared_rows=None):
     """Project every managed zone without changing episodes or thermal learning."""
     owner = runtime.scheduler
+    if isinstance(target, str):
+        target = {"kind": "default"} if target == "default" else {"kind": "mode", "id": target}
+    mode_id = target_mode_id(target)
     if prepared_rows is not None:
         selected = owner._data["zones"] if entities is None else entities
         return {"context": "arrival" if arrival is not None else "configuration",
-                "return_at": arrival.isoformat() if arrival else None, "mode_id": mode_id,
+                "return_at": arrival.isoformat() if arrival else None, "target": deepcopy(target), "mode_id": mode_id,
                 "zones": [deepcopy(prepared_rows[entity]) for entity in selected if entity in prepared_rows]}
     if prepared_profiles is _UNPREPARED:
         try:
-            profiles = runtime.profiles(mode_id)
+            profiles = runtime.profiles(target)
         except ValueError:
             profiles = None
     else:
         profiles = prepared_profiles
     context = "arrival" if arrival is not None else "configuration"
     result = {"context": context, "return_at": arrival.isoformat() if arrival else None,
-              "mode_id": mode_id, "zones": []}
+              "target": deepcopy(target), "mode_id": mode_id, "zones": []}
     events = {event.entity_id: event for event in plans}
     selected = owner._data["zones"] if entities is None else entities
     for entity in selected:

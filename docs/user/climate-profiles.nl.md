@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](climate-profiles.md) · [Español](climate-profi
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.6 |
-| Laatst gesynchroniseerd | 2026-11-25 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -72,6 +72,10 @@ De profielnaam wordt in de kop naast het potlood bewerkt. De vaste automatiserin
 
 Pictogrammen gebruiken Material Design Icons-sleutels, zoals `mdi:briefcase-outline`. De editor toont een voorvertoning in de gekozen profielkleur, linkt naar de doorzoekbare Material Design Icons-catalogus en meldt sleutels die niet aan `mdi:icon-name` voldoen. Beschrijvingen zijn maximaal 500 tekens; de editor toont het resterende aantal. Velair geeft nieuwe en bestaande profielen een vaste kleur, die je met de kleurkiezer of een bewerkbare `#RRGGBB`-waarde kunt wijzigen. Ongeldige waarden worden gemarkeerd en kunnen niet worden opgeslagen. De kleur is opgenomen in overdraagbare exports. De ingebouwde standaardkeuze behoudt haar vaste kleur.
 
+**Tonen in Actieve instelling** bepaalt of dit Profiel in de handmatige kiezer onder **Wijzigen** verschijnt, zowel in het paneel als in kaarten voor Actieve instelling. Schakel dit uit voor Profielen die doorgaans via automatiseringen worden toegepast, zoals afzonderlijke gastenkamers. De opgeslagen bibliotheekvolgorde geldt ook voor zichtbare keuzes. Deze voorkeur werkt zodra het Profiel is opgeslagen en wordt door alle clients gedeeld. De actieve configuratie verandert niet: een verborgen Profiel verschijnt nog in **Basis** of **Uitzonderingen** wanneer het actief is. Verborgen Profielen blijven beschikbaar in de Profielbibliotheek, Modus-editor, doelen voor Geplande terugkeer en automatiserings-/API-invoer. Ondersteunde Profielacties en API’s kunnen ze nog activeren of als uitzonderingen toepassen. Bestaande en nieuwe Profielen worden standaard getoond.
+
+Gebruik **Omhoog verplaatsen** en **Omlaag verplaatsen** naast Profielen en eigen Modi om hun bibliotheken te ordenen. Elke verplaatsing wordt onafhankelijk van het open bewerkingsconcept opgeslagen. Dezelfde volgorde verschijnt in Actieve instelling, beschikbare Profielen in de Modus-editor, doelen voor Geplande terugkeer en de native Home Assistant Modus-kiezer. Ingebouwde keuzes behouden hun positie. Zie [Bibliotheekvolgorde](usage.nl.md#library-order).
+
 Elke profielrij houdt acties in een aparte rechterkolom: als basis instellen, als zone-uitzondering toepassen en verwijderen. Ook bij smalle breedtes blijven ze naast de naam. De knoppen zijn transparant met ruimte tot de rand; actieve toestanden gebruiken pictogram en kleur. Onder de beschrijving staan compacte **Basis**-/ **Uitzondering**-labels voor het huidige gebruik. Ongebruikte profielen hebben geen gebruikslabels. De basisactie blijft neutraal totdat het profiel tot de basis behoort; een profiel dat alleen uitzondering is markeert zijn lagenactie. Een volledig overschreven basis behoudt zijn basisidentiteit. Dit beschrijft de opgeslagen selectie, geen draaiende apparaten. De rij opent de editor; activeren en uitzonderingen wijzigen de bewerkingsselectie niet. Bevestigd verwijderen van het bewerkte profiel leegt de editor.
 
 Elke zone met **Profielplanning** bewaart een eigen **Dagindeling**: **Afzonderlijke dagen**, **Weekdagen / Weekend** of **Alle dagen**. De zeven dagcellen behouden hun positie; de indeling selecteert één dag, weekdagen/weekend of de hele week samen. Bewerken verandert die dagen in het profielconcept; **Profiel opslaan** bewaart het hele profiel. Controleer bij verschillen de alternatieven en kies expliciet een basis. Andere dagen blijven ongewijzigd. Indeling en conceptschema blijven bewaard bij tijdelijk wisselen van zonegedrag.
@@ -111,7 +115,7 @@ Stel dat woonruimtes en slaapkamers verschillend gedrag nodig hebben als niemand
 2. Maak **Afwezig · Slaapkamers**. Geef slaapkamerzones een ander alternatief schema, **Pauzeren** of **Pauzeren en uitschakelen**.
 3. Laat niet-betrokken zones uit beide profielen. Ze blijven hun standaardschema volgen.
 4. Open **Modi**, kies **Nieuwe modus**, noem deze **Away**, selecteer beide profielen en sla op.
-5. Kies onder **Actieve configuratie** **Wijzigen** en daarna **Away**. Velair activeert beide profielen als één ondeelbare keuze.
+5. Kies onder **Actieve instelling** **Wijzigen** en daarna **Away**. Velair activeert beide profielen als één ondeelbare keuze.
 
 Dit is geldig omdat de profielen verschillende zones instellen. Als beide hetzelfde apparaat instellen, weigert Velair de modus en vraagt om de overlap te verwijderen.
 
@@ -152,9 +156,9 @@ Vervang de persoonsentiteit en zichtbare modusnamen door die van jouw Home Assis
 <a id="activate-a-profile"></a>
 ## Een profiel activeren
 
-Gebruik de afspeelknop op een profielrij onder **Schema’s > Profielplanningen** of **Actieve configuratie** in Overzicht en Modi. De kaart scheidt **Basis** van **Uitzonderingen** en toont of de basis uit een modus, één profiel, meerdere profielen of Standaard bestaat. Kies **Wijzigen** voor een modus of de groep **Profielen**. Een profielrij stelt het profiel in als volledige basis; het lagenpictogram ernaast past alleen de ingestelde zones als uitzonderingen toe. Rechtstreekse profielselectie vervangt de basiscombinatie door dat profiel en zet de oorspronkelijke modus op **Handmatig**. **Standaard** betekent geen alternatieve basisprofielen. Activeren kan ook vanuit de profielrij of met <code>velair.activate_profile</code>. Velair past het huidige blok meteen toe, inclusief een blok uit een eerdere dag als er vandaag nog geen nieuw blok is begonnen.
+Gebruik de afspeelknop op een profielrij onder **Schema’s > Profielplanningen** of **Actieve instelling** in Overzicht en Modi. De kaart scheidt **Basis** van **Uitzonderingen** en toont of de basis uit een modus, één profiel, meerdere profielen of Standaard bestaat. Kies **Wijzigen** voor een modus of de groep **Profielen**. Een profielrij stelt het profiel in als volledige basis; het lagenpictogram ernaast past alleen de ingestelde zones als uitzonderingen toe. Rechtstreekse profielselectie vervangt de basiscombinatie door dat profiel en zet de oorspronkelijke modus op **Handmatig**. **Standaard** betekent geen alternatieve basisprofielen. Activeren kan ook vanuit de profielrij of met <code>velair.activate_profile</code>. Velair past het huidige blok meteen toe, inclusief een blok uit een eerdere dag als er vandaag nog geen nieuw blok is begonnen.
 
-Rechtstreeks een profiel kiezen vervangt de actieve verzameling door dat profiel en verandert de modus naar **Handmatig**; **Standaard** betekent dat geen alternatief profiel actief is. Je kunt profielen rechtstreeks via hun regel, Actieve configuratie of `velair.activate_profile` activeren. Velair past het huidige actieve blok toe en wacht niet op de volgende geplande grens. Dit kan het laatste blok van een eerdere dag zijn als vandaag nog geen nieuw blok is begonnen.
+Rechtstreeks een profiel kiezen vervangt de actieve verzameling door dat profiel en verandert de modus naar **Handmatig**; **Standaard** betekent dat geen alternatief profiel actief is. Je kunt profielen rechtstreeks via hun regel, Actieve instelling of `velair.activate_profile` activeren. Velair past het huidige actieve blok toe en wacht niet op de volgende geplande grens. Dit kan het laatste blok van een eerdere dag zijn als vandaag nog geen nieuw blok is begonnen.
 
 Rechtstreekse activering voegt nooit een profiel toe aan de bestaande verzameling, ook niet zonder overlappende zones. Zones uit de eerdere modus of profielverzameling die niet in het nieuwe profiel zitten, gaan direct terug naar Standaard en behouden niet de vorige configuratie. Maak een modus met alle vereiste niet-overlappende profielen als ze samen moeten worden geactiveerd.
 
@@ -162,7 +166,7 @@ Activeren annuleert actieve tijdelijke aanpassingen in zones waarvan het effecti
 
 Overzicht gebruikt elk effectief zoneschema voor Vandaag en Volgende gebeurtenissen. Door het actieve profiel gewijzigde zones tonen een compact gekleurd profiellabel met pictogram en naam; tijdelijke aanpassing of pauze blijft visueel leidend tot afloop. Bevestigingen voor opslaan, activeren en verwijderen gebruiken de normale tijdelijke Velair-melding met sluitknop en aftelbalk.
 
-Modus- en profielwijzigingen tonen ook een globale voortgangsstrook terwijl Velair zones verwerkt. Deze blijft zichtbaar bij wisselen tussen paneeltabbladen. In Lovelace verschijnt ze alleen op Actieve configuratie, waar activering plaatsvindt. De teller geeft verwerkte zones aan, ook zones waarvoor pauze of tijdelijke aanpassing betekent dat geen opdracht nodig is; hij beweert niet dat een kamer al op doel is. De eindstatus onderscheidt volledig succes van afgeronde overgang met zonefouten. Succes verdwijnt na een korte bevestiging; gedeeltelijke en mislukte resultaten blijven tot sluiten beschikbaar, ook bij tabbladwissels.
+Modus- en profielwijzigingen tonen ook een globale voortgangsstrook terwijl Velair zones verwerkt. Deze blijft zichtbaar bij wisselen tussen paneeltabbladen. In Lovelace verschijnt ze alleen op Actieve instelling, waar activering plaatsvindt. De teller geeft verwerkte zones aan, ook zones waarvoor pauze of tijdelijke aanpassing betekent dat geen opdracht nodig is; hij beweert niet dat een kamer al op doel is. De eindstatus onderscheidt volledig succes van afgeronde overgang met zonefouten. Succes verdwijnt na een korte bevestiging; gedeeltelijke en mislukte resultaten blijven tot sluiten beschikbaar, ook bij tabbladwissels.
 
 Automatiseringen en scripts kunnen gebruiken:
 
@@ -194,7 +198,7 @@ Twee ingebouwde waarden bestaan altijd en zijn niet hernoembaar of verwijderbaar
 
 Maak eigen waarden zoals Afwezig, Vakantie of Thuis en koppel elk aan één of meer opgeslagen klimaatprofielen. Kies **Nieuwe modus**, vul de optienaam voor Home Assistant in, selecteer niet-overlappende profielen en sla op. Een eigen waarde kiezen activeert de hele verzameling ondeelbaar. Profielen binnen één modus moeten verschillende zones instellen; Velair weigert overlap in plaats van impliciete voorrang te gebruiken. Meerdere modi mogen naar hetzelfde profiel verwijzen. Namen worden bijgesneden, zijn maximaal 255 tekens, uniek ongeacht hoofdletters en mogen geen ingebouwde naam of gereserveerde Home Assistant-status `unknown` of `unavailable` gebruiken.
 
-Modi toont actieve de geselecteerde basis en zone-uitzonderingen in **Actieve configuratie**. De gegroepeerde kiezer toont eerst Standaard en eigen modi, met afzonderlijke basis- en uitzonderingsacties voor profielen. Handmatig blijft een status van de oorspronkelijke Home Assistant-selectie en is geen basisnaam in het paneel. Een modus activeert zijn gekoppelde profielen; directe profielselectie vervangt de basiscombinatie door dat profiel en zet de oorspronkelijke selectie op **Handmatig**. Modusrijen tonen de pictogrammen en kleuren van gekoppelde profielen zodat beide ook bij gelijke namen herkenbaar blijven. Ingebouwde rijen lichten kort toe wanneer ze gelden.
+Modi toont actieve de geselecteerde basis en zone-uitzonderingen in **Actieve instelling**. De gegroepeerde kiezer toont eerst Standaard en eigen modi, met afzonderlijke basis- en uitzonderingsacties voor profielen. Handmatig blijft een status van de oorspronkelijke Home Assistant-selectie en is geen basisnaam in het paneel. Een modus activeert zijn gekoppelde profielen; directe profielselectie vervangt de basiscombinatie door dat profiel en zet de oorspronkelijke selectie op **Handmatig**. Modusrijen tonen de pictogrammen en kleuren van gekoppelde profielen zodat beide ook bij gelijke namen herkenbaar blijven. Ingebouwde rijen lichten kort toe wanneer ze gelden.
 
 Gebruik de standaard selectactie in Home Assistant-automatiseringen:
 
@@ -226,7 +230,7 @@ Voorbeeld: **Winter** omvat kantoor, woonkamer en slaapkamer. **Thuiswerken** om
 
 Terugkeren naar de basis herstelt Thuiswerken niet; uitzonderingen hebben geen geschiedenisstapel. Expliciet Standaard kiezen gebruikt het gewone zoneschema, zelfs wanneer de basis daar een andere routine bevat.
 
-Gebruik **Als uitzondering toepassen** in Actieve configuratie of een automatisering:
+Gebruik **Als uitzondering toepassen** in Actieve instelling of een automatisering:
 
 ```yaml
 action: velair.apply_profiles
@@ -263,11 +267,11 @@ data:
 
 Basisprofielen mogen niet overlappen. Een lege activeringslijst kiest Standaard; lege toepassings-/wislijsten doen niets. Nieuwe acties vereisen hun velden: weglaten betekent nooit ‘alle kamers’ of ‘Standaard’.
 
-Actieve configuratie toont **Basis** en type boven de naam, in twee compacte niveaus op telefoons en smalle kaarten. Lange namen lopen door. Het bereik telt de opgenomen beheerde zones die de basis nog erven. Uitzonderingen, ook expliciet Standaard of hetzelfde profiel, tellen niet mee. Zones buiten een profielbasis gebruiken Standaard en horen niet bij het basisbereik. Een Standaard-basis omvat alle beheerde zones. Dit beschrijft selectietoewijzing, geen apparaatwerking. Een lege basis is te onderscheiden van een basis die volledig door uitzonderingen is vervangen.
+Actieve instelling toont **Basis** en type boven de naam, in twee compacte niveaus op telefoons en smalle kaarten. Lange namen lopen door. Het bereik telt de opgenomen beheerde zones die de basis nog erven. Uitzonderingen, ook expliciet Standaard of hetzelfde profiel, tellen niet mee. Zones buiten een profielbasis gebruiken Standaard en horen niet bij het basisbereik. Een Standaard-basis omvat alle beheerde zones. Dit beschrijft selectietoewijzing, geen apparaatwerking. Een lege basis is te onderscheiden van een basis die volledig door uitzonderingen is vervangen.
 
 **Verdeling in het huishouden** onder de basissamenvatting is aanvankelijk gesloten. Selecteer het label om de 6-pixelbalk en volledige legenda te tonen; opnieuw selecteren of Escape sluit beide. De kop blijft staan terwijl inhoud naar beneden groeit met een korte overgang die rekening houdt met minder beweging. De balk omvat alle beheerde zones in profielkleuren; het label noemt het huishoudtotaal onafhankelijk van het basisbereik. Uitzonderingssegmenten bevatten ook zones buiten de basis en komen overeen met de uitzonderingslijst. Niet-opgenomen zones zonder uitzondering vormen een neutraal Standaard-segment. De compacte legenda gebruikt 14-pixelprofielpictogrammen, namen en herkomst met rechts uitgelijnde aantallen. Expliciete Standaard-uitzonderingen zijn ook neutraal. Basis, uitzondering en terugval blijven onderscheiden bij gelijke kleuren. Het eigen basisbereik staat apart en maar één keer. Een lege profielbasis kan een huishoudbalk met Standaard-zones hebben; zonder beheerde zones is er geen balk. Basisprofielen staan in de uitgeklapte legenda; modusbasissen herhalen daarboven geen aparte componentenlijst.
 
-Op desktop neemt de basis minder ruimte dan uitzonderingen; het pictogram blijft bovenaan uitgelijnd met naam en type. De uitzonderingskop gebruikt hetzelfde lagenpictogram als de profielacties. **Uitzonderingen** vermeldt profielen met zoneaantal; expliciete Standaard-uitzonderingen hebben een eigen groep. Kamernamen blijven aanvankelijk verborgen. De volledige uitzonderingsrij klapt de kamers eronder open en behoudt de andere uitzonderingen. Opnieuw selecteren of Escape sluit; een andere groep openen sluit de vorige. Korte overgangen houden rekening met minder beweging. Rij en aantal blijven op hun plaats; details groeien omlaag en schuiven volgende rijen op. Lange kamerlijsten schuiven intern. Een ongewijzigde basis toont **Geen uitzonderingen** en blijft zichtbaar als elke kamer is overschreven. Actieve configuratie heeft geen aparte zone-editor; gebruik de beschreven zoneacties.
+Op desktop neemt de basis minder ruimte dan uitzonderingen; het pictogram blijft bovenaan uitgelijnd met naam en type. De uitzonderingskop gebruikt hetzelfde lagenpictogram als de profielacties. **Uitzonderingen** vermeldt profielen met zoneaantal; expliciete Standaard-uitzonderingen hebben een eigen groep. Kamernamen blijven aanvankelijk verborgen. De volledige uitzonderingsrij klapt de kamers eronder open en behoudt de andere uitzonderingen. Opnieuw selecteren of Escape sluit; een andere groep openen sluit de vorige. Korte overgangen houden rekening met minder beweging. Rij en aantal blijven op hun plaats; details groeien omlaag en schuiven volgende rijen op. Lange kamerlijsten schuiven intern. Een ongewijzigde basis toont **Geen uitzonderingen** en blijft zichtbaar als elke kamer is overschreven. Actieve instelling heeft geen aparte zone-editor; gebruik de beschreven zoneacties.
 
 De oorspronkelijke modusselectie toont Manual zolang uitzonderingen bestaan. Alle uitzonderingen wissen herstelt de oorspronkelijke modusnaam als die nog bestaat. Een eigen modus, Standaard, één profiel of een volledige profiellijst vervangt expliciet de basis en wist uitzonderingen. De oorspronkelijke optie Manual verbreekt alleen de modusverbinding en behoudt basis en uitzonderingen.
 
@@ -297,6 +301,11 @@ Blokken met **Alleen temperatuur** behouden hun beleid in profielen, presets, sj
 - Room Assist volgt het effectieve profielschemadoel.
 - Omgevingscomfort blijft alleen bewaken en verandert niet.
 - Verwarmen, koelen, heat/cool, uitschakelblokken en ondersteunde klimaatopties werken hetzelfde als bij standaardschema's.
+
+<a id="planned-return"></a>
+## Geplande terugkeer
+
+In **Geplande terugkeer > Afwezigheid en terugkeer** accepteren beide kiezers Standaard, een opgeslagen Modus of een opgeslagen Profiel. Je kunt Profielen rechtstreeks gebruiken zonder Modi te maken, en een Profiel aan de ene kant met een Modus aan de andere combineren. Een hier gekozen Profiel vervangt de basis en wist kameruitzonderingen; kamers erbuiten volgen hun Standaardschema. Terugkeervoorbereiding gebruikt het bestemmingsschema op de opgeslagen aankomsttijd. Annuleren herstelt de volledige vorige selectie. Profielen waarnaar wordt verwezen kunnen pas worden verwijderd nadat de routine een andere configuratie kiest. Zie [Geplande terugkeer](planned-return.nl.md) voor aanwezigheid en voorbereiding.
 
 <a id="restart-and-portability"></a>
 ## Herstarten en overdraagbaarheid

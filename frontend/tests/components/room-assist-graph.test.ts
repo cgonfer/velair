@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../src/velair/i18n";
 import "../../src/velair/components/room-assist-graph-element";
 import { VelairRoomAssistGraph } from "../../src/velair/components/room-assist-graph-element";
-import { layoutRoomAssistChips, roomAssistRailLabelPlacement } from "../../src/velair/domain/room-assist-graph";
+import { layoutRoomAssistChips, layoutRoomAssistExampleChips, roomAssistRailLabelPlacement } from "../../src/velair/domain/room-assist-graph";
 import type { VelairViewHost } from "../../src/velair/host-types";
-import type { RoomSensorAssistStatus } from "../../src/velair/types";
+import type { RoomSensorAssistStatus, RoomAssistPreviewFrame } from "../../src/velair/types";
 function runtime(overrides: Partial<RoomSensorAssistStatus> = {}): RoomSensorAssistStatus {
   return {
     enabled: true, configured: true, status: "assisting", start: "17:00", hvac_mode: "heat",
@@ -59,9 +59,74 @@ describe("Room Assist display geometry", () => {
 });
 describe("Room Assist graph", () => {
   const dataRows = (element: VelairRoomAssistGraph, group: string) => [...element.shadowRoot!.querySelectorAll(`[data-group="${group}"] dt`)].map(label => ({ label: label.textContent!.trim(), value: label.nextElementSibling!.textContent!.trim() }));
+  it("fits the initial canvas before ResizeObserver delivers its first measurement", async () => {
+    const bounds = vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function(this: Element) {
+      return this.classList.contains("canvas") ? 306 : 0;
+    });
+    const observe = vi.fn();
+    vi.stubGlobal("ResizeObserver", class { observe = observe; disconnect = vi.fn(); });
+    try {
+      const element = await graph();
+      await element.updateComplete;
+      expect(element.shadowRoot!.querySelector(".canvas > svg")!.getAttribute("viewBox")!.split(" ")[2]).toBe("306");
+      expect(observe).toHaveBeenCalled();
+    } finally { bounds.mockRestore(); }
+  });
+  it("preserves illustrative threshold digits while retaining the live formatter", async () => {
+    const element = await graph(runtime({ room_temperature:19.95 }));
+    const liveFormatter = vi.fn(() => "20 °C");
+    element.host = { ...element.host!, _formatTemperature:liveFormatter };
+    await element.updateComplete;
+    expect(liveFormatter).toHaveBeenCalled();
+    expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("20 °C");
+    liveFormatter.mockClear();
+    element.example = {
+      context:{entity_id:"climate.test",hvac_mode:"heat",available_modes:["heat"],temperature_unit:"°C",minimum:5,maximum:35,step:.5,reference:null,temperature:20,climate_temperature:20,illustrative_temperature:false,illustrative_climate:false},
+      frame:{index:0,stage:"request",direction:"heat",demand:true,phase:"towards_upper",room_temperature:19.95,climate_temperature:20,target_temperature:20,applied_temperature:21,thresholds:{target:20,start_temperature:19.7,stop_temperature:20}},
+    };
+    await element.updateComplete;
+    expect(liveFormatter).not.toHaveBeenCalled();
+    expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("19.95 °C");
+    element.example = { ...element.example, frame:{ ...element.example.frame,room_temperature:20,demand:false,phase:"towards_lower",stage:"withdrawal" } };
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("20 °C");
+  });
+  it("does not claim the pending request already respects the target limit before confirmation", async () => {
+    const targetLimit: NonNullable<RoomSensorAssistStatus["target_limit"]> = {
+      enabled: true, applicable: true, active: false, reason: "awaiting_delivery", direction: "heat",
+      boundary: 21, requested_target: null, applied_target: null, absorbed_extra: null,
+    };
+    const element = await graph(runtime({ target_limit: targetLimit,
+      control_intent: { active: true, valid: false, demand: null, direction: "heat" },
+    }));
+    expect(dataRows(element, "target-limit")).toContainEqual({ label: "Target limit state", value: "Unavailable" });
+    element.status = runtime({ target_limit: { ...targetLimit, reason: "within_limit" } });
+    await element.updateComplete;
+    expect(dataRows(element, "target-limit")).toContainEqual({ label: "Target limit state", value: "Enabled; request already respects the boundary" });
+  });
+  it("shows the final target limit instead of claiming the discarded braking setpoint", async () => {
+    const element = await graph(runtime({
+      applied_temperature: 21, calculated_temperature: 22, requested_temperature: 20,
+      control_intent:{active:true,valid:true,demand:false,direction:"heat",source:"normal"},
+      scheduled_target_guard: "heating_ceiling",
+      braking: { configured_level: "high", effective_level: "high", active: true, stop_temperature: 21, resume_temperature: 20.5, setpoint_bound: 20, reason: null },
+      minimum_margin: { configured: 0, active: false, limited_by: null, request: 2, withdrawal: 0, withdrawal_inherited: false, selected: "withdrawal" },
+      target_limit: { enabled: true, applicable: true, active: true, reason: null, direction: "heat", boundary: 21,
+        requested_target: { temperature: 20 }, applied_target: { temperature: 21 }, absorbed_extra: 0 },
+    }));
+    expect(element.shadowRoot!.querySelector('[data-measure="setpoint"]')!.textContent).toContain("21 °C");
+    expect(element.shadowRoot!.querySelector('[data-measure="setpoint"]')!.textContent).not.toContain("braked");
+    expect(dataRows(element, "target-limit")).toContainEqual({ label: "Request before target limit", value: "20 °C" });
+    expect(dataRows(element, "target-limit")).toContainEqual({ label: "Final request after target limit", value: "21 °C" });
+    expect(dataRows(element, "limits").some(row => row.label === "Braking setpoint bound")).toBe(false);
+    expect(element.shadowRoot!.querySelector('[data-group="limits"]')!.textContent).toContain("A later adjustment also affects");
+    expect(dataRows(element, "control")).toContainEqual({ label: "Minimum withdrawal margin", value: "0 °C" });
+    expect(dataRows(element, "control")).toContainEqual({ label: "Selected margin", value: "Withdrawal" });
+    expect(element.shadowRoot!.querySelector(".human-explanation")!.textContent).toContain("scheduled-target limit adjusted the final setpoint");
+  });
   it("explains a limited minimum margin from confirmed backend evidence", async () => {
     const element = await graph(runtime({ minimum_margin: { configured: 10, active: true, limited_by: "step" } }));
-    expect(dataRows(element, "control")).toContainEqual({ label: "Minimum control margin", value: "10 °C" });
+    expect(dataRows(element, "control")).toContainEqual({ label: "Minimum request margin", value: "10 °C" });
     expect(dataRows(element, "control")).toContainEqual({ label: "Control margin state", value: "Limited by equipment step" });
     expect(element.shadowRoot!.querySelector(".human-explanation")!.textContent).toContain("does not confirm physical equipment activity");
     expect(element.shadowRoot!.querySelector(".human-explanation")!.textContent).toContain("Equipment steps or limits constrain the requested control margin.");
@@ -320,11 +385,54 @@ describe("Room Assist graph", () => {
   it("annotates an actual braking guard intervention but not a physical clamp", async () => {
     const state = runtime({ calculated_temperature: 21, applied_temperature: 20, scheduled_target_guard: "heating_ceiling" });
     state.braking!.active = true;
+    state.control_intent!.demand=false;
     const element = await graph(state);
     expect(element.shadowRoot!.querySelector('[data-measure="setpoint"] small')?.textContent).toContain("braking");
     element.status = { ...state, limited_by: "minimum" };
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('[data-measure="setpoint"] small')).toBeNull();
+  });
+  it.each(["heat","cool"] as const)("shows the default %s protection in accepted and explicitly computed views without calling it braking",async(direction)=>{
+    const target=direction === "heat"?20:24,calculated=direction === "heat"?23:21;
+    const state=runtime({hvac_mode:direction,target_temperature:target,applied_temperature:target,calculated_temperature:calculated,requested_temperature:target,
+      scheduled_target_guard:direction === "heat"?"heating_ceiling":"cooling_floor",
+      control_intent:{active:true,valid:true,demand:false,direction,source:"normal",thresholds:{[direction]:{target,start_temperature:target,stop_temperature:target}}},
+      braking:{configured_level:"default",effective_level:"default",active:false,reason:null,setpoint_bound:null,stop_temperature:target,resume_temperature:target}});
+    const element=await graph(state),root=element.shadowRoot!;
+    expect(root.querySelector('[data-measure="setpoint"] small')!.textContent).toContain("Protection");
+    const help=root.querySelector('[data-measure="setpoint"]')!.parentElement!.querySelector(".inline-help-tooltip")!.textContent;
+    expect(help).toContain(`calculated Setpoint ${calculated} °C at Target ${target} °C`);
+    expect(help).toContain(`Final Setpoint: ${target} °C`);expect(help).not.toContain("braking limits");
+    element.status={...state,control_intent:{...state.control_intent!,valid:false}};await element.updateComplete;
+    expect(root.querySelector('[data-measure="setpoint"] small')).toBeNull();
+    element.example={context:{entity_id:"climate.test",hvac_mode:direction,available_modes:[direction],temperature_unit:"°C",minimum:5,maximum:35,step:.5,reference:null,temperature:target,climate_temperature:target,illustrative_temperature:false,illustrative_climate:false},
+      frame:{index:0,stage:"withdrawal",phase:direction === "heat"?"towards_lower":"towards_upper",direction,demand:false,room_temperature:target,climate_temperature:target,target_temperature:target,calculated_temperature:calculated,requested_temperature:target,applied_temperature:target,scheduled_target_guard:state.scheduled_target_guard,braking:state.braking,thresholds:{target,start_temperature:target,stop_temperature:target}}};
+    await element.updateComplete;
+    expect(root.querySelector('[data-measure="setpoint"] small')!.textContent).toContain("Protection");
+    expect(root.querySelector("[data-preview-data]")!.textContent).toContain(`Final Setpoint: ${target} °C`);
+    expect(element.example.frame).not.toHaveProperty("control_intent");
+  });
+  it.each(["default","high"] as const)("names the real Spanish %s boundary without calling a braking bound the target",async(level)=>{
+    const boundary=level === "default"?20:19;
+    const element=await graph(runtime({hvac_mode:"heat",target_temperature:20,calculated_temperature:23,requested_temperature:boundary,applied_temperature:boundary,
+      scheduled_target_guard:"heating_ceiling",control_intent:{active:true,valid:true,demand:false,direction:"heat",source:"normal",thresholds:{heat:{target:20,start_temperature:20,stop_temperature:20}}},
+      braking:{configured_level:level,effective_level:level,active:level === "high",reason:null,setpoint_bound:level === "high"?19:null,stop_temperature:20,resume_temperature:20}}));
+    element.host={...element.host!,_t:(key,params)=>translate("es",key,params)};await element.updateComplete;
+    const help=element.shadowRoot!.querySelector('[data-measure="setpoint"]')!.parentElement!.querySelector(".inline-help-tooltip")!.textContent!;
+    expect(help).toContain(`en ${translate("es",level === "default"?"raGraphTarget":"raGraphGuard")} ${boundary} °C`);
+    expect(help).toContain("Consigna calculada 23 °C");expect(help).not.toContain("at Target");
+    if(level === "high")expect(help).not.toContain(`${translate("es","raGraphTarget")} 19 °C`);
+  });
+  it.each((["heat","cool"] as const).flatMap(direction=>(["low","high"] as const).map(reference=>({direction,reference}))))("uses the protected $reference reference for a default $direction range",async({direction,reference})=>{
+    const target=direction === "heat"?20:24,low=reference === "low"?target:target-4,high=low+4;
+    const element=await graph(runtime({hvac_mode:direction,target_temperature:null,target_temp_low:low,target_temp_high:high,target_boundary:reference,
+      applied_temperature:null,applied_target_temp_low:low,applied_target_temp_high:high,
+      control_intent:{active:true,valid:true,demand:false,direction,source:"normal",thresholds:{[direction]:{target,start_temperature:target,stop_temperature:target}}},
+      braking:{configured_level:"default",effective_level:"default",active:false,reason:null,setpoint_bound:null,stop_temperature:target,resume_temperature:target},
+      reference_setpoint:{boundary:reference,calculated_temperature:direction === "heat"?target+3:target-3,requested_temperature:target,applied_temperature:target,scheduled_target_guard:direction === "heat"?"heating_ceiling":"cooling_floor",pre_step_temperature:null,target_temp_step:.5}}));
+    expect(element.shadowRoot!.querySelector('[data-measure="setpoint"] small')!.textContent).toContain("Protection");
+    expect(element.shadowRoot!.querySelector(".data")!.textContent).toContain(`Final Setpoint: ${low}–${high} °C`);
+    expect(element.shadowRoot!.querySelector(".data")!.textContent).toContain(reference === "low" ? "Lower reference setpoint:" : "Upper reference setpoint:");
   });
   it("draws native range brackets and only the outer margin sections", async () => {
     const element = await graph(runtime({ target_temperature: null, target_temp_low: 20, target_temp_high: 24, applied_temperature: null, applied_target_temp_low: 20, applied_target_temp_high: 24, deadband_low: 19.5, deadband_high: 24.5, room_temperature: 22, control_intent: { active: true, valid: true, demand: false, direction: null, source: "normal", thresholds: {} } }));
@@ -384,14 +492,15 @@ describe("Room Assist graph", () => {
     ["cool", "low", 19, 20, 20],
     ["cool", "high", 23, 24, 24],
   ] as const)("uses committed scalar guard evidence for %s with %s range reference", async (mode, boundary, calculated, requested, applied) => {
-    const state = runtime({ hvac_mode: mode, target_temperature: null, target_temp_low: 20, target_temp_high: 24, target_boundary: boundary, applied_temperature: null, applied_target_temp_low: 19, applied_target_temp_high: 23 });
+    const state = runtime({ hvac_mode: mode, target_temperature: null, target_temp_low: 20, target_temp_high: 24, target_boundary: boundary, applied_temperature: null, applied_target_temp_low: 20, applied_target_temp_high: 24 });
     state.braking!.active = true;
     state.braking!.setpoint_bound = requested;
+    state.control_intent={active:true,valid:true,demand:false,direction:mode,source:"normal"};
     state.reference_setpoint = { boundary, calculated_temperature: calculated, requested_temperature: requested, applied_temperature: applied, scheduled_target_guard: mode === "heat" ? "heating_ceiling" : "cooling_floor", pre_step_temperature: null, target_temp_step: .5 };
     const element = await graph(state);
     expect(element.shadowRoot!.querySelector('[data-measure="setpoint"] small')?.textContent).toContain("braking");
     expect(element.shadowRoot!.querySelector(".data")?.textContent).toContain(`${calculated} °C`);
-    element.status = { ...state, reference_setpoint: { ...state.reference_setpoint, applied_temperature: requested + .5 } };
+    element.status = { ...state, applied_target_temp_low:20.5,applied_target_temp_high:24.5,reference_setpoint: { ...state.reference_setpoint, applied_temperature: requested + .5 } };
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('[data-measure="setpoint"] small')).toBeNull();
     expect(element.shadowRoot!.querySelector(".data")?.textContent).not.toContain("already respects");
@@ -547,5 +656,295 @@ describe("Room Assist graph", () => {
     expect(labels.find(label => label.textContent === "Equipment step")?.nextElementSibling?.textContent).toBe("0.5 °C");
     expect(step).toHaveBeenCalledWith("climate.test");
     expect(step).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("cached example motion",()=>{
+  type MotionRecord={ key:string; frames:Keyframe[]; options:KeyframeAnimationOptions; animation:Animation; progress:number; state:AnimationPlayState };
+  let records:MotionRecord[],originalAnimate:PropertyDescriptor|undefined;
+  let preference:{ matches:boolean; addEventListener:ReturnType<typeof vi.fn>; removeEventListener:ReturnType<typeof vi.fn> };
+  beforeEach(()=>{
+    records=[];originalAnimate=Object.getOwnPropertyDescriptor(Element.prototype,"animate");
+    preference={matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()};
+    vi.stubGlobal("matchMedia",vi.fn(()=>preference));
+    Object.defineProperty(Element.prototype,"animate",{configurable:true,value:function(this:Element,frames:Keyframe[],options:KeyframeAnimationOptions){
+      const record={key:this.getAttribute("data-motion-key")!,frames,options,progress:0,state:"running"} as MotionRecord;
+      record.animation={effect:{getComputedTiming:()=>({progress:record.progress})},
+        pause:vi.fn(()=>{record.state="paused";}),play:vi.fn(()=>{record.state="running";}),cancel:vi.fn(()=>{record.state="idle";}),finished:Promise.resolve()} as unknown as Animation;
+      records.push(record);return record.animation;
+    }});
+  });
+  afterEach(()=>{if(originalAnimate)Object.defineProperty(Element.prototype,"animate",originalAnimate);else delete (Element.prototype as unknown as Record<string,unknown>).animate;});
+  const sample=(room:number,index=0):RoomAssistPreviewFrame=>({index,stage:"request",direction:"heat",demand:true,phase:"towards_upper",room_temperature:room,climate_temperature:20,
+    target_temperature:20,applied_temperature:21,thresholds:{target:20,start_temperature:19.7,stop_temperature:20.3}});
+  async function example(){
+    const element=await graph();element.exampleTransitionMs=1100;element.exampleGuided=true;element.exampleDomain={low:17,high:24};
+    element.example={frame:sample(18.7),context:{entity_id:"climate.test",hvac_mode:"heat",available_modes:["heat"],temperature_unit:"°C",minimum:5,maximum:35,step:.5,reference:null,temperature:20,climate_temperature:20,illustrative_temperature:false,illustrative_climate:false}};
+    await element.updateComplete;return element;
+  }
+  it("keeps paused example help outside transformed chips and preserves its keyboard lifecycle",async()=>{
+    const element=await example();
+    element.example={...element.example!,frame:sample(19.65,1)};await element.updateComplete;
+    records.forEach(record=>record.progress=.4);element.holdExampleMotion();
+    const anchor=element.shadowRoot!.querySelector<HTMLButtonElement>('[data-measure="setpoint"]')!;
+    const tooltip=element.shadowRoot!.querySelector<HTMLElement>(`[id="${anchor.getAttribute("aria-controls")}"]`)!;
+    expect(tooltip.closest("[data-motion-key]")).toBeNull();
+    anchor.click();
+    expect(anchor.getAttribute("aria-expanded")).toBe("true");
+    expect(tooltip.classList.contains("visible")).toBe(true);
+    expect(tooltip.textContent).toContain("Setpoint");
+    anchor.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,composed:true}));
+    expect(tooltip.classList.contains("visible")).toBe(false);
+    expect(anchor.getAttribute("aria-expanded")).toBe("false");
+    expect(records.every(record=>record.state==="paused")).toBe(true);
+  });
+  it("reads the displayed room cursor once without snapping paused motion or changing cached frames",async()=>{
+    const element=await example();expect(element.displayedExampleRoomTemperature()).toBe(18.7);
+    const next=sample(19.65,1),original=JSON.stringify(next);
+    element.example={...element.example!,frame:next};await element.updateComplete;
+    records.forEach(record=>record.progress=.4);element.pauseExampleMotion();
+    const count=records.length;
+    expect(element.displayedExampleRoomTemperature()).toBe(19.08);
+    expect(element.displayedExampleRoomTemperature()).toBe(19.08);
+    expect(records).toHaveLength(count);expect(records.every(record=>record.state==="paused")).toBe(true);
+    expect(JSON.stringify(next)).toBe(original);
+    element.resumeExampleMotion();records.forEach(record=>record.progress=.8);
+    expect(element.displayedExampleRoomTemperature()).toBe(19.46);
+    element.finishExampleMotion();expect(element.displayedExampleRoomTemperature()).toBe(19.65);
+    element.example=undefined;await element.updateComplete;expect(element.displayedExampleRoomTemperature()).toBeUndefined();
+  });
+  it.each(["°C","°F"])("rounds only the illustrative room chip in %s without changing cursor, geometry or valid requests",async(unit)=>{
+    const element=await example();element.exampleTransitionMs=0;
+    const room=19.117373,request=20.555556;
+    element.example={context:{...element.example!.context,temperature_unit:unit},frame:{...element.example!.frame,room_temperature:room,applied_temperature:request}};
+    await element.updateComplete;
+    const chip=(role:string)=>element.shadowRoot!.querySelector(`[data-measure="${role}"] strong`)!.textContent;
+    expect(chip("room")).toBe(`19.12 ${unit}`);expect(chip("setpoint")).toBe(`20.555556 ${unit}`);
+    expect(element.displayedExampleRoomTemperature()).toBe(room);expect(element.example!.frame.room_temperature).toBe(room);
+    expect(element.shadowRoot!.querySelector('[data-motion-key="point-room"]')!.getAttribute("data-motion-x")).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('[aria-labelledby="ra-room-climate-test-trigger"]')!.textContent).toContain(`19.117373 ${unit}`);
+    element.example={...element.example!,frame:{...element.example!.frame,room_temperature:19.95}};await element.updateComplete;
+    expect(chip("room")).toBe(`19.95 ${unit}`);
+  });
+  it("maps cooling and range cursors through the rendered scale and snaps a changed domain",async()=>{
+    const element=await example();element.exampleTransitionMs=0;element.exampleDomain={low:20,high:28};
+    element.example={context:{...element.example!.context,hvac_mode:"cool",reference:"high",target_temp_low:20,target_temp_high:24},
+      frame:{...sample(25),direction:"cool",target_temperature:undefined,target_temp_low:20,target_temp_high:24}};
+    await element.updateComplete;element.exampleTransitionMs=1100;
+    element.example={...element.example!,frame:{...element.example!.frame,room_temperature:24.2,index:1}};await element.updateComplete;
+    records.forEach(record=>record.progress=.5);expect(element.displayedExampleRoomTemperature()).toBe(24.6);
+    element.exampleDomain={low:18,high:30};await element.updateComplete;
+    expect(element.displayedExampleRoomTemperature()).toBe(24.2);expect(records.every(record=>record.state==="idle")).toBe(true);
+  });
+  const bandCases=(["heat","cool"] as const).flatMap(direction=>(["default","high"] as const).flatMap(braking=>([null,"low","high"] as const).map(reference=>({direction,braking,reference}))));
+  it.each(bandCases)("uses the selected band for $direction $braking reference=$reference, retaining frame stop/resume decisions",async({direction,braking,reference})=>{
+    const element=await example();element.exampleTransitionMs=0;element.exampleDomain={low:10,high:30};
+    const target=reference==="high"?24:20,sign=direction==="heat"?1:-1;
+    const frame:RoomAssistPreviewFrame={...sample(target-sign),direction,target_temperature:reference?undefined:target,
+      target_temp_low:reference?20:undefined,target_temp_high:reference?24:undefined,
+      applied_temperature:reference?undefined:target+sign,applied_target_temp_low:reference?20+sign:undefined,applied_target_temp_high:reference?24+sign:undefined,
+      deadband_low:target-.3,deadband_high:target+.3,
+      thresholds:{target,start_temperature:target-sign,stop_temperature:braking==="high"?target:target+sign},
+      braking:{configured_level:braking,effective_level:braking,active:false,stop_temperature:braking==="high"?target:target+sign,resume_temperature:target-sign,setpoint_bound:target,reason:null}};
+    element.example={context:{...element.example!.context,hvac_mode:direction,reference},frame};
+    element.settings={...element.settings!,room_sensor_assist_deadband:.3};await element.updateComplete;
+    const stripe=()=>element.shadowRoot!.querySelector("[data-room-assist-margin] rect")!;
+    const width=Number(stripe().getAttribute("width"));
+    element.settings={...element.settings!,room_sensor_assist_deadband:1};await element.updateComplete;
+    expect(Number(stripe().getAttribute("width"))).toBeCloseTo(width/ .3);
+    expect(element.shadowRoot!.querySelector(".legend")!.textContent).toContain("±1 °C");
+    const label=()=>element.shadowRoot!.querySelector('[data-measure="rail-control"]')!.textContent;
+    expect(label()).toContain(`${braking==="high"?target:target+sign} °C`);
+    expect(label()).toContain(braking==="high"?"Brakes":"Stops");
+    element.example={...element.example!,frame:{...frame,demand:false}};await element.updateComplete;
+    expect(label()).toContain(`Resumes · ${target-sign} °C`);
+    if(braking==="default"){
+      element.settings={...element.settings!,room_sensor_assist_deadband:0};
+      element.example={...element.example!,frame:{...frame,demand:false,thresholds:{target,start_temperature:target,stop_temperature:target}}};await element.updateComplete;
+      expect(element.shadowRoot!.querySelector("[data-room-assist-margin]")).toBeNull();
+      expect(element.shadowRoot!.querySelector(".legend")!.textContent).toContain("±0 °C");expect(label()).toContain(`Resumes · ${target} °C`);
+    }
+  });
+  it("reserves separate role lanes even when every reading coincides",()=>{
+    const inputs=["room","target","equipment","setpoint"].map(id=>({id,x:140,width:130,height:24}));
+    const same=layoutRoomAssistExampleChips(inputs,320),spread=layoutRoomAssistExampleChips(inputs.map((input,index)=>({...input,x:15+index*90})),320);
+    expect(same.axis).toBe(126);expect(spread.axis).toBe(same.axis);
+    expect(same.chips.map(chip=>chip.top)).toEqual([2,30,58,86]);
+    expect(spread.chips.map(chip=>chip.top)).toEqual(same.chips.map(chip=>chip.top));
+  });
+  it("animates marker, chip, connector and rail geometry while keeping cached numbers discrete",async()=>{
+    const element=await example(),next=sample(19.65,1),before=JSON.stringify(next);
+    element.example={...element.example!,frame:next};await element.updateComplete;
+    expect(records.map(record=>record.key)).toEqual(expect.arrayContaining(["point-room","chip-room","stem-room","rail-control","label-control"]));
+    expect(records.every(record=>record.options.duration===1100 && record.options.easing==="linear")).toBe(true);
+    const room=records.find(record=>record.key==="point-room")!;
+    expect(room.frames[0].transform).not.toBe("translate(0px, 0px) scaleX(1)");
+    expect(room.frames[1].transform).toBe("translate(0px, 0px) scaleX(1)");
+    expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("19.65 °C");
+    expect(element.shadowRoot!.querySelector('[data-measure="setpoint"]')!.textContent).toContain("21 °C");
+    expect(JSON.stringify(next)).toBe(before);
+  });
+  it("pauses intermediate native motion and resumes it without recreating or resetting it",async()=>{
+    const element=await example();element.example={...element.example!,frame:sample(19.65,1)};await element.updateComplete;
+    records.forEach(record=>record.progress=.4);const count=records.length;
+    element.pauseExampleMotion();expect(records.every(record=>record.state==="paused")).toBe(true);
+    element.resumeExampleMotion();expect(records.every(record=>record.state==="running" && record.progress===.4)).toBe(true);
+    expect(records).toHaveLength(count);
+    element.finishExampleMotion();expect(records.every(record=>record.state==="idle")).toBe(true);
+    expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("19.65 °C");
+  });
+  it("pins native pending pause at the click time rather than the next compositor tick",async()=>{
+    const element=await example();element.example={...element.example!,frame:sample(19.65,1)};await element.updateComplete;
+    for (const record of records) {
+      record.progress=.4;
+      Object.defineProperty(record.animation,"currentTime",{get:()=>record.progress*1100,set:(time:number)=>{record.progress=time/1100;}});
+      vi.mocked(record.animation.pause).mockImplementation(()=>{record.state="paused";record.progress=.6;});
+    }
+    element.holdExampleMotion();
+    expect(records.every(record=>record.progress===.4 && record.state==="paused")).toBe(true);
+    expect(element.displayedExampleRoomTemperature()).toBe(19.08);
+  });
+  it("labels the held room cursor and cached sample request without mutating values, then resumes the original native motion",async()=>{
+    const element=await example(),frame=sample(19.65,1),original=JSON.stringify(frame);
+    element.example={...element.example!,frame};await element.updateComplete;records.forEach(record=>record.progress=.4);
+    const chip=(role:string)=>element.shadowRoot!.querySelector(`[data-measure="${role}"]`)!.textContent;
+    const requestBefore=chip("setpoint"),count=records.length;
+    element.holdExampleMotion();
+    expect(chip("room")).toContain("19.08 °C");expect(chip("setpoint")).toContain("Setpoint");expect(chip("setpoint")).toContain("21 °C");
+    const help=(role:string)=>element.shadowRoot!.querySelector(`[aria-labelledby="ra-${role}-climate-test-trigger"]`)!.textContent;
+    expect(help("room")).toContain("Room 19.08 °C");expect(help("room")).not.toContain("19.65 °C");
+    expect(help("setpoint")).toContain("Setpoint 21 °C");
+    expect(JSON.stringify(frame)).toBe(original);
+    element.resumeExampleMotion();await element.updateComplete;
+    expect(records).toHaveLength(count);expect(records.every(record=>record.state==="running" && record.progress===.4)).toBe(true);
+    expect(chip("room")).toContain("19.65 °C");expect(chip("setpoint")).toBe(requestBefore);
+    expect(help("room")).toContain("Room 19.65 °C");expect(help("setpoint")).toContain("Setpoint 21 °C");
+    element.holdExampleMotion();element.finishExampleMotion();await element.updateComplete;
+    expect(chip("room")).toContain("19.65 °C");expect(chip("setpoint")).toBe(requestBefore);
+  });
+  it("holds the complete view through readonly frame, band and domain rebases until explicitly released",async()=>{
+    const element=await example();element.example={...element.example!,frame:sample(19.65,1)};await element.updateComplete;
+    records.forEach(record=>record.progress=.4);element.holdExampleMotion();
+    const snapshot=element.shadowRoot!.innerHTML,count=records.length;
+    element.example={...element.example!,frame:{...sample(19.08,1),applied_temperature:22.5,climate_temperature:21}};
+    element.settings={...element.settings!,room_sensor_assist_deadband:1.2};element.exampleDomain={low:16,high:26};await element.updateComplete;
+    expect(element.shadowRoot!.innerHTML).toBe(snapshot);expect(records).toHaveLength(count);
+    expect(element.displayedExampleRoomTemperature()).toBe(19.08);expect(records.every(record=>record.state==="paused")).toBe(true);
+    element.resumeExampleMotion();await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('[data-measure="setpoint"]')!.textContent).toContain("22.5 °C");
+    expect(element.shadowRoot!.querySelector(".legend")!.textContent).toContain("±1.2 °C");
+    expect(records.length).toBeGreaterThan(count);expect(records.slice(count).every(record=>record.state==="running")).toBe(true);
+  });
+  it("clears a held view on explicit finish, resize, unit change and disconnect",async()=>{
+    const element=await example();
+    for(const release of ["finish","resize","unit"]){
+      element.holdExampleMotion();element.example={...element.example!,frame:{...element.example!.frame,room_temperature:20}};
+      if(release==="finish") element.finishExampleMotion();
+      if(release==="resize") (element as unknown as {width:number}).width=390;
+      if(release==="unit") element.example={...element.example!,context:{...element.example!.context,temperature_unit:"°F"}};
+      await element.updateComplete;
+      expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("20 ");
+    }
+    element.holdExampleMotion();element.remove();
+    expect((element as unknown as {heldExampleTemplate:unknown}).heldExampleTemplate).toBeUndefined();
+  });
+  it("releases a held template when only the unit or language context changes",async()=>{
+    const element=await example(),frame=element.example!.frame;
+    element.holdExampleMotion();
+    element.example={frame,context:{...element.example!.context,temperature_unit:"°F"}};await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("18.7 °F");
+    expect((element as unknown as {heldExampleTemplate:unknown}).heldExampleTemplate).toBeUndefined();
+    element.holdExampleMotion();element.language="es";await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('[data-measure="room"]')!.textContent).toContain("18,7 °F");
+    expect((element as unknown as {heldExampleTemplate:unknown}).heldExampleTemplate).toBeUndefined();
+  });
+  it("allows explicit paused inspection and notifies the explorer when a held view is released",async()=>{
+    const element=await example();element.exampleGuided=false;await element.updateComplete;
+    const released=vi.fn();element.addEventListener("room-assist-example-motion-released",released);
+    element.holdExampleMotion();
+    [...element.shadowRoot!.querySelectorAll<HTMLButtonElement>(".modes button")].find(button=>button.textContent==="Detailed")!.click();await element.updateComplete;
+    expect(released).toHaveBeenCalledOnce();expect(element.shadowRoot!.querySelector<HTMLButtonElement>('.modes button[aria-pressed="true"]')!.textContent).toBe("Detailed");
+    element.holdExampleMotion();element.shadowRoot!.querySelector<HTMLButtonElement>('[data-detail-toggle="data"]')!.click();await element.updateComplete;
+    expect(released).toHaveBeenCalledTimes(2);expect(element.shadowRoot!.querySelector<HTMLButtonElement>('[data-detail-toggle="data"]')!.getAttribute("aria-expanded")).toBe("true");
+    element.finishExampleMotion();expect(released).toHaveBeenCalledTimes(2);
+  });
+  it("preserves chip footprints while replacing held labels and restores their original widths",async()=>{
+    const element=await example();
+    const nodes=[...element.shadowRoot!.querySelectorAll<HTMLElement>('[data-motion-key="chip-room"],[data-motion-key="chip-setpoint"],[data-measure="room"],[data-measure="setpoint"]')];
+    nodes.forEach(node=>vi.spyOn(node,"getBoundingClientRect").mockReturnValue({width:140} as DOMRect));
+    element.holdExampleMotion();expect(nodes.every(node=>node.style.width==="140px")).toBe(true);
+    element.finishExampleMotion();expect(nodes.every(node=>node.style.width==="")).toBe(true);
+  });
+  it("renders complete Example circles and smoothly scales their radii at coincidences while live sectors remain unchanged",async()=>{
+    const live=await graph(runtime({room_temperature:21,climate_temperature:21}));
+    expect(live.shadowRoot!.querySelector('path[data-temperature-point="room"]')).not.toBeNull();
+    const element=await example();
+    element.example={...element.example!,frame:{...sample(20,1),applied_temperature:20}};await element.updateComplete;
+    const markers=[...element.shadowRoot!.querySelectorAll("[data-temperature-point]")];
+    expect(markers).toHaveLength(4);expect(markers.every(marker=>marker.tagName.toLowerCase()==="circle")).toBe(true);
+    expect(markers.map(marker=>Number(marker.getAttribute("r")))).toEqual([11.5,9,6.5,4]);
+    const motion=records.findLast(record=>record.key==="point-room")!;
+    expect(motion.frames[0].transform).toContain("scaleY(");records.forEach(record=>record.progress=.4);
+    element.holdExampleMotion();expect(records.every(record=>record.state==="paused")).toBe(true);
+    const geometry=(element as unknown as {captureExampleGeometry:(visual:boolean)=>Map<string,{radius?:number}>}).captureExampleGeometry(true);
+    expect(geometry.get("point-room")!.radius).toBeCloseTo(6+(11.5-6)*.4);
+  });
+  it("honors pause and finish before a pending frame has rendered",async()=>{
+    const element=await example();element.example={...element.example!,frame:sample(19.65,1)};element.pauseExampleMotion();await element.updateComplete;
+    expect(records.length).toBeGreaterThan(0);expect(records.every(record=>record.state==="paused")).toBe(true);
+    element.resumeExampleMotion();expect(records.every(record=>record.state==="running")).toBe(true);
+    const count=records.length;element.example={...element.example!,frame:sample(19.8,2)};element.finishExampleMotion();await element.updateComplete;
+    expect(records).toHaveLength(count);expect(records.every(record=>record.state==="idle")).toBe(true);
+  });
+  it("remeasures labels from their intermediate position using only the remaining duration",async()=>{
+    const element=await example();element.example={...element.example!,frame:sample(19.65,1)};await element.updateComplete;
+    records.forEach(record=>record.progress=.4);
+    const prior=records.find(record=>record.key==="point-room")!;
+    (element as unknown as {sizes:Record<string,{width:number;height:number}>}).sizes={room:{width:170,height:24}};
+    await element.updateComplete;
+    const next=records.findLast(record=>record.key==="point-room")!;
+    expect(next).not.toBe(prior);expect(prior.animation.cancel).toHaveBeenCalledOnce();expect(next.options.duration).toBeCloseTo(660);
+  });
+  it("snaps manual seeks and cancels all animation on disconnect or reduced motion",async()=>{
+    const element=await example();element.example={...element.example!,frame:sample(19.65,1)};await element.updateComplete;
+    expect(records.length).toBeGreaterThan(0);
+    preference.matches=true;
+    const listener=preference.addEventListener.mock.calls[0][1] as (event:{matches:boolean})=>void;listener({matches:true});
+    expect(records.every(record=>record.state==="idle")).toBe(true);
+    const count=records.length;element.example={...element.example!,frame:sample(19.8,2)};await element.updateComplete;expect(records).toHaveLength(count);
+    preference.matches=false;element.exampleTransitionMs=0;element.example={...element.example!,frame:sample(20,3)};await element.updateComplete;expect(records).toHaveLength(count);
+    element.exampleTransitionMs=1100;element.example={...element.example!,frame:sample(19.7,4)};await element.updateComplete;
+    expect(records.length).toBeGreaterThan(count);element.remove();expect(records.every(record=>record.state==="idle")).toBe(true);
+    expect(preference.removeEventListener).toHaveBeenCalled();
+  });
+  it("keeps each view's canvas and axis stable across collisions, missing rails and fixed ranges",async()=>{
+    const element=await example();element.exampleTransitionMs=0;
+    const canvas=()=>element.shadowRoot!.querySelector<HTMLElement>(".canvas")!.style.height;
+    const axis=()=>element.shadowRoot!.querySelector("[data-main-axis]")!.getAttribute("y1");
+    const normal=canvas(),initialAxis=axis();
+    for (const room of [18.7,20,20.3,21]) {element.example={...element.example!,frame:{...sample(room),applied_temperature:20}};await element.updateComplete;expect(canvas()).toBe(normal);expect(axis()).toBe(initialAxis);}
+    element.example={...element.example!,context:{...element.example!.context,reference:"low",target_temp_low:20,target_temp_high:24},frame:{...sample(20),target_temperature:undefined,applied_temperature:undefined,target_temp_low:20,target_temp_high:24,applied_target_temp_low:20,applied_target_temp_high:24}};
+    await element.updateComplete;expect(canvas()).toBe(normal);expect(axis()).toBe(initialAxis);
+    expect(element.shadowRoot!.querySelector(".modes")).toBeNull();expect(element.shadowRoot!.querySelector(".detail-actions")).toBeNull();expect(element.shadowRoot!.querySelector("[data-example-badge]")).not.toBeNull();
+    element.exampleGuided=false;await element.updateComplete;
+    [...element.shadowRoot!.querySelectorAll<HTMLButtonElement>(".modes button")].find(button=>button.textContent==="Detailed")!.click();await element.updateComplete;
+    const detailed=canvas();expect(detailed).not.toBe(normal);expect(axis()).toBe(initialAxis);
+    element.example={...element.example!,frame:{...element.example!.frame,room_temperature:22}};await element.updateComplete;expect(canvas()).toBe(detailed);expect(axis()).toBe(initialAxis);
+  });
+  it("never animates the live graph or fabricates an example during runtime updates",async()=>{
+    const element=await graph();element.exampleTransitionMs=1100;element.exampleGuided=true;element.status=runtime({room_temperature:19.65});await element.updateComplete;
+    expect(records).toHaveLength(0);expect(element.shadowRoot!.querySelector(".modes")).not.toBeNull();expect(element.shadowRoot!.querySelector(".detail-actions")).not.toBeNull();
+  });
+  it("reserves two narrow opt-in toolbar rows across longer demand and shorter withdrawal labels",async()=>{
+    const element=await example();element.exampleTransitionMs=0;element.exampleGuided=false;
+    (element as unknown as {width:number}).width=306;await element.updateComplete;
+    const detailed=[...element.shadowRoot!.querySelectorAll<HTMLButtonElement>(".modes button")].find(button=>button.textContent==="Detailed")!;detailed.click();await element.updateComplete;
+    const canvas=element.shadowRoot!.querySelector<HTMLElement>(".canvas")!.style.height;
+    const toolbar=()=>element.shadowRoot!.querySelector<HTMLElement>(".toolbar")!;
+    expect(toolbar().getAttribute("data-example-rows")).toBe("2");expect(toolbar().querySelector(".modes")).not.toBeNull();
+    element.example={...element.example!,frame:{...element.example!.frame,demand:false,phase:"towards_lower",stage:"withdrawal"}};await element.updateComplete;
+    expect(toolbar().getAttribute("data-example-rows")).toBe("2");expect(element.shadowRoot!.querySelector<HTMLElement>(".canvas")!.style.height).toBe(canvas);
+    element.exampleGuided=true;await element.updateComplete;expect(toolbar().hasAttribute("data-example-rows")).toBe(false);expect(toolbar().querySelector(".modes")).toBeNull();
+    element.example=undefined;await element.updateComplete;expect(toolbar().hasAttribute("data-example-rows")).toBe(false);expect(toolbar().querySelector(".modes")).not.toBeNull();
   });
 });

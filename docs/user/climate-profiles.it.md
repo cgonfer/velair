@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](climate-profiles.md) · [Español](climate-pr
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.6 |
-| Ultima sincronizzazione | 2026-11-25 |
+| Versione di riferimento | 1.9.3-beta.7 |
+| Ultima sincronizzazione | 2026-12-03 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -67,6 +67,10 @@ esistenti continuano a funzionare.
 ## Configurare un profilo
 
 Apri **Programmazioni**, scegli **Programmazioni dei profili** e usa il pulsante di aggiunta per creare un profilo vuoto. Selezionalo dall’elenco per modificarne colore, icona, nome, descrizione e comportamento dei termostati. L’area di lavoro del profilo mostra un termostato selezionato alla volta per mantenere utilizzabile l’editor completo su desktop, tablet e mobile. Il nome si modifica nell’intestazione, accanto alla matita. L’ID stabile per le automazioni compare sotto il nome e nell’elenco dei profili, così puoi copiarlo in servizi, script e automazioni senza confonderlo con il nome visualizzato modificabile. Le icone usano chiavi Material Design Icons come `mdi:briefcase-outline`; l’editor mostra un’anteprima nel colore scelto, collega il catalogo ricercabile Material Design Icons e segnala chiavi prive del formato previsto `mdi:icon-name`. Le descrizioni sono limitate a 500 caratteri e l’editor mostra il conteggio rimanente. Velair assegna un colore stabile ai profili nuovi ed esistenti; puoi cambiarlo tramite selettore o valore modificabile `#RRGGBB`. I valori non validi sono evidenziati e non salvabili. Il colore è incluso nelle esportazioni portabili. La selezione integrata Default mantiene il colore fisso.
+
+**Mostra in Configurazione attiva** determina se questo Profilo appare nel selettore manuale aperto con **Cambia**, sia nel pannello sia nelle schede Configurazione attiva. Disattivalo per i Profili normalmente applicati dalle automazioni, come singole stanze degli ospiti. Le opzioni visibili seguono l’ordine salvato della libreria. La preferenza ha effetto al salvataggio del Profilo ed è condivisa da tutti i client. Non cambia la configurazione attiva: un Profilo nascosto appare ancora nel riepilogo **Base** o **Eccezioni** quando è attivo. I Profili nascosti restano nella libreria, nell’editor delle Modalità, nelle destinazioni di Ritorno programmato e negli ingressi di automazioni/API. Le azioni e API supportate possono ancora attivarli o applicarli come eccezioni. I Profili esistenti e nuovi sono visibili per impostazione predefinita.
+
+Usa **Sposta su** e **Sposta giù** accanto ai Profili e alle Modalità personalizzate per ordinare le librerie. Ogni spostamento viene salvato indipendentemente dalla bozza aperta. Lo stesso ordine appare in Configurazione attiva, nei Profili disponibili nell’editor delle Modalità, nelle destinazioni di Ritorno programmato e nel selettore nativo delle Modalità di Home Assistant. Le opzioni integrate mantengono la posizione. Vedi [Ordine delle librerie](usage.it.md#library-order).
 
 Ogni riga di Profilo conserva le azioni in una colonna a destra: imposta come base, applica come eccezione di zona, poi elimina. Restano accanto al nome anche a larghezze ridotte. I pulsanti hanno sfondo trasparente e spazio dal bordo; icona e colore indicano gli stati attivi. La descrizione resta visibile, con etichette compatte **Base** ed **Eccezione** sotto per gli usi attuali. I Profili inutilizzati non mostrano etichette e l’azione di base resta neutra finché il Profilo non appartiene alla base. Un Profilo usato solo come eccezione evidenzia l’azione dei livelli, non quella di base. Una base completamente sostituita conserva l’identità di base. Questi stati descrivono la selezione salvata, non l’attività del termostato. Selezionare la riga apre l’editor; le azioni di base ed eccezione non cambiano la selezione di modifica. Confermare l’eliminazione del Profilo modificato svuota il suo editor.
 
@@ -276,6 +280,11 @@ Il [blueprint di selezione climatica stagionale](blueprints/seasonal-climate-sel
 - Room Assist segue l’obiettivo della programmazione effettiva del profilo.
 - Il comfort ambientale resta solo monitoraggio e non cambia.
 - Riscaldamento, raffrescamento, heat/cool, blocchi Off e controlli climatici facoltativi supportati funzionano come nelle programmazioni predefinite.
+
+<a id="planned-return"></a>
+## Ritorno programmato
+
+In **Ritorno programmato > Assenza e ritorno**, entrambi i selettori accettano Predefinito, una Modalità salvata o un Profilo salvato. Puoi usare direttamente i Profili senza creare Modalità e combinare un Profilo a un’estremità con una Modalità all’altra. Un Profilo selezionato qui sostituisce la base e cancella le eccezioni delle stanze; quelle non incluse seguono le programmazioni Predefinite. La preparazione usa la programmazione della destinazione all’ora di arrivo salvata. L’annullamento ripristina la selezione completa precedente. Non puoi eliminare i Profili referenziati finché non scegli un’altra configurazione nella routine. Vedi [Ritorno programmato](planned-return.it.md) per presenza e preparazione.
 
 <a id="restart-and-portability"></a>
 ## Riavvio e portabilità

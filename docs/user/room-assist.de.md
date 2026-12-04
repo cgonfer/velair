@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.5 |
-| Letzte Synchronisierung | 2026-11-25 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-05 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -55,8 +55,9 @@ Bei **Nicht konfiguriert** werden Festmoduspaare ohne Room-Assist-Korrektur gese
 5. Stelle das Room-Assist-Totband für festes Heizen oder Kühlen um den Einzelwert oder die gewählte Bereichsreferenz ein; bei automatischen Einzelwertmodi und nativen `heat_cool`-Bändern bestimmt es den neutralen Abstand.
 6. Passe die maximale Unterstützungsdifferenz an, wenn der Standard für den Raum zu klein ist oder unter der Zielabweichung liegt, die das Thermostat zum Beenden von Heizen/Kühlen benötigt.
 7. Wähle optional **Bremsung: Moderat** oder **Stark**, um die Anforderung stärker zurückzunehmen. Diese Stufen benötigen ein Room-Assist-Totband größer als null. **Standard** erhält das bisherige Verhalten.
-8. Stelle optional den **Mindestregelabstand** ein, wenn kleine Korrekturen das Thermostat nicht reagieren lassen. Erhöhe bei Bedarf zuerst **Maximale Korrektur**; der Mindestabstand darf diesen Wert nicht überschreiten. Mit `0` bleibt das bisherige Verhalten erhalten.
-9. Passe die Aktualisierungsverzögerung an, wenn Sensoraktualisierungen zu langsam oder zu häufig erscheinen.
+8. Stelle optional **Mindestanforderungsabstand** ein, wenn kleine Korrekturen das Thermostat nicht reagieren lassen. **Mindestrücknahmeabstand** folgt zunächst diesem Wert; gib einen eigenen Wert ein oder stelle mit **Anforderungsabstand verwenden** die Vererbung wieder her. Beide müssen innerhalb **Maximale Korrektur** liegen. Mit Anforderung `0` und vererbter Rücknahme bleibt das bisherige Verhalten erhalten.
+9. Aktiviere optional **Sollwert auf Zeitplanziel begrenzen** für festes Heizen oder Kühlen. Dies verhindert einen endgültigen unterstützten Sollwert unter dem geplanten Heiz- oder über dem geplanten Kühlziel. Die Option ist standardmäßig aus.
+10. Passe die Aktualisierungsverzögerung an, wenn Sensoraktualisierungen zu langsam oder zu häufig erscheinen.
 
 Die Auswahl eines Raumsensors allein speichert nur den Sensor. Velair verwendet ihn erst bei aktivierter Raumsensorunterstützung als wirksame Raumtemperatur.
 
@@ -72,6 +73,27 @@ Die Livegrafik zeigt das nominale Totband als dünnen schraffierten Streifen dir
 
 Es wird nur die gewählte Option angezeigt. Wenn **Fester Sensor** bereits die gespeicherte Variante ist, wird ein anderer Sensor sofort gespeichert. Der Wechsel zwischen **Fester Sensor** und **Nach Zeitplan** ändert einen Entwurf: **Speichern** übernimmt die Variante und ihre Einstellungen, **Abbrechen** stellt die gespeicherte Konfiguration wieder her. Der feste Sensor und der gespeicherte Zeitplan bleiben beim Wechsel erhalten; beide werden nicht gleichzeitig aktiviert.
 
+
+<a id="understand-and-try"></a>
+### Verstehen und ausprobieren
+
+Die Einstellungen sind nach Zweck gruppiert und zunächst alle eingeklappt. Öffne die benötigten Gruppen. **Wann anfordern und zurücknehmen** enthält Totband und Bremsung, **Thermostatreaktion** beide Mindestabstände und **Maximale Korrektur**, **Schutz und Aktualisierungen** die Zeitplanzielbegrenzung und Aktualisierungsverzögerung. Geschlossene Gruppen fassen gespeicherte Werte zusammen, einschließlich vererbtem Rücknahmeabstand und aktivierter Zielbegrenzung. Normale Regler speichern weiterhin bei Änderung. Längere Erklärungen erreichst du über ihre Hilfetasten, statt sie ständig im Formular anzuzeigen.
+
+**Verstehen und ausprobieren** oder **Wirkung ansehen** in einer Feldhilfe öffnet einen unabhängigen Test. Zuerst erscheint die Grafik. Fragen darunter erklären die Anpassungen und zeigen ihre Regler; das Öffnen wählt keine Werte. Beim allgemeinen Einstieg sind die Fragen geschlossen. **Wirkung ansehen** öffnet die zum Feld passende Frage. Jede bietet einen Vergleichsweg; Feldbeschreibungen erklären die Wirkung. Ein Hinweis über der Grafik folgt dem gewählten Schritt, ohne ihren Inhalt zu verdecken. Er erklärt, dass keine Befehle gesendet werden und temporäre Vorbereitung fehlt. **Raum**, **Ziel**, **Gerät** und **Sollwert** heißen wie in der Livegrafik. Der Sollwert ist hier eine berechnete Beispielanforderung, kein Übertragungsnachweis. Der Hinweis unterscheidet den Gerätesollwert von der Raumtemperatur, bei der Bedarf endet oder wieder beginnt.
+
+1. Wähle festes Heizen oder Kühlen für das Beispiel. Einzelziele und feste Bereiche mit konfigurierter Referenz werden unterstützt. Auto und natives Heizen/Kühlen bleiben konfigurierbar, werden hier aber nicht nachgebildet.
+2. Öffne eine Frage und ändere ihre Testwerte. Zusammengehörige Regler erscheinen gemeinsam, etwa Anforderungsabstand und maximale Korrektur. Ein Rücknahmeabstand von null bleibt unabhängig; **Anforderungsabstand verwenden** stellt die Vererbung wieder her. Ein kompakter Vergleich neben den aktiven Reglern bleibt auch mobil erreichbar. Seine Erklärung folgt der geänderten oder ausdrücklich gewählten Einstellung; Tab-Navigation zu einem anderen Feld schreibt die vorherige Änderung nicht diesem zu. Bei mehreren Änderungen vergleicht **Aktuell**/**Test** den gesamten Test. **Änderungsstelle ansehen** navigiert zwischengespeicherte Ergebnisse ohne Wertänderungen oder weitere Vorschauanfrage. Geräteschritte, Grenzen und Phase können die Wirkung einer Einstellung bei einzelnen Stichproben aufheben.
+3. Vergleiche **Aktuell** und **Test** beim selben Beispielschritt. Spiele ab, halte an oder gehe vor und zurück. Die Wiedergabe bewegt die Grafik flüssig zwischen berechneten Stichproben; Anhalten friert den gesamten sichtbaren Übergang samt Markern, Verbindungen und Kreisgrößen ein. Die reservierte Grafikhöhe verhindert, dass überlappende Beschriftungen Regler verschieben. **Beispiel** und **Sollwert** bezeichnen berechnete Anforderungen, keine übertragenen Befehle. Geräteschritte, physische Grenzen und Schutzfunktionen können Änderungen aufnehmen. Im angehaltenen Zustand behält **Sollwert** seinen Namen und erklärt den letzten berechneten Gerätewert separat; es ist kein interpolierter Befehl. **Raum** zeigt den eingefrorenen Messwert. Ändern einer Regeleinstellung erhält diese Raumtemperatur und die Hin- oder Rückrichtung des Zyklus. Beide Varianten berechnen ihren eigenen Phasenverlauf bei diesem Wert neu; die alte Stichprobennummer ersetzt nicht denselben Temperaturwert. Eine Totbandänderung aktualisiert Schraffur und Legende, auch wenn Stark weiterhin am Zeitplanziel zurücknimmt.
+4. Öffne **Beispieldaten und Details**, um Beispielziel und internen Messwert zu prüfen oder zu ändern. Verfügbare reale Werte initialisieren das Beispiel; ergänzte Werte sind bei fehlenden Messungen gekennzeichnet. Diese Eingaben werden nie auf reale Zeitpläne oder Gerätemodi angewendet. Graphdetails, technische Daten und Sprünge zu den Zyklusphasen sind immer verfügbar. Ändern von Beispielmodus, Ziel oder internem Wert startet einen neuen Zyklus. Beispielbereiche müssen mit Geräteschritt und Grenzen eine positive übertragbare Breite behalten. Unvereinbare Werte werden abgelehnt, statt den Bereich still zu verengen. Korrigiere sie in den Beispieldaten; nach einem Fehler bleiben sie erhalten und die vorherige Grafik wird als zuletzt berechnetes Beispiel gekennzeichnet.
+5. Prüfe danach die ausgerichteten Spalten **Aktuell** und **Test** unter **Anzuwendende Änderungen**. Wähle **Änderungen anwenden** oder verwirf den Test. Nur bearbeitete Room-Assist-Einstellungen werden gespeichert. Ändern sich Konfiguration, Zuständigkeit, Fähigkeiten oder Einheiten, aktualisiere und prüfe das Beispiel vor dem Anwenden. Bei fehlgeschlagener Anfrage bleibt der Entwurf zum Korrigieren oder Wiederholen erhalten.
+
+Klicke außerhalb des Dialogs, verwende die Schließen-Taste, Escape oder **Verwerfen**, um das Beispiel zu verlassen. Weichen Room-Assist-Einstellungen von gespeicherten Werten ab, bestätige das Verwerfen; Abbrechen hält den Test offen. Geänderte Beispielmesswerte, Beispielmodus und Wiedergabe benötigen keine Bestätigung. Während **Änderungen anwenden** speichert, bleibt der Dialog offen.
+
+Die Raumwerte folgen einem beispielhaften Hin- und Rückweg; der interne Wert bleibt bis zur Bearbeitung eingefroren. Das Beispiel sagt weder Temperaturverlauf, thermische Trägheit noch Heiz-/Kühlzeit voraus. Es zeigt normale Regelung ohne temporären Vorbereitungszusatz. Stark verwendet die bereits in Einstellungen konfigurierte Schrittzahl; ihre Tiefe ist kein zweiter bearbeitbarer Testwert.
+
+Die Aktualisierungsverzögerung hat eine eigene virtuelle Ereignisfolge. Der erste Messwert startet das Aktualisierungsfenster; spätere Werte aktualisieren dessen Eingabe, ohne die Frist zu verlängern. Velair nutzt derzeit die kleinste Verzögerung aktiver Room-Assist-Kandidaten. Das Beispiel zeigt konfigurierte und wirksame Verzögerung, wenn eine andere Zone sie verkürzt. Virtuelle Sekunden beschreiben das Ereignisfenster, keine Wärmeprognose. Der Wechsel zur Ereignisansicht erhält die angehaltene Zyklusposition. **Zum Zyklus zurückkehren** oder Schließen der Verzögerungsfrage stellt sie samt Testeinstellungen wieder her. Die Verzögerung ändert den Zeitpunkt, nicht das räumliche Regelband.
+
+Abspielen, Anhalten und Fortsetzen nutzen berechnete Ergebnisse ohne Vorschauanfragen. Anhalten friert die Illustration sofort ein, statt sie durch eine frühere oder spätere Stichprobe zu ersetzen. Eine Einstellungsänderung wertet den eingefrorenen Raumwert in der schreibgeschützten Vorschau aus. Vollständige Kreise ändern ihre Größe flüssig, wenn Temperaturen zusammenfallen oder auseinandergehen; die Livegrafik behält ihre bisherigen Marker. Die Bewegung interpoliert keine neuen Regelentscheidungen: Zahlenanforderungen bleiben berechnete Stichprobenwerte. Wiedergabe pausiert bei ausgeblendeter Seite und endet beim Schließen; bei reduzierter Bewegung ist Navigation ohne automatisches Abspielen möglich. Ausdrückliche Navigation der Grafikansicht löst die eingefrorene Illustration und zeigt ihre berechnete Stichprobe. Erkunden sendet keine Klimabefehle, speichert keine Konfiguration, ändert keine Livephase und ergänzt keine Lernbeobachtungen.
 
 <a id="optional-braking"></a>
 
@@ -112,23 +134,38 @@ Physische Mindest- und Höchstsollwerte können die Bremsung begrenzen. Bei zwei
 
 Die Bremsung reduziert die Heiz- oder Kühlanforderung; sie bestätigt keinen Stillstand von Ventil, Kompressor oder Thermostat. Gerätesteuerung, Mindestlaufzeiten und thermische Trägheit können weiterhin ein Überschwingen verursachen. Diese Einstellung lernt keine Zyklen und nimmt die Anforderung nicht vor dem geplanten Ziel zurück. Prüfe sie mit echten Heiz- und Kühlzyklen, bevor du dich für einen bestimmten Raum auf eine Stufe verlässt.
 
-Portable Exporte verwenden Modell **30**, um die Schrittzahl für Stark, die Bremsstufe, Vorbereitungsversätze und den Mindestregelabstand zu erhalten. Ältere unterstützte Importe ohne Schrittzahl für Stark verwenden `2`. Bewahre für ein mögliches Downgrade eine Sicherung der früheren Version auf; ältere Velair-Versionen können Modell 30 nicht importieren.
+Portable Exporte verwenden Modell **32**, um separate Anforderungs- und Rücknahmeabstände, die optionale Zeitplanzielbegrenzung, die Schrittzahl für Stark, Bremsstufe und Vorbereitungsversätze zu erhalten. Ältere unterstützte Importe ohne Schrittzahl für Stark verwenden `2`. Bewahre für ein mögliches Downgrade eine Sicherung der früheren Version auf; ältere Velair-Versionen können Modell 32 nicht importieren.
 
 <a id="minimum-control-margin"></a>
 ### Mindestregelabstand
 
-Manche Thermostate reagieren erst auf einen deutlichen Abstand zwischen ihrer internen Temperatur und dem angeforderten Sollwert. Ein am Heizkörper montierter Sensor kann mehrere Grad mehr als der Raum messen, obwohl der separate Raumsensor weiterhin Wärme anfordert. **Mindestregelabstand** fordert bei einer geeigneten Room-Assist-Korrektur mindestens diesen Abstand an. Die Einstellung ist optional und standardmäßig `0`.
+Manche Thermostate reagieren erst auf einen deutlichen Abstand zwischen ihrer internen Temperatur und dem angeforderten Sollwert. Ein Heizkörpersensor kann mehrere Grad mehr als der Raum messen, obwohl der separate Raumsensor weiterhin Wärme anfordert. **Mindestanforderungsabstand** fordert beim Heizen oder Kühlen mindestens diesen Abstand. **Mindestrücknahmeabstand** verstärkt bei der Bedarfsrücknahme die Korrektur in Gegenrichtung. Anforderung ist standardmäßig `0`; Rücknahme folgt ihr, bis du einen eigenen Wert eingibst. Das Standardverhalten bleibt erhalten, auch bei Aktualisierungen durch ältere Clients.
 
 Die Einstellungen erfüllen unterschiedliche Aufgaben:
 
 | Einstellung | Zweck |
 | --- | --- |
 | Totband von Room Assist | Bestimmt die Umschaltgrenzen oder den neutralen Bereich der externen Raumtemperatur. |
-| Mindestregelabstand | Verstärkt eine geeignete Korrektur gegenüber dem internen Messwert des Thermostats. |
+| Mindestanforderungsabstand | Verstärkt eine Anforderung gegenüber dem internen Thermostatwert. |
+| Mindestrücknahmeabstand | Verstärkt die Rücknahme; folgt zunächst dem Anforderungsabstand. |
 | Maximale Korrektur | Begrenzt diese Korrektur; ein höheres Maximum allein fordert keine größere Korrektur an. |
 | Bremsung | Ändert die Rücknahmeschwellen und ergänzt den Schutz des geplanten Sollwerts. |
 
-Der Abstand unterstützt `0–10 °C` (`0–18 °F`) und darf **Maximale Korrektur** nicht überschreiten. Bei widersprüchlichen Werten fordert Velair dich auf, zuerst das Maximum zu erhöhen oder den Mindestabstand zu verringern. Es ändert keine der Einstellungen automatisch. Die Eingabeschritte folgen der effektiven Sollwertschrittweite des Geräts.
+Beide Abstände unterstützen `0–10 °C` (`0–18 °F`) und dürfen **Maximale Korrektur** nicht überschreiten. Bei widersprüchlichen Werten fordert Velair dich auf, zuerst das Maximum zu erhöhen oder den Mindestabstand zu verringern. Es ändert keine der Einstellungen automatisch. Die Eingabeschritte folgen der effektiven Sollwertschrittweite des Geräts.
+
+Room Assist prüft zuerst den normal gerundeten Sollwert gegen den internen Gerätewert. Erreicht der Abstand in der gewählten Richtung das Minimum und liegt innerhalb des Maximums, bleibt der Sollwert erhalten. Das Minimum wird nicht zu einer bereits ausreichenden Korrektur addiert.
+
+Bei einer effektiven Schrittweite von `0.5 °C`:
+
+| Interner Messwert | Normaler Sollwert | Minimum | Ergebnis vor späteren Schutzfunktionen |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` aufwärts | `23.5 °C` behalten: Der Abstand beträgt bereits `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` aufwärts | `23 °C` verwenden: `22.5 °C` bietet nur `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` abwärts | `21.5 °C` verwenden: `22 °C` bietet nur `0.3 °C`. |
+
+Aufwärts gilt für Heizanforderung oder Kühlrücknahme; abwärts für Kühlanforderung oder Heizrücknahme. Verglichen wird mit dem gemeldeten internen Wert, ohne ihn zuvor auf Geräteschritte zu runden.
+
+Ein positives Minimum behält auch die bisherige maximale Korrekturbegrenzung bei. Bei Heizrücknahme mit intern `21.4 °C` liegt ein normaler Sollwert `20.5 °C` um `0.9 °C` entfernt. Mit Maximum `0.6 °C` und Minimum `0.1 °C` wird `21 °C` verwendet, um das Maximum einzuhalten. Minimum null behält bisherige Berechnung und Rundung unverändert bei. Keines der Minima verändert das Raumschaltband.
 
 Beispiel: Heizsollwert `19.5 °C`, Totband `±0.3 °C`, Bremsung **Standard** sowie Mindestabstand und Maximum jeweils `10 °C`. Bei internem Messwert `21.5 °C` und passender Sollwertschrittweite `0.5 °C`:
 
@@ -149,6 +186,17 @@ Geräteschritte und physische Grenzen können den angeforderten Abstand verhinde
 Der Schutz des geplanten Sollwerts, die Bremsung und vorübergehende Vorbereitungsversätze können einen endgültigen Abstand oberhalb der maximalen Korrektur erzeugen. Diese Einstellung begrenzt die Room-Assist-Korrektur, nicht jede nachfolgende Schutzmaßnahme oder vorübergehende Zusatzkorrektur. Während der Vorbereitung folgt der Mindestabstand der aktuellen Vorbereitungsrichtung, bevor der Zusatz angewendet wird.
 
 Diese Funktion fordert einen Sollwertabstand an. Sie bestätigt weder das physische Öffnen eines Ventils noch den Kompressorbetrieb oder einen sofortigen Stopp. Verwende den kleinsten für dein Gerät wirksamen Abstand und prüfe vollständige reale Heiz- oder Kühlzyklen.
+
+Rücknahme `0` entfernt nur ihre Mindestverstärkung. Normale vorzeichenbehaftete Korrektur und gewählte Bremsung gelten weiterhin. Bei Heizungsziel `20 °C`, Raum `21 °C`, Gerät `20 °C`, Totband null und Standardbremsung kann Room Assist weiterhin `19 °C` anfordern. Bei Kühlziel `24 °C`, Raum `23 °C` und Gerät `24 °C` sind entsprechend `25 °C` möglich. **Anforderungsabstand verwenden** entfernt die Überschreibung, statt nur den aktuellen Anforderungswert zu kopieren; künftige Änderungen wirken dann auch auf die Rücknahme.
+
+<a id="optional-scheduled-target-limit"></a>
+### Optionale Zeitplanzielbegrenzung
+
+**Sollwert auf Zeitplanziel begrenzen** ergänzt einen abschließenden Schutz am Room-Assist-Ausgang. Beim Heizen darf der Sollwert nicht unter dem nominalen Zeitplanziel liegen, beim Kühlen nicht darüber. Die Beispiele oben senden damit mindestens `20 °C` beim Heizen beziehungsweise höchstens `24 °C` beim Kühlen. Ein Heizungsziel zwischen Geräteschritten verwendet den ersten gültigen Schritt darüber; Kühlen den ersten darunter. Feste Bereiche nutzen die konfigurierte Referenz und verschieben beide Grenzen gemeinsam unter Erhalt ihrer übertragbaren Breite. Passt kein gültiges Ziel zu physischen Grenzen und Schrittweite, erscheint der bisherige Übertragungsfehler, statt die Grenze zu überschreiten.
+
+Dieser Schutz folgt auf normale Korrektur, Mindestabstände, Bremsung und Vorbereitungszusatz. Er kann einen Bremssollwert von Moderat oder Stark übersteuern, verändert aber nicht Stopp-/Wiederaufnahmeschwellen im Raum. **Maximale Korrektur** begrenzt weiterhin die frühere Korrektur; der abschließende Schutz kann dieses Maximum überschreiten. Grafik und technische Daten zeigen die endgültige Anforderung und erklären eine abgefangene Bremsanforderung. Der wirksame Vorbereitungszusatz kann teilweise oder ganz aufgenommen werden; Basis plus wirksamer Zusatz entspricht weiterhin der endgültigen Anforderung.
+
+Die Einstellung bleibt gespeichert, ist aber für automatische Modi und native Heizen/Kühlen-Bänder oder bei nicht anwendbarem Room Assist inaktiv; der Status nennt den Grund. Beibehalten und Nur Temperatur verwenden sie bei effektiv festem Heizen oder Kühlen. Neue Zeitplanblöcke, Profile und ausdrückliche Benutzerbefehle können weiterhin das nominale Ziel ändern. Gemeinsame Klimaversorgung verwendet unverändert den vorhandenen Raumbedarf und dessen Schwellen, unabhängig von diesem abschließenden Sollwertschutz.
 
 <a id="optional-sensor-schedule-beta"></a>
 
@@ -314,6 +362,12 @@ Die folgenden Kühlbeispiele verwenden Zeitplanziel `22 °C`, Totband `0 °C`, Z
 Heizen verhält sich symmetrisch. Bei Heizzeitplan `20 °C`, externem Messwert `21 °C` und internem Messwert `24 °C` ergibt die Vorzeichenberechnung `23 °C`; der Schutz verwendet stattdessen die Zeitplan-Obergrenze `20 °C`. Bei am separaten Raumsensor gemessener Temperatur `24 °C` und internem Messwert `21.5 °C` ist das stärkere umgekehrte Ergebnis `17.5 °C` bereits sicher und bleibt unverändert.
 
 Deshalb bleibt Umkehr auch mit Zeitplanzielschutz nützlich: Sie kann weiter auf die nicht anfordernde Seite gehen, wenn der Gerätemesswert es erlaubt. Der Schutz deckt Fälle ab, in denen der interne Messwert auf die falsche Seite gedriftet ist.
+
+Wenn der Schutz des Zeitplanziels die endgültige Anforderung ohne spätere Anpassung bestimmt, kennzeichnet die Livegrafik dies neben **Sollwert**. Ändert eine andere Grenze das Endergebnis, hat deren Anzeige Vorrang; der frühere Schutz bleibt in den Details erklärt. Hover, Fokus oder Tippen zeigt berechneten Wert, geltende Grenze und bekanntes Endergebnis. **Erklärung** und **Technische Daten** verwenden dieselben Nachweise. Die Anzeige benötigt einen aufgezeichneten Eingriff; bloße Übereinstimmung mit **Ziel** beweist keine Schutzkorrektur.
+
+Das geführte Beispiel zeigt dieselbe Ursache in Grafik, Erklärung und kompaktem Vergleich. Das sind berechnete Anforderungen, keine übertragenen Befehle. **Aktuell** und **Test** können gleiche endgültige Sollwerte haben, obwohl nur eine Variante begrenzt wurde; die Erklärung benennt die betroffene Variante und schreibt ihren Schutz nicht der anderen zu. Bei Bereichen beziehen sich Zwischenwerte auf die ausgewählte Referenz, während der endgültige Sollwert das vollständige Paar bleibt. Bremsung behält ihren Namen. Spätere Schritt-, Bereichs-, physische oder optionale Zielgrenzen werden getrennt genannt, statt das gesamte Endergebnis dem früheren Schutz zuzuschreiben.
+
+Dieser Rücknahmeschutz unterscheidet sich von **Sollwert auf Zeitplanziel begrenzen**: Die normale Heizobergrenze/Kühluntergrenze verhindert, dass eine nicht antreibende Anforderung die bedarfsanregende Seite erreicht. Die optionale Begrenzung verhindert Heizsollwerte unter Ziel oder Kühlsollwerte über Ziel. Keine der Erklärungen bestätigt einen physischen Gerätestopp.
 
 Bei Totband ungleich null verwenden festes `heat` und `cool` den zustandsbehafteten Zyklus statt des Richtungswechsels am zentralen Ziel. Totband `0` behält die bisherige Vorzeichenberechnung: Die Korrektur wechselt beim Überschreiten des Zeitplanziels das Vorzeichen und keine Hysteresephase wird gespeichert.
 

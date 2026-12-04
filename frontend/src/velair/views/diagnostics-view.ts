@@ -4,7 +4,8 @@ import { renderCommandSettlingMismatch } from "./diagnostics-command-settling";
 import { learningReasonLabel, learningTransitionLabel, renderLearningDiagnostics } from "./preconditioning-learning-activity";
 import { renderPreconditioningDependency } from "./preconditioning-dependency";
 import { renderDocumentationHelp } from "./documentation-links";
-import { renderPlannedReturnDiagnostics, renderPlannedReturnUnitDiagnostics, plannedReturnOrigin, plannedReturnModeName } from "./planned-return-visibility";
+import { renderPlannedReturnDiagnostics, renderPlannedReturnUnitDiagnostics, plannedReturnOrigin, plannedReturnSetupName } from "./planned-return-visibility";
+import { plannedReturnTargetValue } from "../domain/planned-return";
 import { VelairApiClient } from "../api/client";
 import { orderedZoneIdsForHost } from "../controllers/card-context";
 import {
@@ -685,9 +686,12 @@ function historyDescription(host: VelairViewHost, item: DiagnosticHistoryItem): 
     ].filter(Boolean).join(" · ");
   }
   if (item.category === "planned_return") {
-    return [plannedReturnOrigin(host, data.origin), plannedReturnModeName(host, typeof data.mode_id === "string" ? data.mode_id : undefined),
-      typeof data.away_mode_id === "string" ? `${host._t("plannedReturnAway")}: ${plannedReturnModeName(host, data.away_mode_id)}` : undefined,
-      typeof data.destination_mode_id === "string" ? `${host._t("plannedReturnDestination")}: ${plannedReturnModeName(host, data.destination_mode_id)}` : undefined,
+    const setup = (target: unknown, mode: unknown) => plannedReturnSetupName(host, plannedReturnTargetValue(target), typeof mode === "string" ? mode : undefined);
+    const away = setup(data.away_target, data.away_mode_id);
+    const destination = setup(data.destination_target, data.destination_mode_id);
+    return [plannedReturnOrigin(host, data.origin), setup(data.target, data.mode_id),
+      away ? `${host._t("plannedReturnAway")}: ${away}` : undefined,
+      destination ? `${host._t("plannedReturnDestination")}: ${destination}` : undefined,
       typeof data.return_at === "string" ? host._formatDateTime(data.return_at) : undefined,
       typeof data.absence_confirm_at === "string" ? host._formatDateTime(data.absence_confirm_at) : undefined,
       data.error ? host._t("plannedReturnEventError") : undefined].filter(Boolean).join(" · ");

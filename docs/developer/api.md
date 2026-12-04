@@ -51,6 +51,45 @@ Diagnostics uses that snapshot directly, without a preceding
 `velair/get_diagnostics` request. Explicit one-shot diagnostic requests remain
 available.
 
+## Library display order
+
+`velair/reorder_library` updates display preferences and returns a fresh schedule
+response. Requests contain:
+
+```json
+{
+  "type": "velair/reorder_library",
+  "library": "profiles",
+  "ordered_ids": ["weekend", "weekday", "away"],
+  "expected_revision": 12
+}
+```
+
+`library` accepts `profiles`, `modes`, `templates`, `block_presets`,
+`shared_demand_groups` or `room_groups`. Supply and Room group IDs use their
+`id`; the other libraries use `key`. Supply/group inventories include only
+saved resources. The request must contain each current library ID exactly once.
+Duplicate, missing and unknown IDs are rejected. A stale revision returns
+`revision_conflict`; clients must refresh before retrying.
+
+The backend stores five resource orders in `settings.library_order`. Room groups
+reuse `settings.unit_order`, replacing only group positions in the effective
+complete unit order. Schedule response libraries and the native Mode entity use
+the same display projections. Functional membership arrays such as
+`Mode.profile_ids`, `base_profile_ids` and active selections retain their order.
+
+An effective reorder advances `configuration_revision`, publishes the updated
+configuration and preserves schedule execution, pending resource drafts and
+active selections. Reordering units through Settings also advances the revision
+so stale group-order requests cannot overwrite that edit. No-op reorders retain
+the revision. Clients must not use resource-save or portable-import operations
+to persist a display move.
+
+Portable preferences belong to the Settings section. Normalize imported order
+IDs against the final selected/local inventories after merging sections;
+resource-only imports retain applicable local preferences. Missing preferences
+preserve the stored resource order and newly created entries follow saved IDs.
+
 ## Room groups and control-unit identity
 
 Schedule responses preserve `configured_entities` as real managed climates and
@@ -192,7 +231,7 @@ data: {}
 
 The response also includes backend-owned `planned_return` configuration and a
 derived `planned_return_status` with `state`, `occupancy`, `sources`, `origin`,
-`can_start`, `episode_active`, `can_cancel`, `return_at`, `departure_at`, `away_mode_id`, `destination_mode_id`,
+`can_start`, `episode_active`, `can_cancel`, `return_at`, `departure_at`, `away_target`, `destination_target`,
 `absence_confirm_at`, `awaiting_departure_confirmation`, per-zone preparation entries, and an optional `error`.
 `departure_at` is the timezone-aware instant when monitored absence or an
 explicit manual departure applied Away and saved the transition. For immediate
@@ -202,8 +241,9 @@ confirmed. The public state stays `away` or `preparing` while that flag is true,
 and `absence_confirm_at` supplies the pending presence-return deadline when
 running. It is null while waiting for normal departure and for
 older episodes without this metadata. It survives arrival adjustments, restarts,
-and retained terminal episodes. The mode identifiers come from the episode,
-including `default`, and are null when there is no episode. These fields support
+and retained terminal episodes. The typed endpoint references come from the episode and are null when there is
+no episode. Compatibility `away_mode_id` and `destination_mode_id` fields contain
+a Mode key or `default`, and are null for a directly selected Profile. These fields support
 the compact card's elapsed-time display; they do not report thermal progress.
 See [Planned Return](../user/planned-return.md) for behavior and limits.
 
@@ -213,9 +253,11 @@ The response includes a runtime-only `zone_runtime` mapping. It is derived by th
 
 An optional `zone_runtime[entity_id].planned_return` identifies current effective
 Planned Return authority. Its shape is `{ phase: "away" | "preparing", origin:
-"automatic" | "manual", mode_id: string, profile_id?: string | null, effect:
-"schedule" | "pause" | "turn_off" }`. `mode_id` refers to Away during absence and
-the destination during preparation. Absence of this field means no current
+"automatic" | "manual", target: PlannedReturnTarget, mode_id: string | null,
+profile_id?: string | null, effect: "schedule" | "pause" | "turn_off" }`.
+`target` refers to Away during absence and the destination during preparation.
+`mode_id` is a compatibility projection and is null for direct Profiles;
+`profile_id` still identifies the effective Profile for that room. Absence of this field means no current
 Planned Return attribution; a future estimate or ordinary preconditioning state
 does not establish it. Current Manual, Boost, independent-pause, external,
 disabled-zone and scheduler authority gates apply. The field describes intent,
@@ -451,10 +493,10 @@ its absence when using an older backend.
   "templates": [],
   "versions": {
     "export_format": "velair_portable_data",
-    "portable_model": 30,
+    "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.6"
+    "integration": "1.9.3-beta.7"
   }
 }
 ```
@@ -690,7 +732,7 @@ retention does not suppress automation events.
 
 These events share the existing 100-entry runtime-only history. Newly introduced
 category preferences default to enabled while retaining previous choices.
-Exports remove `away_mode_id`, `destination_mode_id` and related operational
+Exports redact typed target IDs, `away_mode_id`, `destination_mode_id` and related operational
 Mode/Profile identifiers even when raw entity IDs are requested.
 
 Per-climate `schedule_resolution` describes the last prepared effective
@@ -1302,17 +1344,85 @@ strengthen activation and withdrawal; automatic holding stays neutral. See
 
 `room_sensor_assist` in the schedule response is runtime-only status. It is derived from Home Assistant state and scheduler state when the response is built; it is not persisted as history.
 
+`velair/preview_room_sensor_assist` is a read-only WebSocket command for managed
+zones/groups. It accepts `entity_id`, optional fixed `hvac_mode` (`heat`/`cool`),
+optional `preconditioning` patch limited to deadband, braking level, both minimum
+margins, maximum delta, target-limit enablement and debounce seconds, optional
+`example` target/internal-reading fields, and optional `expected_revision`.
+`example` may contain `temperature` or a complete `target_temp_low` /
+`target_temp_high` pair and `climate_temperature`; it never becomes a real order.
+For a range, the backend validates that the effective equipment grid and limits
+can preserve its positive width. An incompatible or collapsing pair fails
+validation rather than returning a silently narrowed illustration. This does
+not impose a new nominal-grid restriction where the existing target contract
+allows an off-grid reference, and it does not change production range control.
+
+The response contains `configuration_revision`, `context`, `settings.current`
+and `settings.trial`, `frames.current` and `frames.trial`, and `delay.current`
+and `delay.trial`. Context identifies unit, mode, available modes, physical
+limits, step, range reference and illustrative fallback inputs. Each frame has
+an index, cycle stage, readings, simulated phase/demand/thresholds and computed
+request/protection metadata. It has no accepted runtime status or confirmation.
+Both variants use the same bounded room-reading path (at most 64 frames each).
+An optional `cursor` request contains only `room_temperature` in the context's
+temperature unit and `leg` (`outbound` or `return`). It preserves that exact
+illustrative sensor reading when editing an adjustment while paused, rather
+than reusing an index whose reading may have changed. The shared path includes
+the reading on the requested leg; each variant is evaluated through its own
+preceding phase history. The response echoes `cursor` with its shared `index`,
+and frames additionally identify their `leg`. A return cursor at the turnaround
+has a separate return sample, so the two occurrences remain unambiguous.
+Cursor readings must be finite numbers; equipment setpoint limits do not bound
+an external sensor reading. Callers cannot supply phases or computed outputs.
+Omitting the cursor preserves the existing path and requires no client changes.
+Delay results identify configured/effective seconds, whether another zone limits
+the delay, and virtual reading/recalculation events. Preview invokes no writes,
+services, live phase transitions, learning or delivery events.
+
+`velair/update_zone_preconditioning` additionally accepts optional
+`expected_revision`. A mismatch fails before delivery invalidation under the
+existing mutation lock. All preconditioning writes advance and persist the
+configuration revision, including older clients that omit the guard; a failed
+save restores both configuration and revision. The trial applies only its edited
+fields through this existing command. No storage or portable model is added.
+
 Its additive `braking` fields include `high_steps` (saved High count), `steps`
 (effective count: High's saved count, Moderate's one, or Default's zero), and
 `temperature_delta` (the positive equivalent difference in the runtime climate
 unit, or `null` when no effective step is available). These describe configured
 and effective bounds, not confirmed physical heating or cooling activity.
 
+`room_sensor_assist_withdrawal_margin` is optional and nullable: absent or `null`
+inherits `room_sensor_assist_minimum_margin` (the request margin). An explicit
+number, including zero, customizes withdrawal. Patches retain this distinction;
+an old client changing only request still updates both effective margins while
+withdrawal inherits. Both effective margins have the same unit bounds and cap.
+
+`room_sensor_assist_target_limit_enabled` is a boolean, default `false`. Its final
+projection protects the nominal target in effective Heat/Cool only, including
+fixed-mode ranges with a configured reference. The minimum-anchored device grid
+uses a heating ceiling-round or cooling floor-round of the nominal reference.
+Both range boundaries shift together. Infeasibility fails existing delivery
+validation before incompatible group members receive services. Auto/native
+Heat/Cool and inapplicable Room Assist retain the setting with an inactive reason.
+
 Its additive `minimum_margin` descriptor exposes `configured`, `active`, and
 nullable `limited_by` (`step`, `minimum`, `maximum`, or `range_width`). Activity
 means the margin applies to the accepted calculation, not that equipment has
 physically opened or started. Step/cap incompatibility can prevent an exact
-request; existing requested/applied targets expose the delivered result.
+request; existing requested/applied targets expose the delivered result. Additive
+`selected` (`request`, `withdrawal`, or `neutral`), `request`, `withdrawal`, and
+`withdrawal_inherited` identify the selected policy and both effective values.
+
+The additive `target_limit` descriptor exposes `enabled`, `applicable`, `active`,
+`reason`, `direction`, `boundary`, `requested_target`, `applied_target` and
+`absorbed_extra`. Activity means the final projection changed the request.
+Target dictionaries contain a scalar `temperature` or complete
+`target_temp_low`/`target_temp_high` pair. Events and Logbook use the accepted
+final request. Offset metadata rebases `base_target` through the same prepared
+boundary, so base plus effective extra equals the final request even when the
+extra is fully absorbed. An active offset can have zero effective extra;
+existing physical limitation reasons are retained.
 
 Its optional `control_intent` object exposes validated committed demand for
 read-only presentation: `active`, `valid`, nullable `demand` and `direction`,
@@ -1466,6 +1576,7 @@ await hass.connection.sendMessagePromise({
     icon: "mdi:home-export-outline",
     color: "#546e7a",
     description: "Lower demand while nobody is home",
+    show_in_active_setup: false,
     zones: {
       "climate.living_room": {
         behavior: "pause",
@@ -1475,6 +1586,17 @@ await hass.connection.sendMessagePromise({
   }
 });
 ```
+
+`show_in_active_setup` is an optional boolean presentation preference. It
+defaults to `true` for new Profiles and older stored/imported data. Omitting it
+when updating an existing Profile preserves that Profile's saved preference;
+explicit non-boolean values are rejected. `false` hides only the Profile's
+manual choices in Active setup, in both the panel and cards. Full configuration
+responses, portable exports, Mode composition, Planned Return and automation
+activation/application retain the Profile. An active hidden Profile remains
+visible in Base/Exceptions summaries. A visibility-only save persists the
+preference and advances the configuration revision without reapplying climate
+actions or changing the active selection.
 
 The response is the full schedule response plus `profile_id`, containing the
 created or updated key. Delete a profile with:
@@ -1818,7 +1940,7 @@ Returns a versioned portable JSON payload:
 ```json
 {
   "format": "velair_portable_data",
-  "model_version": 30,
+  "model_version": 32,
   "temperature_unit": "°C",
   "exported_at": "2026-05-25T00:00:00+00:00",
   "sections": {}
@@ -1844,8 +1966,13 @@ Zones-only imports clear retained learning only for changed offset directions;
 combined imports retain compatible supplied history. Internal predictor/sample
 schemas and selection rules are unchanged.
 Existing supported backups remain importable; older Velair versions reject new
-model 30 exports, including exports created without an enabled sensor schedule
+model 32 exports, including exports created without an enabled sensor schedule
 or non-default braking level.
+
+Model 32 additionally preserves nullable withdrawal-margin inheritance and the
+optional directional target limit. Explicit new-feature configuration requires
+model 32; supported earlier files default to inherited withdrawal and a disabled
+limit. Numeric margins use delta conversion; `null` and the boolean are unchanged.
 
 ```ts
 await hass.connection.sendMessagePromise({
@@ -1928,7 +2055,26 @@ command.
 ## Planned Return Commands
 
 These commands require administrator access and return the complete schedule
-response. Configuration uses stable Mode keys; `default` means Default.
+response. Both endpoints accept a typed reference using stable keys:
+
+```ts
+type PlannedReturnTarget =
+  | { kind: "default" }
+  | { kind: "mode"; id: string }
+  | { kind: "profile"; id: string };
+```
+
+Modes and Profiles can share a key without sharing an identity. A direct Profile
+selects the single-Profile base, clears per-room Profile exceptions, and leaves
+unmapped rooms on Default. Mode selection retains its mapped Profile set.
+Configuration and episode references are live, not schedule snapshots. Deleting
+a referenced Mode or Profile is rejected until the routine is changed.
+
+Legacy `away_mode_id` and `destination_mode_id` inputs remain accepted for Modes
+and Default. A request containing both formats must be coherent or it is rejected;
+nullable compatibility projections do not stand in for a Profile's typed reference.
+Old stored configuration and episodes migrate together, preserving their previous
+selection, confirmation metadata and terminal state.
 
 ```ts
 await hass.connection.sendMessagePromise({
@@ -1936,8 +2082,8 @@ await hass.connection.sendMessagePromise({
   planned_return: {
     enabled: true,
     occupancy_entity_ids: ["zone.home", "input_boolean.guests_home"],
-    away_mode_id: "away",
-    destination_mode_id: "home",
+    away_target: { kind: "profile", id: "away" },
+    destination_target: { kind: "mode", id: "home" },
     absence_delay_minutes: 10,
     weekly: {
       monday: "18:15", tuesday: "18:15", wednesday: "18:15",
@@ -1984,7 +2130,7 @@ can be replaced by an explicit start using current saved settings: a fresh
 manual pending episode and delay when sources exist, or an immediately confirmed
 manual departure when the saved source list is empty. Cancellation remains an automatic
 departure latch until occupancy or explicit replacement, including across restart.
-Validation or save failure preserves that latch and the current Mode.
+Validation or save failure preserves that latch and the current selection.
 
 `sources` contains `{entity_id, state}` entries (`home`, `away`, `unknown`);
 `occupancy` is their fixed aggregate. `origin` is `automatic`, `manual` or null;
@@ -2001,13 +2147,16 @@ cannot start a new request. Adjustment changes a pending or active episode only.
 Portable model 16 stores `occupancy_entity_ids`. Legacy singular
 `occupancy_entity_id` configuration is migrated, including model 15 imports.
 Imports validate references against
-the resulting Mode set and always disable the imported routine. Episodes and
-timers are not portable.
+the resulting Mode and Profile catalogs and always disable the imported routine.
+Portable model 31 exports typed endpoint references. Older models using Mode IDs
+remain importable. A direct Profile target selects the Profiles dependency; a
+Mode target selects both Modes and Profiles. Partial imports are rejected if they
+would orphan a retained endpoint. Episodes and timers are not portable.
 
 ### Per-Room Preparation Diagnostics
 
 `planned_return_status.preparation` is additive, derived read-only status. It
-contains `context` (`configuration` or `arrival`), `mode_id`, `return_at` and
+contains `context` (`configuration` or `arrival`), `target`, nullable compatibility `mode_id`, `return_at` and
 `zones` for all managed climate entities. Arrival context requires an armed or
 active absence with a future arrival and uses its saved destination; other states
 describe current saved configuration without invented targets or start times.
@@ -2017,7 +2166,7 @@ Each zone contains `entity_id`, `profile_id`, `schedule_source` (`profile`,
 (`configured`, `pending`, `preparing`, `reached`, `suspended`, `unavailable`),
 `reason`, `start_at` and an optional `target` temperature mapping. `start_at`
 denotes a predicted start, never an episode's departure time. Profile normal
-behavior and sparse Mode membership resolve to Default. Capability classification
+behavior and rooms outside a directly selected Profile or Mode membership resolve to Default. Capability classification
 is distinct from temporary delivery suspension. Existing `zones` remains for
 compatibility, but the panel renders only the comprehensive preparation list.
 The projection does not persist configuration, start timers, learn observations
@@ -2029,7 +2178,7 @@ or apply climate actions; consumers must not derive scheduler decisions from it.
 - `invalid_schedule`: a schedule is invalid or targets an unmanaged climate.
 - `invalid_template`: a template is invalid or unknown.
 - `invalid_settings`: settings are invalid.
-- `invalid_planned_return`: the routine, Mode references, or episode action is invalid.
+- `invalid_planned_return`: the routine, Mode/Profile references, or episode action is invalid.
 - `invalid_external_change_policy`: an external-change policy or target is invalid.
 - `manual_adjustment_not_allowed`: the requested zone cannot enter Manual adjustment in its current state.
 - `invalid_entity`: the requested entity is not managed by Velair.

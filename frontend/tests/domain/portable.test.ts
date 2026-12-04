@@ -156,7 +156,7 @@ describe("portable preconditioning learning", () => {
     };
     const roundTrip = JSON.parse(JSON.stringify(current)) as VelairPortablePayload;
 
-    expect(PORTABLE_MODEL_VERSION).toBe(30);
+    expect(PORTABLE_MODEL_VERSION).toBe(32);
     expect(validatePortablePayload(roundTrip)).toEqual({ ok: true, sections: ["zones"] });
     expect(roundTrip.sections.zones).toEqual(current.sections.zones);
     expect(validatePortablePayload({ ...roundTrip, model_version: 13 })).toEqual({ ok: true, sections: ["zones"] });
@@ -250,4 +250,19 @@ it("accepts model29 minimum control margins without dropping configuration and r
   expect(validatePortablePayload({ ...roundTrip, model_version: PORTABLE_MODEL_VERSION + 1 })).toEqual({
     ok: false, errorKey: "invalidImportFile",
   });
+});
+
+it.each([null, 0, 1])("accepts model32 separate withdrawal margin %s and a target limit", withdrawal => {
+  const current = { ...payload, model_version: 32, sections: {
+    zones: { "climate.office": { preconditioning: {
+      room_sensor_assist_minimum_margin: 2,
+      room_sensor_assist_withdrawal_margin: withdrawal,
+      room_sensor_assist_target_limit_enabled: true,
+    } } },
+  } } as unknown as VelairPortablePayload;
+  const roundTrip = JSON.parse(JSON.stringify(current));
+  expect(validatePortablePayload(roundTrip)).toEqual({ ok: true, sections: ["zones"] });
+  expect(roundTrip.sections.zones["climate.office"].preconditioning.room_sensor_assist_withdrawal_margin).toBe(withdrawal);
+  expect(roundTrip.sections.zones["climate.office"].preconditioning.room_sensor_assist_target_limit_enabled).toBe(true);
+  expect(validatePortablePayload({ ...roundTrip, model_version: 31 })).toEqual({ ok: true, sections: ["zones"] });
 });

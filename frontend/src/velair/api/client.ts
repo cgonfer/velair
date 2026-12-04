@@ -24,6 +24,10 @@ import type {
 export class VelairApiClient {
   public constructor(private readonly hass: HomeAssistant) {}
 
+  public reorderLibrary(library: import("../types").LibraryKind, ordered_ids: string[], expected_revision: number): Promise<ScheduleResponse> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/reorder_library", library, ordered_ids, expected_revision });
+  }
+
   public previewSensorEntityIds(): Promise<import("../types").SensorEntityIdsPreview> {
     return this.hass.connection.sendMessagePromise({ type: "velair/preview_sensor_entity_ids" });
   }
@@ -351,12 +355,18 @@ export class VelairApiClient {
   public updateZonePreconditioning(
     entityId: string,
     preconditioning: PreconditioningSettingsUpdate,
+    expectedRevision?: number,
   ): Promise<ScheduleResponse> {
     return this.hass.connection.sendMessagePromise<ScheduleResponse>({
       type: "velair/update_zone_preconditioning",
       entity_id: entityId,
       preconditioning,
+        ...(expectedRevision === undefined ? {} : { expected_revision: expectedRevision }),
     });
+  }
+
+  public previewRoomSensorAssist(request: import("../types").RoomAssistPreviewRequest): Promise<import("../types").RoomAssistPreviewResponse> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/preview_room_sensor_assist", ...request });
   }
 
   public updateZoneComfort(

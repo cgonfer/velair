@@ -218,15 +218,37 @@ export const sensorsStyles = css`
 
 .sensor-config-row {
   align-items: center;
-  border-top: 1px solid var(--divider-color);
+  border: 0;
   display: grid;
-  gap: 12px;
-  grid-template-columns: minmax(0, 1fr) minmax(110px, 180px);
-  padding: 12px 0;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+  margin: 0;
+  min-width: 0;
+  padding: 4px 0;
 }
 
-.sensor-config-row:first-child {
-  border-top: 0;
+.sensor-field-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Keep the help hit target without letting its 44px box separate the copy. */
+.sensor-field-copy .sensor-config-label { line-height: 20px; }
+.sensor-field-copy .documentation-help {
+  position: relative;
+  height: 20px;
+  width: 32px;
+}
+.sensor-field-copy .documentation-help-button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.sensor-switch-row {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .sensor-assist-settings {
@@ -247,21 +269,50 @@ export const sensorsStyles = css`
   margin: 0 0 16px;
 }
 
-.sensor-number-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-  gap: 9px 24px;
-  align-items: start;
-  min-width: 0;
+.sensor-assist-settings-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
 }
 
-.sensor-number-fields .sensor-config-row {
-  grid-row: span 3;
+.sensor-assist-settings-heading h4 { margin: 0; }
+.sensor-assist-settings-heading velair-room-assist-explorer { margin-inline-start: auto; }
+.sensor-assist-settings > .settings-disclosure { margin-top: 10px; }
+.sensor-assist-settings .settings-disclosure-description {
+  display: block;
+  margin-top: 4px;
+  color: var(--secondary-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.sensor-explore-action {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--divider-color);
+  border-radius: 6px;
+  background: var(--card-background-color);
+  color: var(--primary-color);
+  font: inherit;
+  cursor: pointer;
+}
+.sensor-explore-action ha-icon { --mdc-icon-size: 18px; }
+.sensor-explore-action:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
+
+.sensor-number-fields {
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: subgrid;
-  border: 0;
-  padding: 0;
-  gap: 9px;
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
 }
 
 .sensor-field-description {
@@ -272,6 +323,23 @@ export const sensorsStyles = css`
   line-height: 1.45;
 }
 
+.sensor-margin-reset {
+  display: block;
+  margin-top: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sensor-margin-reset:disabled {
+  color: var(--disabled-text-color);
+  cursor: default;
+}
+
 .sensor-field-error:not([hidden]) {
   color: var(--error-color);
   display: block;
@@ -279,11 +347,6 @@ export const sensorsStyles = css`
 }
 
 .sensor-braking-row {
-  border-top: 0;
-  border-bottom: 1px solid var(--divider-color);
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
-  margin-bottom: 18px;
-  padding: 0 0 18px;
   min-width: 0;
 }
 
@@ -337,34 +400,19 @@ export const sensorsStyles = css`
   border-left-style: dotted;
 }
 
-@supports not (grid-template-rows: subgrid) {
-  .sensor-number-fields .sensor-config-row {
-    grid-row: auto;
-    grid-template-rows: minmax(32px, auto) 38px auto;
-  }
-}
-
 @container (max-width: 640px) {
-  .sensor-braking-row {
+  .sensor-config-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
+    gap: 8px;
   }
 
-  .sensor-number-fields {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-
-  .sensor-number-fields .sensor-config-row {
-    grid-row: auto;
-    grid-template-rows: auto auto;
-    grid-template-columns: minmax(0, 1fr) minmax(90px, 112px);
-    gap: 12px;
+  .sensor-switch-row {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
-.sensor-config-row.inactive > .sensor-config-label > label,
-.sensor-config-row.inactive > .sensor-config-label .inline-help,
+.sensor-config-row.inactive .sensor-config-label > label,
+.sensor-config-row.inactive .sensor-config-label .inline-help,
 .sensor-config-row.inactive > .sensor-number-input {
   opacity: 0.62;
 }

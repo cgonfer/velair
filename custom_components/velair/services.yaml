@@ -760,6 +760,22 @@ cancel_planned_return:
   description: Cancel a planned return or close an ended return notice. After Away was applied, including immediate manual Away before monitored departure confirmation, restores the Mode and Profiles selected before the episode started. A normal pending departure leaves selection unchanged. Removes return preparation and prevents automatic rearming while away. An explicit new return can replace the ended episode.
   fields: {}
 
+get_notification_text:
+  name: Get notification text
+  description: Return title and message templates for a Velair blueprint notification in Home Assistant's general language, with English fallback. This action only returns text and does not create a notification or change climate control.
+  fields:
+    notification:
+      name: Notification
+      description: Blueprint notification to translate. Format the returned named placeholders with the automation's context before displaying it.
+      required: true
+      selector:
+        select:
+          options:
+            - window_unavailable
+            - occupancy_unavailable
+            - seasonal_sensor
+            - seasonal_configuration
+
 enter_manual_adjustment:
   name: Enter Manual adjustment
   description: Enter Manual adjustment with the climate's live HVAC mode and setpoint. It uses the saved external-adjustment policy; when Keep automatic is saved, the explicit hold lasts until automatic control is resumed.

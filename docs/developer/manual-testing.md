@@ -1,6 +1,193 @@
 # Manual Testing
 
+## Real Home Assistant test suites
+
+Run the standalone blueprint tests with Python 3.12 and Home Assistant 2024.6.4:
+
+```bash
+python -m pip install -r tests/ha_blueprints/requirements.txt
+python -m pytest -c tests/ha_blueprints/pytest.ini tests/ha_blueprints -q
+```
+
+Run notification integration tests in a separate environment with Python 3.14
+and Home Assistant 2026.11.3:
+
+```bash
+python -m pip install -r tests/ha_integration/requirements.txt
+python -m pytest -c tests/ha_integration/pytest.ini tests/ha_integration -q
+```
+
+The blueprint suite checks the older automation engine without loading Velair.
+The integration suite loads the real notification modules and Home Assistant
+translation discovery, services and native entity capabilities. Keep both suites
+separate from unittest discovery, which deliberately uses Home Assistant stubs.
+
+## Library ordering
+
+1. Create several Profiles, custom Modes, Templates, Climate presets, Room
+   groups and shared supplies, including long names. Move the first, middle and
+   last entries using the visible arrow controls. Confirm boundary buttons are
+   disabled, keyboard focus remains on the moved resource and failed requests
+   leave the confirmed order intact. Empty and single-entry libraries remain
+   usable.
+2. Compare each library with its consumers: Active setup in the panel and a
+   narrow dashboard card, Mode profile choices, Default/Profile schedule
+   template and preset selectors, Planned Return targets, the supply card
+   editor, and the native Mode entity. Built-in options remain fixed. Keep
+   native selected values and all Profile/Mode memberships unchanged.
+3. Reorder while a resource has pending edits. Retain the draft and selection;
+   moving a row must not submit those edits. Exercise supply additions/removals
+   and group membership drafts. A stale request from another browser must fail
+   without overwriting a new resource or another saved order.
+4. Interleave groups and independent climates in Settings. Reorder the group
+   library and confirm only group positions exchange. Reorder through Settings
+   in a second browser and verify stale group moves are rejected.
+5. Rename, create and delete resources; reload the browser and restart HA.
+   Round-trip Settings with resources, import resources without Settings and
+   import an older backup without ordering preferences. Verify order and active
+   selection separately. Observe climate/supply service calls to confirm a
+   display move alone does not apply schedules or toggle outputs.
+6. Capture the current workspace baseline before product changes in disposable
+   real HA Docker using actual API-persisted fictional data. Capture the final
+   bundle with the same data, selections, framing, browser and HA images.
+   For all six libraries and affected consumer surfaces, pair before/after
+   images at 320x844, 390x844, 844x390, 768x1024, 1024x768 and 1440x900 in light
+   and dark themes. Include native-viewport images and readable detail crops,
+   actual reordered-state evidence, hashes and a local comparison gallery.
+   Intercepted backend fixtures do not satisfy this real-HA acceptance check.
+
+Use the maintained real-HA runner with a frozen component copy for the baseline
+and the rebuilt component for the candidate. Keep the output outside the public
+screenshot collections and retain the comparison gallery for review:
+
+```powershell
+python scripts/quality/library_ordering.py --component <baseline-component> --output <comparison-directory> --phase before
+python scripts/quality/library_ordering.py --component custom_components/velair --output <comparison-directory> --phase after
+```
+
+The default `--surfaces all` captures libraries, consumers and narrow dashboard
+cards. The candidate run also exercises visible controls, observes service calls,
+checks responsive boundaries and restarts its owned HA process. Its fictional
+configuration and authentication are removed when the run ends.
+
+## Guided Room Assist examples
+
+1. Compare the frozen previous configuration with the grouped panel. Keep sensor,
+   activation and live status accessible; all groups start closed, and summaries
+   show inheritance/target-limit state. Preserve disclosure
+   choices across live updates and card visibility flags.
+2. Open each field's help and **See effect**. Return focus correctly when closing
+   help/the trial; keyboard and touch must reach every control. Open the general
+   entry with questions closed, then open each question without modifying any
+   value automatically. Confirm related controls appear together below the graph.
+3. Try Heat and Cool, scalar and referenced fixed ranges, all braking levels,
+   zero/positive bands, both margins, inheritance/custom zero/reset, maximum delta,
+   final limit and grid/physical restrictions. Compare Current/Trial at the same
+   stage, play/pause/scrub/backtrack and check the Example context and the same
+   Room/Target/Equipment/Setpoint role labels as the live graph.
+   Sample marker positions between frames to prove continuous movement, pause
+   mid-transition and verify a stationary position, then resume the remainder.
+   Compare every marker, chip, connector and rail to its click-time position,
+   including radius and bounds. Do not validate only the room-temperature cursor:
+   a full scene must stay frozen without a pause-time preview or asynchronous
+   rebase. Room text shows the cursor; Setpoint keeps its name and valid cached
+   output, with a separate last-calculated-sample explanation.
+   Test coincidence entry/exit with complete circles and smooth radius changes,
+   including fixed-range reference markers. Live marker rendering is unchanged.
+   Scan all frames and coincidences for stable canvas height/axis and label bounds.
+   Explicit detailed-mode expansion may reserve more space than the normal view.
+   Pause midway between samples, edit the band and other controls, and verify
+   the same displayed room temperature and outbound/return leg after recalculation.
+   Request and withdrawal may change with the draft's independent phase history.
+   Repeat across questions, variants, rapid edits, failed retry, unit refresh and
+   a delay-view detour. A mode/example-reading change deliberately starts over.
+   Verify all field effects, including band hatching/legend with High braking's
+   unchanged nominal stop, rather than expecting every edit to change a setpoint.
+   Edit a minimum and Tab to Maximum assist delta: the explanation must still
+   identify the edited minimum. Verify the equipment Setpoint is distinct from
+   the Room stop/resume threshold. On mobile, keep the compact result visible
+   beside the active editor. Check loading, invalid and stale states in both
+   result presentations. Seek differences without another preview request;
+   several pending edits must be described as a complete trial.
+   With a 0.5-degree range grid, reject examples 21.1–21.2 and 21–25.2 without
+   changing input values or returning a collapsed/narrowed pair. Repeat in Cool,
+   Fahrenheit and a managed group. Accept a nominal off-grid pair when its width
+   is deliverable under the existing contract. Keep the last valid graph marked
+   as previous and Apply disabled until corrected. Correcting a value must not
+   collapse the example data section while the user is editing it.
+4. Observe services, persisted settings, live phase, learning and automation events
+   while opening/editing/playing/closing: the preview must change none of them.
+   Apply must send only edited settings and never example targets or HVAC mode.
+   Normal configuration controls must retain their existing immediate save flow.
+5. Test failed preview/save, corrected validation, retry, concurrent legacy/guarded
+   clients, changed ownership/capabilities/units, frozen readings and stale-response
+   rejection. Preserve drafts where safe and require an updated review after a
+   relevant context change. Check revision rollback after failed persistence.
+6. For Refresh delay, verify zero and positive first-event deadlines with subsequent
+   readings inside the window; show global minimum effects from another candidate.
+   Playback must create no HA timers or repeat calculation per display frame.
+   Close the delay question and use Return to cycle separately: both must restore
+   the paused thermal reading/leg and draft, with the questions collapsed.
+7. Check 390/768/1440px in both themes, keyboard focus/Escape, hidden-tab/close
+   cleanup and reduced motion. Check actual text bounds for compact captions,
+   the end-aligned button and panel-aligned desktop dialog (viewport-aligned on
+   mobile). With one and several trial changes, compare viewport coordinates of
+   the graph, markers and playback controls before Play and at Pause; changing
+   feedback must not reposition the held scene. Cancel a pending playback
+   resume by switching variant or hiding the page during recalculation. Retain a
+   small sanitized before/after gallery from
+   disposable real HA Docker with fictional climates. Do not equate illustrative
+   requests with confirmed hardware or real thermal-response validation.
+   Check the information notice above the graph, Preconditioning-style disclosure
+   headers with stable text color, distinct question/field guidance, and aligned
+   accessible Current/Trial change-summary columns in desktop and stacked mobile.
+
+## Room Assist scheduled-target protection explanation
+
+1. In fixed Heat, use Target 20, Room 21, Equipment 24, zero deadband/margins,
+   Default braking and maximum correction 2. Verify calculated 23 becomes
+   Setpoint 20 and the live chip, help, Explanation and Technical data identify
+   scheduled-target protection. Mirror in Cool with Target 24, Room 23 and
+   Equipment 20: calculated 21 becomes Setpoint 24.
+2. Repeat in the guided example without sending commands. Set the trial
+   withdrawal margin and maximum correction to 4: the final output stays equal
+   to Current, but only Current records a guard. Switch variants and verify
+   each chip/message describes its own cause rather than inferring it from
+   equality with Target. Keep the four existing role names in all messages.
+3. Cover Moderate/High braking, physical and step/range restrictions, the optional
+   directional limit, both range references and Fahrenheit. Do not claim that
+   an earlier guard alone produced a later constrained final value. Missing,
+   stale or unconfirmed evidence must not fabricate a live intervention.
+4. Check hover, focus and touch help at 390/768/1440px in both themes. Play and
+   pause through protected/unprotected samples and compare viewport positions,
+   including after opening help; preserve the existing stable layout and cached
+   playback with no new preview queries, services or learning changes.
+
 ## Room Assist minimum control margin
+
+For portable model v32, also verify separate request/withdrawal margins and the
+optional directional limit. Missing/null withdrawal must inherit request across
+old-client patches, export/import and restart; explicit zero stays independent.
+Use the reset action to send null. Reject either effective margin above Maximum
+assist delta and preserve configuration after a failed save.
+
+In Heat, target20/room21/equipment20 with zero deadband and withdrawal zero
+still requests19; enable the limit to deliver20. Mirror in Cool with
+target24/room23/equipment24:25 becomes24. Test all braking levels, Keep,
+Temperature only, both fixed-range references and Auto/native Heat/Cool
+inactivity. Verify minimum-anchored rounding, physical/grid infeasibility and
+group preflight before any incompatible request is sent.
+Change only the equipment's published temperature step while room readings stay
+unchanged. With the limit enabled, the existing update path must refresh its
+boundary and final target after the capability save completes, including when
+the Room Assist update delay is zero.
+
+During preparation, test partial/total absorption of the extra and unchanged
+delivery when it retires. Confirm projected base plus effective extra equals the
+final target, learning completes once, and Supply demand still follows the room.
+Inspect graph and Diagnostics for the final request and intercepted braking.
+Check inherited/customized/reset fields, help, save errors and disabled states
+at mobile/tablet/desktop sizes in both themes.
 
 1. Compare existing behavior with a missing margin and an explicit zero. Set
    **Minimum control margin** above Maximum assist delta, then try reducing the
@@ -30,6 +217,17 @@
    disabled/saving states, keyboard focus, short help and explicit English link
    to the Minimum control margin guide section. Check the live graph's limited
    state without interpreting it as confirmed physical actuator activity.
+8. Compare ordinarily rounded requests before enabling a positive minimum.
+   With internal 22, ordinary 23.5 and minimum 0.5, keep 23.5. With internal
+   22.2, ordinary 22.5, minimum 0.5 and step 0.5, request 23; mirror downwards
+   with internal 22.3 and ordinary 22 to request 21.5. Cover Heat/Cool request
+   and withdrawal, equality, inherited withdrawal, Fahrenheit and fractional
+   readings with the grid anchored at the physical minimum. For Heat withdrawal
+   with internal 21.4, ordinary 20.5, maximum 0.6 and minimum 0.1, retain the
+   cap protection and request 21. Repeat with zero minimum for exact legacy
+   parity. Band and stop/resume thresholds must not change. Check that later
+   braking, offsets, range/physical constraints and target limits do not trigger
+   a second minimum enforcement; preview and delivered results must agree.
 
 ## Temporary preparation offsets
 
@@ -229,7 +427,7 @@ Home Assistant installation before treating physical-device recovery as verified
    changes reset Moderate/High while Default retains its established phase
    behavior. Reject non-integer High step counts, booleans and values outside
    2–10; a failed save must preserve the committed setting and calculation.
-   Reload and round-trip portable model v30, including missing-level older data
+   Reload and round-trip portable model v31, including missing-level older data
    that defaults to Default, missing High counts that default to two, and
    opposite-unit imports that retain the count without temperature conversion.
 4. Compare the panel, narrow Room Assist card, shared graph and Supply live
@@ -318,6 +516,28 @@ Home Assistant installation before treating physical-device recovery as verified
 4. On coarse-pointer devices, check comfortable 44px command targets, including
    compact variants. Distinct icon-only controls and contextual action layouts
    retain their own sizing conventions.
+
+## Profile Visibility In Active Setup
+
+1. Keep several saved Profiles in a custom library order. Disable **Show in
+   Active setup** in one Profile and save. Verify both the panel and Lovelace
+   Active setup chooser omit its base and exception actions; remaining choices
+   keep their relative order. Another open client must receive the change.
+2. Verify the hidden Profile remains editable in the library and available in
+   the Mode editor and both Planned Return selectors. Activate it through the
+   API, then apply another hidden Profile as a room exception. Base, exception
+   names and expandable room details must still describe the actual selection.
+3. Change only visibility on an active Profile. Observe climate/supply service
+   calls and verify no actions, preparation or selection changes occur. Save
+   must advance the configuration revision. Repeat for heating and cooling.
+4. Toggle then discard; reject a stale save; restart Home Assistant; export and
+   import the Profile; update it from an older client omitting the field.
+   Confirm discarded/failed edits do not change saved visibility, successful
+   visibility persists, and omission preserves an existing preference. Legacy
+   imports and new Profiles default to visible; non-boolean inputs are rejected.
+5. Hide every Profile. Keep the existing Default/Mode choices, show the empty
+   chooser explanation, and keep configuration accessible. Check mobile,
+   landscape, tablet and desktop layouts in both themes, including narrow cards.
 
 ## Base Profiles And Zone Exceptions
 
@@ -1692,6 +1912,48 @@ Heat-only example:
 12. Change several tuning values, restore defaults, and confirm the enabled state and learning sample counts are unchanged.
 
 If you only need to verify next-event scheduling, Home Assistant Developer Tools > States can temporarily change the displayed `current_temperature` for a climate state. This is useful for checking whether Velair calculates an early start, but it is not a complete learning test because Velair may still call services on the real climate entity when the event is due.
+
+## Planned Return Arrival Recovery
+
+Use a disposable HA instance with simulated heating and cooling climates,
+`zone.home`, a 15-minute absence confirmation and a future weekly arrival.
+
+1. Confirm departure, then report presence before the saved arrival. Inject one
+   storage failure while committing the destination selection. The accepted
+   episode and Away selection must remain unchanged, with a visible error. Without
+   another presence event, the five-second retry must select the destination and
+   clear the episode. Repeat for a timed one-off return without occupancy sources.
+2. Keep storage unavailable through retries after 5, 30 and 120 seconds. There
+   must be no immediate timer loop or further automatic retries after that budget.
+   Keep the episode and error; restore storage and send a presence update or
+   restart to complete the accepted return.
+3. Stop the scheduler while arrival is awaiting learning-session cleanup, before
+   destination selection commits. Repeat before and exactly at the scheduled
+   arrival. The episode must survive the stop and complete after scheduling starts
+   again. A destination already committed before stopping must remain selected.
+4. Fail only the cleanup save after the destination commits. Retry must clear the
+   fulfilled episode without selecting or delivering the destination twice.
+5. During a pending retry, cancel the return or explicitly select a Mode. Invoke
+   a captured stale retry callback: it must neither restore the superseded
+   destination nor change the user's selection.
+6. Make the first of three rooms fail preparation, once through a marker-save
+   failure and once through an incompatible HVAC capability reported at delivery.
+   Other rooms must prepare in the same pass, the episode must remain active, and
+   both early presence and the scheduled arrival must select the destination.
+   Repeat with a sensorless one-off return and with heating and cooling targets.
+7. Leave the room failure active through its 5/30/120-second retries. Only that
+   room is suspended; the household arrival timer remains active. A relevant room
+   update or changed target can retry preparation without a continuous timer loop.
+   Repeated humidity, HVAC-action, battery and name-only updates must preserve
+   the budget and deadline, including after exhaustion. Equivalent numeric sensor
+   reports must not reopen it. The same room error has one diagnostic and one
+   traceback until recovery; changed errors and new episodes remain reportable.
+   An accepted device command followed by a failed marker save must retry only
+   that save, including when a warmer room no longer needs advance preparation.
+8. Fail a preparation master and check that its dependent waits for accepted
+   master delivery while an unrelated room continues. Fail only the dependent and
+   check that its master and other rooms remain unaffected. At arrival, a failed
+   current-target restore must not prevent restoring the other rooms.
 
 ## Master-dependent Preconditioning
 

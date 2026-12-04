@@ -19,6 +19,7 @@ import { resourceUsageStyles } from "./resource-usage-styles";
 import { linkedHoursStyles } from "./linked-hours-styles";
 import { documentationStyles } from "./documentation-styles";
 import { plannedReturnPreparationStatusStyles } from "../views/planned-return-preparation-status";
+import { libraryOrderStyles } from "./library-order-styles";
 
 export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnosticsStyles, inlineHelpStyles, loadingStyles, noticeStyles, operationStatusStyles, overviewStyles, portabilityStyles, preconditioningStyles, sensorsStyles, settingsStyles, templateStyles, timelineStyles, linkedHoursStyles, resourceUsageStyles, documentationStyles, plannedReturnPreparationStatusStyles, css`
     .temperature-migration-banner {
@@ -1456,5 +1457,5 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       color: var(--primary-text-color);
     }
 
-  `, responsiveStyles];
+  `, responsiveStyles, libraryOrderStyles];
 

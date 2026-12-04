@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](pause-zone-for-open-windows.md) �
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.2 |
-| Ostatnia synchronizacja | 2026-10-17 |
+| Wersja odniesienia | 1.9.3-beta.7 |
+| Ostatnia synchronizacja | 2026-12-03 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -37,7 +37,7 @@ Użyj tego blueprintu, gdy otwarcie okna lub drzwi ma chwilowo powstrzymać Vela
 <a id="requirements"></a>
 ## Wymagania
 
-- Blueprint 1.0.0, Velair 1.6.0 lub nowszy i Home Assistant 2024.6.0 lub nowszy. Velair 1.6.0 udostępnia używane tu jednoczesne powody pauzy z identyfikatorem właściciela.
+- Blueprint 1.1.0, Velair 1.6.0 lub nowszy i Home Assistant 2024.6.0 lub nowszy. Velair 1.6.0 udostępnia używane tu jednoczesne powody pauzy z identyfikatorem właściciela.
 - Co najmniej jedna encja klimatu już zarządzana przez Velair.
 - Co najmniej jeden `binary_sensor` z klasą urządzenia `window`, `door` lub `opening`.
 - Dla każdego wybranego kontaktronu `on` musi oznaczać otwarcie, a `off` zamknięcie.
@@ -85,6 +85,8 @@ Jeśli kontaktron pozostaje `unknown` lub `unavailable` przez czas ostrzeżenia,
 Po uruchomieniu Home Assistant jedno wykonanie uzgadniające przeprowadza trzy kontrole w wewnętrznych równoległych gałęziach. Każda najpierw sprawdza zbiorczy warunek, czeka na przeciwny do skonfigurowanego limitu i zatrzymuje się natychmiast, jeśli on wystąpi. Gałąź otwarcia może więc wstrzymać encje, gdy gałąź dostępności nadal czeka. Działa tylko po upływie czasu i ponownym potwierdzeniu warunku. Home Assistant nie odtwarza czasu trwania warunku sprzed uruchomienia, więc przerywalne timery startowe zaczynają od zera. Zwykłe działanie korzysta następnie z opisanych ciągłych timerów wyzwalaczy. Nie ma odpytywania.
 
 Wykonania automatyzacji mogą się nakładać, więc zdarzenie `opened_due` nie jest blokowane przez startowe oczekiwanie na dostępność. Oczekiwanie zajmuje tylko jedno z ograniczonych miejsc równoległych. Działania bezpiecznie zmierzają do aktualnego stanu: każda iteracja encji ponownie sprawdza kontaktrony, Velair szereguje zmiany ręcznych nadpisań dla każdej encji, a przeciwny zbiorczy wyzwalacz stosuje późniejszą decyzję pauzy lub wznowienia po zmianie warunków.
+
+Powiadomienia używają ogólnego języka Home Assistant, gdy dostępna jest usługa tekstów powiadomień Velair, z angielskim jako językiem zastępczym dla brakujących tłumaczeń. Bez usługi pozostają po angielsku. Po aktualizacji Velair zaimportuj blueprint ponownie, aby włączyć to działanie; sama aktualizacja integracji nie zastępuje importowanych blueprintów.
 
 <a id="safety-and-precedence"></a>
 ## Bezpieczeństwo i pierwszeństwo

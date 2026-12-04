@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](shared-climate-supply.md) · [Español](share
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-dev.20261120233407 |
-| Ultima sincronizzazione | 2026-11-21 |
+| Versione di riferimento | 1.9.3-beta.7 |
+| Ultima sincronizzazione | 2026-12-03 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -24,6 +24,8 @@ L’alimentazione climatica condivisa stima se i termostati associati richiedono
 ## Configurare un’alimentazione
 
 Apri **Controllo alimentazione** nel pannello Velair e scegli **Aggiungi alimentazione**. Seleziona una voce per modificarne i dettagli accanto all’elenco, oppure sotto su schermi stretti. Se non esistono alimentazioni, lo stato vuoto propone **Aggiungi alimentazione**. L’elenco **Alimentazioni condivise** contiene circuiti controllati di riscaldamento o raffrescamento; è separato dal raggruppamento generale dei termostati.
+
+Usa **Sposta su** e **Sposta giù** accanto alle alimentazioni salvate per ordinare l’elenco. Il selettore di alimentazione nell’editor delle schede usa lo stesso ordine. Spostare un’alimentazione ne salva la posizione indipendentemente dalle modifiche in sospeso e conserva la configurazione di controllo automatico. Vedi [Ordine delle librerie](usage.it.md#library-order).
 
 Imposta il **Nome dell’alimentazione**, scegli un interruttore esistente, seleziona la **Funzione dell’alimentazione** (Riscaldamento o Raffrescamento) e i termostati gestiti serviti dal circuito. Ogni interruttore può appartenere a una sola alimentazione. Gli interruttori di controllo propri di Velair non possono essere usati come uscite.
 

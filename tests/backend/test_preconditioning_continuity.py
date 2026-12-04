@@ -6,7 +6,7 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, patch
 
 from . import test_preconditioning_offset_runtime as fixture
-from .helpers import NOW, scheduler_module
+from .helpers import NOW, scheduler_module, normalize_schedule_data
 from . import test_fixed_range_reference as range_fixture
 from . import test_planned_return_delivery as return_fixture
 
@@ -345,3 +345,102 @@ class CompletedReturnContinuityTest(IsolatedAsyncioTestCase):
         await restored._planned_return._tick(self.clock[0], restored._planned_return._generation)
         self.assertEqual(self.climate.calls, [])
         self.assertFalse(restored._preconditioning_sessions)
+
+
+    async def legacy_completed_return(self, *, mode=False):
+        # The delivery fixture edits this numeric setting directly; canonicalize
+        # it before capturing hashes so a storage roundtrip preserves repr.
+        self.data['zones'][self.entity]['preconditioning']['fallback_minutes_per_degree'] = 25.0
+        self.scheduler._prepare_runtime_projection(self.clock[0], configuration=True)
+        if mode:
+            await self.scheduler.async_set_profile({'key': 'arrival_profile', 'name': 'Arrival', 'color': '#336699',
+                'zones': {self.entity: {'behavior': 'normal'}}})
+            await self.scheduler.async_set_velair_mode({'key': 'arrival_mode', 'name': 'Arrival', 'profile_ids': ['arrival_profile']})
+            config = deepcopy(self.runtime.config)
+            config.update(destination_target={'kind': 'mode', 'id': 'arrival_mode'}, destination_mode_id='arrival_mode')
+            await self.scheduler.async_update_planned_return(config)
+            await self.scheduler.async_start_planned_return(self.arrival.isoformat())
+        await self.tick()
+        self.clock[0] += timedelta(minutes=5)
+        self.hass.states[self.entity].attributes['current_temperature'] = 17.9
+        await self.scheduler._async_observe_preconditioning_temperature(self.entity, self.clock[0], 17.9)
+        self.assertIsNotNone(self.scheduler._completed_preconditioning_event(self.entity, self.clock[0]))
+        saved = deepcopy(self.data)
+        episode = saved['planned_return_episode']
+        legacy_episode = f"{episode['started_at']}|{episode['return_at']}|{episode['destination_mode_id']}"
+        legacy_context = self.scheduler._compute_dependency_context(self.entity, legacy_episode, legacy_return=True)
+        legacy_completion = self.scheduler._compute_completion_context(self.entity, legacy_episode,
+            dependency_context=legacy_context, legacy_return_mode=True)
+        key, anchor = next(iter(saved['preconditioning_accepted_anchors'].items()))
+        anchor.update(episode=legacy_episode, context=legacy_context, completion_context=legacy_completion)
+        for mapping in (saved['planned_return'], episode):
+            mapping.pop('away_target')
+            mapping.pop('destination_target')
+        return normalize_schedule_data(saved, [self.entity]), key
+
+    async def test_legacy_default_return_completion_migrates_and_retains_verified_nominal(self):
+        saved, key = await self.legacy_completed_return()
+        legacy = deepcopy(saved['preconditioning_accepted_anchors'][key])
+        await self.scheduler.async_stop()
+        restored = scheduler_module.VelairScheduler(self.hass, saved, self.climate, self.save)
+        self.addAsyncCleanup(restored.async_stop)
+        anchor = saved['preconditioning_accepted_anchors'][key]
+        self.assertNotEqual(anchor['episode'], legacy['episode'])
+        self.assertNotEqual(anchor['context'], legacy['context'])
+        self.assertNotEqual(anchor['completion_context'], legacy['completion_context'])
+        self.assertEqual(anchor['accepted_start'], legacy['accepted_start'])
+        self.assertEqual(anchor['completed_at'], legacy['completed_at'])
+        self.assertIsNotNone(restored._completed_preconditioning_event(self.entity, self.clock[0]))
+        self.save.reset_mock()
+        restored._prepare_runtime_projection(self.clock[0], configuration=True, hydrate_completed=True)
+        self.assertEqual(saved['preconditioning_accepted_anchors'][key], anchor)
+        self.save.assert_not_awaited()
+
+    async def test_legacy_custom_mode_return_completion_migrates_and_retains_verified_nominal(self):
+        saved, key = await self.legacy_completed_return(mode=True)
+        await self.scheduler.async_stop()
+        restored = scheduler_module.VelairScheduler(self.hass, saved, self.climate, self.save)
+        self.addAsyncCleanup(restored.async_stop)
+        anchor = saved['preconditioning_accepted_anchors'][key]
+        self.assertEqual(anchor['episode'], restored._dependency_episode())
+        self.assertIsNotNone(restored._completed_preconditioning_event(self.entity, self.clock[0]))
+
+    async def test_legacy_invalid_return_context_cannot_be_promoted_on_upgrade(self):
+        saved, key = await self.legacy_completed_return()
+        saved['preconditioning_accepted_anchors'][key]['context'] = '0' * 64
+        legacy_episode = saved['preconditioning_accepted_anchors'][key]['episode']
+        await self.scheduler.async_stop()
+        restored = scheduler_module.VelairScheduler(self.hass, saved, self.climate, self.save)
+        self.addAsyncCleanup(restored.async_stop)
+        self.assertEqual(saved['preconditioning_accepted_anchors'][key]['episode'], legacy_episode)
+        self.assertIsNone(restored._completed_preconditioning_event(self.entity, self.clock[0]))
+        self.assertEqual(restored._accepted_dependency_anchors(self.clock[0], restored._dependency_episode()), {})
+
+    async def test_legacy_invalid_completion_keeps_verified_source_start_without_hydrating_completion(self):
+        saved, key = await self.legacy_completed_return()
+        saved['preconditioning_accepted_anchors'][key]['completion_context'] = '0' * 64
+        await self.scheduler.async_stop()
+        restored = scheduler_module.VelairScheduler(self.hass, saved, self.climate, self.save)
+        self.addAsyncCleanup(restored.async_stop)
+        self.assertEqual(saved['preconditioning_accepted_anchors'][key]['episode'], restored._dependency_episode())
+        self.assertNotIn('completed_at', saved['preconditioning_accepted_anchors'][key])
+        self.assertIsNone(restored._completed_preconditioning_event(self.entity, self.clock[0]))
+        self.assertIn(key, restored._accepted_dependency_anchors(self.clock[0], restored._dependency_episode()))
+
+    async def test_legacy_mode_identity_cannot_authorize_profile_with_colliding_episode_string(self):
+        await self.scheduler.async_set_profile({'key': 'arrival_profile', 'name': 'Arrival', 'color': '#336699',
+            'zones': {self.entity: {'behavior': 'normal'}}})
+        config = deepcopy(self.runtime.config)
+        config.update(destination_target={'kind': 'profile', 'id': 'arrival_profile'}, destination_mode_id=None)
+        await self.scheduler.async_update_planned_return(config)
+        await self.scheduler.async_start_planned_return(self.arrival.isoformat())
+        await self.tick()
+        episode = self.scheduler._dependency_episode()
+        # An old Mode key can equal repr(('profile', 'arrival_profile')). Its
+        # textual episode identity then collides, but its old hash is untyped.
+        self.data['preconditioning_accepted_anchors'] = {'legacy_collision': {
+            'entity_id': self.entity, 'direction': 'heat', 'episode': episode,
+            'accepted_start': NOW.isoformat(), 'expires_at': self.arrival.isoformat(),
+            'context': self.scheduler._compute_dependency_context(self.entity, episode, legacy_return=True)}}
+        self.scheduler._prepare_runtime_projection(self.clock[0], configuration=True)
+        self.assertEqual(self.scheduler._accepted_dependency_anchors(self.clock[0], episode), {})

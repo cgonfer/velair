@@ -321,6 +321,17 @@ class _ComfortSensor(_ZoneSensor):
 class ZoneEnvironmentalConditionSensor(_ComfortSensor):
     """Sensor exposing the environmental condition for one zone."""
 
+    # Keep detailed payloads live without repeating them in Recorder history.
+    _unrecorded_attributes = frozenset({
+        "range_summary",
+        "ventilation_opportunity",
+        "comfort_zone",
+        "temperature_source",
+        "humidity_source",
+        "derived_metrics",
+        "outdoor",
+        "insights",
+    })
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = [
         "monitoring_off",
@@ -392,6 +403,14 @@ class ZoneEnvironmentalConditionSensor(_ComfortSensor):
 class ZoneVentilationOpportunitySensor(_ComfortSensor):
     """Sensor exposing cautious, observational ventilation guidance."""
 
+    _unrecorded_attributes = frozenset({
+        "evaluation_scope",
+        "data_quality",
+        "data_issues",
+        "outdoor_temperature_source",
+        "outdoor_humidity_source",
+        "potential_effects",
+    })
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = [
         "unavailable",
@@ -462,6 +481,7 @@ class ZoneVentilationOpportunitySensor(_ComfortSensor):
 class ZoneAirQualitySensor(_ComfortSensor):
     """Sensor exposing the CO2-derived air-quality state for one zone."""
 
+    _unrecorded_attributes = frozenset({"co2_source"})
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["not_monitored", "unavailable", "good", "elevated", "poor"]
     _attr_translation_key = "zone_air_quality"

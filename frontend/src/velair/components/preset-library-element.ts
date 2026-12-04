@@ -1,3 +1,6 @@
+import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
+import { handleLibraryItemClick } from "../views/library-item-interactions";
 import { changeDraftTargetFormat, carryTargetDraft, targetFormatsForResource } from "../domain/target-format-policy";
 import { LitElement, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -51,9 +54,9 @@ export class VelairPresetLibrary extends LitElement {
     }
   }
   protected updated(changed: Map<string, unknown>): void {
-    if (["_key", "_name", "_reference", "_block"].some((key) => changed.has(key))) {
+    if (["_key", "_name", "_reference", "_block", "_busy"].some((key) => changed.has(key))) {
       const draft = this._block ? { key: this._key, name: this._name, reference: this._reference, block: this._block, revision: this._revision, baseline: this._baseline ?? null } : undefined;
-      this.dispatchEvent(new CustomEvent("velair-dirty-changed", { bubbles: true, composed: true, detail: { dirty: this._isDirty, draft } }));
+      this.dispatchEvent(new CustomEvent("velair-dirty-changed", { bubbles: true, composed: true, detail: { dirty: this._isDirty, draft, busy: this._busy } }));
     }
   }
 
@@ -144,6 +147,29 @@ export class VelairPresetLibrary extends LitElement {
       this._previewConfiguration = preview.blocks[0];
     } catch (error) { if (current()) this._previewError = backendErrorMessage(error, this.host._t("presetCompatibilityError")); }
     finally { if (current()) this._previewBusy = false; }
+  }
+
+  private async _moveLibrary(id: string, direction: -1 | 1): Promise<void> {
+    if (!this.hass || !this.host || this._busy || this.data?.configuration_revision === undefined) return;
+    const order = movedLibraryIds(availableBlockPresets(this.data).map(item => item.key), id, direction);
+    if (!order) return;
+    const revision = this.data.configuration_revision;
+    const connection = this.hass.connection;
+    this._busy = true;
+    this._error = "";
+    try {
+      const response = await new VelairApiClient(this.hass).reorderLibrary("block_presets", order, revision);
+      if (this.hass?.connection !== connection || !libraryOrderResponseIsCurrent(response, this.data)
+        || !libraryOrderResponseIsCurrent(response, this.host._data) || this.host._isScheduleResponseCurrent?.(response) === false) return;
+      if (this._revision === revision) this._revision = response.configuration_revision;
+      this.data = response;
+      this.host._applyScheduleData(response);
+    } catch (error) { this._error = backendErrorMessage(error, this.host._t("unableSave")); }
+    finally {
+      this._busy = false;
+      await this.updateComplete;
+      focusLibraryOrderControl(this.renderRoot, "block_presets", id, direction);
+    }
   }
 
   private async _delete(preset: BlockPreset) {
@@ -248,7 +274,11 @@ export class VelairPresetLibrary extends LitElement {
     const host = this.host!;
     const count = directPresetUseCount(this.data?.resource_usages?.presets?.[preset.key] ?? []);
     const deleteHelp = count ? host._t("presetDeleteInUse") : host._t("deletePresetConfirmation", { name: preset.name });
-    return html`<div class=${this._block && preset.key === this._key ? "template-item active" : "template-item"}>
+    return html`<div class=${this._block && preset.key === this._key ? "template-item library-order-item library-selectable-item active" : "template-item library-order-item library-selectable-item"} @click=${handleLibraryItemClick}>
+      ${renderLibraryOrderControls({ library: "block_presets", id: preset.key, name: preset.name,
+        index: availableBlockPresets(this.data).findIndex(item => item.key === preset.key), total: availableBlockPresets(this.data).length,
+        disabled: this._busy || !this.hass || this.data?.configuration_revision === undefined,
+        t: key => host._t(key), move: direction => void this._moveLibrary(preset.key, direction) })}
       <button class="template-item-main" type="button" @click=${() => this._edit(preset)}>
         <span class="preset-item-heading"><strong title=${preset.name}>${preset.name}</strong></span>
         <span>${presetConfigurationSummary(preset.config, host)}</span>

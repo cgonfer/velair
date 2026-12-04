@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](shared-climate-supply.md) · [Esp
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-dev.20261120233407 |
-| Ostatnia synchronizacja | 2026-11-21 |
+| Wersja odniesienia | 1.9.3-beta.7 |
+| Ostatnia synchronizacja | 2026-12-03 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -24,6 +24,8 @@ Wspólne zasilanie klimatyzacji szacuje zapotrzebowanie powiązanych termostató
 ## Konfiguracja zasilania
 
 Otwórz **Sterowanie zasilaniem** w panelu Velair i wybierz **Dodaj zasilanie**. Wybierz wpis z listy, aby edytować szczegóły obok niej lub pod nią na wąskim ekranie. Pusta lista oferuje tę samą akcję dodawania. **Wspólne zasilania** zawierają sterowane obiegi ogrzewania lub chłodzenia i są oddzielne od ogólnego grupowania termostatów.
+
+Użyj **Przesuń w górę** i **Przesuń w dół** obok zapisanych źródeł zasilania, aby uporządkować listę. Selektor zasilania w edytorze karty używa tej samej kolejności. Przesunięcie zapisuje pozycję wyświetlania niezależnie od oczekujących zmian źródła i zachowuje zapisaną konfigurację automatycznego sterowania. Zobacz [Kolejność w bibliotekach](usage.pl.md#library-order).
 
 Podaj **Nazwę zasilania**, wybierz istniejący **Przełącznik zasilania**, **Przeznaczenie zasilania** (Ogrzewanie lub Chłodzenie) i zarządzane termostaty tego obiegu. Przełącznik może należeć tylko do jednego zasilania. Własne przełączniki sterowania Velair nie mogą być wyjściami zasilania.
 

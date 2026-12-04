@@ -125,7 +125,8 @@ class ClimateProfilesDocumentationTest(unittest.TestCase):
         self,
     ) -> None:
         api = API.read_text(encoding="utf-8")
-        schedule_example = api.split("```json", 1)[1].split("```", 1)[0]
+        schedule_section = api.split("## Schedule Response", 1)[1].split("\n## ", 1)[0]
+        schedule_example = schedule_section.split("```json", 1)[1].split("```", 1)[0]
 
         self.assertIn('"active_profile_ids": ["away"]', schedule_example)
         self.assertIn('"profile_ids": ["away"]', schedule_example)

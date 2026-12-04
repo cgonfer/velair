@@ -157,6 +157,13 @@ describe("documentation and community access", () => {
       }
     }
   });
+  it("falls back to canonical English for pending Planned Return setup terminology", () => {
+    for (const language of Object.keys(TRANSLATIONS)) {
+      for (const key of ["plannedReturnChooseAwaySetup", "plannedReturnChooseReturnSetup", "plannedReturnApplyAwaySetupNow", "plannedReturnPreparationSetupHelp"] as const) {
+        expect(translate(language, key)).toBe(TRANSLATIONS[language][key] ?? TRANSLATIONS.en[key]);
+      }
+    }
+  });
   it("links to existing guides and real section anchors in the repository", () => {
     for (const destination of [...Object.values(DOCUMENTATION_LINKS), COMMUNITY_LINKS.documentation]) {
       const url = new URL(destination);
