@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](usage.md) · [Español](usage.es.md) · [Fran
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.7 |
-| Ultima sincronizzazione | 2026-12-04 |
+| Versione di riferimento | 1.9.3-beta.8 |
+| Ultima sincronizzazione | 2026-12-05 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -337,7 +337,7 @@ Sequenza e Room Assist riutilizzano i grafici Velair, incluso lo scorrimento su 
 
 `climate_preconditioning_display` segue il modello `text`, `chart` o `both`. La preparazione di un ritorno accettato è separata dall’anticipo settimanale, con stato della stanza, inizio stimato, obiettivo e motivo pertinente. Questi dettagli descrivono ritorno salvato e intento di controllo, non attività fisica. I controlli integrati di Ritorno singolo mostrano solo il punto idoneo del dispositivo selezionato, senza etichette di preparazione, e mantengono nome e inizio stimato nella legenda. Senza un punto attuale, una breve spiegazione di stato/motivo sostituisce la sequenza. L’arrivo resta modificabile e l’annullamento disponibile; queste azioni riguardano comunque il ritorno della casa. La sequenza misura il tempo verso l’arrivo, non il progresso termico. Il titolo del precondizionamento mantiene lo stato programmato o attivo e la seconda riga facoltativa indica obiettivo e avvio calcolato. Il solo grafico mantiene lo stato sopra l’anteprima espandibile. Entrambe le sezioni grafiche partono chiuse salvo configurazione diversa; l’opzione iniziale appare nell’editor visivo solo se è selezionato un grafico. Titolo della sequenza, Profilo e Modalità attivi conservano opzioni di visibilità separate; le etichette Modalità/Profilo hanno altezza ridotta per la scheda. L’espansione manuale resta locale alla sessione della scheda.
 
-Incremento apre un modulo interno per tutte le opzioni supportate: obiettivo o intervallo, durata, modalità HVAC, ventilazione, preset, oscillazione, oscillazione orizzontale e umidità. Pausa permette durata finita o senza termine e mantenimento o spegnimento del dispositivo. La scheda non espone `pause_id`, riservato alle automazioni. Se la pausa può avere un altro responsabile o motivo, apre Velair anziché cancellare implicitamente i motivi. Il manuale può tornare automatico dalla scheda. Queste azioni locali non compaiono per zone esterne. Incremento e Pausa/Ripresa sono nascondibili indipendentemente e spostabili nell’elenco insieme agli script. Comportamento, etichette, icone e moduli sono forniti da Velair e non personalizzabili.
+Incremento apre un modulo interno per un obiettivo assoluto o un intervallo e le opzioni supportate dal dispositivo: durata, modalità HVAC, ventilazione, preset, oscillazione, oscillazione orizzontale e umidità. Pausa permette durata finita o senza termine e mantenimento o spegnimento del dispositivo. La scheda non espone `pause_id`, riservato alle automazioni. Se la pausa può avere un altro responsabile o motivo, apre Velair anziché cancellare implicitamente i motivi. Il manuale può tornare automatico dalla scheda. Queste azioni locali non compaiono per zone esterne. Incremento e Pausa/Ripresa sono nascondibili indipendentemente e spostabili nell’elenco insieme agli script. Comportamento, etichette, icone e moduli sono forniti da Velair e non personalizzabili.
 
 L’elenco può contenere anche entità `script.*` scelte dall’utente. Ogni scorciatoia ha nome locale, icona MDI, colore e conferma facoltativa. Velair salva solo presentazione nella scheda Lovelace ed esegue l’entità tramite `script.turn_on`; script, permessi e azioni restano gestiti da Home Assistant. Non accetta JavaScript arbitrario, template, dati di servizi o sequenze incorporate. Gli script devono quindi funzionare senza campi obbligatori; definisci valori necessari o predefiniti nello script stesso. Ogni azione usa `placement: auto` o `placement: more`. Le automatiche occupano le prime tre posizioni dirette disponibili e vanno in **Altro** quando piene. Quelle assegnate a `more` restano sempre nel menu indipendentemente dall’ordine. Il limite di tre è fisso. **Altro** è omesso senza azioni; **Apri Velair** resta la voce finale fissa ma non fa apparire da sola il menu. Gli script restano disponibili per zone esterne perché indipendenti, mentre le azioni Velair mantengono vincoli di controllo e disponibilità.
 
@@ -905,6 +905,34 @@ data:
 Velair acquisisce lo stato ripristinabile prima di applicare l’incremento. Lo rifiuta quando il dispositivo non è disponibile e lo stato non può essere acquisito in sicurezza.
 
 Un incremento con intervallo usa `target_temp_low` e `target_temp_high` al posto di `temperature`, seguendo le stesse regole di `velair.set_temperature`.
+
+In alternativa, fornisci `temperature_offset` al posto di `temperature` o di un intervallo di temperature obiettivo. Velair legge l’obiettivo attuale comunicato dal dispositivo prima di rimuovere le correzioni di Room Assist o di preparazione, aggiunge una sola volta lo scostamento con il suo segno e avvia un normale incremento con obiettivo fisso. Non usa né segue l’obiettivo programmato. Lo scostamento usa l’unità di temperatura configurata in Home Assistant, anche per gruppi di dispositivi con unità native diverse: un valore negativo abbassa l’obiettivo e uno positivo lo alza, anche in raffrescamento.
+
+Ad esempio, per ridurre di tre gradi l’obiettivo attuale del dispositivo:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Per alzarlo invece di due gradi:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Se l’obiettivo calcolato supera i limiti effettivi del dispositivo in Velair, l’incremento relativo usa l’obiettivo supportato più vicino e indica l’obiettivo richiesto, quello applicato e il limite raggiunto in un’unica notifica persistente di Home Assistant. Il normale arrotondamento al passo di temperatura del dispositivo non genera questo avviso. Ad esempio, `28 °C + 5 °C` con un massimo di `30 °C` avvia un incremento a `30 °C`. Per gli intervalli, entrambi i limiti si spostano insieme mantenendo l’ampiezza: `20–24 °C + 3 °C` con un massimo di `25 °C` diventa `21–25 °C`. Uno scostamento interamente bloccato da un limite avvia comunque un incremento con l’obiettivo invariato.
+
+Un incremento relativo richiede un obiettivo comunicato valido, un formato dell’obiettivo e una modalità HVAC compatibili. Uno stato assente, non valido o non disponibile viene rifiutato; Velair non lo sostituisce con la temperatura ambiente o un obiettivo programmato. I gruppi richiedono un obiettivo comune comunicato dai dispositivi. Ogni nuova chiamata al servizio rilegge l’obiettivo e può accumulare scostamenti; i tentativi successivi di invio e i riavvii riutilizzano l’obiettivo assoluto salvato. Durata, annullamento, sostituzione e comportamento di ritorno sono gli stessi degli altri incrementi. I moduli del pannello e delle schede continuano ad accettare obiettivi assoluti.
+
+La notifica del limite viene creata dopo che Home Assistant ha accettato l’incremento limitato; un errore della notifica non blocca il controllo del dispositivo. L’avviso termina insieme al relativo incremento o con una sostituzione riuscita. L’avvio dell’integrazione elimina i vecchi avvisi senza ricalcolare lo scostamento né ricreare l’avviso. L’evento `boost_started` comunica come sempre l’obiettivo assoluto risolto.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`

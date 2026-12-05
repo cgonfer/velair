@@ -352,6 +352,16 @@
           "description": "Notifica del blueprint da tradurre. Sostituisci i segnaposto nominati restituiti con i valori del contesto dell’automazione prima di visualizzarla."
         }
       }
+    },
+    "boost": {
+      "name": "Incremento",
+      "description": "Sostituisce temporaneamente il controllo di una zona con un obiettivo assoluto, un intervallo di temperature obiettivo o uno scostamento calcolato una sola volta dalla temperatura attualmente impostata sul dispositivo. Al termine applica il normale comportamento di ritorno dell’incremento.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Scostamento di temperatura",
+          "description": "Differenza con segno nell’unità di temperatura configurata in Home Assistant, calcolata una sola volta dalla temperatura impostata comunicata dal dispositivo prima dell’avvio dell’incremento. Sposta l’intero intervallo. Non può essere combinata con obiettivi assoluti. I limiti del dispositivo riducono la regolazione e creano una notifica persistente; il normale arrotondamento al passo di temperatura non la crea."
+        }
+      }
     }
   },
   "selector": {
@@ -392,6 +402,10 @@
     "notification_seasonal_sensor_title": "Velair: temperatura non disponibile",
     "notification_seasonal_sensor_message": "L’automazione {automation_name} ({automation_id}) non può utilizzare {sensor_name} ({sensor_id}): valore `{value}`, unità `{unit}`. Sono necessari un numero finito e un’unità °C o °F. Le azioni stagionali sono sospese; la selezione attuale viene mantenuta.",
     "notification_seasonal_configuration_title": "Velair: configurazione stagionale non valida",
-    "notification_seasonal_configuration_message": "Controlla {automation_name} ({automation_id}): la soglia inferiore deve essere minore di quella superiore, l’unità deve essere °C o °F e il ritardo deve essere positivo. Le azioni stagionali non verranno eseguite fino alla correzione."
+    "notification_seasonal_configuration_message": "Controlla {automation_name} ({automation_id}): la soglia inferiore deve essere minore di quella superiore, l’unità deve essere °C o °F e il ritardo deve essere positivo. Le azioni stagionali non verranno eseguite fino alla correzione.",
+    "notification_boost_maximum_title": "Obiettivo dell’incremento Velair limitato",
+    "notification_boost_maximum_message": "L’incremento relativo per `{entity_id}` ha richiesto {requested}. Il limite massimo supportato è {limit}, quindi Velair ha applicato {applied}. L’incremento resta attivo con questo obiettivo limitato. [Apri Velair](/velair).",
+    "notification_boost_minimum_title": "Obiettivo dell’incremento Velair limitato",
+    "notification_boost_minimum_message": "L’incremento relativo per `{entity_id}` ha richiesto {requested}. Il limite minimo supportato è {limit}, quindi Velair ha applicato {applied}. L’incremento resta attivo con questo obiettivo limitato. [Apri Velair](/velair)."
   }
 }

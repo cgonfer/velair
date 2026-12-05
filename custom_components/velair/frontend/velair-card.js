@@ -6,7 +6,7 @@ var e = Object.defineProperty, t = (t, n) => {
 		enumerable: !0
 	});
 	return n || e(r, Symbol.toStringTag, { value: "Module" }), r;
-}, n = "20261204231028", r = "1.9.3-beta.7";
+}, n = "20261205144501", r = "1.9.3-beta.8";
 //#endregion
 //#region src/velair/domain/library-order.ts
 function i(e, t) {
@@ -44667,7 +44667,7 @@ var nf = "https://github.com/cgonfer/velair", rf = {
 		"pt-pt": "docs/user/shared-climate-supply.pt-pt.md",
 		ru: "docs/user/shared-climate-supply.ru.md"
 	}
-}, of = "1.9.3-beta.7";
+}, of = "1.9.3-beta.8";
 function sf(e, t, n = {}) {
 	let r = B(t), [i, a] = (e === "index" ? "docs/README.md" : rf[e]).split("#"), o = (n.availability ?? af)[i]?.[r], s = r !== "en" && o ? o : i, c = n.releaseVersion ?? of;
 	return {
@@ -56524,7 +56524,7 @@ function iy(e) {
         ${ay(e._t("frontendBuild"), n)}
         ${ay(e._t("portableFormatVersion"), `v${r}`)}
         ${ay(e._t("internalStorageVersion"), `v${i} / v${a}`)}
-        ${ay(e._t("integrationVersion"), "1.9.3-beta.7")}
+        ${ay(e._t("integrationVersion"), "1.9.3-beta.8")}
       </div>
     </section>
 

@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-04 |
+| Referenzversion | 1.9.3-beta.8 |
+| Letzte Synchronisierung | 2026-12-05 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -350,7 +350,7 @@ Angenommene Rückkehrvorbereitung wird getrennt von Wochenvorbereitung mit Raums
 
 `climate_preconditioning_display` folgt demselben Modell `text`, `chart` oder `both`. Die Überschrift zeigt weiter den geplanten oder aktiven Zustand; die optionale zweite Zeile nennt Sollwert und berechneten Start. Reine Grafikansicht behält nur den Zustand über der aufklappbaren Vorschau. Beide Grafikbereiche beginnen eingeklappt, sofern nichts anderes konfiguriert ist. Die Option für den Anfangszustand erscheint im visuellen Editor nur bei gewählter Grafik. Zeitleistentitel, aktives Profil und aktiver Modus behalten eigene Sichtbarkeitsoptionen; Modus- und Profilchips verwenden eine geringere kartenspezifische Höhe. Manuelles Aufklappen bleibt lokal in der laufenden Kartensitzung.
 
-Die temporäre Anpassung öffnet ein Kartenformular für alle von Klimaentität und Dienst unterstützten Optionen: Sollwert oder Bereich, Dauer, HVAC-Modus, Lüfter, Preset, Schwenken, horizontales Schwenken und Luftfeuchtigkeit. Pause erlaubt eine befristete oder unbefristete Dauer und die Wahl zwischen unveränderter Klimaentität und Ausschalten. `pause_id` wird in der Karte nicht angeboten; es identifiziert Pausengründe von Automatisierungen. Könnte eine Pause einen anderen Verantwortlichen oder Grund besitzen, öffnet die Karte Velair, statt Gründe stillschweigend zu löschen. Manuelle Steuerung kann aus der Karte zur automatischen Steuerung zurückkehren.
+Die temporäre Anpassung öffnet ein Kartenformular für einen absoluten Sollwert oder Bereich und die von der Klimaentität unterstützten Optionen: Dauer, HVAC-Modus, Lüfter, Preset, Schwenken, horizontales Schwenken und Luftfeuchtigkeit. Pause erlaubt eine befristete oder unbefristete Dauer und die Wahl zwischen unveränderter Klimaentität und Ausschalten. `pause_id` wird in der Karte nicht angeboten; es identifiziert Pausengründe von Automatisierungen. Könnte eine Pause einen anderen Verantwortlichen oder Grund besitzen, öffnet die Karte Velair, statt Gründe stillschweigend zu löschen. Manuelle Steuerung kann aus der Karte zur automatischen Steuerung zurückkehren.
 Diese lokalen Aktionen werden für extern ausgeführte Zonen nie gezeigt. Temporäre Anpassung und Pause/Fortsetzen lassen sich unabhängig ausblenden und in derselben geordneten Aktionsliste wie Skriptlinks verschieben. Verhalten, Beschriftungen, Symbole und Formulare liefert Velair; sie sind nicht anpassbar.
 
 Die Aktionsliste kann auch selbst ausgewählte Home-Assistant-Entitäten `script.*` enthalten. Jeder Link besitzt einen kartenspezifischen Namen, ein MDI-Symbol, eine Farbe und optional eine Bestätigung. Velair speichert nur diese Darstellungseinstellungen in der Lovelace-Karte und startet die gewählte Entität über `script.turn_on`. Skript, Berechtigungen und Aktionen verbleiben bei Home Assistant. Die Karte akzeptiert kein beliebiges JavaScript, Templates, Dienstdaten oder eingebettete Aktionsfolgen. Skriptlinks müssen daher ohne erforderliche Eingabefelder ausführbar sein. Definiere nötige Werte im Home-Assistant-Skript oder hinterlege dort Standardwerte.
@@ -932,6 +932,34 @@ data:
 Velair erfasst den wiederherstellbaren Zustand vor dem Anwenden. Ist die Klimaentität nicht verfügbar und ihr Zustand nicht sicher erfassbar, wird die Anpassung abgewiesen.
 
 Eine Bereichsanpassung verwendet `target_temp_low` und `target_temp_high` statt `temperature`, nach denselben Regeln wie `velair.set_temperature`.
+
+Alternativ kann `temperature_offset` statt `temperature` oder eines Solltemperaturbereichs angegeben werden. Velair liest den aktuell vom Gerät gemeldeten Sollwert, bevor es Korrekturen von Room Assist oder der Vorbereitung aufhebt, addiert die vorzeichenbehaftete Differenz einmal und startet eine gewöhnliche temporäre Anpassung mit festem Sollwert. Der Zeitplansollwert wird weder verwendet noch nachgeführt. Die Differenz verwendet die in Home Assistant konfigurierte Temperatureinheit, auch bei Gruppen mit unterschiedlichen nativen Geräteeinheiten: Negative Werte senken den Sollwert, positive erhöhen ihn, auch beim Kühlen.
+
+Beispielsweise lässt sich der aktuelle Gerätesollwert um drei Grad senken:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Um ihn stattdessen um zwei Grad zu erhöhen:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Überschreitet der berechnete Sollwert die wirksamen Klimagrenzen von Velair, verwendet die relative temporäre Anpassung den nächstgelegenen unterstützten Sollwert. Eine dauerhafte Home-Assistant-Benachrichtigung nennt den angeforderten Sollwert, den angewandten Sollwert und die erreichte Grenze. Normales Runden auf den Temperaturschritt des Geräts erzeugt diese Warnung nicht. Beispielsweise startet `28 °C + 5 °C` bei einer Obergrenze von `30 °C` eine temporäre Anpassung auf `30 °C`. Bei Bereichen werden beide Grenzen gemeinsam unter Beibehaltung der Breite verschoben: Aus `20–24 °C + 3 °C` wird bei einer Obergrenze von `25 °C` der Bereich `21–25 °C`. Auch wenn eine Grenze die Verschiebung vollständig verhindert, startet eine temporäre Anpassung mit dem unveränderten Sollwert.
+
+Eine relative temporäre Anpassung erfordert einen gültigen gemeldeten Sollwert sowie ein kompatibles Sollwertformat und einen kompatiblen HVAC-Modus. Fehlende, ungültige oder nicht verfügbare Zustände werden abgewiesen; Velair ersetzt sie nicht durch die Raumtemperatur oder einen Zeitplansollwert. Gruppen erfordern einen gemeinsamen gemeldeten Gerätesollwert. Ein neuer Dienstaufruf liest den Sollwert erneut und kann Differenzen aufsummieren; erneute Übertragungsversuche und Neustarts verwenden den gespeicherten absoluten Sollwert. Dauer, Abbruch, Ersetzung und Rückkehrverhalten entsprechen anderen temporären Anpassungen. Formulare im Panel und in der Karte nehmen weiterhin absolute Sollwerte an.
+
+Die Grenzwertbenachrichtigung wird erstellt, nachdem Home Assistant die begrenzte temporäre Anpassung angenommen hat; ein Fehler bei der Benachrichtigung blockiert die Klimasteuerung nicht. Die Warnung endet mit ihrer temporären Anpassung oder einer erfolgreichen Ersetzung. Beim Start entfernt die Integration alte Warnungen, ohne die Differenz neu zu berechnen oder die Warnung erneut zu erstellen. Das Ereignis `boost_started` meldet wie gewohnt den ermittelten absoluten Sollwert.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`

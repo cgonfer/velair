@@ -8028,6 +8028,12 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
                 (
                     "persistent_notification",
                     "dismiss",
+                    {"notification_id": "velair_boost_limit_climate_salon"},
+                    True,
+                ),
+                (
+                    "persistent_notification",
+                    "dismiss",
                     {"notification_id": "velair_room_assist_limit_climate_salon"},
                     True,
                 )

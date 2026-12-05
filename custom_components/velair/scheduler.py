@@ -20,6 +20,8 @@ from .boost_return import (
     pending_boost_return,
     return_authority_changed,
 )
+from .boost_notifications import BoostLimitNotifications
+from .relative_boost import resolve_relative_boost
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -463,6 +465,10 @@ class VelairScheduler:
         self._room_sensor_assist_listener_scheduled = False
         self._room_sensor_assist_locks: dict[str, asyncio.Lock] = {}
         self._zone_override_locks: dict[str, _ReentrantAsyncLock] = {}
+        self._boost_limit_notifications = BoostLimitNotifications(
+            self._hass,
+            lambda entity_id: self._data["zones"].get(entity_id, {}).get("override"),
+        )
         self._room_sensor_assist_generations: dict[str, int] = {}
         self._room_sensor_assist_suppressed: set[str] = set()
         self._room_sensor_assist_limit_notifications: dict[str, tuple[object, ...]] = {}
@@ -814,6 +820,8 @@ class VelairScheduler:
     def _prepare_runtime_projection(self, now=None, *, configuration=False, entities=None,
                                     refresh_horizon=False, clear_applied=True, publish=True, hydrate_completed=False):
         """Prepare selected controls or a coherent complete publication."""
+        if configuration:
+            self._boost_limit_notifications.reconcile()
         projection = self._schedule_projection
         self._projection_horizon_refresh_pending |= refresh_horizon
         if projection.preparing:
@@ -1503,6 +1511,7 @@ class VelairScheduler:
             if zone.get("pending_boost_return")}
         self._refresh_capability_listener()
         for entity_id in sorted(self._data["zones"]):
+            await self._boost_limit_notifications.async_startup_cleanup(entity_id)
             if entity_id in self._room_sensor_assist_notification_cleanup_done:
                 continue
             if await async_dismiss_room_assist_limit_notification(
@@ -1524,6 +1533,7 @@ class VelairScheduler:
     async def async_stop(self) -> None:
         """Stop scheduling events."""
         self._stopped = True
+        await self._boost_limit_notifications.async_stop()
         self._projection_started = False
         self._startup_pending.clear()
         self._boost_return_startup_pending.clear()
@@ -3668,6 +3678,7 @@ class VelairScheduler:
         *,
         target_temp_low: float | None = None,
         target_temp_high: float | None = None,
+        temperature_offset: float | None = None,
         fan_mode: str | None = None,
         humidity: float | None = None,
         preset_mode: str | None = None,
@@ -3681,20 +3692,40 @@ class VelairScheduler:
         # already-due canonical reason before that transaction completes.
         if self._zone_pause_reasons(entity_id):
             raise ValueError(f"Cannot start boost while {entity_id} is paused")
-        target = temperature_target_from_mapping(
-            {
-                **({"temperature": temperature} if temperature is not None else {}),
-                **({ATTR_TARGET_TEMP_LOW: target_temp_low} if target_temp_low is not None else {}),
-                **({ATTR_TARGET_TEMP_HIGH: target_temp_high} if target_temp_high is not None else {}),
-            }
-        )
+        relative_result = None
         async with self._zone_override_lock(entity_id):
             self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
             self._ensure_local_execution(entity_id)
-            normalized_target = {
-                key: self.normalize_target_temperature(entity_id, value)
-                for key, value in target.items()
-            }
+            if temperature_offset is not None:
+                if any(value is not None for value in (temperature, target_temp_low, target_temp_high)):
+                    raise ValueError("temperature_offset cannot be combined with absolute targets")
+                # Read once, before any await or retirement of assisted targets.
+                # This reference is distinct from Boost's existing restore state.
+                state = self.climate_state(entity_id)
+                snapshot = self._climate_manager.climate_state_snapshot_from_state(entity_id, state)
+                reference = {key: snapshot[key] for key in (
+                    "temperature", ATTR_TARGET_TEMP_LOW, ATTR_TARGET_TEMP_HIGH,
+                ) if key in snapshot}
+                if state is not None and any(
+                    isinstance(state.attributes.get(key), bool) for key in reference
+                ):
+                    raise ValueError("A valid current equipment target is required for a relative Boost")
+                minimum, maximum = self.get_temperature_limits(entity_id)
+                relative_result = resolve_relative_boost(
+                    reference, temperature_offset, minimum, maximum,
+                    self.get_temperature_step(entity_id),
+                )
+                normalized_target = relative_result.target
+            else:
+                target = temperature_target_from_mapping({
+                    **({"temperature": temperature} if temperature is not None else {}),
+                    **({ATTR_TARGET_TEMP_LOW: target_temp_low} if target_temp_low is not None else {}),
+                    **({ATTR_TARGET_TEMP_HIGH: target_temp_high} if target_temp_high is not None else {}),
+                })
+                normalized_target = {
+                    key: self.normalize_target_temperature(entity_id, value)
+                    for key, value in target.items()
+                }
             is_range = ATTR_TARGET_TEMP_LOW in normalized_target
             self._climate_manager.validate_temperature_target(
                 entity_id,
@@ -3702,6 +3733,24 @@ class VelairScheduler:
                 hvac_mode=hvac_mode,
                 ensure_on=True,
             )
+            if relative_result is not None and isinstance(self._climate_manager, GroupClimateManager):
+                unit = self._climate_manager.temperature_unit(entity_id)
+                for member in self._climate_manager.members(entity_id):
+                    manager = self._physical_climate_manager
+                    member_unit = manager.temperature_unit(member)
+                    member_state = self._hass.states.get(member)
+                    if member_state is None or member_state.state in ("unknown", "unavailable") or any(
+                        isinstance(member_state.attributes.get(key), bool) for key in normalized_target
+                    ):
+                        raise ValueError("A valid current equipment target is required for every group member")
+                    manager.validate_temperature_target(
+                        member, range_target=is_range, hvac_mode=hvac_mode, ensure_on=True,
+                    )
+                    for value in normalized_target.values():
+                        converted = absolute_temperature(value, unit, member_unit)
+                        normalized = manager.normalize_target_temperature(member, converted)
+                        if not math.isclose(normalized, converted, rel_tol=0, abs_tol=1e-6):
+                            raise ValueError("Relative Boost target is incompatible with a group member's temperature grid")
             climate_options = self._climate_options_for_entity(
                 entity_id,
                 _climate_options(
@@ -3719,6 +3768,7 @@ class VelairScheduler:
                 hvac_mode=hvac_mode,
                 climate_options=climate_options,
             )
+            boost_override = self._data["zones"][entity_id]["override"]
         self.async_schedule_next_event()
         announced = False
 
@@ -3786,6 +3836,13 @@ class VelairScheduler:
                     swing_mode=event.swing_mode,
                     swing_horizontal_mode=event.swing_horizontal_mode,
                 )
+                if current is boost_override:
+                    unit_getter = getattr(self._climate_manager, "temperature_unit", None)
+                    await self._boost_limit_notifications.async_update(
+                        entity_id, boost_override, relative_result,
+                        unit_getter(entity_id) if unit_getter else CELSIUS,
+                        lambda: is_current() and not self._stopped,
+                    )
 
             return Delivery(apply, commit)
 

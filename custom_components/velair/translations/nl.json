@@ -352,6 +352,16 @@
           "description": "Te vertalen blueprintmelding. Vul de teruggegeven benoemde plaatshouders vóór weergave in met de context van de automatisering."
         }
       }
+    },
+    "boost": {
+      "name": "Tijdelijke aanpassing",
+      "description": "Pas de regeling van één zone tijdelijk aan met een absoluut doel, een doeltemperatuurbereik of een verschil dat één keer wordt berekend op basis van het huidige instelpunt van het apparaat. Bij afloop geldt het normale terugkeergedrag van een tijdelijke aanpassing.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Temperatuurverschil",
+          "description": "Verschil met teken in de temperatuureenheid die in Home Assistant is ingesteld, één keer berekend op basis van het gemelde instelpunt van het apparaat voordat de tijdelijke aanpassing start. Verschuift een bereik als geheel. Kan niet met absolute doelen worden gecombineerd. Apparaatgrenzen verkleinen de aanpassing en veroorzaken een blijvende melding; gewone afronding op de temperatuurstap doet dat niet."
+        }
+      }
     }
   },
   "selector": {
@@ -392,6 +402,10 @@
     "notification_seasonal_sensor_title": "Velair: temperatuur niet beschikbaar",
     "notification_seasonal_sensor_message": "Automatisering {automation_name} ({automation_id}) kan {sensor_name} ({sensor_id}) niet gebruiken: waarde `{value}`, eenheid `{unit}`. Een eindig getal en de eenheid °C of °F zijn vereist. Seizoensacties zijn onderbroken; de huidige selectie blijft behouden.",
     "notification_seasonal_configuration_title": "Velair: ongeldige seizoensconfiguratie",
-    "notification_seasonal_configuration_message": "Controleer {automation_name} ({automation_id}): de onderste drempel moet lager zijn dan de bovenste, de eenheid moet °C of °F zijn en de vertraging moet positief zijn. Seizoensacties worden pas na de correctie uitgevoerd."
+    "notification_seasonal_configuration_message": "Controleer {automation_name} ({automation_id}): de onderste drempel moet lager zijn dan de bovenste, de eenheid moet °C of °F zijn en de vertraging moet positief zijn. Seizoensacties worden pas na de correctie uitgevoerd.",
+    "notification_boost_maximum_title": "Doel van tijdelijke Velair-aanpassing begrensd",
+    "notification_boost_maximum_message": "De relatieve tijdelijke aanpassing voor `{entity_id}` vroeg {requested}. De hoogste ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. De tijdelijke aanpassing blijft actief met dit begrensde doel. [Velair openen](/velair).",
+    "notification_boost_minimum_title": "Doel van tijdelijke Velair-aanpassing begrensd",
+    "notification_boost_minimum_message": "De relatieve tijdelijke aanpassing voor `{entity_id}` vroeg {requested}. De laagste ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. De tijdelijke aanpassing blijft actief met dit begrensde doel. [Velair openen](/velair)."
   }
 }

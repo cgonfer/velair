@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-04 |
+| Version de référence | 1.9.3-beta.8 |
+| Dernière synchronisation | 2026-12-05 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -734,8 +734,8 @@ pas de commande trompeuse permettant de développer le panneau.
 
 `climate_preconditioning_display` suit le même modèle `text`, `chart` ou `both`. La préparation d’un retour accepté est séparée de l’anticipation hebdomadaire, avec état de la pièce, début estimé, cible et motif pertinent. Ces détails décrivent le retour enregistré et l’intention de contrôle, pas l’activité physique. Les commandes intégrées de Retour ponctuel montrent seulement le point éligible de l’équipement sélectionné, sans pastilles de préparation, et conservent son nom et son début estimé dans la légende. Sans point actuel, une brève explication d’état/motif remplace la chronologie. L’arrivée reste modifiable et l’annulation disponible ; ces actions affectent toujours le retour du foyer. La chronologie mesure le temps vers l’arrivée, pas la progression thermique. L’en-tête du préconditionnement garde l’état programmé ou actif visible, avec une seconde ligne facultative pour cible et début calculé. Le mode graphique seul garde cet état au-dessus de l’aperçu développable. Les deux sections graphiques démarrent repliées sauf configuration contraire ; l’option d’état initial apparaît dans l’éditeur visuel uniquement si un graphique est sélectionné. Le titre de chronologie, le Profil et le Mode actifs gardent leurs options de visibilité ; les pastilles Mode/Profil ont une hauteur réduite pour la carte. L’ouverture manuelle reste locale à la session de carte.
 
-Forçage ouvre un formulaire dans la carte pour chaque option prise en charge par
-l’appareil et le service : consigne ou plage, durée, mode HVAC, ventilation,
+Forçage ouvre un formulaire dans la carte pour une consigne absolue ou une plage
+et les options prises en charge par l’appareil : durée, mode HVAC, ventilation,
 préréglage, oscillation, oscillation horizontale et humidité. Pause permet de
 choisir une durée finie ou indéfinie et de laisser l’appareil inchangé ou de
 l’éteindre. La carte n’expose pas `pause_id`, réservé à l’identification des
@@ -1829,6 +1829,34 @@ capturé de façon sûre.
 
 Un forçage de plage utilise `target_temp_low` et `target_temp_high` à la place
 de `temperature`, selon les mêmes règles que `velair.set_temperature`.
+
+Vous pouvez aussi fournir `temperature_offset` au lieu de `temperature` ou d’une plage de températures cibles. Velair lit la consigne actuellement signalée par l’appareil avant de retirer les corrections de Room Assist ou de préparation, ajoute une seule fois le décalage signé, puis lance un forçage ordinaire à consigne fixe. Il n’utilise ni ne suit la consigne programmée. Le décalage utilise l’unité de température configurée dans Home Assistant, y compris pour les groupes d’appareils aux unités natives différentes : une valeur négative abaisse la consigne et une valeur positive l’augmente, y compris en refroidissement.
+
+Par exemple, pour abaisser de trois degrés la consigne actuelle de l’appareil :
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Pour l’augmenter de deux degrés :
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Si la consigne calculée dépasse les limites effectives de l’appareil dans Velair, le forçage relatif utilise la consigne prise en charge la plus proche et indique la consigne demandée, la consigne appliquée et la limite atteinte dans une seule notification persistante Home Assistant. L’arrondi habituel au pas de température de l’appareil ne crée pas cet avertissement. Par exemple, `28 °C + 5 °C` avec un maximum de `30 °C` lance un forçage à `30 °C`. Pour les plages, les deux bornes sont décalées ensemble en conservant la largeur : `20–24 °C + 3 °C` avec un maximum de `25 °C` devient `21–25 °C`. Un décalage entièrement bloqué par une limite lance tout de même un forçage avec la consigne inchangée.
+
+Un forçage relatif nécessite une consigne signalée valide ainsi qu’un format de consigne et un mode HVAC compatibles. Un état absent, invalide ou indisponible est refusé ; Velair ne le remplace pas par la température ambiante ou une consigne programmée. Les groupes nécessitent une consigne commune signalée par les appareils. Chaque nouvel appel du service relit la consigne et peut cumuler les décalages ; les nouvelles tentatives de transmission et les redémarrages réutilisent la consigne absolue enregistrée. La durée, l’annulation, le remplacement et le comportement de retour sont identiques à ceux des autres forçages. Les formulaires du panneau et des cartes continuent d’accepter des consignes absolues.
+
+La notification de limite est créée après que Home Assistant a accepté le forçage limité ; un échec de notification ne bloque pas la commande de l’appareil. L’avertissement prend fin avec son forçage ou lors d’un remplacement réussi. Le démarrage de l’intégration efface les anciens avertissements sans recalculer le décalage ni recréer l’avertissement. L’événement `boost_started` indique la consigne absolue résolue comme d’habitude.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`

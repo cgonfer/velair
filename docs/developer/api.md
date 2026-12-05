@@ -496,7 +496,7 @@ its absence when using an older backend.
     "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.7"
+    "integration": "1.9.3-beta.8"
   }
 }
 ```

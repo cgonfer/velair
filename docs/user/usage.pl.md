@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.7 |
-| Ostatnia synchronizacja | 2026-12-04 |
+| Wersja odniesienia | 1.9.3-beta.8 |
+| Ostatnia synchronizacja | 2026-12-05 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -349,7 +349,7 @@ Oś czasu i Room Assist używają tych samych grafik co panel Velair. Na wąskic
 
 Ustawienie `climate_preconditioning_display` działa analogicznie. Przyjęte przygotowanie na powrót jest odróżnione od wyprzedzenia tygodniowego: stan pomieszczenia, szacowany początek, cel przyjazdu i powód. Opisuje zapisany powrót oraz zamiar sterowania, nie fizyczną pracę. Osadzony jednorazowy powrót pokazuje tylko kwalifikujący się punkt wybranego termostatu z nazwą i szacowanym początkiem w legendzie, bez znaczników przygotowania. Gdy brak bieżącego punktu, krótkie wyjaśnienie stanu/powodu zastępuje oś. Przyjazd pozostaje edytowalny, anulowanie dostępne, a działania obejmują cały dom. Oś mierzy czas do przyjazdu, nie postęp cieplny. Nagłówek zachowuje stan zaplanowanego lub aktywnego przygotowania, a drugi wiersz może pokazywać temperaturę docelową i godzinę rozpoczęcia. Widok samego wykresu pokazuje tylko stan nad rozwijanym podglądem. Obie grafiki są domyślnie zwinięte; opcja początkowego rozwinięcia jest dostępna tylko po wybraniu widoku z wykresem. Tytuł osi czasu oraz znaczniki aktywnego Profilu i Trybu mają niezależne ustawienia widoczności. Znaczniki Trybu i Profilu mają mniejszą wysokość, dostosowaną do karty. Ręczna zmiana rozwinięcia jest zachowywana w bieżącej sesji.
 
-Wzmocnienie otwiera formularz obsługiwanych opcji encji i usługi: pojedynczej temperatury lub zakresu, czasu trwania, trybu HVAC, wentylatora, presetu, oscylacji, oscylacji poziomej i wilgotności. Pauza pozwala wybrać czas trwania albo wstrzymanie bezterminowe oraz pozostawienie urządzenia w obecnym stanie albo jego wyłączenie. Karta nie udostępnia `pause_id`, ponieważ to pole służy powodom Pauzy tworzonym przez automatyzacje. Jeśli Pauza może należeć do innego właściciela lub obejmować inny powód, karta otwiera Velair zamiast usuwać ją bez wyraźnej decyzji. Z karty można też wznowić automatykę po Regulacji ręcznej. Lokalne działania Velair nie są dostępne dla stref wykonywanych zewnętrznie. Wzmocnienie oraz Pauzę i Wznowienie można niezależnie ukrywać i przesuwać na liście razem z własnymi skrótami skryptowymi. Ich działanie, etykiety, ikony i formularze dostarcza Velair i nie można ich konfigurować.
+Wzmocnienie otwiera formularz w karcie dla bezwzględnej temperatury docelowej lub zakresu oraz opcji obsługiwanych przez encję klimatu: czasu trwania, trybu HVAC, wentylatora, presetu, oscylacji, oscylacji poziomej i wilgotności. Pauza pozwala wybrać czas trwania albo wstrzymanie bezterminowe oraz pozostawienie urządzenia w obecnym stanie albo jego wyłączenie. Karta nie udostępnia `pause_id`, ponieważ to pole służy powodom Pauzy tworzonym przez automatyzacje. Jeśli Pauza może należeć do innego właściciela lub obejmować inny powód, karta otwiera Velair zamiast usuwać ją bez wyraźnej decyzji. Z karty można też wznowić automatykę po Regulacji ręcznej. Lokalne działania Velair nie są dostępne dla stref wykonywanych zewnętrznie. Wzmocnienie oraz Pauzę i Wznowienie można niezależnie ukrywać i przesuwać na liście razem z własnymi skrótami skryptowymi. Ich działanie, etykiety, ikony i formularze dostarcza Velair i nie można ich konfigurować.
 
 Lista działań może także zawierać wybrane przez użytkownika encje `script.*` Home Assistant. Każdy skrót ma nazwę lokalną dla karty, ikonę MDI, kolor i opcjonalne potwierdzenie. Velair zapisuje w karcie Lovelace tylko te ustawienia prezentacji i uruchamia wybraną encję przez `script.turn_on`; sam skrypt, jego uprawnienia i działania nadal należą do Home Assistant. Karta nie przyjmuje dowolnego JavaScript, szablonów, danych usług ani osadzonych sekwencji działań. Skróty skryptowe muszą więc działać bez wymaganych pól wejściowych. Wymagane wartości zdefiniuj wewnątrz skryptu Home Assistant albo zapewnij tam wartości domyślne.
 
@@ -878,6 +878,34 @@ data:
 Przed zastosowaniem Wzmocnienia Velair zapisuje stan urządzenia, który można potem przywrócić. Odrzuca Wzmocnienie, gdy encja jest niedostępna i nie można bezpiecznie zapamiętać tego stanu.
 
 Wzmocnienie z zakresem korzysta z `target_temp_low` i `target_temp_high` zamiast `temperature`, zgodnie z tymi samymi zasadami co `velair.set_temperature`.
+
+Zamiast `temperature` lub zakresu temperatur docelowych można podać `temperature_offset`. Velair odczytuje bieżącą temperaturę docelową zgłaszaną przez urządzenie przed usunięciem korekt Room Assist lub przygotowania, jednorazowo dodaje przesunięcie ze znakiem i uruchamia zwykłe Wzmocnienie ze stałą temperaturą docelową. Nie korzysta z celu harmonogramu ani nie podąża za jego zmianami. Przesunięcie używa jednostki temperatury skonfigurowanej w Home Assistant, również w grupach urządzeń o różnych jednostkach natywnych: wartość ujemna obniża temperaturę docelową, a dodatnia ją podnosi, także podczas chłodzenia.
+
+Na przykład, aby obniżyć bieżącą temperaturę docelową urządzenia o trzy stopnie:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Aby zamiast tego podnieść ją o dwa stopnie:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Jeśli obliczona temperatura docelowa przekracza efektywne limity encji klimatu w Velair, względne Wzmocnienie używa najbliższej obsługiwanej temperatury i podaje żądaną temperaturę, zastosowaną temperaturę oraz osiągnięty limit w jednym trwałym powiadomieniu Home Assistant. Zwykłe zaokrąglenie do kroku temperatury urządzenia nie powoduje takiego ostrzeżenia. Na przykład `28 °C + 5 °C` przy maksimum `30 °C` uruchamia Wzmocnienie na `30 °C`. W przypadku zakresów obie granice przesuwają się razem, zachowując szerokość: `20–24 °C + 3 °C` przy maksimum `25 °C` daje `21–25 °C`. Przesunięcie całkowicie zablokowane przez limit nadal uruchamia Wzmocnienie z niezmienioną temperaturą docelową.
+
+Względne Wzmocnienie wymaga prawidłowej zgłaszanej temperatury docelowej oraz zgodnego formatu celu i trybu HVAC. Brakujący, nieprawidłowy lub niedostępny stan jest odrzucany; Velair nie zastępuje go temperaturą pokojową ani celem harmonogramu. Grupy wymagają wspólnej zgłaszanej temperatury docelowej urządzeń. Nowe wywołanie usługi ponownie odczytuje cel i może kumulować przesunięcia; ponowienia wysyłania i ponowne uruchomienia wykorzystują zapisaną bezwzględną temperaturę docelową. Czas trwania, anulowanie, zastępowanie i powrót działają tak samo jak przy innych Wzmocnieniach. Formularze panelu i karty nadal przyjmują bezwzględne temperatury docelowe.
+
+Powiadomienie o limicie jest tworzone po zaakceptowaniu ograniczonego Wzmocnienia przez Home Assistant; błąd powiadomienia nie blokuje sterowania klimatem. Ostrzeżenie kończy się wraz ze swoim Wzmocnieniem lub po jego pomyślnym zastąpieniu. Uruchomienie integracji usuwa stare ostrzeżenia bez ponownego obliczania przesunięcia ani odtwarzania ostrzeżenia. Zdarzenie `boost_started` jak zwykle zgłasza wynikową bezwzględną temperaturę docelową.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`

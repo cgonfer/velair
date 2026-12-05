@@ -747,8 +747,8 @@ active Profile, and active Mode each retain their own visibility option; the
 Mode and Profile chips use a reduced card-specific height. Manual expansion
 state remains local to the live card session.
 
-Boost opens an in-card form for every option supported by the climate and the
-service: target or range, duration, HVAC mode, fan, preset, swing, horizontal
+Boost opens an in-card form for an absolute target or range and the options
+supported by the climate: duration, HVAC mode, fan, preset, swing, horizontal
 swing, and humidity. Pause lets the user choose a finite or indefinite duration
 and whether to leave the climate unchanged or turn it off. The card does not
 expose `pause_id`, which is reserved for identifying automation-owned reasons.
@@ -1806,6 +1806,57 @@ Velair captures the restorable climate state before applying the boost. A boost 
 
 A range Boost uses `target_temp_low` and `target_temp_high` in place of
 `temperature`, following the same rules as `velair.set_temperature`.
+
+Alternatively, provide `temperature_offset` instead of `temperature` or a target
+range. Velair reads the climate's current reported equipment target before
+clearing Room Assist or preparation corrections, adds the signed offset once,
+and starts an ordinary fixed-target Boost. It does not use or follow the
+scheduled target. The offset uses Home Assistant's configured temperature unit,
+including groups with mixed native device units: negative lowers the target and
+positive raises it, including in cooling.
+
+For example, reduce the current equipment target by three degrees:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+To raise it by two degrees instead:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+If the calculated target exceeds Velair's effective climate limits, the relative
+Boost uses the nearest supported target and reports the requested target,
+applied target and reached limit in one persistent Home Assistant notification.
+Ordinary rounding to the equipment's temperature step does not create that
+warning. For example, `28 °C + 5 °C` with maximum `30 °C` starts a Boost at
+`30 °C`. For ranges, both limits shift together and keep their width:
+`20–24 °C + 3 °C` with maximum `25 °C` becomes `21–25 °C`. An offset blocked
+entirely by a limit still starts a Boost at the unchanged target.
+
+A relative Boost requires a valid reported target and compatible target format
+and HVAC mode. Missing, invalid or unavailable state is rejected; Velair does
+not substitute room temperature or a scheduled target. Groups require a common
+reported equipment target. A new service call reads the target again and may
+accumulate offsets; delivery retries and restarts reuse the stored absolute
+target. Duration, cancellation, replacement and return behavior are the same as
+other Boosts. Panel and card forms continue to accept absolute targets.
+
+The limit notification is created after Home Assistant accepts the limited
+Boost; a notification failure does not block climate control. The warning ends
+with its Boost or a successful replacement. Integration startup clears old
+warnings without recalculating the offset or recreating the warning. The
+`boost_started` event reports the resolved absolute target as usual.
 
 ### `velair.cancel_boost`
 

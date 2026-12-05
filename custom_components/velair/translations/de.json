@@ -162,6 +162,16 @@
     }
   },
   "services": {
+    "boost": {
+      "name": "Temporäre Anpassung",
+      "description": "Übersteuert eine Zone vorübergehend mit einem absoluten Sollwert, einem Solltemperaturbereich oder einer einmalig aus dem aktuellen Gerätesollwert berechneten Differenz. Nach Ablauf gilt das normale Rückkehrverhalten der temporären Anpassung.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Temperaturdifferenz",
+          "description": "Vorzeichenbehaftete Differenz in der in Home Assistant konfigurierten Temperatureinheit, einmalig aus dem gemeldeten Gerätesollwert vor Beginn der temporären Anpassung berechnet. Verschiebt einen Bereich als Ganzes. Nicht mit absoluten Sollwerten kombinierbar. Gerätegrenzen verringern die Anpassung und erzeugen eine dauerhafte Benachrichtigung; normales Runden auf Temperaturschritte nicht."
+        }
+      }
+    },
     "start_planned_return": {
       "name": "Ich gehe",
       "description": "Plant eine einmalige Rückkehr zu einem zukünftigen Datum und Zeitpunkt mit gespeicherten Modi und automatischer Zeitplanung. Mit konfigurierten Anwesenheitsquellen wird auf bestätigte Abwesenheit gewartet, sofern Abwesenheitsmodus jetzt anwenden nicht aktiviert ist; ohne Quellen wird Abwesenheit sofort aktiviert. Funktioniert bei deaktivierter Wochenroutine und aktualisiert eine aktive Abwesenheit.",
@@ -371,6 +381,10 @@
     }
   },
   "common": {
+    "notification_boost_maximum_title": "Velair: Sollwert der temporären Anpassung begrenzt",
+    "notification_boost_maximum_message": "Die relative temporäre Anpassung für `{entity_id}` hat {requested} angefordert. Die unterstützte Obergrenze liegt bei {limit}, deshalb hat Velair {applied} angewendet. Die temporäre Anpassung bleibt mit diesem begrenzten Sollwert aktiv. [Velair öffnen](/velair).",
+    "notification_boost_minimum_title": "Velair: Sollwert der temporären Anpassung begrenzt",
+    "notification_boost_minimum_message": "Die relative temporäre Anpassung für `{entity_id}` hat {requested} angefordert. Die unterstützte Untergrenze liegt bei {limit}, deshalb hat Velair {applied} angewendet. Die temporäre Anpassung bleibt mit diesem begrenzten Sollwert aktiv. [Velair öffnen](/velair).",
     "notification_room_assist_maximum_title": "Velair: Room Assist-Sollwert begrenzt",
     "notification_room_assist_maximum_message": "Room Assist hat den von `{entity_id}` unterstützten maximalen Sollwert erreicht. Angefordert wurden {requested}; die unterstützte Grenze liegt bei {limit}, deshalb hat Velair {applied} angewendet. Weitere Korrekturen sind begrenzt, bis die Messwerte wieder im unterstützten Bereich des Thermostats liegen. [Velair öffnen](/velair).",
     "notification_room_assist_minimum_title": "Velair: Room Assist-Sollwert begrenzt",

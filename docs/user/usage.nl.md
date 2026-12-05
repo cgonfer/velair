@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.7 |
-| Laatst gesynchroniseerd | 2026-12-04 |
+| Referentieversie | 1.9.3-beta.8 |
+| Laatst gesynchroniseerd | 2026-12-05 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -364,7 +364,7 @@ Geaccepteerde terugkeervoorbereiding wordt apart van weekvoorbereiding getoond m
 
 `climate_preconditioning_display` volgt hetzelfde model. De kop houdt geplande of actieve toestand zichtbaar; de optionele tweede regel toont doel en berekende start. Alleen een grafiek houdt uitsluitend de toestand boven de uitklapbare vooruitblik. Beide grafische onderdelen beginnen ingeklapt tenzij anders ingesteld; de editor toont die beginoptie alleen bij een grafiek. Tijdlijntitel, actief profiel en actieve modus hebben elk zichtbaarheid; modus- en profielchips gebruiken een lagere kaarthoogte. Handmatig uitklappen blijft lokaal voor de sessie.
 
-Tijdelijke aanpassing opent een kaartformulier voor alle opties die apparaat en service ondersteunen: doeltemperatuur of bereik, duur, HVAC-modus, ventilator, preset, oscillatie, horizontale oscillatie en vochtigheid. Pauze biedt beperkte of onbeperkte duur en de keuze apparaat ongewijzigd te laten of uit te schakelen. De kaart toont `pause_id` niet; dat identificeert redenen van automatiseringen. Als een pauze een andere eigenaar of reden kan hebben, opent de kaart Velair in plaats van redenen stilzwijgend te wissen. Handmatige regeling kan vanuit de kaart worden hervat. Deze lokale acties verschijnen niet voor extern uitgevoerde zones. Tijdelijke aanpassing en Pauze/Hervatten kunnen onafhankelijk verborgen of verplaatst worden in dezelfde geordende lijst als scripts. Hun gedrag, labels, iconen en formulieren komen van Velair en zijn niet aanpasbaar.
+Tijdelijke aanpassing opent een kaartformulier voor een absolute doeltemperatuur of een bereik en de opties die het apparaat ondersteunt: duur, HVAC-modus, ventilator, preset, oscillatie, horizontale oscillatie en vochtigheid. Pauze biedt beperkte of onbeperkte duur en de keuze apparaat ongewijzigd te laten of uit te schakelen. De kaart toont `pause_id` niet; dat identificeert redenen van automatiseringen. Als een pauze een andere eigenaar of reden kan hebben, opent de kaart Velair in plaats van redenen stilzwijgend te wissen. Handmatige regeling kan vanuit de kaart worden hervat. Deze lokale acties verschijnen niet voor extern uitgevoerde zones. Tijdelijke aanpassing en Pauze/Hervatten kunnen onafhankelijk verborgen of verplaatst worden in dezelfde geordende lijst als scripts. Hun gedrag, labels, iconen en formulieren komen van Velair en zijn niet aanpasbaar.
 
 De actielijst kan ook gekozen Home Assistant-`script.*`-entiteiten bevatten. Elke snelkoppeling heeft een lokale kaartnaam, MDI-icoon, kleur en optionele bevestiging. Velair bewaart alleen deze presentatie in Lovelace en voert het script uit via `script.turn_on`; scriptinhoud, rechten en acties blijven bij Home Assistant. De kaart accepteert geen vrije JavaScript, sjablonen, servicegegevens of ingebedde actiereeksen. Scripts moeten zonder verplichte invoervelden kunnen starten: definieer benodigde waarden in het script of geef daar standaardwaarden.
 
@@ -851,6 +851,34 @@ data:
 ```
 
 Velair legt herstelbare toestand vóór toepassing vast. Is het apparaat niet beschikbaar en kan dit niet veilig, dan wordt starten afgewezen. Een bereik gebruikt `target_temp_low` en `target_temp_high` in plaats van `temperature`, volgens dezelfde regels als `velair.set_temperature`.
+
+Je kunt ook `temperature_offset` opgeven in plaats van `temperature` of een doeltemperatuurbereik. Velair leest de huidige door het apparaat gemelde doeltemperatuur voordat de correcties van Room Assist of voorbereiding worden verwijderd, telt het verschil met teken er één keer bij op en start een gewone tijdelijke aanpassing met een vaste doeltemperatuur. Het geplande doel wordt niet gebruikt of gevolgd. Het verschil gebruikt de temperatuureenheid die in Home Assistant is ingesteld, ook bij groepen met apparaten die verschillende eigen temperatuureenheden gebruiken: een negatieve waarde verlaagt het doel en een positieve waarde verhoogt het, ook bij koeling.
+
+Bijvoorbeeld, om de huidige doeltemperatuur van het apparaat met drie graden te verlagen:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Om deze in plaats daarvan met twee graden te verhogen:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Als het berekende doel buiten de effectieve apparaatgrenzen in Velair valt, gebruikt de relatieve tijdelijke aanpassing het dichtstbijzijnde ondersteunde doel. Eén blijvende Home Assistant-melding vermeldt het gevraagde doel, het toegepaste doel en de bereikte grens. Gewone afronding op de temperatuurstap van het apparaat veroorzaakt deze waarschuwing niet. Bijvoorbeeld, `28 °C + 5 °C` met een maximum van `30 °C` start een tijdelijke aanpassing op `30 °C`. Bij bereiken verschuiven beide grenzen samen en blijft de breedte gelijk: `20–24 °C + 3 °C` met een maximum van `25 °C` wordt `21–25 °C`. Een verschil dat volledig door een grens wordt tegengehouden, start toch een tijdelijke aanpassing met een ongewijzigd doel.
+
+Een relatieve tijdelijke aanpassing vereist een geldig gemeld doel en een compatibel doelformaat en compatibele HVAC-modus. Een ontbrekende, ongeldige of onbeschikbare toestand wordt geweigerd; Velair gebruikt geen kamertemperatuur of gepland doel als vervanging. Groepen vereisen een gemeenschappelijk door de apparaten gemeld doel. Elke nieuwe serviceaanroep leest het doel opnieuw en kan verschillen laten optellen; nieuwe afleverpogingen en herstarts gebruiken het opgeslagen absolute doel opnieuw. Duur, annuleren, vervangen en terugkeergedrag zijn hetzelfde als bij andere tijdelijke aanpassingen. De formulieren in het paneel en de kaarten blijven absolute doelen accepteren.
+
+De grensmelding wordt gemaakt nadat Home Assistant de begrensde tijdelijke aanpassing accepteert; een mislukte melding blokkeert de klimaatregeling niet. De waarschuwing eindigt samen met de bijbehorende tijdelijke aanpassing of na een geslaagde vervanging. Bij het starten van de integratie worden oude waarschuwingen gewist zonder het verschil opnieuw te berekenen of de waarschuwing opnieuw te maken. De gebeurtenis `boost_started` meldt zoals gebruikelijk het berekende absolute doel.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`

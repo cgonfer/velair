@@ -162,6 +162,16 @@
     }
   },
   "services": {
+    "boost": {
+      "name": "Reforço",
+      "description": "Substitui temporariamente o controle de uma zona por uma temperatura-alvo absoluta, uma faixa de temperaturas-alvo ou uma diferença calculada uma única vez a partir da temperatura solicitada atual do equipamento. Ao terminar, segue o comportamento normal de retorno do Reforço.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Diferença de temperatura",
+          "description": "Diferença com sinal na unidade de temperatura configurada no Home Assistant, calculada uma única vez a partir da temperatura solicitada informada pelo equipamento antes do início do Reforço. Desloca uma faixa inteira. Não pode ser combinada com temperaturas-alvo absolutas. Os limites do dispositivo reduzem o ajuste e geram uma notificação persistente; o arredondamento normal para o incremento de temperatura não gera notificação."
+        }
+      }
+    },
     "start_planned_return": {
       "name": "Estou saindo",
       "description": "Planeja um retorno pontual em data e hora futuras usando os Modos salvos e a programação Automática. Com fontes de ocupação configuradas, aguarda a ausência confirmada, a menos que Aplicar modo Ausente agora esteja habilitado; sem fontes, ativa Ausente imediatamente. Funciona com a rotina semanal desabilitada e atualiza uma ausência ativa.",
@@ -371,6 +381,10 @@
     }
   },
   "common": {
+    "notification_boost_maximum_title": "Velair: temperatura-alvo do Reforço limitada",
+    "notification_boost_maximum_message": "O Reforço relativo de `{entity_id}` solicitou {requested}. O limite máximo compatível é {limit}, então o Velair aplicou {applied}. O Reforço permanece ativo com essa temperatura-alvo limitada. [Abrir Velair](/velair).",
+    "notification_boost_minimum_title": "Velair: temperatura-alvo do Reforço limitada",
+    "notification_boost_minimum_message": "O Reforço relativo de `{entity_id}` solicitou {requested}. O limite mínimo compatível é {limit}, então o Velair aplicou {applied}. O Reforço permanece ativo com essa temperatura-alvo limitada. [Abrir Velair](/velair).",
     "notification_room_assist_maximum_title": "Velair: temperatura alvo do Room Assist limitada",
     "notification_room_assist_maximum_message": "O Room Assist atingiu a temperatura alvo máxima compatível com `{entity_id}`. Solicitou {requested}; o limite compatível é {limit}, então o Velair aplicou {applied}. As correções adicionais ficam limitadas até as leituras voltarem à faixa compatível com o termostato. [Abrir Velair](/velair).",
     "notification_room_assist_minimum_title": "Velair: temperatura alvo do Room Assist limitada",

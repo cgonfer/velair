@@ -352,6 +352,16 @@
           "description": "Una entidad de climatización gestionada o una lista. Todos los destinos deben ser válidos antes de eliminar ninguna excepción."
         }
       }
+    },
+    "boost": {
+      "name": "Refuerzo",
+      "description": "Anula temporalmente una zona con un objetivo absoluto, un intervalo de temperaturas objetivo o un desplazamiento calculado una sola vez a partir de la consigna actual del equipo. Al finalizar, utiliza el comportamiento de retorno habitual del Refuerzo.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Desplazamiento de temperatura",
+          "description": "Diferencia con signo en la unidad de temperatura configurada en Home Assistant, calculada una sola vez a partir de la consigna comunicada por el equipo antes de iniciar el Refuerzo. Desplaza un intervalo completo. No puede combinarse con objetivos absolutos. Los límites del dispositivo reducen el ajuste y crean una notificación persistente; el redondeo normal al paso de temperatura no la crea."
+        }
+      }
     }
   },
   "selector": {
@@ -392,6 +402,10 @@
     "notification_seasonal_sensor_title": "Velair: temperatura no disponible",
     "notification_seasonal_sensor_message": "La automatización {automation_name} ({automation_id}) no puede utilizar {sensor_name} ({sensor_id}): valor `{value}`, unidad `{unit}`. Se requiere un número finito y una unidad °C o °F. Las acciones estacionales están suspendidas; se conserva la selección vigente.",
     "notification_seasonal_configuration_title": "Velair: configuración estacional incorrecta",
-    "notification_seasonal_configuration_message": "Revisa {automation_name} ({automation_id}): el umbral inferior debe ser menor que el superior, la unidad debe ser °C o °F y el retraso debe ser positivo. No se ejecutarán acciones estacionales hasta corregirlo."
+    "notification_seasonal_configuration_message": "Revisa {automation_name} ({automation_id}): el umbral inferior debe ser menor que el superior, la unidad debe ser °C o °F y el retraso debe ser positivo. No se ejecutarán acciones estacionales hasta corregirlo.",
+    "notification_boost_maximum_title": "Objetivo del Refuerzo de Velair limitado",
+    "notification_boost_maximum_message": "El Refuerzo relativo de `{entity_id}` solicitó {requested}. El límite máximo admitido es {limit}, por lo que Velair aplicó {applied}. El Refuerzo sigue activo con este objetivo limitado. [Abrir Velair](/velair).",
+    "notification_boost_minimum_title": "Objetivo del Refuerzo de Velair limitado",
+    "notification_boost_minimum_message": "El Refuerzo relativo de `{entity_id}` solicitó {requested}. El límite mínimo admitido es {limit}, por lo que Velair aplicó {applied}. El Refuerzo sigue activo con este objetivo limitado. [Abrir Velair](/velair)."
   }
 }

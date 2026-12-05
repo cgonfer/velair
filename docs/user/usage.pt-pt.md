@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-04 |
+| Versão de referência | 1.9.3-beta.8 |
+| Última sincronização | 2026-12-05 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -335,7 +335,7 @@ As secções de linha temporal e Room Assist reutilizam os gráficos corresponde
 
 `climate_preconditioning_display` segue o mesmo modelo `text`, `chart` ou `both`. A preparação de regresso aceita é identificada separadamente da antecipação semanal, com estado do ambiente, início estimado, alvo de chegada e motivo relevante. Esses detalhes descrevem o regresso guardado e a intenção atual de controlo; não confirmam a operação física. Controlos embutidos de Regresso pontual mostram apenas o ponto de preparação elegível do equipamento selecionado, sem etiquetas de preparação; sua legenda mostra nome e início estimado. Sem ponto atual disponível, uma explicação breve de estado/motivo substitui a linha do tempo. A chegada guardada continua editável e o cancelamento disponível; essas ações ainda afetam o regresso da casa inteira. A linha do tempo mede tempo até a chegada, não progresso térmico. Seu título mantém visível o estado programado ou ativo, e a segunda linha opcional identifica a temperatura-alvo e o início calculado. O modo apenas gráfico mantém apenas esse estado acima da pré-visualização expansível. Ambas as secções gráficas começam recolhidas, exceto se configuradas de outra forma, e a opção de estado inicial aparece no editor visual apenas quando um gráfico é selecionado. O título da linha temporal, o perfil ativo e o modo ativo mantêm as suas próprias opções de visibilidade; os marcadores de modo e perfil usam uma altura reduzida específica do cartão. O estado de expansão manual permanece local à sessão ativa do cartão.
 
-Reforço abre um formulário no cartão com todas as opções suportadas pelo termóstato e pelo serviço: temperatura-alvo ou intervalo, duração, modo HVAC, ventilação, predefinição, oscilação, oscilação horizontal e humidade. Pausa permite escolher uma duração finita ou indefinida e se o termóstato deve permanecer como está ou ser desligado. O cartão não expõe `pause_id`, reservado para identificar motivos de pausa pertencentes a automações. Quando uma pausa pode ter outro responsável ou motivo, o cartão abre o Velair em vez de limpar motivos implicitamente. O controlo manual pode voltar ao automático pelo cartão. Essas ações locais nunca aparecem em zonas com execução externa. Reforço e Pausa/Retomar podem ser ocultados separadamente e movidos na mesma lista ordenada de ações que os atalhos de scripts. O seu comportamento, rótulos, ícones e formulários são fornecidos pelo Velair e não podem ser personalizados.
+Reforço abre um formulário no cartão para uma temperatura-alvo absoluta ou intervalo e as opções suportadas pelo termóstato: duração, modo HVAC, ventilação, predefinição, oscilação, oscilação horizontal e humidade. Pausa permite escolher uma duração finita ou indefinida e se o termóstato deve permanecer como está ou ser desligado. O cartão não expõe `pause_id`, reservado para identificar motivos de pausa pertencentes a automações. Quando uma pausa pode ter outro responsável ou motivo, o cartão abre o Velair em vez de limpar motivos implicitamente. O controlo manual pode voltar ao automático pelo cartão. Essas ações locais nunca aparecem em zonas com execução externa. Reforço e Pausa/Retomar podem ser ocultados separadamente e movidos na mesma lista ordenada de ações que os atalhos de scripts. O seu comportamento, rótulos, ícones e formulários são fornecidos pelo Velair e não podem ser personalizados.
 
 A lista de ações também pode conter entidades `script.*` do Home Assistant selecionadas pelo utilizador. Cada atalho tem um nome local ao cartão, ícone MDI, cor e confirmação opcional. O Velair armazena apenas essas definições de apresentação no cartão Lovelace e executa a entidade selecionada por `script.turn_on`; o script, as suas permissões e as suas ações continuam sob responsabilidade do Home Assistant. O cartão não aceita JavaScript arbitrário, templates, dados de serviços nem sequências de ações incorporadas. Por isso, atalhos de scripts precisam de funcionar sem campos de entrada obrigatórios; defina os valores necessários no script do Home Assistant ou forneça valores predefinidos nele. Cada ação pode utilizar `placement: auto` ou `placement: more`. Ações automáticas usam as três primeiras posições diretas disponíveis e passam para **Mais** quando essas posições estão ocupadas. Ações atribuídas a `more` sempre ficam nesse menu, independentemente da sua posição na lista ordenada. O limite de três posições é fixo, não uma configuração extra de exibição. **Mais** é omitido quando não contém ações; **Abrir Velair** permanece como item final fixo e não faz o menu aparecer sozinho. Atalhos de scripts continuam disponíveis em zonas com execução externa, pois são ações independentes do Home Assistant, enquanto ações exclusivas do Velair mantêm as suas restrições normais de controlo e disponibilidade.
 
@@ -909,6 +909,34 @@ data:
 O Velair captura o estado restaurável do termóstato antes de aplicar o reforço. Um reforço é rejeitado quando o termóstato está indisponível e esse estado não pode ser capturado com segurança.
 
 Um reforço com intervalo usa `target_temp_low` e `target_temp_high` no lugar de `temperature`, seguindo as mesmas regras de `velair.set_temperature`.
+
+Em alternativa, forneça `temperature_offset` em vez de `temperature` ou de um intervalo de temperaturas-alvo. O Velair lê a temperatura-alvo atual comunicada pelo equipamento antes de remover as correções do Room Assist ou da preparação, soma a diferença com sinal uma única vez e inicia um Reforço comum com temperatura-alvo fixa. Não usa nem acompanha a temperatura-alvo da programação. A diferença usa a unidade de temperatura configurada no Home Assistant, incluindo grupos com dispositivos de unidades nativas diferentes: valores negativos reduzem a temperatura-alvo e positivos elevam-na, incluindo no arrefecimento.
+
+Por exemplo, para reduzir a temperatura-alvo atual do equipamento em três graus:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Para a elevar em dois graus:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Se a temperatura-alvo calculada ultrapassar os limites efetivos de climatização do Velair, o Reforço relativo usa a temperatura-alvo suportada mais próxima e indica a temperatura pedida, a aplicada e o limite atingido numa única notificação persistente do Home Assistant. O arredondamento normal para o incremento de temperatura do equipamento não gera este aviso. Por exemplo, `28 °C + 5 °C` com máximo de `30 °C` inicia um Reforço a `30 °C`. Nos intervalos, os dois limites deslocam-se em conjunto, mantendo a largura: `20–24 °C + 3 °C` com máximo de `25 °C` torna-se `21–25 °C`. Uma diferença totalmente bloqueada por um limite continua a iniciar um Reforço com a temperatura-alvo inalterada.
+
+Um Reforço relativo exige uma temperatura-alvo comunicada válida e um formato de alvo e modo HVAC compatíveis. Estados ausentes, inválidos ou indisponíveis são rejeitados; o Velair não os substitui pela temperatura da divisão nem por uma temperatura-alvo da programação. Os grupos exigem uma temperatura-alvo comum comunicada pelos equipamentos. Uma nova chamada de serviço lê novamente a temperatura-alvo e pode acumular diferenças; novas tentativas de envio e reinícios reutilizam a temperatura-alvo absoluta guardada. Duração, cancelamento, substituição e regresso seguem o mesmo comportamento dos outros Reforços. Os formulários do painel e do cartão continuam a aceitar temperaturas-alvo absolutas.
+
+A notificação de limite é criada depois de o Home Assistant aceitar o Reforço limitado; uma falha na notificação não bloqueia o controlo de climatização. O aviso termina com o respetivo Reforço ou após uma substituição bem-sucedida. O arranque da integração limpa avisos antigos sem recalcular a diferença nem recriar o aviso. O evento `boost_started` indica a temperatura-alvo absoluta resolvida, como habitualmente.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`

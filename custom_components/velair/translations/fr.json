@@ -352,6 +352,16 @@
           "description": "Notification du blueprint à traduire. Remplacez les paramètres nommés renvoyés par les valeurs du contexte de l’automatisation avant de l’afficher."
         }
       }
+    },
+    "boost": {
+      "name": "Forçage",
+      "description": "Remplace temporairement la commande d’une zone par une consigne absolue, une plage de températures cibles ou un décalage calculé une seule fois à partir de la consigne actuelle de l’appareil. À la fin, le comportement de retour habituel du forçage s’applique.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Décalage de température",
+          "description": "Différence signée dans l’unité de température configurée dans Home Assistant, calculée une seule fois à partir de la consigne signalée par l’appareil avant le début du forçage. Décale une plage entière. Ne peut pas être combinée avec des consignes absolues. Les limites de l’appareil réduisent l’ajustement et créent une notification persistante ; l’arrondi habituel au pas de température n’en crée pas."
+        }
+      }
     }
   },
   "selector": {
@@ -392,6 +402,10 @@
     "notification_seasonal_sensor_title": "Velair : température indisponible",
     "notification_seasonal_sensor_message": "L’automatisation {automation_name} ({automation_id}) ne peut pas utiliser {sensor_name} ({sensor_id}) : valeur `{value}`, unité `{unit}`. Un nombre fini et une unité °C ou °F sont nécessaires. Les actions saisonnières sont suspendues ; la sélection actuelle est conservée.",
     "notification_seasonal_configuration_title": "Velair : configuration saisonnière incorrecte",
-    "notification_seasonal_configuration_message": "Vérifiez {automation_name} ({automation_id}) : le seuil inférieur doit être plus petit que le seuil supérieur, l’unité doit être °C ou °F et le délai doit être positif. Les actions saisonnières ne seront pas exécutées avant correction."
+    "notification_seasonal_configuration_message": "Vérifiez {automation_name} ({automation_id}) : le seuil inférieur doit être plus petit que le seuil supérieur, l’unité doit être °C ou °F et le délai doit être positif. Les actions saisonnières ne seront pas exécutées avant correction.",
+    "notification_boost_maximum_title": "Consigne du forçage Velair limitée",
+    "notification_boost_maximum_message": "Le forçage relatif de `{entity_id}` a demandé {requested}. La limite maximale prise en charge est {limit}, Velair a donc appliqué {applied}. Le forçage reste actif avec cette consigne limitée. [Ouvrir Velair](/velair).",
+    "notification_boost_minimum_title": "Consigne du forçage Velair limitée",
+    "notification_boost_minimum_message": "Le forçage relatif de `{entity_id}` a demandé {requested}. La limite minimale prise en charge est {limit}, Velair a donc appliqué {applied}. Le forçage reste actif avec cette consigne limitée. [Ouvrir Velair](/velair)."
   }
 }

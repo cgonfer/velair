@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](usage.md) · [Español](usage.es.md) · [Fra
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.7 |
-| Última sincronización | 2026-12-04 |
+| Versión de referencia | 1.9.3-beta.8 |
+| Última sincronización | 2026-12-05 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -343,7 +343,7 @@ Las secciones de línea temporal y Room Assist reutilizan los gráficos correspo
 
 `climate_preconditioning_display` sigue el mismo modelo `text`, `chart` o `both`. La preparación de un regreso aceptado se identifica por separado de la anticipación semanal, con estado de la estancia, inicio estimado, objetivo de llegada y motivo pertinente. Estos detalles describen el regreso guardado y la intención actual de control; no confirman actividad física del dispositivo. Los controles integrados de Regreso puntual muestran solo el punto compatible del equipo seleccionado, sin indicadores de preparación, y conservan su nombre e inicio estimado en la leyenda. Si no hay un punto actual, una explicación breve de estado/motivo sustituye el gráfico. La llegada guardada sigue editable y Cancelar continúa disponible; estas acciones siguen afectando al regreso del hogar. La línea temporal mide tiempo hacia la llegada, no progreso térmico. El encabezado de preacondicionamiento mantiene visible el estado programado o activo y su segunda línea opcional identifica objetivo e inicio calculado. El modo de solo gráfico conserva solo ese estado sobre la vista previa ampliable. Ambas secciones gráficas comienzan contraídas salvo configuración contraria; la opción de estado inicial solo se muestra en el editor cuando se selecciona un gráfico. El título de la línea temporal, Perfil activo y Modo activo conservan opciones de visibilidad propias; los chips de Modo y Perfil tienen menor altura específica de card. La expansión manual permanece local a la sesión activa.
 
-Refuerzo abre un formulario dentro de la tarjeta para todas las opciones compatibles con el climatizador y el servicio: objetivo o rango, duración, modo HVAC, ventilador, preset, oscilación, oscilación horizontal y humedad. Pausa permite elegir una duración finita o indefinida y si se deja el climatizador sin cambios o se apaga. La tarjeta no expone `pause_id`, reservado para identificar motivos pertenecientes a automatizaciones. Cuando una pausa puede tener otro propietario o motivo, la tarjeta abre Velair en lugar de eliminar motivos implícitamente. Desde la tarjeta puede devolverse el control manual al automático. Estas acciones locales nunca se muestran para zonas de ejecución externa. Refuerzo y Pausa/Reanudar pueden ocultarse por separado y moverse dentro de la misma lista ordenada que los accesos a scripts. Velair proporciona su comportamiento, etiquetas, iconos y formularios, que no son personalizables.
+Refuerzo abre un formulario dentro de la tarjeta para un objetivo absoluto o un rango y las opciones compatibles con el climatizador: duración, modo HVAC, ventilador, preset, oscilación, oscilación horizontal y humedad. Pausa permite elegir una duración finita o indefinida y si se deja el climatizador sin cambios o se apaga. La tarjeta no expone `pause_id`, reservado para identificar motivos pertenecientes a automatizaciones. Cuando una pausa puede tener otro propietario o motivo, la tarjeta abre Velair en lugar de eliminar motivos implícitamente. Desde la tarjeta puede devolverse el control manual al automático. Estas acciones locales nunca se muestran para zonas de ejecución externa. Refuerzo y Pausa/Reanudar pueden ocultarse por separado y moverse dentro de la misma lista ordenada que los accesos a scripts. Velair proporciona su comportamiento, etiquetas, iconos y formularios, que no son personalizables.
 
 La lista de acciones también puede contener entidades `script.*` de Home Assistant seleccionadas por el usuario. Cada acceso tiene un nombre local a la tarjeta, icono MDI, color y confirmación opcional. Velair solo almacena esos ajustes de presentación en la tarjeta Lovelace y ejecuta la entidad seleccionada mediante `script.turn_on`; Home Assistant sigue siendo el responsable del script, sus permisos y sus acciones. La tarjeta no acepta JavaScript arbitrario, plantillas, cargas de servicios ni secuencias de acciones integradas. Por tanto, los accesos a scripts deben poder ejecutarse sin campos de entrada obligatorios; define los valores necesarios dentro del script de Home Assistant o proporciona valores predeterminados allí. Cada acción puede utilizar `placement: auto` o `placement: more`. Las acciones automáticas utilizan las tres primeras posiciones directas disponibles y pasan a **Más** cuando esas posiciones están ocupadas. Las acciones asignadas a `more` permanecen siempre en ese menú, independientemente de su posición en la lista ordenada. El límite de tres posiciones es fijo, no otro ajuste de visualización. **Más** se omite cuando no contiene acciones; **Abrir Velair** sigue siendo su último elemento fijo y no hace aparecer el menú por sí solo. Los accesos a scripts siguen disponibles para zonas de ejecución externa porque son acciones independientes de Home Assistant, mientras las acciones exclusivas de Velair conservan sus restricciones normales de control y disponibilidad.
 
@@ -932,6 +932,34 @@ data:
 Velair captura el estado del equipo de climatización restaurable antes de aplicar el Refuerzo. El Refuerzo se rechaza cuando el climatizador no está disponible y ese estado no puede capturarse con seguridad.
 
 Un Refuerzo de rango utiliza `target_temp_low` y `target_temp_high` en lugar de `temperature`, siguiendo las mismas reglas que `velair.set_temperature`.
+
+Como alternativa, indica `temperature_offset` en lugar de `temperature` o de un intervalo de temperaturas objetivo. Velair lee el objetivo actual que comunica el equipo de climatización antes de retirar las correcciones de Room Assist o de preparación, suma una sola vez el desplazamiento con su signo e inicia un Refuerzo normal con un objetivo fijo. No utiliza ni sigue el objetivo programado. El desplazamiento usa la unidad de temperatura configurada en Home Assistant, también en grupos cuyos dispositivos tienen unidades nativas distintas: un valor negativo reduce el objetivo y uno positivo lo aumenta, también en refrigeración.
+
+Por ejemplo, para reducir en tres grados el objetivo actual del equipo:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Para aumentarlo en dos grados:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Si el objetivo calculado supera los límites efectivos del climatizador en Velair, el Refuerzo relativo utiliza el objetivo compatible más cercano e informa del objetivo solicitado, el objetivo aplicado y el límite alcanzado en una única notificación persistente de Home Assistant. El redondeo normal al paso de temperatura del equipo no genera esa advertencia. Por ejemplo, `28 °C + 5 °C` con un máximo de `30 °C` inicia un Refuerzo a `30 °C`. En los intervalos, ambos límites se desplazan juntos y conservan su amplitud: `20–24 °C + 3 °C` con un máximo de `25 °C` se convierte en `21–25 °C`. Un desplazamiento bloqueado por completo por un límite sigue iniciando un Refuerzo con el objetivo sin cambios.
+
+Un Refuerzo relativo requiere un objetivo comunicado válido y un formato de objetivo y un modo HVAC compatibles. Se rechazan los estados ausentes, no válidos o no disponibles; Velair no los sustituye por la temperatura ambiente ni por un objetivo programado. Los grupos requieren un objetivo común comunicado por los equipos. Cada nueva llamada al servicio vuelve a leer el objetivo y puede acumular desplazamientos; los reintentos de entrega y los reinicios reutilizan el objetivo absoluto almacenado. La duración, la cancelación, la sustitución y el comportamiento de retorno son los mismos que en otros Refuerzos. Los formularios del panel y de las tarjetas siguen aceptando objetivos absolutos.
+
+La notificación de límite se crea después de que Home Assistant acepte el Refuerzo limitado; un fallo de la notificación no bloquea el control de climatización. La advertencia termina con su Refuerzo o con una sustitución correcta. Al iniciar la integración se borran las advertencias anteriores sin recalcular el desplazamiento ni recrear la advertencia. El evento `boost_started` informa del objetivo absoluto resuelto, como de costumbre.
 
 <a id="velaircancel_boost"></a>
 
