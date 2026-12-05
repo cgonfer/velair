@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](room-groups.md) · [Español](room-groups.es.
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.0-beta.6 |
-| Ultima sincronizzazione | 2026-11-08 |
+| Versione di riferimento | 1.9.3-beta.7 |
+| Ultima sincronizzazione | 2026-12-03 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -125,6 +125,8 @@ Questo controllo Manuale/Automatico è distinto dalla Modalità **Manuale** usat
 ## Ordine di visualizzazione
 
 Usa i controlli di ordinamento nelle Impostazioni per spostare gruppi e dispositivi indipendenti. Un nuovo gruppo prende inizialmente la posizione del primo membro. Ordina i membri nel dettaglio della scheda Gruppi stanza. La Panoramica espande il gruppo in voci individuali consecutive in quell’ordine; i selettori di programmazione mostrano una sola voce per il gruppo. Entrambi gli ordini sono salvati dal backend.
+
+La libreria Gruppi stanza offre anche **Sposta su** e **Sposta giù**. Questi comandi spostano i gruppi nello stesso ordine di unità salvato: i dispositivi indipendenti mantengono le proprie posizioni mentre i gruppi si scambiano le loro. Il risultato è condiviso con Impostazioni e le altre viste per unità. Ogni spostamento viene salvato subito, indipendentemente dalle modifiche in sospeso a membri o configurazione.
 
 L’elenco mostra solo i membri selezionati. I nuovi vengono aggiunti in fondo senza cambiare l’ordine esistente. Usa le frecce per riordinare e il cestino per rimuovere un membro. Gli elenchi lunghi possono essere espansi. Le modifiche ai membri si applicano solo dopo revisione e salvataggio.
 

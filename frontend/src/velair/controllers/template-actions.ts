@@ -30,7 +30,7 @@ export type TemplateActionsHost = {
   _selectedEntity?: string;
   _selectedTemplateKey: string;
   _selectedWeekday: string;
-  _templateAction?: "save" | "delete";
+  _templateAction?: "save" | "delete" | "order";
   _templateApplyOpen: boolean;
   _templateApplyTargets: Set<string>;
   _templateDirty: boolean;

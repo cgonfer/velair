@@ -8,8 +8,8 @@ Traduções: [Original em inglês](room-groups.md) · [Español](room-groups.es.
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.6 |
-| Última sincronização | 2026-11-08 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -123,6 +123,8 @@ Esse controlo Manual/Automático é separado do nome de Modo **Manual**, usado a
 ## Ordem de apresentação
 
 Use os controlos de ordenação existentes em Definições para mover grupos e dispositivos independentes. Um grupo novo assume inicialmente a posição de o seu primeiro membro na ordem atual. Ordene os membros no painel de detalhes do separador Grupos de divisão. A Visão geral expande o grupo em entradas individuais consecutivas nessa ordem; os seletores de programação mostram uma entrada do grupo. Ambas as ordens são guardadas pelo backend.
+
+A biblioteca de Grupos de divisão também disponibiliza **Subir** e **Mover para baixo**. Estes controlos movem os grupos na mesma ordem de unidades guardada: os equipamentos independentes mantêm as posições enquanto os grupos trocam de posição. O resultado é partilhado com Definições e outras vistas por unidade. Cada movimento é guardado imediatamente, independentemente de alterações pendentes dos membros ou da configuração do grupo.
 
 A lista mostra apenas os membros selecionados. Novas seleções são acrescentadas ao final sem mudar a ordem existente. Use as setas para ordenar e o controlo de remoção para retirar um membro. Listas longas podem ser expandidas para mostrar todos. Mudanças de composição só se aplicam depois de rever e guardar o grupo.
 

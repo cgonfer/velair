@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](zone-sensors.md) · [Español](zone-sensors.es.m
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.1 |
-| Laatst gesynchroniseerd | 2026-10-11 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -28,6 +28,23 @@ Ze beschrijven verschillende lagen. Een zone kan automatisch worden bestuurd ter
 De afzonderlijke sensor **Omgevingsconditie** biedt ingeschakelde `derived_metrics` en de geordende runtime-inzichten `insights` wanneer Comfort actief is. Inzichten bevatten `code`, `kind`, `tone` en onderbouwende `metrics`; ze dienen alleen ter informatie en voeren nooit klimaatopdrachten uit. Zie [Omgevingscomfort](comfort.nl.md#comfort-insights).
 
 Met optionele buitenvergelijking bevat dezelfde sensor ook `outdoor`: bronmetingen, afzonderlijke absolute luchtvochtigheid binnen en buiten, onafhankelijke kwaliteit en de betekenisvolle ventilatiekans of afweging. Velair maakt geen proxy-entiteiten voor afzonderlijke metingen. Wel wordt één aparte enum-sensor **Ventilatiemogelijkheid** gemaakt voor de door de backend bepaalde automatiseringssamenvatting hieronder.
+
+<a id="comfort-history"></a>
+## Comfortgeschiedenis
+
+Als deze entiteiten zijn opgenomen in Home Assistant Recorder, blijven hun hoofdstatussen geregistreerd. Om databasegroei te beperken registreert Velair naast die statussen alleen de volgende aangepaste Comfort-attributen:
+
+| Sensor | Aangepaste attributen behouden in nieuwe Recorder-geschiedenis |
+| --- | --- |
+| Omgevingsconditie | `data_quality`, `data_issues` |
+| Ventilatiekans | `reason`, `blocked_by` |
+| Luchtkwaliteit | `availability` |
+
+Andere Comfort-attributen, waaronder `comfort_zone`, `derived_metrics`, `outdoor`, bronverwijzingen en inzichten, blijven live beschikbaar met hun oorspronkelijke namen en structuur. Sjablonen en automatiseringen kunnen nog op wijzigingen reageren, maar kunnen deze details niet uit nieuwe historische registraties ophalen. Standaard entiteitsmetadata van Home Assistant blijven ongewijzigd.
+
+Dit beleid geldt voor Eenvoudige, Begeleide en eigen temperatuurafhankelijke Comfort-modellen, inclusief optionele meetwaarden en buitenvergelijking. De registratie van oorspronkelijke temperatuur-, vochtigheids- of CO2-bronentiteiten verandert niet en blijft je eigen Recorder-configuratie volgen.
+
+Bestaande geschiedenis wordt niet herschreven of verwijderd. De wijziging vermindert toekomstige opslaggroei; oude registraties blijven onder de ingestelde bewaartermijn en het onderhoud van Home Assistant vallen. Een upgrade verkleint het databasebestand dus niet meteen.
 
 <a id="environmental-condition"></a>
 ## Omgevingsconditie
@@ -163,12 +180,12 @@ Attributen bevatten `evaluation_scope`, `potential_effects`, `blocked_by`, `reas
 Voor een apparaat zoals `climate.living_room` gebruikt een nieuw registeritem normaal ID's zoals:
 
 ```text
-sensor.velair_ventilation_opportunity_living_room
-sensor.velair_control_living_room
-sensor.velair_delivery_diagnostics_living_room
+sensor.velair_living_room_ventilation_opportunity
+sensor.velair_living_room_control
+sensor.velair_living_room_delivery_diagnostics
 ```
 
-Dit zijn voorgestelde ID's, geen blijvende API. Home Assistant kan achtervoegsels toevoegen bij botsingen en gebruikers kunnen entiteiten hernoemen. Kies de werkelijke ID's uit jouw register. De weergavenaam gebruikt de vriendelijke apparaatnaam, de voorgestelde ID de object-ID van het klimaatapparaat. De Velair-serviceapparaatnaam en het gebied maken daar geen deel van uit.
+Dit zijn voorgestelde entiteits-ID’s, geen blijvende API. Home Assistant kan een achtervoegsel toevoegen om een botsing te voorkomen en gebruikers kunnen een entiteit hernoemen. Kies entiteiten op basis van de werkelijke ID’s in jouw Home Assistant-register. De weergavenaam gebruikt de vriendelijke naam van het beheerde klimaatapparaat, terwijl de basis van de oorspronkelijke ID de object-ID van het klimaatapparaat en de sensorfunctie gebruikt. Home Assistant past zijn ingestelde naamgevingsregels voor apparaten en ruimtes op die basis toe. Bestaande geregistreerde ID’s blijven behouden, inclusief aangepaste ID’s. Beheerders kunnen ze desgewenst controleren via **Instellingen → Onderhoud → Entiteits-ID’s van sensoren controleren**; lees de [gebruikershandleiding](usage.nl.md#sensor-entity-ids) voordat je ID’s hernoemt die door automatiseringen of andere onderdelen worden gebruikt.
 
 <a id="zone-control"></a>
 ## Zonebesturing
@@ -265,7 +282,7 @@ Deze automatisering meldt pas als de begrensde herhaalpogingen op zijn. Vervang 
 alias: Velair living room delivery exhausted
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 actions:
   - action: persistent_notification.create
@@ -281,8 +298,8 @@ Deze sjabloonvoorwaarde controleert of Velair nu automatisch bestuurt en een act
 ```yaml
 condition: template
 value_template: >-
-  {{ is_state('sensor.velair_control_living_room', 'automatic')
-     and state_attr('sensor.velair_control_living_room', 'runtime_state')
+  {{ is_state('sensor.velair_living_room_control', 'automatic')
+     and state_attr('sensor.velair_living_room_control', 'runtime_state')
          == 'scheduled' }}
 ```
 

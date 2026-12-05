@@ -8,8 +8,8 @@ Traduções: [Original em inglês](blueprints.md) · [Español](blueprints.es.md
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.4 |
-| Última sincronização | 2026-10-21 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -40,7 +40,7 @@ Os blueprints estão listados em ordem alfabética pelos nomes originais em ingl
 
 Execute as ações escolhidas no Home Assistant quando uma entidade consolidada de ocupação passar a indicar presença ou ausência. As ações podem selecionar um Modo do Velair, ativar um Perfil ou coordenar o Velair com o restante da casa. Uma notificação após um atraso informa quando a ocupação fica indisponível.
 
-**Versão:** 1.0.0 · **Requer:** Home Assistant 2024.6.0+
+**Versão:** 1.1.0 · **Requer:** Home Assistant 2024.6.0+
 
 <p>
   <a href="blueprints/home-away-from-occupancy.pt-br.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Consultar a documentação de Em casa e ausente a partir da ocupação"></a>
@@ -54,7 +54,7 @@ Execute as ações escolhidas no Home Assistant quando uma entidade consolidada 
 
 Pause um ou mais dispositivos de climatização gerenciados pelo Velair enquanto qualquer janela ou porta selecionada permanecer aberta. Depois, retome suas programações apenas quando a automação ainda for responsável pela pausa ativa. Uma notificação do Home Assistant após um atraso identifica os sensores de contato indisponíveis e os termostatos afetados.
 
-**Versão:** 1.0.0 · **Requer:** Home Assistant 2024.6.0+ e Velair 1.6.0+
+**Versão:** 1.1.0 · **Requer:** Home Assistant 2024.6.0+ e Velair 1.6.0+
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.pt-br.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Consultar a documentação de Pausar uma zona enquanto as janelas estão abertas"></a>
@@ -68,9 +68,9 @@ Pause um ou mais dispositivos de climatização gerenciados pelo Velair enquanto
 
 Execute uma única vez as ações configuráveis de inverno, clima ameno ou verão depois que a temperatura permanecer em uma nova faixa sazonal por um atraso positivo, inicialmente de 30 minutos. Variações dentro dessa faixa preservam o prazo e não repetem as ações. Use o editor padrão de ações para escolher Modos do Velair ou outras ações do Home Assistant. Leituras inválidas geram uma notificação imediata; na inicialização, o diagnóstico é verificado sem selecionar uma estação.
 
-As notificações de diagnóstico aceitam os mesmos idiomas do Velair, selecionados explicitamente no blueprint.
+As notificações de diagnóstico usam o idioma geral do Home Assistant quando o serviço de textos de notificação do Velair está disponível. O idioma escolhido no blueprint continua como alternativa sem esse serviço.
 
-**Versão:** 1.1.0 · **Requer:** Home Assistant 2024.6.0+ · **Categoria:** Temperatura / automação sazonal
+**Versão:** 1.2.0 · **Requer:** Home Assistant 2024.6.0+ · **Categoria:** Temperatura / automação sazonal
 
 <p>
   <a href="blueprints/seasonal-climate-selection.pt-br.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Consultar a documentação de Seleção sazonal da climatização"></a>
@@ -94,9 +94,13 @@ As notificações de diagnóstico aceitam os mesmos idiomas do Velair, seleciona
 
 Cada página de blueprint documenta seus próprios requisitos, configuração, exemplo, comportamento de segurança, limitações e etapas de solução de problemas.
 
+- As notificações de diagnóstico usam o idioma geral do Home Assistant quando o serviço de textos de notificação do Velair está disponível, com inglês como alternativa para traduções ausentes. Sem o serviço, os avisos de janelas e presença ficam em inglês; os sazonais usam o idioma alternativo configurado.
+
 <a id="versions-and-updates"></a>
 ## Versões e atualizações
 
 Os blueprints usam versões semânticas próprias, independentes da integração Velair. Os links de importação acompanham intencionalmente a versão contínua de `main`. Importe novamente a mesma URL quando quiser uma atualização compatível para uma automação existente. O Home Assistant não atualiza automaticamente os blueprints importados.
+
+Importe os blueprints novamente e use uma versão do Velair que forneça `velair.get_notification_text` para ativar a seleção automática do idioma das notificações.
 
 Atualizações dentro da versão 1 preservam os nomes dos campos existentes, e todo campo novo tem um valor padrão. Uma mudança incompatível é publicada com outro nome de arquivo e uma nova versão principal, mantendo a URL existente disponível. O Velair não inspeciona nem migra automações do Home Assistant ou dados de `.storage`. **Assumir controle** mantém uma automação independente, mas também interrompe o recebimento de futuras atualizações do blueprint.

@@ -302,3 +302,18 @@ class EffectiveEventsTest(unittest.TestCase):
              patch.object(self.runtime, "profiles", side_effect=AssertionError("reader validated profiles")):
             first = project_next_effective_events(self.owner, NOW)
             self.assertEqual(first, project_next_effective_events(self.owner, NOW))
+
+
+    def test_direct_profile_arrival_projects_its_typed_target_without_a_mode(self):
+        self.runtime.episode['destination_target'] = {'kind': 'profile', 'id': 'return_profile'}
+        self.runtime.episode['destination_mode_id'] = None
+        self.data['modes'] = []
+        self.data['zones'][self.entity]['schedule']['tuesday'] = [{'start': '00:00', 'temperature': 16, 'hvac_mode': 'heat'}]
+        self.data['profiles'][0]['zones'][self.entity]['schedule']['tuesday'] = [{'start': '00:00', 'temperature': 22, 'hvac_mode': 'heat'}]
+        row = self.project()[0]
+        self.assertEqual(row['source'], 'planned_return')
+        self.assertEqual(row['target'], {'kind': 'profile', 'id': 'return_profile'})
+        self.assertIsNone(row['mode_id'])
+        serialized = _serialize_effective_event(row)
+        self.assertEqual(serialized['target'], row['target'])
+        self.assertIsNone(serialized['mode_id'])

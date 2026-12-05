@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 from copy import deepcopy
 from contextlib import nullcontext
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta
 import logging
 import math
@@ -15,9 +15,26 @@ from homeassistant.util import dt as dt_util
 
 from .models import WEEKDAYS, ClimateEvent, temperature_target_from_mapping, normalize_preconditioning_data, preconditioning_observations_for_direction
 from .planned_return_preparation import preparation_status
+from .planned_return_targets import target_from_mapping, target_key, target_mode_id
 from .projection_inputs import input_value, thermal_input
+from .runtime_projection import capability_state_signature
+from .preconditioning_dependencies import occurrence_id
 
 _LOGGER = logging.getLogger(__name__)
+_ARRIVAL_RETRY_DELAYS = (5, 30, 120)
+_PREPARATION_RETRY_DELAYS = (5, 30, 120)
+
+
+@dataclass
+class _PreparationFailure:
+    key: tuple
+    event: ClimateEvent | None
+    phase: str
+    error: tuple
+    attempts: int
+    retry_at: datetime | None
+    retrying: asyncio.Task | None = None
+    recovery_inputs: tuple | None = None
 
 
 def occupancy(state, entity_id=None) -> str:
@@ -66,6 +83,12 @@ class PlannedReturnRuntime:
         self._persistence_depth = 0
         self._reported_confirmation = None
         self._last_error = None
+        self._arrival_retry_episode = None
+        self._arrival_retry_attempts = 0
+        self._arrival_retry_at = None
+        self._arrival_retry_explicit = False
+        self._preparation_failures: dict[str, _PreparationFailure] = {}
+        self._preparation_error_reports: dict[str, tuple] = {}
         self._cancel_previous_episode = None
         self._projection_configuration = None
         self._projection_inputs = None
@@ -95,6 +118,7 @@ class PlannedReturnRuntime:
         self._has_return_master = False
         self._profile_effects = {}
         self._dependency_contexts = {}
+        self._completion_contexts = {}
         self._dependency_context_key = None
         self._dependency_episode_key = None
         self._zone_prediction_inputs = {}
@@ -188,6 +212,9 @@ class PlannedReturnRuntime:
 
     @callback
     def stop(self, *, preserve_confirmation=False):
+        self._clear_arrival_retry()
+        self._preparation_failures.clear()
+        self._preparation_error_reports.clear()
         if self._delivery_refresh is not None:
             self._delivery_refresh.cancel()
             self._delivery_refresh = None
@@ -206,24 +233,154 @@ class PlannedReturnRuntime:
             self._reported_confirmation = None
         self._applied.clear()
 
-    def profiles(self, mode_id):
-        if mode_id == "default":
+    @callback
+    def _clear_arrival_retry(self):
+        if self._arrival_retry_episode is not None:
+            self.error = None
+            self._last_error = None
+        self._arrival_retry_episode = None
+        self._arrival_retry_attempts = 0
+        self._arrival_retry_at = None
+        self._arrival_retry_explicit = False
+
+    @callback
+    def _record_transition_error(self, err):
+        if self._last_error != (type(err).__name__, str(err)):
+            self._emit("error", reason="transition_failed")
+            self._last_error = (type(err).__name__, str(err))
+        self.error = str(err) or type(err).__name__
+
+    @callback
+    def _retry_arrival(self, err, *, explicit):
+        episode_key = self.scheduler._dependency_episode()
+        if self._arrival_retry_episode != episode_key:
+            self._clear_arrival_retry()
+        self._arrival_retry_episode = episode_key
+        self._arrival_retry_explicit = self._arrival_retry_explicit or explicit
+        self._record_transition_error(err)
+        self._arrival_retry_at = None
+        if self._arrival_retry_attempts < len(_ARRIVAL_RETRY_DELAYS):
+            delay = _ARRIVAL_RETRY_DELAYS[self._arrival_retry_attempts]
+            self._arrival_retry_at = dt_util.as_utc(dt_util.now()) + timedelta(seconds=delay)
+            self._arrival_retry_attempts += 1
+
+    def _preparation_failure_key(self, entity):
+        target = self._prepared_nominals.get(entity)
+        return (self.scheduler._dependency_episode(),
+                self._preparation_intent(target) if target is not None else None,
+                self.scheduler._delivery_authority_context(entity))
+
+    def _preparation_recovery_inputs(self, entity):
+        owner = self.scheduler
+        config = self._zone_configs.get(entity) or normalize_preconditioning_data(
+            owner._data["zones"].get(entity, {}).get("preconditioning"))
+        source = owner._temperature_source_entity_id(entity)
+        outdoor = None
+        if config.get("use_outdoor_temperature"):
+            outdoor = (config.get("outdoor_temperature_entity_id"), owner._outdoor_temperature(entity, config))
+        members = owner._data.get("room_groups", {}).get(entity, {}).get("members", ())
+        zone = owner._data["zones"].get(entity, {})
+        return input_value((
+            capability_state_signature(owner.climate_state(entity)),
+            owner._current_hvac_mode(entity), owner._current_temperature(entity),
+            source, outdoor,
+            tuple((member, capability_state_signature(owner.climate_state(member))) for member in members),
+            config, zone.get("enabled"), zone.get("execution"), zone.get("override"), zone.get("pauses"),
+            owner.mode, owner._stopped, owner.temperature_migration_blocked))
+
+    def _preparation_failure(self, entity):
+        failure = self._preparation_failures.get(entity)
+        if failure is None or (self.episode or {}).get("state") != "away":
+            return None
+        key = self._preparation_failure_key(entity)
+        if failure.key == key:
+            return failure
+        # Rebuilding an equivalent projection must not grant a new budget.
+        # Actual target, capability, input or control changes still retire it.
+        return failure if (failure.key[:2] == key[:2]
+                           and failure.recovery_inputs == self._preparation_recovery_inputs(entity)) else None
+
+    def _preparation_blocked(self, entity):
+        failure = self._preparation_failure(entity)
+        return bool(failure and failure.phase != "metadata"
+                    and (failure.retrying is None or failure.retrying is not asyncio.current_task()))
+
+    def _preparation_retry_due(self, entity, now):
+        failure = self._preparation_failure(entity)
+        return bool(failure and failure.retry_at is not None and failure.retry_at <= now)
+
+    @callback
+    def _clear_preparation_failure(self, entity, *, recovered=False):
+        if recovered:
+            self._preparation_error_reports.pop(entity, None)
+        if self._preparation_failures.pop(entity, None) is not None:
+            self._zone_row_inputs.pop(entity, None)
+            self._status_dirty = True
+
+    @callback
+    def _record_preparation_error(self, entity, err, *, event=None, phase="preparation"):
+        """Keep a room failure separate from the household's accepted arrival."""
+        if phase == "preparation":
+            # A rejected first attempt is not a live delivery handoff. Retire
+            # only that unaccepted work so corrected room inputs can retry it.
+            self._delivery_handoffs.pop(entity, None)
+            self.scheduler._invalidate_climate_delivery(entity)
+        key = self._preparation_failure_key(entity)
+        previous = self._preparation_failure(entity)
+        error = (type(err), str(err))
+        # A producer may refresh authority or new room inputs may reopen the
+        # budget. Neither warrants repeating the same incident's traceback.
+        report = (key[0], key[1], phase, error)
+        if self._preparation_error_reports.get(entity) != report:
+            self._preparation_error_reports[entity] = report
+            self._emit("error", entity_id=entity, reason="preparation_failed")
+            _LOGGER.exception("Failed planned return %s for %s", phase, entity)
+        if (self.episode or {}).get("state") == "away":
+            attempts = previous.attempts if previous is not None else 0
+            retry_at = None
+            if attempts < len(_PREPARATION_RETRY_DELAYS):
+                retry_at = dt_util.as_utc(dt_util.now()) + timedelta(seconds=_PREPARATION_RETRY_DELAYS[attempts])
+                attempts += 1
+            self._preparation_failures[entity] = _PreparationFailure(
+                key, event, phase, error, attempts, retry_at,
+                recovery_inputs=self._preparation_recovery_inputs(entity))
+        self._zone_row_inputs.pop(entity, None)
+        self._status_dirty = True
+
+    def profiles(self, target):
+        """Resolve one saved target without copying schedules into configuration."""
+        if isinstance(target, str):
+            target = {"kind": "default"} if target == "default" else {"kind": "mode", "id": target}
+        if target["kind"] == "default":
             return []
-        mode = next((item for item in self.scheduler.get_modes() if item["key"] == mode_id), None)
-        if mode is None:
-            raise ValueError(f"Unknown return mode: {mode_id}")
-        # Validation canonicalizes schedules. Read projections must not silently
-        # normalize persisted profiles while describing a return.
-        profiles = [deepcopy(self.scheduler._profile_by_id(key)) for key in mode["profile_ids"]]
+        if target["kind"] == "profile":
+            keys = [target["id"]]
+        else:
+            mode = next((item for item in self.scheduler.get_modes() if item["key"] == target["id"]), None)
+            if mode is None:
+                raise ValueError(f"Unknown return mode: {target['id']}")
+            keys = mode["profile_ids"]
+        # Read projections must not normalize persisted Profile schedules.
+        profiles = [deepcopy(self.scheduler._profile_by_id(key)) for key in keys]
         if any(item is None for item in profiles):
-            raise ValueError("Return mode references a missing profile")
+            raise ValueError("Return target references a missing profile")
         for item in profiles:
             self.scheduler._validate_profile(item)
         return profiles
 
+    @staticmethod
+    def endpoint_fields(mapping):
+        """Keep canonical references and old mode projections coherent."""
+        fields = {}
+        for endpoint in ("away", "destination"):
+            target = target_from_mapping(mapping, endpoint)
+            fields[f"{endpoint}_target"] = target
+            fields[f"{endpoint}_mode_id"] = target_mode_id(target)
+        return fields
+
     def validate_transition(self):
         owner = self.scheduler
-        configurations = [owner._active_profiles(), self.profiles(self.config["away_mode_id"]), self.profiles(self.config["destination_mode_id"])]
+        configurations = [owner._active_profiles(), self.profiles(target_from_mapping(self.config, "away")), self.profiles(target_from_mapping(self.config, "destination"))]
         for entity in owner._data["zones"]:
             if owner._is_external_execution(entity):
                 effects = [owner._profile_effect_from_profiles(profiles, entity) for profiles in configurations]
@@ -238,15 +395,16 @@ class PlannedReturnRuntime:
         self._projection_eligibility = None
         self._projected_profiles.clear()
 
-    def _profiles_for_projection(self, mode_id):
-        if mode_id not in self._projected_profiles:
+    def _profiles_for_projection(self, target):
+        key = target_key(target)
+        if key not in self._projected_profiles:
             try:
-                self._projected_profiles[mode_id] = self.profiles(mode_id)
+                self._projected_profiles[key] = self.profiles(target)
             except ValueError:
-                self._projected_profiles[mode_id] = None
-        profiles = self._projected_profiles[mode_id]
+                self._projected_profiles[key] = None
+        profiles = self._projected_profiles[key]
         if profiles is None:
-            raise ValueError("Return mode references a missing or invalid profile")
+            raise ValueError("Return target references a missing or invalid profile")
         return profiles
 
     def prepared_profiles(self):
@@ -268,8 +426,8 @@ class PlannedReturnRuntime:
         arrival = parse_instant(episode.get("return_at"))
         if episode.get("state") not in ("armed", "away") or arrival is None or arrival <= now:
             arrival = None
-        mode_id = episode["destination_mode_id"] if arrival else self.config.get("destination_mode_id", "default")
-        return (revision, mode_id, arrival), arrival, mode_id
+        target = target_from_mapping(episode if arrival else self.config, "destination")
+        return (revision, target_key(target), arrival), arrival, target
 
     def control_ready(self, entity, now):
         """Fail closed if a local guard encounters unprepared Return authority."""
@@ -292,7 +450,14 @@ class PlannedReturnRuntime:
         """Read the committed anchor context without hashing calendar inputs."""
         return self._dependency_contexts.get(entity)
 
-    def _prepare_nominal_context(self, now, key, arrival, mode_id):
+    def prepared_nominal_target(self, entity):
+        """Read the prepared destination without predicting or rebuilding it."""
+        return self._prepared_nominals.get(entity)
+
+    def prepared_completion_context(self, entity):
+        return self._completion_contexts.get(entity)
+
+    def _prepare_nominal_context(self, now, key, arrival, target):
         owner = self.scheduler
         revision = key[0]
         if revision != self._projection_configuration:
@@ -302,13 +467,13 @@ class PlannedReturnRuntime:
             self._prepare_dependency_contexts()
             return
         episode = self.episode or {}
-        if episode.get("away_mode_id"):
+        if episode:
             try:
-                self._profiles_for_projection(episode["away_mode_id"])
+                self._profiles_for_projection(target_from_mapping(episode, "away"))
             except ValueError:
                 pass
         try:
-            profiles = self._profiles_for_projection(mode_id)
+            profiles = self._profiles_for_projection(target)
         except ValueError:
             profiles = None
         order = tuple(owner._data["zones"])
@@ -376,6 +541,12 @@ class PlannedReturnRuntime:
         compute = getattr(owner, "_compute_dependency_context", None)
         self._dependency_contexts = ({entity: compute(entity, episode_key) for entity in self._zone_order}
                                      if compute is not None and episode_key is not None else {})
+        completion = getattr(owner, "_compute_completion_context", None)
+        self._completion_contexts = ({entity: completion(entity, episode_key, dependency_context=context)
+                                      for entity, context in self._dependency_contexts.items()} if completion is not None else {})
+        migrate = getattr(owner, "_migrate_legacy_return_anchors", None)
+        if migrate is not None:
+            migrate(episode_key, self._dependency_contexts, self._completion_contexts)
         self._dependency_context_key, self._dependency_episode_key = context_key, episode_key
         self._resolution_dirty.update(self._zone_order)
         self._status_dirty = True
@@ -440,11 +611,12 @@ class PlannedReturnRuntime:
         if target is None or arrival is None:
             return None
         key = owner._preconditioning_event_key(entity, target.weekday, target.start, arrival)
-        anchor = owner._data.get("preconditioning_accepted_anchors", {}).get(key)
+        anchor = owner._data.get("preconditioning_accepted_anchors", {}).get(occurrence_id(replace(target, target_when=arrival)))
         marker = owner._applied_preconditioning_targets.get(key)
         expiry = parse_instant(anchor.get("expires_at")) if anchor else None
         marker_value = ((getattr(marker, "active_from", None), marker.target_when,
-                         input_value(getattr(marker, "dependency", None)), marker.target_when > now)
+                         input_value(getattr(marker, "dependency", None)), marker.target_when > now,
+                         getattr(marker, "retired", False), getattr(marker, "completed_at", None))
                         if marker is not None else None)
         return input_value(anchor), expiry is not None and expiry > now, marker_value
 
@@ -530,7 +702,7 @@ class PlannedReturnRuntime:
             self._status_dirty = True
         return changed
 
-    def _publish_prepared_return(self, now, arrival, mode_id):
+    def _publish_prepared_return(self, now, arrival, target):
         owner = self.scheduler
         self._prepared_events = tuple(sorted(
             (self._control_events[entity] for entity in self._zone_order if entity in self._control_events),
@@ -540,18 +712,21 @@ class PlannedReturnRuntime:
         rows_changed = False
         for entity in self._zone_order:
             event = events.get(entity)
-            row_key = (arrival, mode_id, self._destination_profiles is not None,
+            row_key = (arrival, target_key(target), self._destination_profiles is not None,
                        self._prepared_nominals.get(entity), self._zone_row_facts.get(entity),
                        self._prediction_values.get(entity), event,
-                       event.when <= now if event is not None else None)
+                       event.when <= now if event is not None else None,
+                       self._preparation_blocked(entity))
             if row_key == self._zone_row_inputs.get(entity):
                 continue
             projection = preparation_status(
-                self, now, arrival, mode_id, [event] if event is not None else [],
+                self, now, arrival, target, [event] if event is not None else [],
                 prepared_profiles=self._destination_profiles, prepared_targets=self._prepared_nominals,
                 prepared_predictions=self._prepared_predictions, prepared_configs=self._zone_configs,
                 entities=(entity,))
             row = projection["zones"][0]
+            if self._preparation_blocked(entity):
+                row.update(state="suspended", reason="preparation_failed")
             rows_changed |= row != self._zone_rows.get(entity)
             self._zone_rows[entity] = row
             self._zone_row_inputs[entity] = row_key
@@ -565,7 +740,7 @@ class PlannedReturnRuntime:
             self._prepared_can_start = self.can_start()
             self._projection_eligibility = eligibility
         household = (self._nominal_key, tuple((name, episode.get(name)) for name in (
-            "state", "origin", "return_at", "departure_at", "away_mode_id", "destination_mode_id",
+            "state", "origin", "return_at", "departure_at", "away_target", "destination_target",
             "awaiting_departure_confirmation", "dismissed")), self._confirmation, self.error,
             getattr(self, "notice", None), input_value(sources), self._prepared_can_start)
         plans_key = input_value(self._prepared_events)
@@ -585,7 +760,7 @@ class PlannedReturnRuntime:
         owner = self.scheduler
         if self._preparing or (publish or entities is None) and getattr(owner, "_projection_save_depth", 0):
             return frozenset()
-        key, arrival, mode_id = self._nominal_context(now)
+        key, arrival, target = self._nominal_context(now)
         if not publish and entities is not None:
             selected = self._authority_selection(entities)
             pending = getattr(owner, "_projection_pending_entities", {})
@@ -606,13 +781,13 @@ class PlannedReturnRuntime:
         self._preparing = True
         try:
             if publish:
-                self._prepare_nominal_context(now, key, arrival, mode_id)
+                self._prepare_nominal_context(now, key, arrival, target)
                 selected = self._zone_order
             elif selected is None:
                 selected = self._zone_order
             changed = self._prepare_controls(now, selected, arrival)
             if publish:
-                self._publish_prepared_return(now, arrival, mode_id)
+                self._publish_prepared_return(now, arrival, target)
             return frozenset(changed)
         finally:
             self._preparing = False
@@ -717,6 +892,7 @@ class PlannedReturnRuntime:
                 or arrival is None or arrival <= now or current is None
                 or self.scheduler._is_zone_override_active(event.entity_id, now)
                 or current.when > now and not self.is_preparing(event.entity_id)
+                or self._preparation_blocked(event.entity_id)
                 or self._preparation_intent(current) != self._preparation_intent(event)):
             return None
         return current
@@ -726,13 +902,26 @@ class PlannedReturnRuntime:
         self._delivery_handoffs[event.entity_id] = (self._delivery_key(event), is_current)
 
     @callback
+    def preparation_failed(self, event, expected_episode, err):
+        """Isolate preparation attempted by another scheduler producer."""
+        current = self._prepared_by_entity.get(event.entity_id)
+        if (not self.available() or (self.episode or {}).get("state") != "away"
+                or expected_episode != self.scheduler._dependency_episode()
+                or current is None or self._preparation_intent(current) != self._preparation_intent(event)):
+            return False
+        phase = "metadata" if self._applied.get(event.entity_id) == self._intent(event) else "preparation"
+        self._record_preparation_error(event.entity_id, err, event=event, phase=phase)
+        self.refresh()
+        return True
+
+    @callback
     def preparation_accepted(self, event, expected_episode, is_current):
         """Latch the actual resolved preparation before recovery can wake peers."""
         if (not is_current() or expected_episode != self.scheduler._dependency_episode()
                 or self.preparation_for_delivery(event) is None):
             return
         self._applied[event.entity_id] = self._intent(event)
-        self.scheduler._hass.async_create_task(self._persist_accepted_preparation(event, expected_episode))
+        self.scheduler._hass.async_create_task(self._persist_accepted_preparation(event, expected_episode, is_current))
 
     def is_preparing(self, entity):
         return entity not in self._temperature_only_suspensions and entity in (self.episode or {}).get("preparing_entities", [])
@@ -749,7 +938,9 @@ class PlannedReturnRuntime:
         if not self.available() or not episode or episode["state"] != "away" or arrival is None or arrival <= now:
             return None
         event = self._prepared_by_entity.get(entity)
-        return deepcopy(event) if event is not None and (event.when <= now or self.is_preparing(entity)) and owner._dependency_delivery_allowed(event) else None
+        return deepcopy(event) if (event is not None and not self._preparation_blocked(entity)
+                                   and (event.when <= now or self.is_preparing(entity))
+                                   and owner._dependency_delivery_allowed(event)) else None
 
     def zone_context(self, entity, now, *, planned_target=None, effective_event=None, blocked=False):
         """Describe the winning return intent, never a forecast or delivery receipt."""
@@ -761,17 +952,19 @@ class PlannedReturnRuntime:
                 or self.suppress_departure_delivery()):
             return None
         phase = "preparing" if planned_target is not None else "away"
-        mode_id = episode["destination_mode_id" if phase == "preparing" else "away_mode_id"]
-        if phase == "away" and owner.active_mode_id != (None if mode_id == "default" else mode_id):
+        target = target_from_mapping(episode, "destination" if phase == "preparing" else "away")
+        mode_id = target_mode_id(target)
+        mode_marker = target["id"] if target["kind"] == "mode" else None
+        if phase == "away" and owner.active_mode_id != mode_marker:
             return None
         try:
-            profiles = self._projected_profiles.get(mode_id)
+            profiles = self._projected_profiles.get(target_key(target))
             if profiles is None:
                 return None
         except ValueError:
             return None
         profile = next((item for item in profiles if entity in item["zones"]), None)
-        if phase == "away" and mode_id != "default" and profile is None:
+        if phase == "away" and target["kind"] != "default" and profile is None:
             return None
         if phase == "away":
             active_profile = owner._active_profile_for_zone(entity)
@@ -784,14 +977,14 @@ class PlannedReturnRuntime:
             effect = "turn_off" if behavior.get("action") == "turn_off" else "pause"
         else:
             effect = "turn_off" if effective_event is not None and effective_event.action == "turn_off" else "schedule"
-        return {"phase": phase, "origin": episode["origin"], "mode_id": mode_id,
+        return {"phase": phase, "origin": episode["origin"], "target": deepcopy(target), "mode_id": mode_id,
                 "profile_id": profile["key"] if profile else None, "effect": effect}
 
     @callback
     def _emit(self, transition, *, episode=None, **details):
         """Publish safe accepted transitions to bounded runtime diagnostics."""
         current = self.episode if episode is None else episode
-        fields = ("origin", "state", "departure_at", "return_at", "away_mode_id", "destination_mode_id")
+        fields = ("origin", "state", "departure_at", "return_at", "away_target", "destination_target", "away_mode_id", "destination_mode_id")
         data = {key: current[key] for key in fields if current and key in current}
         self.scheduler._async_fire_event("planned_return_changed", {
             **data, "transition": transition, **details})
@@ -824,8 +1017,8 @@ class PlannedReturnRuntime:
         arrival = parse_instant((episode or {}).get("return_at"))
         if (episode or {}).get("state") not in ("armed", "away") or arrival is None or arrival <= now:
             arrival = None
-        mode_id = (episode["destination_mode_id"] if arrival else self.config.get("destination_mode_id", "default"))
-        preparation = preparation_status(self, now, arrival, mode_id, plans,
+        target = target_from_mapping(episode if arrival else self.config, "destination")
+        preparation = preparation_status(self, now, arrival, target, plans,
             prepared_profiles=self._destination_profiles,
             prepared_targets=self._prepared_nominals,
             prepared_predictions=self._prepared_predictions,
@@ -833,7 +1026,7 @@ class PlannedReturnRuntime:
         terminal = (episode or {}).get("state") in ("cancelled", "fulfilled", "skipped")
         dismissed = terminal and (episode or {}).get("dismissed") is True
         episode_active = (episode or {}).get("state") in ("armed", "away")
-        return {"awaiting_departure_confirmation": self.awaiting_departure_confirmation(), "state": state, "occupancy": self.occupancy(), "sources": self.sources(), "origin": (episode or {}).get("origin"), "can_start": self._prepared_can_start, "dismissed": dismissed, "can_dismiss": terminal and not dismissed, "episode_active": episode_active, "can_cancel": episode is not None and not dismissed, "notice": getattr(self, "notice", None), "return_at": (episode or {}).get("return_at"), "departure_at": (episode or {}).get("departure_at"), "away_mode_id": (episode or {}).get("away_mode_id"), "destination_mode_id": (episode or {}).get("destination_mode_id"), "absence_confirm_at": self._confirmation.isoformat() if self._confirmation else None, "preparation": preparation, "zones": [{"entity_id": event.entity_id, "start_at": event.when.isoformat(), "target_when": (event.target_when or event.when).isoformat(), "preconditioning_dependency": event.preconditioning_dependency, **temperature_target_from_mapping({key: value for key, value in asdict(event).items() if value is not None}), "preparing": self.target(event.entity_id, now) is not None} for event in plans], "error": self.error}
+        return {"awaiting_departure_confirmation": self.awaiting_departure_confirmation(), "state": state, "occupancy": self.occupancy(), "sources": self.sources(), "origin": (episode or {}).get("origin"), "can_start": self._prepared_can_start, "dismissed": dismissed, "can_dismiss": terminal and not dismissed, "episode_active": episode_active, "can_cancel": episode is not None and not dismissed, "notice": getattr(self, "notice", None), "return_at": (episode or {}).get("return_at"), "departure_at": (episode or {}).get("departure_at"), **(self.endpoint_fields(episode) if episode else {"away_target": None, "destination_target": None, "away_mode_id": None, "destination_mode_id": None}), "absence_confirm_at": self._confirmation.isoformat() if self._confirmation else None, "preparation": preparation, "zones": [{"entity_id": event.entity_id, "start_at": event.when.isoformat(), "target_when": (event.target_when or event.when).isoformat(), "preconditioning_dependency": event.preconditioning_dependency, **temperature_target_from_mapping({key: value for key, value in asdict(event).items() if value is not None}), "preparing": self.target(event.entity_id, now) is not None} for event in plans], "error": self.error}
 
     @callback
     def refresh(self):
@@ -866,12 +1059,24 @@ class PlannedReturnRuntime:
             self._listener = async_track_state_change_event(owner._hass, entities, state_changed)
         now = dt_util.now()
         self.prepare(now)
+        for entity in tuple(self._preparation_failures):
+            if entity not in owner._data["zones"] or self._preparation_failure(entity) is None:
+                self._clear_preparation_failure(entity)
+        for entity in tuple(self._preparation_error_reports):
+            if entity not in owner._data["zones"] or (self.episode or {}).get("state") != "away":
+                self._preparation_error_reports.pop(entity, None)
         episode_key = owner._dependency_episode()
         self._delivery_handoffs = {
             entity: handoff for entity, handoff in self._delivery_handoffs.items()
             if handoff[0][0] == episode_key and entity in self._prepared_by_entity
         }
+        if self._arrival_retry_episode is not None and (
+                self._arrival_retry_episode != owner._dependency_episode()
+                or (self.episode or {}).get("state") not in ("away", "skipped", "fulfilled")):
+            self._clear_arrival_retry()
         if self.error:
+            if self._arrival_retry_at is not None:
+                self._schedule_tick(max(now, self._arrival_retry_at))
             return
         eligible_departure = bool(self.source_ids()) and (self.awaiting_departure_confirmation() or (self.episode or {}).get("state") == "armed" or (self.episode is None and self.config.get("enabled")))
         if not eligible_departure or self.occupancy() != "away":
@@ -895,26 +1100,39 @@ class PlannedReturnRuntime:
                     self.mark_temperature_only_suspended(entity)
         self.prepare(now)
         times = [self._confirmation] if self._confirmation else []
-        if self._temperature_only_suspensions:
+        if any(not self._preparation_blocked(entity) for entity in self._temperature_only_suspensions):
             times.append(now)
+        times.extend(failure.retry_at for failure in self._preparation_failures.values()
+                     if failure.retry_at is not None)
         if self.episode and self.episode["state"] in ("armed", "away"):
             arrival = parse_instant(self.episode.get("return_at"))
             if arrival:
                 times.append(arrival)
-            times.extend(event.when for event in self.plans(now) if self._applied.get(event.entity_id) != self._intent(event) and not self._delivery_handed_off(event) and not owner._is_zone_override_active(event.entity_id, now) and (event.when > now or owner._dependency_delivery_allowed(event)))
+            times.extend(event.when for event in self.plans(now) if not self._preparation_blocked(event.entity_id) and self._applied.get(event.entity_id) != self._intent(event) and not self._delivery_handed_off(event) and not owner._is_zone_override_active(event.entity_id, now) and owner._completed_preconditioning_event(event.entity_id, now) is None and not owner._completed_preconditioning_pending(event.entity_id, now) and (event.when > now or owner._dependency_delivery_allowed(event)))
         if self.occupancy() == "home" and self.episode is not None and self.episode["state"] != "armed" and not self.awaiting_departure_confirmation():
             times.append(now)
         if times:
-            when = max(now, min(times))
-            generation, timer_generation = self._generation, self._timer_generation
-            @callback
-            def timer_fired(instant):
-                if generation == self._generation and timer_generation == self._timer_generation:
-                    self._timer_fired(instant)
-            self._timer = async_track_point_in_time(owner._hass, timer_fired, when)
+            self._schedule_tick(max(now, min(times)))
+
+    @callback
+    def _schedule_tick(self, when):
+        generation, timer_generation = self._generation, self._timer_generation
+        @callback
+        def timer_fired(instant):
+            if generation == self._generation and timer_generation == self._timer_generation:
+                self._timer_fired(instant)
+        self._timer = async_track_point_in_time(self.scheduler._hass, timer_fired, when)
 
     @callback
     def _state_changed(self, event):
+        changed = event.data.get("entity_id")
+        for entity, failure in tuple(self._preparation_failures.items()):
+            if changed in (entity, self.scheduler._temperature_source_entity_id(entity)):
+                inputs = self._preparation_recovery_inputs(entity)
+                if inputs != failure.recovery_inputs:
+                    failure.recovery_inputs = inputs
+                    failure.retry_at = dt_util.as_utc(dt_util.now())
+                    failure.attempts = 0
         if event.data.get("entity_id") in self.source_ids():
             self.error = None
             if self.occupancy() != "away":
@@ -944,24 +1162,24 @@ class PlannedReturnRuntime:
         self._projection_inputs = None
         self.prepare(dt_util.now())
 
-    async def _select(self, mode_id, *, episode=None, on_persisted=None):
+    async def _select(self, target, *, episode=None, on_persisted=None) -> bool:
         owner = self.scheduler
         async with owner._profile_mutation_lock:
             current_episode = self.episode
             if episode is not None and episode["state"] == "fulfilled" and (not current_episode or current_episode["state"] not in ("away", "skipped")):
-                return
+                return False
             sensorless_manual = episode is not None and episode.get("origin") == "manual" and not self.source_ids()
             immediate_manual = episode is not None and episode.get("origin") == "manual" and episode.get("awaiting_departure_confirmation") is True
             if episode is not None and episode["state"] == "away" and not (sensorless_manual or immediate_manual) and self.occupancy() != "away":
-                return
+                return False
             if not self.available(episode):
-                return
+                return False
             self.validate_transition()
-            profiles = self.profiles(mode_id)
+            profiles = self.profiles(target)
             previous = deepcopy(owner._data)
             if episode is not None:
                 owner._data["planned_return_episode"] = episode
-            mode_marker = None if mode_id == "default" else mode_id
+            mode_marker = target["id"] if target["kind"] == "mode" else None
             ids = [profile["key"] for profile in profiles]
             committed = False
             self._persistence_depth += 1
@@ -997,17 +1215,23 @@ class PlannedReturnRuntime:
                     # are durable. Keep their return timer authority aligned.
                     self.refresh()
                 raise
+            return committed
 
     async def _tick(self, now, generation):
         async with self._lock, self.scheduler._profile_mutation_lock:
             if generation != self._generation or not self.available():
                 return
+            arriving = False
             try:
                 presence = self.occupancy()
                 episode = self.episode
                 deadline = parse_instant((episode or {}).get("return_at"))
                 # An unconfirmed absence must never apply Away at its deadline.
-                if episode and episode["state"] == "armed" and deadline and deadline <= now:
+                if self._arrival_retry_explicit and self._arrival_retry_episode == self.scheduler._dependency_episode():
+                    arriving = True
+                    if not await self.arrive():
+                        return
+                elif episode and episode["state"] == "armed" and deadline and deadline <= now:
                     await self._persist_episode(None)
                     self._emit("cancelled", episode=episode, reason="absence_not_confirmed_before_arrival")
                     self._confirmation = None
@@ -1015,7 +1239,9 @@ class PlannedReturnRuntime:
                     if episode and episode.get("dismissed") is True:
                         await self._persist_episode(None)
                     elif episode is None or episode["state"] != "armed":
-                        await self.arrive()
+                        arriving = True
+                        if not await self.arrive(explicit=False):
+                            return
                 elif self.awaiting_departure_confirmation() and presence == "away" and self._confirmation and now >= self._confirmation:
                     updated = deepcopy(episode)
                     updated.pop("awaiting_departure_confirmation", None)
@@ -1034,52 +1260,89 @@ class PlannedReturnRuntime:
                             arrival = min(_local_schedule_occurrences(local_now.date(), _parse_start_time(weekly_time), local_now.tzinfo), key=dt_util.as_utc)
                             if dt_util.as_utc(arrival) <= dt_util.as_utc(now):
                                 arrival = None
-                        episode = {"state": "away", "origin": "automatic", "started_at": now.isoformat(), "return_at": arrival.isoformat() if arrival else None, "away_mode_id": self.config["away_mode_id"], "destination_mode_id": self.config["destination_mode_id"], "preparing_entities": [], "previous_selection": self._selection_snapshot()}
+                        episode = {"state": "away", "origin": "automatic", "started_at": now.isoformat(), "return_at": arrival.isoformat() if arrival else None, **self.endpoint_fields(self.config), "preparing_entities": [], "previous_selection": self._selection_snapshot()}
                     else:
                         episode = deepcopy(episode)
                         episode["state"] = "away"
                     episode["departure_at"] = now.isoformat()
                     self._confirmation = None
-                    await self._select(episode["away_mode_id"], episode=episode)
+                    await self._select(target_from_mapping(episode, "away"), episode=episode)
+                if generation != self._generation or not self.available():
+                    return
                 episode = self.episode
                 if episode and episode["state"] == "away":
                     arrival = parse_instant(episode.get("return_at"))
                     if arrival and now >= arrival:
-                        await self._fulfill()
+                        arriving = True
+                        if not await self.arrive(clear_if_home=False, explicit=False):
+                            return
                     else:
+                        due_failures = {entity: failure for entity, failure in self._preparation_failures.items()
+                                        if failure.retry_at is not None and failure.retry_at <= now}
                         for entity in tuple(self._temperature_only_suspensions):
-                            await self.async_suspend_temperature_only(entity)
-                            self._temperature_only_suspensions.discard(entity)
+                            if self._preparation_blocked(entity) and not self._preparation_retry_due(entity, now):
+                                continue
+                            failure = self._preparation_failure(entity)
+                            if failure is not None:
+                                failure.retrying = asyncio.current_task()
+                            try:
+                                await self.async_suspend_temperature_only(entity)
+                                self._temperature_only_suspensions.discard(entity)
+                                self._clear_preparation_failure(entity, recovered=True)
+                            except Exception as err:
+                                self._record_preparation_error(entity, err, phase="suspension")
+                            finally:
+                                if failure is not None:
+                                    failure.retrying = None
+                        for entity, failure in due_failures.items():
+                            if failure.phase != "metadata" or self._preparation_failure(entity) is not failure:
+                                continue
+                            try:
+                                persisted = await self._persist_preparation_locked(failure.event, failure.key[0])
+                                self._clear_preparation_failure(entity, recovered=persisted)
+                            except Exception as err:
+                                self._record_preparation_error(entity, err, event=failure.event, phase="metadata")
                         self.prepare(now)
                         for event in self.plans(now):
+                            if self._preparation_blocked(event.entity_id) and not self._preparation_retry_due(event.entity_id, now):
+                                continue
+                            if (self.scheduler._completed_preconditioning_event(event.entity_id, now) is not None
+                                    or self.scheduler._completed_preconditioning_pending(event.entity_id, now)):
+                                continue
                             if event.when > now or self._applied.get(event.entity_id) == self._intent(event) or self._delivery_handed_off(event) or self.scheduler._is_zone_override_active(event.entity_id, now):
                                 continue
                             if not self.scheduler._dependency_delivery_allowed(event):
                                 continue
-                            linked = bool(event.preconditioning_dependency) or any(zone.get("preconditioning", {}).get("master_entity_id") == event.entity_id for zone in self.scheduler._data["zones"].values())
-                            if not linked and event.entity_id not in self.episode["preparing_entities"]:
-                                # Preserve the existing independent preparation
-                                # transaction and its storage failure behavior.
-                                updated = deepcopy(self.episode)
-                                updated["preparing_entities"].append(event.entity_id)
-                                await self._persist_episode(updated)
-                                self._emit("preparation_started", entity_id=event.entity_id)
-                            episode_key = self.scheduler._dependency_episode()
-
-                            await self.scheduler._async_apply_event(event, source="planned_return", applied_at=now)
-                            if self._applied.get(event.entity_id) == self._intent(event):
-                                await self._persist_preparation_locked(event, episode_key)
+                            failure = self._preparation_failure(event.entity_id)
+                            if failure is not None:
+                                failure.retrying = asyncio.current_task()
+                            try:
+                                await self._prepare_room(event, now)
+                                self._clear_preparation_failure(
+                                    event.entity_id,
+                                    recovered=self._applied.get(event.entity_id) == self._intent(event))
+                            except Exception as err:
+                                phase = "metadata" if self._applied.get(event.entity_id) == self._intent(event) else "preparation"
+                                self._record_preparation_error(event.entity_id, err, event=event, phase=phase)
+                            finally:
+                                if failure is not None:
+                                    failure.retrying = None
+                        # A due retry can become ineligible through an override or
+                        # dependency. Wait for new room inputs instead of spinning.
+                        for entity, failure in due_failures.items():
+                            if self._preparation_failures.get(entity) is failure:
+                                failure.retry_at = None
+                                self._zone_row_inputs.pop(entity, None)
+                                self._status_dirty = True
                 self.error = None
                 self._last_error = None
+                self._clear_arrival_retry()
             except Exception as err:
-                if self._last_error != (type(err).__name__, str(err)):
-                    self._emit("error", reason="transition_failed")
-                    self._last_error = (type(err).__name__, str(err))
-                self.error = str(err)
+                self._record_transition_error(err)
                 _LOGGER.exception("Failed to process planned return")
                 # Do not spin on an already-due failed transition.
                 self._confirmation = None
-                if self.episode and self.episode["state"] == "away":
+                if not arriving and self.episode and self.episode["state"] == "away":
                     try:
                         await self.cancel()
                     except Exception:
@@ -1088,70 +1351,102 @@ class PlannedReturnRuntime:
                 self.refresh()
                 self.scheduler._async_write_state()
 
-    async def _persist_accepted_preparation(self, event, expected_episode):
+    async def _prepare_room(self, event, now):
+        entity = event.entity_id
+        linked = bool(event.preconditioning_dependency) or any(
+            zone.get("preconditioning", {}).get("master_entity_id") == entity
+            for zone in self.scheduler._data["zones"].values())
+        if not linked and entity not in self.episode["preparing_entities"]:
+            updated = deepcopy(self.episode)
+            updated["preparing_entities"].append(entity)
+            await self._persist_episode(updated)
+            self._emit("preparation_started", entity_id=entity)
+        episode_key = self.scheduler._dependency_episode()
+        await self.scheduler._async_apply_event(event, source="planned_return", applied_at=now)
+        if self._applied.get(entity) == self._intent(event):
+            await self._persist_preparation_locked(event, episode_key)
+
+    async def _persist_accepted_preparation(self, event, expected_episode, is_current=None):
         """Persist accepted preparation under runtime ownership, outside delivery."""
         async with self._lock, self.scheduler._profile_mutation_lock:
+            if is_current is not None and not is_current():
+                return
             try:
-                await self._persist_preparation_locked(event, expected_episode)
+                if (await self._persist_preparation_locked(event, expected_episode)
+                        and (is_current is None or is_current())):
+                    self._clear_preparation_failure(event.entity_id, recovered=True)
             except Exception as err:
-                self.error = str(err)
-                self._last_error = (type(err).__name__, str(err))
-                self.refresh()
+                if is_current is None or is_current():
+                    self._record_preparation_error(event.entity_id, err, event=event, phase="metadata")
+                    self.refresh()
 
-    async def _persist_preparation_locked(self, event, expected_episode):
+    async def _persist_preparation_locked(self, event, expected_episode) -> bool:
         if expected_episode != self.scheduler._dependency_episode() or self._applied.get(event.entity_id) != self._intent(event):
-            return
+            return False
         updated = deepcopy(self.episode)
         if event.entity_id in updated["preparing_entities"]:
-            return
+            return True
         updated["preparing_entities"].append(event.entity_id)
-        try:
-            await self._persist_episode(updated)
-        except Exception:
-            _LOGGER.warning("Accepted return preparation could not be persisted for %s", event.entity_id, exc_info=True)
-            raise
+        await self._persist_episode(updated)
         self._emit("preparation_started", entity_id=event.entity_id)
+        return True
 
-    async def _fulfill(self):
+    async def _fulfill(self) -> bool:
         episode = self.episode
         if not episode or episode["state"] not in ("away", "skipped"):
-            return
+            return False
         # Latch before selection so profile transition resolves destination normally.
         updated = deepcopy(episode)
         updated["state"] = "fulfilled"
         updated.pop("awaiting_departure_confirmation", None)
         owner = self.scheduler
-        destination = self.profiles(episode["destination_mode_id"])
+        destination = self.profiles(target_from_mapping(episode, "destination"))
         unchanged = {entity for entity in episode.get("preparing_entities", []) if owner._profile_effect_from_profiles(owner._active_profiles(), entity) == owner._profile_effect_from_profiles(destination, entity)}
         await owner._async_expire_preconditioning_sessions(dt_util.now())
-        await self._select(episode["destination_mode_id"], episode=updated)
+        if not await self._select(target_from_mapping(episode, "destination"), episode=updated):
+            return False
+        for entity in tuple(self._preparation_failures):
+            self._clear_preparation_failure(entity)
         for entity in unchanged:
-            owner._invalidate_climate_delivery(entity)
-            owner._discard_preconditioning_session(entity)
-            owner._clear_applied_preconditioning_targets_for_entity(entity)
-            current = owner._current_schedule_event(entity, dt_util.now())
-            if current is not None:
-                await owner._async_apply_event(current, source="planned_return_arrived", applied_at=dt_util.now())
+            try:
+                owner._invalidate_climate_delivery(entity)
+                owner._discard_preconditioning_session(entity)
+                owner._clear_applied_preconditioning_targets_for_entity(entity)
+                current = owner._current_schedule_event(entity, dt_util.now())
+                if current is not None:
+                    await owner._async_apply_event(current, source="planned_return_arrived", applied_at=dt_util.now())
+            except Exception as err:
+                self._record_preparation_error(entity, err, phase="arrival_delivery")
         self._applied.clear()
+        return True
 
-    async def arrive(self):
+    async def arrive(self, *, clear_if_home=True, explicit=True) -> bool:
         if not self.available():
             raise ValueError("Planned return is unavailable or scheduler is stopped")
         if self.episode and self.episode["state"] == "armed":
             raise ValueError("Absence has not been confirmed for this return")
-        if self.episode and self.episode["state"] in ("away", "skipped"):
-            await self._fulfill()
-        if self.occupancy() == "home" and self.episode:
-            await self._persist_episode(None)
+        try:
+            if self.episode and self.episode["state"] in ("away", "skipped"):
+                if not await self._fulfill():
+                    return False
+            if clear_if_home and self.occupancy() == "home" and self.episode:
+                await self._persist_episode(None)
+        except Exception as err:
+            if self.episode and self.episode["state"] in ("away", "skipped", "fulfilled"):
+                self._retry_arrival(err, explicit=explicit)
+                self.refresh()
+            raise
+        self._clear_arrival_retry()
         self._confirmation = None
         self.refresh()
+        return True
 
     async def cancel(self, *, skipped=False):
         episode = self.episode
         if skipped and (not episode or episode["state"] != "away"):
             raise ValueError("Only an active absence can skip its scheduled return")
         if episode is None and self.available() and self.occupancy() == "away":
-            episode = {"state": "away", "origin": "automatic", "started_at": dt_util.now().isoformat(), "return_at": None, "away_mode_id": self.config["away_mode_id"], "destination_mode_id": self.config["destination_mode_id"], "preparing_entities": []}
+            episode = {"state": "away", "origin": "automatic", "started_at": dt_util.now().isoformat(), "return_at": None, **self.endpoint_fields(self.config), "preparing_entities": []}
         if episode and episode["state"] in ("armed", "away"):
             self._generation += 1
             self._entities = ()
@@ -1236,8 +1531,7 @@ class PlannedReturnRuntime:
         stale_preparation.intersection_update(self.scheduler._data["zones"])
         updated = deepcopy(self.episode) if self.episode and not restarting else {
             "state": "armed", "started_at": dt_util.now().isoformat(),
-            "away_mode_id": self.config["away_mode_id"],
-            "destination_mode_id": self.config["destination_mode_id"],
+            **self.endpoint_fields(self.config),
             "preparing_entities": [],
             "previous_selection": self._selection_snapshot(),
         }
@@ -1267,7 +1561,7 @@ class PlannedReturnRuntime:
 
         try:
             if immediate:
-                await self._select(updated["away_mode_id"], episode=updated, on_persisted=accept_start)
+                await self._select(target_from_mapping(updated, "away"), episode=updated, on_persisted=accept_start)
             else:
                 await self._persist_episode(updated)
                 accept_start()

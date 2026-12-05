@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](room-groups.md) · [Español](roo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.6 |
-| Ostatnia synchronizacja | 2026-11-08 |
+| Wersja odniesienia | 1.9.3-beta.7 |
+| Ostatnia synchronizacja | 2026-12-03 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -125,6 +125,8 @@ To sterowanie Ręczne/Automatyczne jest oddzielne od trybu **Ręczny** przy bezp
 ## Kolejność wyświetlania
 
 Przesuwaj grupy i niezależne urządzenia istniejącymi kontrolkami kolejności w ustawieniach. Nowa grupa początkowo zajmuje pozycję najwcześniejszego urządzenia. Uporządkuj urządzenia w panelu szczegółów na karcie Grupy pomieszczeń. Przegląd rozwija grupę do kolejnych indywidualnych pozycji w tej kolejności; selektory harmonogramów pokazują jedną pozycję grupy. Obie kolejności zapisuje backend.
+
+Biblioteka **Grupy pomieszczeń** oferuje też **Przesuń w górę** i **Przesuń w dół**. Przesuwają one grupy w tej samej zapisanej kolejności jednostek: niezależne urządzenia zachowują pozycje, a grupy zamieniają się miejscami. Wynik jest współdzielony z Ustawieniami i innymi widokami jednostek. Przesunięcie jest zapisywane od razu, niezależnie od oczekujących zmian członkostwa lub konfiguracji.
 
 Lista zawiera tylko wybrane urządzenia. Nowe są dopisywane na końcu bez zmiany dotychczasowej kolejności. Strzałki służą do przesuwania, a usuwanie do odłączenia urządzenia. Długie listy można rozwinąć w całości. Zmiany składu stosowane są dopiero po sprawdzeniu i zapisaniu.
 

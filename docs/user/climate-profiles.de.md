@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.2 |
-| Letzte Synchronisierung | 2026-10-17 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -27,9 +27,42 @@ Beispiele sind Zuhause, Abwesend, Urlaub, Sommer, Gäste oder Schlafen. Profile 
 <a id="default"></a>
 ## Standard
 
-`Default` ist die integrierte Auswahl und bezeichnet immer die im Tab „Zeitpläne“ konfigurierten Wochenzeitpläne. Es ist kein gespeichertes Profil und lässt sich daher weder umbenennen noch löschen.
+`default` ist die integrierte Auswahl und bezeichnet immer die im Tab „Zeitpläne“ konfigurierten Wochenzeitpläne. Es ist kein gespeichertes Profil und lässt sich daher weder umbenennen noch löschen.
 
 Das Aktivieren eines anderen Profils überschreibt diese Zeitpläne niemals. Die Rückkehr zu Standard wendet sofort den dann aktiven Standardblock an.
+
+<a id="update-existing-mode-automations"></a>
+## Bestehende Modus-Automationen aktualisieren
+
+**Inkompatible Änderung:** Die native Modus-Entität verwendet für ihre
+integrierten Optionen jetzt kleingeschriebene Werte. Ersetze beim Aktualisieren
+von einer Version mit `Default` und `Manual` die entsprechenden Verweise:
+
+| Bisheriger Wert | Neuer Wert |
+| --- | --- |
+| `Default` | `default` |
+| `Manual` | `manual` |
+
+Aktualisiere `select.select_option`-Aktionen, Zustandsauslöser und -bedingungen,
+Templates, Szenen zum Wiederherstellen dieser Optionen, Vergleiche in Dashboards
+und externe Systeme. Das betrifft auch Automationen aus der Home-Assistant-
+Oberfläche, nicht nur YAML. Verwende zum Beispiel `option: default` und
+`is_state('select.velair_mode', 'default')`; für die andere integrierte Option
+gilt `manual`. Die bisherigen Werte werden nicht mehr akzeptiert oder als
+Zustand gemeldet.
+
+Home Assistant zeigt übersetzte Beschriftungen an. Aktionen und Zustandsvergleiche
+verwenden jedoch unabhängig von der Sprache immer `default` und `manual`.
+Benutzerdefinierte Modusnamen bleiben genau wie eingegeben. Karten, die den
+Rohzustand statt übersetzter Beschriftungen anzeigen, können die
+kleingeschriebenen Werte zeigen.
+
+Velair schreibt keine Benutzerautomationen, Szenen oder externen Konfigurationen
+um. Behalte die Entitäts-ID; Modi, Profile und Zeitpläne müssen nicht neu erstellt
+werden. Beim Wechsel des integrierten Werts kann die Aktualisierung ein
+Zustandsänderungsereignis auslösen; prüfe Automationen, die auf jede
+Zustandsänderung reagieren. Historische Zustände bleiben unverändert. Bestehende
+`velair.deactivate_profile`-Aktionen funktionieren weiterhin.
 
 <a id="configure-a-profile"></a>
 ## Ein Profil konfigurieren
@@ -39,6 +72,10 @@ Das Aktivieren eines anderen Profils überschreibt diese Zeitpläne niemals. Die
 Den Profilnamen bearbeitest du in der Überschrift neben dem Stiftsymbol. Seine stabile Automations-ID erscheint direkt darunter und in der Profilliste. Sie lässt sich in Dienste, Skripte und Automationen kopieren, ohne sie mit dem bearbeitbaren Anzeigenamen zu verwechseln.
 
 Symbole verwenden Material-Design-Icons-Schlüssel wie `mdi:briefcase-outline`. Der Editor zeigt eine Vorschau in der Profilfarbe, verlinkt den durchsuchbaren Material-Design-Icons-Katalog und meldet Schlüssel außerhalb des erwarteten Formats `mdi:icon-name`. Beschreibungen sind auf 500 Zeichen begrenzt; der Editor zeigt die verbleibende Anzahl. Velair weist neuen und bestehenden Profilen eine stabile Farbe zu, die sich mit Farbauswahl oder einem bearbeitbaren Wert `#RRGGBB` ändern lässt. Ungültige Werte werden markiert und können nicht gespeichert werden. Die Farbe ist in portablen Exporten enthalten. Die integrierte Standardauswahl behält ihre feste Farbe.
+
+**In aktiver Konfiguration anzeigen** bestimmt, ob dieses Profil in der manuellen Auswahl unter **Ändern** erscheint, sowohl im Panel als auch in Karten der aktiven Konfiguration. Deaktiviere es für Profile, die üblicherweise Automationen anwenden, etwa einzelne Gästezimmer. Die gespeicherte Bibliotheksreihenfolge gilt auch für sichtbare Optionen. Die Präferenz wird mit dem Profil gespeichert und von allen Clients geteilt. Sie ändert nicht die aktive Konfiguration: Ein ausgeblendetes Profil erscheint bei aktiver Verwendung weiterhin in **Basis** oder **Ausnahmen**. Ausgeblendete Profile bleiben in Profilbibliothek, Moduseditor, Rückkehrzielen und Automations-/API-Eingaben verfügbar. Unterstützte Profilaktionen und APIs können sie weiterhin aktivieren oder als Ausnahmen anwenden. Bestehende und neue Profile werden standardmäßig angezeigt.
+
+Mit **Nach oben** und **Nach unten** neben Profilen und eigenen Modi ordnest du ihre Bibliotheken. Jede Verschiebung wird unabhängig vom offenen Bearbeitungsentwurf gespeichert. Dieselbe Reihenfolge gilt für aktive Konfiguration, verfügbare Profile im Moduseditor, Rückkehrziele und die native Home-Assistant-Modusauswahl. Integrierte Optionen behalten ihre Positionen. Siehe [Bibliotheksreihenfolge](usage.de.md#library-order).
 
 Jede Profilzeile hält ihre Aktionen in einer eigenen rechten Spalte: als Basis festlegen, als Zonenausnahme anwenden und löschen. Auch bei geringer Breite bleiben sie neben dem Namen. Die Schaltflächen sind transparent und haben Abstand zum Rand; aktive Zustände verwenden Symbol und Farbe. Unter der Beschreibung stehen kompakte **Basis**-/ **Ausnahme**-Kennzeichnungen für aktuelle Verwendungen. Unbenutzte Profile haben keine Kennzeichnung. Die Basisaktion bleibt neutral, bis das Profil zur Basis gehört. Reine Ausnahmen heben die Ebenenaktion hervor. Eine vollständig übersteuerte Basis behält ihre Basisidentität. Dies beschreibt die gespeicherte Auswahl, nicht laufende Geräte. Die Zeile öffnet den Editor; Aktivierung und Ausnahmen ändern dessen Auswahl nicht. Wird das bearbeitete Profil nach Bestätigung gelöscht, wird sein Editor geleert.
 
@@ -110,7 +147,7 @@ actions:
     target:
       entity_id: select.velair_mode
     data:
-      option: Default
+      option: default
 ```
 
 Ersetze Personenentität und sichtbare Modusnamen durch die deiner Home-Assistant-Installation. Wird ein Modus umbenannt, aktualisiere Automationen, die seine sichtbare Option wählen.
@@ -144,7 +181,7 @@ Verwende den ausdrücklichen Deaktivierungsdienst, um zu Standardzeitplänen zur
 action: velair.deactivate_profile
 ```
 
-Weglassen von `profile_id` bei `velair.activate_profile` bleibt aus Kompatibilitätsgründen unterstützt. Profilkennungen sind stabil, auch wenn der sichtbare Name geändert wird. Direkte Aktivierung aus Panel oder Dienst setzt die native Modusauswahl auf `Manual`, auch wenn dasselbe Profil bereits aktiv war.
+Weglassen von `profile_id` bei `velair.activate_profile` bleibt aus Kompatibilitätsgründen unterstützt. Profilkennungen sind stabil, auch wenn der sichtbare Name geändert wird. Direkte Aktivierung aus Panel oder Dienst setzt die native Modusauswahl auf `manual`, auch wenn dasselbe Profil bereits aktiv war.
 
 <a id="modes"></a>
 ## Modi
@@ -170,7 +207,7 @@ data:
   option: Vacation
 ```
 
-Moduskennungen bleiben beim Umbenennen sichtbarer Namen stabil, sodass die aktuelle Auswahl erhalten bleibt. Der sichtbare Optionsname ist jedoch der Home-Assistant-Entitätszustand. Automationen mit umbenannten oder gelöschten Optionen müssen deshalb aktualisiert werden.
+Moduskennungen bleiben beim Umbenennen sichtbarer Namen stabil, sodass die aktuelle Auswahl erhalten bleibt. Bei benutzerdefinierten Modi ist der sichtbare Optionsname der Home-Assistant-Entitätszustand. Automationen mit umbenannten oder gelöschten Optionen müssen deshalb aktualisiert werden.
 
 Eine neue Zuordnung des aktuell gewählten Modus aktiviert den neuen Profilsatz atomar. Löschen des gewählten Modus behält dessen aktive Profile und setzt die Auswahl auf **Manuell**. Löschen eines Profils entfernt auch die damit verbundenen Modi und nur dieses Profil aus dem aktiven Satz. Wird der Satz leer, kehrt Velair zu **Standard** zurück.
 
@@ -261,6 +298,11 @@ Blöcke mit **Nur Temperatur** behalten ihre Richtlinie in Profilen, Presets, Vo
 - Room Assist folgt dem Ziel des wirksamen Profilzeitplans.
 - Umgebungskomfort bleibt reine Überwachung und wird nicht verändert.
 - Heizen, Kühlen, Heiz-/Kühlbereiche, Ausschaltblöcke und unterstützte optionale Klimabedienelemente funktionieren wie in Standardzeitplänen.
+
+<a id="planned-return"></a>
+## Geplante Rückkehr
+
+Unter **Geplante Rückkehr > Abwesenheit und Rückkehr** nehmen beide Auswahlen Standard, einen gespeicherten Modus oder ein gespeichertes Profil an. Du kannst Profile direkt ohne eigene Modi nutzen oder ein Profil am einen und einen Modus am anderen Ende kombinieren. Ein hier gewähltes Profil ersetzt die Basis und löscht Raumausnahmen; Räume außerhalb folgen ihren Standardzeitplänen. Die Rückkehrvorbereitung verwendet den Zielzeitplan zur gespeicherten Ankunftszeit. Abbrechen stellt die vorherige vollständige Auswahl wieder her. Referenzierte Profile können erst gelöscht werden, nachdem die Routine eine andere Konfiguration ausgewählt hat. Siehe [Geplante Rückkehr](planned-return.de.md) zu Anwesenheit und Vorbereitung.
 
 <a id="restart-and-portability"></a>
 ## Neustart und Übertragbarkeit

@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Mode"
+        "name": "Mode",
+        "state": {
+          "default": "Par défaut",
+          "manual": "Manuel"
+        }
       }
     },
     "switch": {
@@ -338,6 +342,26 @@
           "description": "Termine cette pause au début du prochain bloc programmé. L’échéance est fixée à la demande et ne suit pas les modifications ultérieures de la programmation. Ne peut pas être combiné avec duration_minutes. Échoue si aucun bloc futur n’existe ; les autres motifs de pause restent actifs."
         }
       }
+    },
+    "get_notification_text": {
+      "name": "Obtenir le texte de notification",
+      "description": "Renvoie les modèles de titre et de message d’une notification de blueprint Velair dans la langue générale de Home Assistant, avec repli sur l’anglais. Cette action renvoie uniquement du texte ; elle ne crée pas de notification et ne modifie pas la régulation climatique.",
+      "fields": {
+        "notification": {
+          "name": "Notification",
+          "description": "Notification du blueprint à traduire. Remplacez les paramètres nommés renvoyés par les valeurs du contexte de l’automatisation avant de l’afficher."
+        }
+      }
+    },
+    "boost": {
+      "name": "Forçage",
+      "description": "Remplace temporairement la commande d’une zone par une consigne absolue, une plage de températures cibles ou un décalage calculé une seule fois à partir de la consigne actuelle de l’appareil. À la fin, le comportement de retour habituel du forçage s’applique.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Décalage de température",
+          "description": "Différence signée dans l’unité de température configurée dans Home Assistant, calculée une seule fois à partir de la consigne signalée par l’appareil avant le début du forçage. Décale une plage entière. Ne peut pas être combinée avec des consignes absolues. Les limites de l’appareil réduisent l’ajustement et créent une notification persistante ; l’arrondi habituel au pas de température n’en crée pas."
+        }
+      }
     }
   },
   "selector": {
@@ -355,5 +379,33 @@
         "turn_off": "Éteindre"
       }
     }
+  },
+  "common": {
+    "notification_room_assist_maximum_title": "Velair : consigne de Room Assist limitée",
+    "notification_room_assist_maximum_message": "Room Assist a atteint la consigne maximale prise en charge par `{entity_id}`. La valeur demandée était {requested} ; la limite prise en charge est {limit}, Velair a donc appliqué {applied}. Les corrections supplémentaires sont limitées jusqu’à ce que les mesures reviennent dans la plage prise en charge par le thermostat. [Ouvrir Velair](/velair).",
+    "notification_room_assist_minimum_title": "Velair : consigne de Room Assist limitée",
+    "notification_room_assist_minimum_message": "Room Assist a atteint la consigne minimale prise en charge par `{entity_id}`. La valeur demandée était {requested} ; la limite prise en charge est {limit}, Velair a donc appliqué {applied}. Les corrections supplémentaires sont limitées jusqu’à ce que les mesures reviennent dans la plage prise en charge par le thermostat. [Ouvrir Velair](/velair).",
+    "notification_temperature_reset_title": "Velair doit être réinitialisé",
+    "notification_temperature_reset_message": "Cette version de Velair a trouvé des données publiées dans un ancien format en Celsius alors que Home Assistant utilise les Fahrenheit. La planification est arrêtée. [Ouvrez Velair](/velair) et utilisez Réinitialiser Velair pour créer des valeurs par défaut sûres en Fahrenheit.",
+    "notification_temperature_unit_changed_title": "Velair : unité de température modifiée",
+    "notification_temperature_unit_changed_message": "Home Assistant utilise désormais une unité de température différente de celle des données enregistrées dans Velair. La planification est arrêtée pour éviter d’appliquer des consignes incorrectes. [Ouvrez Velair](/velair), vérifiez le changement et convertissez toutes les températures enregistrées dans l’unité actuelle.",
+    "notification_supply_correction_heat_title": "Velair : alimentation partagée arrêtée",
+    "notification_supply_correction_heat_message": "Velair a éteint {name} ({output}) pour l’alimentation partagée \"{supply_name}\" après avoir détecté une mise en marche externe. Le contrôle automatique de l’alimentation était activé et les thermostats associés n’avaient aucune demande estimée de chauffage. Vérifiez ou désactivez le contrôle automatique dans Contrôle de l’alimentation. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair : alimentation partagée arrêtée",
+    "notification_supply_correction_cool_message": "Velair a éteint {name} ({output}) pour l’alimentation partagée \"{supply_name}\" après avoir détecté une mise en marche externe. Le contrôle automatique de l’alimentation était activé et les thermostats associés n’avaient aucune demande estimée de refroidissement. Vérifiez ou désactivez le contrôle automatique dans Contrôle de l’alimentation. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair : contrôle automatique de l’alimentation suspendu",
+    "notification_supply_paused_message": "{name} ({output}) pour l’alimentation partagée \"{supply_name}\" a été éteint en dehors de Velair. Le contrôle automatique de l’alimentation reste suspendu jusqu’à sa reprise. Ouvrez Contrôle de l’alimentation et sélectionnez Reprendre la commande automatique. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair ne peut pas reprendre les thermostats sélectionnés en toute sécurité",
+    "notification_window_unavailable_message": "Un ou plusieurs contacts de fenêtre ou de porte ne peuvent pas confirmer que la zone est fermée :\n\n{contacts}\n\nThermostats concernés :\n\n{climates}\n\nVelair ne reprendra ces thermostats que lorsque tous les contacts sélectionnés indiqueront un état fermé (`off`). Le contrôle de la climatisation continue de réagir aux contacts qui indiquent de façon fiable un état ouvert (`on`).",
+    "notification_occupancy_unavailable_title": "Velair : état de présence indisponible",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) indique `{state}`. Les actions Présent et Absent de Velair ne sont pas exécutées tant que cette entité n’indique pas un état valide de présence (`on`/`home`) ou d’absence (`off`/`not_home`).",
+    "notification_seasonal_sensor_title": "Velair : température indisponible",
+    "notification_seasonal_sensor_message": "L’automatisation {automation_name} ({automation_id}) ne peut pas utiliser {sensor_name} ({sensor_id}) : valeur `{value}`, unité `{unit}`. Un nombre fini et une unité °C ou °F sont nécessaires. Les actions saisonnières sont suspendues ; la sélection actuelle est conservée.",
+    "notification_seasonal_configuration_title": "Velair : configuration saisonnière incorrecte",
+    "notification_seasonal_configuration_message": "Vérifiez {automation_name} ({automation_id}) : le seuil inférieur doit être plus petit que le seuil supérieur, l’unité doit être °C ou °F et le délai doit être positif. Les actions saisonnières ne seront pas exécutées avant correction.",
+    "notification_boost_maximum_title": "Consigne du forçage Velair limitée",
+    "notification_boost_maximum_message": "Le forçage relatif de `{entity_id}` a demandé {requested}. La limite maximale prise en charge est {limit}, Velair a donc appliqué {applied}. Le forçage reste actif avec cette consigne limitée. [Ouvrir Velair](/velair).",
+    "notification_boost_minimum_title": "Consigne du forçage Velair limitée",
+    "notification_boost_minimum_message": "Le forçage relatif de `{entity_id}` a demandé {requested}. La limite minimale prise en charge est {limit}, Velair a donc appliqué {applied}. Le forçage reste actif avec cette consigne limitée. [Ouvrir Velair](/velair)."
   }
 }

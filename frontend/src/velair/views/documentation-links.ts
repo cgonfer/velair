@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import { documentationDestination, type DocumentationTopic } from "../domain/documentation";
 import type { TranslationKey } from "../translations";
 import type { HomeAssistant } from "../types";
@@ -12,6 +12,7 @@ type DocumentationHelpOptions = {
   title?: TranslationKey;
   summary?: TranslationKey;
   label?: TranslationKey;
+  action?: TemplateResult;
 };
 
 const TOPIC_COPY: Record<DocumentationTopic, { title: TranslationKey; summary: TranslationKey }> = {
@@ -23,6 +24,7 @@ const TOPIC_COPY: Record<DocumentationTopic, { title: TranslationKey; summary: T
   preconditioningMaster: { title: "preconditioningMaster", summary: "preconditioningMasterHelp" },
   plannedReturn: { title: "plannedReturn", summary: "plannedReturnPreparationHelp" },
   roomAssist: { title: "roomSensorIntroTitle", summary: "roomSensorIntroDetail" },
+  roomAssistMinimumMargin: { title: "roomSensorAssistMinimumMargin", summary: "roomSensorAssistMinimumMarginHelp" },
   comfort: { title: "comfortIntroTitle", summary: "comfortIntroDetail" },
   diagnostics: { title: "diagnostics", summary: "diagnosticsDescription" },
   troubleshooting: { title: "diagnostics", summary: "diagnosticsDescription" },
@@ -32,22 +34,22 @@ const TOPIC_COPY: Record<DocumentationTopic, { title: TranslationKey; summary: T
   roomGroups: { title: "roomGroups", summary: "roomGroupsDescription" },
 };
 
-function openDocumentationDialog(event: Event) {
+export function openDocumentationDialog(event: Event) {
   event.stopPropagation();
   const trigger = event.currentTarget as HTMLButtonElement;
   const dialog = trigger.parentElement?.querySelector<HTMLDialogElement>("dialog");
   if (dialog && !dialog.open) dialog.showModal();
 }
 
-function closeDocumentationDialog(event: Event) {
+export function closeDocumentationDialog(event: Event) {
   event.stopPropagation();
   (event.currentTarget as HTMLElement).closest<HTMLDialogElement>("dialog")?.close();
 }
 
-function restoreTriggerFocus(event: Event) {
+export function restoreTriggerFocus(event: Event) {
   event.stopPropagation();
   const dialog = event.currentTarget as HTMLDialogElement;
-  const trigger = dialog.parentElement?.querySelector<HTMLButtonElement>(".documentation-help-button");
+  const trigger = dialog.parentElement?.querySelector<HTMLButtonElement>(".documentation-help-button, [data-dialog-trigger]");
   if (trigger?.isConnected) trigger.focus();
 }
 
@@ -60,10 +62,10 @@ export function handleDialogClick(event: MouseEvent) {
     || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 }
 
-function handleDialogKeydown(event: KeyboardEvent) {
+export function handleDialogKeydown(event: KeyboardEvent) {
   if (event.key !== "Tab") return;
   const dialog = event.currentTarget as HTMLDialogElement;
-  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]"));
+  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])"));
   const first = focusable[0];
   const last = focusable.at(-1);
   const target = event.composedPath()[0];
@@ -111,6 +113,7 @@ export function renderDocumentationHelp(
       </header>
       <p class="documentation-dialog-summary">${host._t(options.summary ?? copy.summary)}</p>
       <footer class="documentation-dialog-footer">
+        ${options.action ?? nothing}
         ${renderGuide(host, topic, "documentationViewGuide")}
         ${topic === "diagnostics" ? renderGuide(host, "troubleshooting", "documentationTroubleshooting") : ""}
       </footer>

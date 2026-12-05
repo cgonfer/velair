@@ -8,8 +8,8 @@ Traducciones: [Original en inglés](room-groups.md) · [Español](room-groups.es
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.6 |
-| Última sincronización | 2026-11-08 |
+| Versión de referencia | 1.9.3-beta.7 |
+| Última sincronización | 2026-12-03 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -125,6 +125,8 @@ Este control Manual/Automático es distinto del Modo **Manual** usado al elegir 
 ## Orden de aparición
 
 Usa los controles de orden de Ajustes para mover grupos y equipos independientes. Un grupo nuevo ocupa inicialmente la posición del primero de sus miembros. Ordena los miembros en el detalle de Grupos de habitación. Resumen despliega el grupo en entradas individuales consecutivas en ese orden; los selectores de programación muestran una entrada para el grupo. El backend guarda ambos órdenes.
+
+La biblioteca de Grupos de habitación también ofrece **Subir** y **Bajar**. Mueven los grupos dentro del mismo orden de unidades guardado: los equipos independientes mantienen sus posiciones mientras los grupos intercambian las suyas. El resultado se comparte con Ajustes y otras vistas basadas en unidades. Cada movimiento se guarda inmediatamente, independientemente de los cambios pendientes de miembros o configuración.
 
 El listado solo muestra los miembros seleccionados. Los nuevos se añaden al final sin cambiar el orden existente. Usa las flechas para ordenar y la papelera para quitar miembros. Los listados largos se pueden expandir. Los cambios de miembros se aplican solo tras revisar y guardar.
 

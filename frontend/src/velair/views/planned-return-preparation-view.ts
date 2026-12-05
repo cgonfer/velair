@@ -103,7 +103,7 @@ export function renderPlannedReturnPreparation(options: {
         </li>`;
       })}
       ${!preparation.zones.length ? html`<li class="preparation-help">${t("plannedReturnPreparationNoRooms")}</li>` : nothing}
-      ${!arrival ? html`<li class="preparation-help">${t("plannedReturnPreparationConfigurationHelp")}</li>` : nothing}
+      ${!arrival ? html`<li class="preparation-help">${t("plannedReturnPreparationSetupHelp")}</li>` : nothing}
     </ul>
   </div>`;
 }

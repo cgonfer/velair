@@ -636,7 +636,7 @@ class FrontendSourceContractTest(unittest.TestCase):
             "export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnosticsStyles, inlineHelpStyles, loadingStyles, noticeStyles, operationStatusStyles, overviewStyles, portabilityStyles, preconditioningStyles, sensorsStyles, settingsStyles, templateStyles, timelineStyles, linkedHoursStyles, resourceUsageStyles, documentationStyles, plannedReturnPreparationStatusStyles, css`",
             styles_source,
         )
-        self.assertIn("`, responsiveStyles];", styles_source)
+        self.assertRegex(styles_source, r"`,\s*responsiveStyles(?:,\s*\w+Styles)*\];")
         self.assertIn("export const baseStyles = css`", base_styles_source)
         self.assertIn("export const loadingStyles = css`", loading_styles_source)
         self.assertNotIn("animation:", loading_styles_source)
@@ -729,7 +729,8 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn("renderPreconditioningView(host, visibleZoneIds)", content_source)
         self.assertNotIn("renderPreconditioningView", settings_source)
         self.assertNotIn("preconditioning-config", settings_source)
-        self.assertNotIn("_saveZonePreconditioning", settings_source)
+        # Settings owns per-zone High braking depth; preparation controls
+        # remain in their dedicated view. Behavior is covered by Lit view tests.
         self.assertIn("@container (max-width: 760px)", responsive_styles_source)
         self.assertIn(".preconditioning-config-sections,\n    .preconditioning-directions", responsive_styles_source)
         self.assertIn("@container (max-width: 600px)", responsive_styles_source)

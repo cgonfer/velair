@@ -1,3 +1,6 @@
+import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
+import { handleLibraryItemClick } from "../views/library-item-interactions";
 import { LitElement, html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { renderSettingsDisclosure, renderSettingsSection } from "../views/settings-disclosure";
@@ -305,6 +308,40 @@ export class VelairRoomGroupsSettings extends LitElement {
     const keys = { stopped: "overviewStatusStopped", paused: "pauseActive", boost: "boostActive", preconditioning: "preconditioning", scheduled: "overviewZoneScheduled", idle: "overviewZoneManual", externally_managed: "overviewZoneExternal" } as const;
     return state ? this._t(keys[state]) : this._t("roomGroupAwaitingState");
   }
+  private _renderOrderControls(group: RoomGroup) {
+    const ids = Object.keys(this.data?.room_groups ?? {});
+    return renderLibraryOrderControls({ library: "room_groups", id: group.id, name: group.name || this._t("roomGroupCreate"),
+      index: ids.indexOf(group.id), total: ids.length,
+      disabled: this._busy || !this.host?.hass || this.data?.configuration_revision === undefined || !ids.includes(group.id),
+      t: key => this._t(key), move: direction => void this._moveLibrary(group.id, direction) });
+  }
+
+  private async _moveLibrary(id: string, direction: -1 | 1): Promise<void> {
+    if (!this.host?.hass || this._busy || this.data?.configuration_revision === undefined) return;
+    const order = movedLibraryIds(Object.keys(this.data.room_groups ?? {}), id, direction);
+    if (!order) return;
+    const revision = this.data.configuration_revision;
+    const connection = this.host.hass.connection;
+    this._busy = true;
+    this._error = "";
+    try {
+      const response = await new VelairApiClient(this.host.hass).reorderLibrary("room_groups", order, revision);
+      if (this.host.hass?.connection !== connection || !libraryOrderResponseIsCurrent(response, this.data)
+        || !libraryOrderResponseIsCurrent(response, this.host._data) || this.host._isScheduleResponseCurrent?.(response) === false) return;
+      if (this._revision === revision) {
+        this._revision = response.configuration_revision ?? this._revision;
+        if (this._preview) this._preview = { ...this._preview, configuration_revision: this._revision };
+      }
+      this.data = response;
+      this.host._applyScheduleData(response);
+    } catch (error) { this._error = backendErrorMessage(error, this._t("unableSave")); }
+    finally {
+      this._busy = false;
+      await this.updateComplete;
+      focusLibraryOrderControl(this.renderRoot, "room_groups", id, direction);
+    }
+  }
+
   private _groups() {
     const groups = Object.values(this.data?.room_groups ?? {});
     return this._group && !groups.some(group => group.id === this._group!.id) ? [...groups, this._group] : groups;
@@ -318,7 +355,8 @@ export class VelairRoomGroupsSettings extends LitElement {
         ${groups.length ? html`<div class="template-library-layout">
           <div class="template-list-wrap"><div class="template-list-heading"><div class="section-heading"><ha-icon icon="mdi:home-group" aria-hidden="true"></ha-icon><span class="section-label">${this._t("roomGroups")} (${groups.length})</span></div>${this._addButton()}</div>
             <div class="template-list" role="group" aria-label=${this._t("roomGroups")}>
-              ${groups.map(group => html`<div class=${group.id === this._selectedId ? "template-item active" : "template-item"}>
+              ${groups.map(group => html`<div class=${group.id === this._selectedId ? "template-item library-order-item library-selectable-item active" : "template-item library-order-item library-selectable-item"} @click=${handleLibraryItemClick}>
+                ${this._renderOrderControls(group)}
                 <button class="template-item-main" type="button" data-select-group=${group.id} aria-pressed=${String(group.id === this._selectedId)} ?disabled=${this._busy} @click=${() => this._select(group.id)}><span class="resource-item-heading"><strong>${group.id === this._selectedId ? this._group?.name || this._t("roomGroupCreate") : group.name}</strong></span><span class="room-group-list-copy">${this._t("roomGroupMemberCount", { count: group.id === this._selectedId ? this._group?.members.length ?? 0 : group.members.length })}</span>${this.data?.room_groups?.[group.id] ? html`<span class="room-group-list-copy">${this._name(group.temperature_entity_id)}</span><span class="room-group-list-copy">${this._stateLabel(group.id)}</span>` : nothing}</button>
                 <span class="resource-delete-control" title=${this._t("roomGroupDissolve")}><button class="icon-button danger template-item-delete" type="button" data-remove-group=${group.id} title=${this._t("roomGroupDissolve")} aria-label=${`${this._t("roomGroupDissolve")}: ${group.name || this._t("roomGroupCreate")}`} ?disabled=${this._busy} @click=${() => this._requestRemove(group.id)}><ha-icon icon="mdi:trash-can" aria-hidden="true"></ha-icon></button></span>
               </div>`)}

@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, time, timedelta
+import math
 import re
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
+
+from .notification_text import BLUEPRINT_NOTIFICATIONS, async_get_notification_text
 
 from .const import (
     ACTION_OPTIONS,
@@ -145,6 +148,26 @@ def _validate_temperature_target_data(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def _validate_boost_target_data(data: dict[str, Any]) -> dict[str, Any]:
+    """Accept one absolute target or a finite, signed live-setpoint offset."""
+    if "temperature_offset" not in data:
+        return _validate_temperature_target_data(data)
+    if any(key in data for key in (
+        ATTR_TEMPERATURE, ATTR_TARGET_TEMP_LOW, ATTR_TARGET_TEMP_HIGH,
+    )):
+        raise vol.Invalid("temperature_offset cannot be combined with absolute targets")
+    value = data["temperature_offset"]
+    try:
+        if isinstance(value, bool):
+            raise ValueError
+        offset = float(value)
+        if not math.isfinite(offset):
+            raise ValueError
+    except (TypeError, ValueError, OverflowError) as err:
+        raise vol.Invalid("temperature_offset must be a finite number") from err
+    return {**data, "temperature_offset": offset}
+
+
 INLINE_SCHEDULE_BLOCK_SCHEMA = vol.Schema(
     {
         vol.Required("start"): cv.string,
@@ -220,6 +243,7 @@ BOOST_SCHEMA = vol.All(
         vol.Optional(ATTR_TEMPERATURE): vol.Coerce(float),
         vol.Optional(ATTR_TARGET_TEMP_LOW): vol.Coerce(float),
         vol.Optional(ATTR_TARGET_TEMP_HIGH): vol.Coerce(float),
+        vol.Optional("temperature_offset"): lambda value: value,
         vol.Required(ATTR_DURATION_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=1)),
         vol.Optional(ATTR_HVAC_MODE): vol.In(HVAC_MODE_OPTIONS),
         vol.Optional(ATTR_FAN_MODE): cv.string,
@@ -228,7 +252,7 @@ BOOST_SCHEMA = vol.All(
         vol.Optional(ATTR_SWING_HORIZONTAL_MODE): cv.string,
         vol.Optional(ATTR_HUMIDITY): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
     }),
-    _validate_temperature_target_data,
+    _validate_boost_target_data,
 )
 
 CANCEL_BOOST_SCHEMA = vol.Schema(
@@ -374,12 +398,24 @@ START_PLANNED_RETURN_SCHEMA = vol.All(
     _validate_start_return_data,
 )
 CANCEL_PLANNED_RETURN_SCHEMA = vol.Schema({}, extra=vol.PREVENT_EXTRA)
+GET_NOTIFICATION_TEXT_SCHEMA = vol.Schema(
+    {vol.Required("notification"): vol.In(BLUEPRINT_NOTIFICATIONS)},
+    extra=vol.PREVENT_EXTRA,
+)
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:
     """Register integration services."""
     if hass.services.has_service(DOMAIN, SERVICE_SET_TEMPERATURE):
         return
+
+    async def async_notification_text(call: ServiceCall) -> dict[str, str]:
+        return await async_get_notification_text(hass, call.data["notification"])
+
+    hass.services.async_register(
+        DOMAIN, "get_notification_text", async_notification_text,
+        schema=GET_NOTIFICATION_TEXT_SCHEMA, supports_response=SupportsResponse.ONLY,
+    )
 
     async def async_start_planned_return(call: ServiceCall) -> None:
         # Reuse the scheduler's DST occurrence resolver; explicit nonexistent
@@ -528,6 +564,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         ).isoformat()
 
         try:
+            relative_kwargs = (
+                {"temperature_offset": call.data["temperature_offset"]}
+                if "temperature_offset" in call.data else {}
+            )
             await scheduler.async_set_zone_boost(
                 entity_id,
                 call.data.get(ATTR_TEMPERATURE),
@@ -540,6 +580,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 preset_mode=call.data.get(ATTR_PRESET_MODE),
                 swing_mode=call.data.get(ATTR_SWING_MODE),
                 swing_horizontal_mode=call.data.get(ATTR_SWING_HORIZONTAL_MODE),
+                **relative_kwargs,
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
@@ -839,6 +880,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 async def async_unload_services(hass: HomeAssistant) -> None:
     """Remove integration services."""
     for service in (
+        "get_notification_text",
         SERVICE_UPDATE_BLOCK_PRESET,
         SERVICE_SET_TEMPERATURE,
         SERVICE_SET_HVAC_MODE,

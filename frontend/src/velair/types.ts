@@ -41,7 +41,27 @@ export type HassState = {
   };
 };
 
+export type SensorEntityIdsPreview = {
+  preview_id: string;
+  rows: Array<{
+    entity_id: string;
+    proposed_entity_id: string;
+    climate_entity_id: string;
+    sensor_key: string;
+    name: string;
+    status: "ready" | "unchanged" | "conflict";
+  }>;
+};
+
+export type SensorEntityIdsResult = {
+  status: "applied" | "rolled_back" | "recovery_required";
+  renamed: Array<{ old_entity_id: string; new_entity_id: string }>;
+  failed: Array<{ entity_id: string; code: "rename_failed" | "rollback_failed"; message: string }>;
+  preview: SensorEntityIdsPreview;
+};
+
 export type HomeAssistant = {
+  user?: { is_admin?: boolean };
   callService(domain: string, service: string, serviceData?: Record<string, unknown>): Promise<void>;
   connection: HassConnection;
   formatEntityName?(state: HassState, name?: string | HassEntityNameItem | HassEntityNameItem[], options?: { separator?: string }): string;
@@ -242,6 +262,7 @@ export type ClimateProfile = {
   icon?: string;
   color?: string;
   description?: string;
+  show_in_active_setup?: boolean;
   zones: Record<string, ClimateProfileZone>;
 };
 
@@ -251,6 +272,7 @@ export type ClimateProfileInput = {
   icon?: string;
   color?: string;
   description?: string;
+  show_in_active_setup?: boolean;
   zones: Record<string, ClimateProfileZone>;
 };
 
@@ -345,9 +367,13 @@ export type RoomSensorScheduleDetail = {
   room_sensor_schedule: RoomSensorSchedule | null;
 };
 
+export type RoomAssistBrakingLevel = "default" | "moderate" | "high";
+
 export type PreconditioningSettings = {
   master_entity_id?: string | null;
   enabled: boolean;
+  heating_setpoint_offset?: number;
+  cooling_setpoint_offset?: number;
   max_lead_minutes: number;
   minimum_delta_temperature: number;
   learning_history_size: number;
@@ -364,7 +390,12 @@ export type PreconditioningSettings = {
   room_sensor_schedule?: RoomSensorSchedule | RoomSensorScheduleSummary;
   room_sensor_assist_enabled: boolean;
   room_sensor_assist_deadband: number;
+  room_sensor_assist_braking_level?: RoomAssistBrakingLevel;
+  room_sensor_assist_high_braking_steps?: number;
   room_sensor_assist_max_delta: number;
+  room_sensor_assist_minimum_margin?: number;
+  room_sensor_assist_withdrawal_margin?: number | null;
+  room_sensor_assist_target_limit_enabled?: boolean;
   room_sensor_assist_debounce_seconds: number;
 };
 
@@ -626,7 +657,111 @@ export type PreconditioningLearningSummary = {
   cool: PreconditioningDirectionLearning;
 };
 
+export type PreconditioningOffsetStatus = {
+  direction: "heat" | "cool";
+  requested: number;
+  applied: number;
+  base_target: { temperature: number } | { target_temp_low: number; target_temp_high: number };
+  limited_by: "minimum" | "maximum" | "step" | "target_limit" | null;
+};
+
+export type RoomAssistPreviewField = "room_sensor_assist_deadband" | "room_sensor_assist_braking_level"
+  | "room_sensor_assist_minimum_margin" | "room_sensor_assist_withdrawal_margin"
+  | "room_sensor_assist_max_delta" | "room_sensor_assist_target_limit_enabled"
+  | "room_sensor_assist_debounce_seconds";
+export type RoomAssistPreviewPatch = Pick<Partial<PreconditioningSettings>, RoomAssistPreviewField>;
+export type RoomAssistPreviewExample = {
+  temperature?: number; target_temp_low?: number; target_temp_high?: number; climate_temperature?: number;
+};
+export type RoomAssistPreviewCursor = {
+  room_temperature: number; leg: "outbound" | "return";
+};
+export type RoomAssistPreviewContext = RoomAssistPreviewExample & {
+  entity_id: string; hvac_mode: "heat" | "cool"; available_modes: ("heat" | "cool")[];
+  temperature_unit: string; minimum: number; maximum: number; step: number | null;
+  reference: "low" | "high" | null; climate_temperature: number;
+  illustrative_temperature: boolean; illustrative_climate: boolean;
+};
+/** Computed example readings, never a delivered/confirmed runtime status. */
+export type RoomAssistPreviewFrame = Omit<Partial<RoomSensorAssistStatus>, "status" | "enabled" | "configured" | "control_intent" | "preconditioning_offset"> & {
+  index: number; stage: "request" | "continuity" | "withdrawal" | "resume";
+  leg?: RoomAssistPreviewCursor["leg"];
+  room_temperature: number; climate_temperature: number; direction: "heat" | "cool"; demand: boolean;
+  phase: "towards_lower" | "towards_upper" | null;
+  thresholds: { target: number; start_temperature: number; stop_temperature: number };
+};
+export type RoomAssistPreviewDelay = {
+  configured: number; effective: number; other_zone_limited: boolean;
+  events: { time: number; type: "reading" | "recalculation"; reading?: number }[];
+};
+export type RoomAssistPreviewResponse = {
+  configuration_revision: number; context: RoomAssistPreviewContext;
+  settings: { current: PreconditioningSettings; trial: PreconditioningSettings };
+  frames: { current: RoomAssistPreviewFrame[]; trial: RoomAssistPreviewFrame[] };
+  delay: { current: RoomAssistPreviewDelay; trial: RoomAssistPreviewDelay };
+  cursor?: RoomAssistPreviewCursor & { index: number };
+};
+export type RoomAssistPreviewRequest = {
+  entity_id: string; hvac_mode?: "heat" | "cool"; preconditioning?: RoomAssistPreviewPatch;
+  example?: RoomAssistPreviewExample; expected_revision?: number;
+  cursor?: RoomAssistPreviewCursor;
+};
+
 export type RoomSensorAssistStatus = {
+  minimum_margin?: {
+    configured: number;
+    active: boolean;
+    selected?: "request" | "withdrawal" | "neutral";
+    request?: number;
+    withdrawal?: number;
+    withdrawal_inherited?: boolean;
+    limited_by: "step" | "minimum" | "maximum" | "range_width" | null;
+  };
+  target_limit?: {
+    enabled: boolean;
+    applicable: boolean;
+    active: boolean;
+    reason: string | null;
+    direction: "heat" | "cool" | null;
+    boundary: number | null;
+    requested_target: PreconditioningOffsetStatus["base_target"] | null;
+    applied_target: PreconditioningOffsetStatus["base_target"] | null;
+    absorbed_extra: number | null;
+  };
+  reference_setpoint?: {
+    boundary: "low" | "high";
+    calculated_temperature: number;
+    requested_temperature: number;
+    applied_temperature: number;
+    scheduled_target_guard: "heating_ceiling" | "cooling_floor" | null;
+    pre_step_temperature: number | null;
+    target_temp_step: number | null;
+  };
+  control_intent?: {
+    active: boolean;
+    valid: boolean;
+    demand: boolean | null;
+    direction: "heat" | "cool" | null;
+    source?: "normal" | "preconditioning";
+    thresholds?: Partial<Record<"heat" | "cool", {
+      target: number;
+      start_temperature: number;
+      stop_temperature: number;
+    }>>;
+  };
+  preconditioning_offset?: PreconditioningOffsetStatus;
+  braking?: {
+    high_steps?: number;
+    steps?: number;
+    temperature_delta?: number | null;
+    configured_level: RoomAssistBrakingLevel;
+    effective_level: RoomAssistBrakingLevel;
+    active: boolean;
+    stop_temperature: number | null;
+    resume_temperature: number | null;
+    setpoint_bound: number | null;
+    reason: string | null;
+  };
   status: "not_configured" | "disabled" | "idle" | "ready" | "assisting" | "holding" | "blocked" | "unavailable";
   enabled: boolean;
   configured: boolean;
@@ -790,12 +925,16 @@ export type ManualControl = {
 export type PlannedReturnControl = {
   phase: "away" | "preparing";
   origin: "automatic" | "manual";
-  mode_id: string;
+  target?: PlannedReturnTarget;
+  mode_id: string | null;
   profile_id?: string | null;
   effect: "schedule" | "pause" | "turn_off";
 };
 
 export type ZoneRuntimeStatus = {
+  preconditioning_offset?: PreconditioningOffsetStatus;
+  applied_target_temp_low?: number | null;
+  applied_target_temp_high?: number | null;
   planned_return?: PlannedReturnControl | null;
   state: "stopped" | "paused" | "boost" | "preconditioning" | "scheduled" | "idle" | "externally_managed";
   room_temperature?: number | null;
@@ -893,6 +1032,7 @@ export type EffectiveNextEvent = {
   when: string | null;
   event: ScheduleEvent | null;
   weekly_event: ScheduleEvent | null;
+  target?: PlannedReturnTarget;
   mode_id?: string | null;
   reason?: string | null;
   blocked_until?: string | null;
@@ -959,7 +1099,10 @@ export type RoomGroupPreview = {
   configuration_revision: number;
 };
 
+export type LibraryKind = "profiles" | "modes" | "templates" | "block_presets" | "room_groups" | "shared_demand_groups";
+
 export type PanelSettings = {
+  library_order?: Partial<Record<Exclude<LibraryKind, "room_groups">, string[]>>;
   entity_name_display?: EntityNameDisplay;
   unit_order?: string[];
   first_weekday: string;
@@ -1046,11 +1189,14 @@ export type DiagnosticsSnapshot = {
   history: DiagnosticHistoryItem[];
 };
 
+export type PlannedReturnTarget = { kind: "default" } | { kind: "mode" | "profile"; id: string };
 export type PlannedReturnConfig = {
   enabled: boolean;
   occupancy_entity_ids: string[];
-  away_mode_id: string;
-  destination_mode_id: string;
+  away_target?: PlannedReturnTarget;
+  destination_target?: PlannedReturnTarget;
+  away_mode_id?: string | null;
+  destination_mode_id?: string | null;
   absence_delay_minutes: number;
   weekly: Record<string, string | null>;
 };
@@ -1068,7 +1214,8 @@ export type PlannedReturnPreparationZone = {
 export type PlannedReturnPreparation = {
   context: "configuration" | "arrival";
   return_at: string | null;
-  mode_id: string;
+  target?: PlannedReturnTarget;
+  mode_id: string | null;
   zones: PlannedReturnPreparationZone[];
 };
 export type PlannedReturnStatus = {
@@ -1086,6 +1233,8 @@ export type PlannedReturnStatus = {
   absence_confirm_at: string | null;
   awaiting_departure_confirmation?: boolean;
   departure_at?: string | null;
+  away_target?: PlannedReturnTarget | null;
+  destination_target?: PlannedReturnTarget | null;
   away_mode_id?: string | null;
   destination_mode_id?: string | null;
   preparation?: PlannedReturnPreparation;

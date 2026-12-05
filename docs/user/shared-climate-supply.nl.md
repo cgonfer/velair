@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](shared-climate-supply.md) · [Español](shared-c
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.6 |
-| Laatst gesynchroniseerd | 2026-10-28 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -24,6 +24,8 @@ Gedeelde klimaattoevoer schat of gekoppelde thermostaten verwarming of koeling n
 ## Een toevoer instellen
 
 Open **Toevoerregeling** in het Velair-paneel en kies **Toevoer toevoegen**. Selecteer een toevoer in de lijst om de details ernaast te bewerken, of eronder op een smal scherm. De lege lijst biedt dezelfde toevoegactie. **Gedeelde toevoeren** bevat geregelde verwarmings- of koelcircuits en staat los van algemene thermostaatgroepen.
+
+Gebruik **Omhoog verplaatsen** en **Omlaag verplaatsen** naast opgeslagen toevoeren om deze lijst te ordenen. De toevoerkiezer in de kaarteditor gebruikt dezelfde volgorde. Een verplaatsing slaat de weergavepositie op, onafhankelijk van openstaande toevoerwijzigingen, en behoudt de opgeslagen automatische regeling. Zie [Bibliotheekvolgorde](usage.nl.md#library-order).
 
 Vul de **Toevoernaam** in, kies een bestaande **Toevoerschakelaar**, het **Doel van de toevoer** (Verwarmen of Koelen) en de beheerde thermostaten van dat circuit. Elke schakelaar mag bij slechts één toevoer horen. Velairs eigen bedieningsschakelaars mogen geen toevoeruitgangen zijn.
 
@@ -90,9 +92,15 @@ Actuele thermostaatdoelen gelden, inclusief handmatige wijzigingen en doelen van
 
 Een blauw informatiepaneel bovenaan **Vraag en hysterese**, vóór de gedragskeuze, verklaart de voorrang van Room Assist en wanneer toevoerhysterese geldt.
 
-Wanneer Room Assist het actieve doel van een kamer beheert, volgt gedeelde toevoer zijn vastgelegde regelintentie. Bij vaste verwarming vraagt de fase `towards_upper` warmte; bij vaste koeling vraagt `towards_lower` koeling. Zijn bestaande schakelgrenzen blijven leidend: toevoerhysterese en thermostaatuitzondering worden niet opnieuw toegepast. Oorspronkelijke bereikregeling volgt haar vastgelegde richting. Een ongeldig of nog wachtend ondersteund doel blijft onbekend totdat een geldige regelintentie is vastgelegd.
+Wanneer Room Assist het actieve kamerdoel beheert, volgt de gedeelde toevoer de bevestigde effectieve vraag. Bij gewone regeling vraagt de fase `towards_upper` warmte bij vaste verwarming en `towards_lower` koeling bij vaste koeling. Oorspronkelijke bereikregeling volgt de bevestigde richting. De schakelgrenzen van Room Assist blijven leidend; toevoerhysterese en kameroverrides worden niet nogmaals toegepast.
 
-Het gecorrigeerde thermostaatdoel wordt niet met een aparte kamersensor vergeleken. Room Assist kan toevoervraag beëindigen terwijl de thermostaat nog hetzelfde aangepaste doel meldt.
+Tijdens vroege voorbereiding met een positief ingestelde instelpuntverschuiving neemt Room Assist ook de tijdelijke verwarmings- of koelvraag van die voorbereiding op in de effectieve vraag. De gewone hysteresefase blijft apart behouden. Een verwarmingsdoel `21 °C` met voorbereidingsmarge `0.1 °C` kan bijvoorbeeld warmte vragen tot `20.9 °C`, ook als de gewone fase rustte. Koelen naar `24 °C` werkt spiegelbeeldig bij `24.1 °C`. Het tijdelijke apparaatinstelpunt is geen nieuw kamerdoel. Na de extra hervat Room Assist de gewone vraag; die kan de aanvraag stoppen of voortzetten. De toevoer blijft bestaande vertragingen, minimumtijden en samenvoeging van kamervragen toepassen, zonder aparte voorbereidingsregel.
+
+Alleen bevestigde actuele regelintentie wordt gebruikt. Een ongeldig of nog niet bevestigd ondersteund doel blijft onbekend totdat een geldige bevestiging beschikbaar is. Als voorbereiding vervalt, wordt ook de oude tijdelijke vraag ongeldig wanneer herstel van het gewone doel mislukt.
+
+Het gecorrigeerde thermostaatdoel wordt niet vergeleken met een externe kamersensor. Room Assist kan stoppen toevoer te vragen terwijl de thermostaat nog hetzelfde aangepaste doel meldt.
+
+Zonder Room Assist blijft de toevoer het gemelde thermostaatdoel en de gewone toevoerhysterese gebruiken. Een voorbereidingsverschuiving kan dat gemelde doel veranderen; na verwijderen beoordeelt de toevoer het resulterende doel normaal. Dit pad krijgt geen voorbereidingsvoorrang of bijzonder vasthouden van de vraag.
 
 <a id="timing-and-manual-control"></a>
 ## Timing en handmatige regeling

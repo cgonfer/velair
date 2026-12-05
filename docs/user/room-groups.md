@@ -208,6 +208,12 @@ Order members inside the group's detail panel in the Room groups tab. Overview e
 individual consecutive entries in that order; scheduling selectors show one
 entry for the same group. Both orders are saved by the backend.
 
+The Room groups library also provides **Move up** and **Move down** controls.
+These move the groups within the same saved unit order: independent climates
+keep their positions while the groups exchange their positions. The result is
+shared with Settings and other unit-based views. A move is saved immediately,
+independently of pending group membership or configuration edits.
+
 The member list shows only selected climates. New selections are appended without
 changing the existing order. Use the arrow controls to reorder members and the
 remove control to remove one. Longer lists can be expanded to show all members.

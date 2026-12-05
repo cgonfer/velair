@@ -8,8 +8,8 @@ Traduções: [Original em inglês](zone-sensors.md) · [Español](zone-sensors.e
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.1 |
-| Última sincronização | 2026-10-11 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -26,6 +26,23 @@ O Velair cria dois sensores de contexto para cada entidade `climate.*` gerida:
 Eles descrevem camadas diferentes. Uma zona pode estar em controlo automático enquanto o último envio ficou indisponível ou falhou; nenhum substitui o outro.
 
 O sensor separado **Condição ambiental** disponibiliza `derived_metrics` ativados e a lista ordenada `insights`, apenas durante a execução, quando Conforto está ativado. As informações contêm `code`, `kind`, `tone` e `metrics` de apoio; são apenas informativas e nunca executam ações. Consulte [Conforto ambiental](comfort.pt-pt.md#comfort-insights). Com comparação externa opcional, o mesmo sensor também disponibiliza `outdoor`, com leituras de origem, humidades absolutas interna e externa explícitas, qualidade independente e oportunidade ou contrapartida semântica de ventilação. O Velair não cria entidades intermédias para leituras individuais. Cria um sensor enumerado separado **Oportunidade de ventilação** para o resumo de automação calculado pelo backend descrito abaixo.
+
+<a id="comfort-history"></a>
+## Histórico do Conforto
+
+Quando estas entidades estão incluídas no Recorder do Home Assistant, os estados principais continuam a ser registados. Para limitar o crescimento da base de dados, o Velair regista apenas estes atributos personalizados do Conforto junto dos estados:
+
+| Sensor | Atributos personalizados mantidos no novo histórico do Recorder |
+| --- | --- |
+| Condição ambiental | `data_quality`, `data_issues` |
+| Oportunidade de ventilação | `reason`, `blocked_by` |
+| Qualidade do ar | `availability` |
+
+Outros atributos do Conforto, incluindo `comfort_zone`, `derived_metrics`, `outdoor`, referências das fontes e análises, continuam disponíveis em tempo real com os nomes e a estrutura originais. Os modelos e automatizações continuam a poder reagir às alterações, mas não podem recuperar estes detalhes dos novos registos históricos. Os metadados padrão das entidades do Home Assistant não são afetados.
+
+Esta política aplica-se aos modelos de Conforto Simples, Guiado e personalizado sensível à temperatura, incluindo métricas opcionais e comparação exterior. Não altera o registo das entidades de origem de temperatura, humidade ou CO2, que continua a seguir a configuração do seu Recorder.
+
+O histórico existente não é reescrito nem eliminado. A alteração reduz o crescimento futuro; os registos antigos continuam sujeitos à retenção e manutenção configuradas no Home Assistant, pelo que a atualização não reduz imediatamente o ficheiro da base de dados.
 
 <a id="environmental-condition"></a>
 ## Condição ambiental
@@ -161,12 +178,12 @@ Atributos incluem `evaluation_scope`, `potential_effects`, `blocked_by`, `reason
 Para um dispositivo como `climate.living_room`, uma nova entrada no registo normalmente usa um ID como:
 
 ```text
-sensor.velair_ventilation_opportunity_living_room
-sensor.velair_control_living_room
-sensor.velair_delivery_diagnostics_living_room
+sensor.velair_living_room_ventilation_opportunity
+sensor.velair_living_room_control
+sensor.velair_living_room_delivery_diagnostics
 ```
 
-São IDs sugeridos, não uma API permanente. O Home Assistant pode acrescentar um sufixo para evitar conflitos, e utilizadores podem renomear entidades. Selecione pelos IDs reais do seu registo. O nome mostrado usa o nome amigável do dispositivo; o ID sugerido usa o identificador de objeto da entidade. Nome e área do dispositivo de serviços do Velair não fazem parte dele.
+São IDs de entidade sugeridos, não uma API permanente. O Home Assistant pode acrescentar um sufixo para evitar conflitos, e os utilizadores podem mudar o ID de uma entidade. Seleciona entidades pelos IDs reais do teu registo do Home Assistant. O nome apresentado utiliza o nome amigável do equipamento de climatização gerido, enquanto a base do ID inicial utiliza o identificador de objeto da entidade de climatização e a finalidade do sensor. O Home Assistant aplica a essa base as suas regras configuradas de nomenclatura de dispositivos e áreas. Os IDs já registados são preservados, incluindo IDs personalizados. Os administradores podem revê-los opcionalmente em **Definições → Manutenção → Rever IDs de entidade dos sensores**; consulta o [guia de utilização](usage.pt-pt.md#sensor-entity-ids) antes de mudar IDs utilizados por automações ou outros consumidores.
 
 <a id="zone-control"></a>
 ## Controlo da zona
@@ -263,7 +280,7 @@ A automação abaixo notifica apenas após esgotar as tentativas limitadas. Subs
 alias: Velair living room delivery exhausted
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 actions:
   - action: persistent_notification.create
@@ -279,8 +296,8 @@ Esta condição por template verifica se o Velair tem controlo automático atual
 ```yaml
 condition: template
 value_template: >-
-  {{ is_state('sensor.velair_control_living_room', 'automatic')
-     and state_attr('sensor.velair_control_living_room', 'runtime_state')
+  {{ is_state('sensor.velair_living_room_control', 'automatic')
+     and state_attr('sensor.velair_living_room_control', 'runtime_state')
          == 'scheduled' }}
 ```
 

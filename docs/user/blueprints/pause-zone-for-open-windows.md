@@ -23,7 +23,7 @@ Use this blueprint when opening a window or door should temporarily stop Velair 
 
 ## Requirements
 
-- Blueprint version 1.0.0, Velair 1.6.0 or newer, and Home Assistant 2024.6.0
+- Blueprint version 1.1.0, Velair 1.6.0 or newer, and Home Assistant 2024.6.0
   or newer. Velair 1.6.0 supplies the owned simultaneous pause reasons used by
   this blueprint.
 - One or more climate entities already managed by Velair.
@@ -70,6 +70,8 @@ If a contact remains `unknown` or `unavailable` for the configured warning delay
 After Home Assistant starts, one reconciliation execution runs the three checks as internal parallel branches. Each branch first verifies its aggregate condition, waits up to the configured duration for the opposite condition, and stops immediately if that opposite condition appears. The open branch can therefore pause climates even while the availability branch is waiting. It acts only when the wait times out and a final aggregate check still passes. Home Assistant cannot reconstruct how long a condition was true before startup, so these interruptible startup timers begin again from zero. Normal operation then uses the continuous template-trigger timers described above. There is no polling.
 
 Automation runs may overlap, so an `opened_due` event is not blocked while the startup availability branch waits. That startup wait occupies only one of the bounded parallel slots. The actions converge safely because every climate iteration revalidates the current aggregate contact state, Velair serializes override mutations per climate, and an opposite aggregate trigger applies the later pause or resume decision when conditions change.
+
+Notifications use Home Assistant's general language when Velair's notification text service is available, with English fallback for missing translations. They remain in English without the service. Re-import this blueprint after updating Velair to enable this behavior; updating the integration alone does not replace imported blueprints.
 
 ## Safety and precedence
 

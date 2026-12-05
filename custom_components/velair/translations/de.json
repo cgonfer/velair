@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Modus"
+        "name": "Modus",
+        "state": {
+          "default": "Standard",
+          "manual": "Manuell"
+        }
       }
     },
     "switch": {
@@ -158,6 +162,16 @@
     }
   },
   "services": {
+    "boost": {
+      "name": "Temporäre Anpassung",
+      "description": "Übersteuert eine Zone vorübergehend mit einem absoluten Sollwert, einem Solltemperaturbereich oder einer einmalig aus dem aktuellen Gerätesollwert berechneten Differenz. Nach Ablauf gilt das normale Rückkehrverhalten der temporären Anpassung.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Temperaturdifferenz",
+          "description": "Vorzeichenbehaftete Differenz in der in Home Assistant konfigurierten Temperatureinheit, einmalig aus dem gemeldeten Gerätesollwert vor Beginn der temporären Anpassung berechnet. Verschiebt einen Bereich als Ganzes. Nicht mit absoluten Sollwerten kombinierbar. Gerätegrenzen verringern die Anpassung und erzeugen eine dauerhafte Benachrichtigung; normales Runden auf Temperaturschritte nicht."
+        }
+      }
+    },
     "start_planned_return": {
       "name": "Ich gehe",
       "description": "Plant eine einmalige Rückkehr zu einem zukünftigen Datum und Zeitpunkt mit gespeicherten Modi und automatischer Zeitplanung. Mit konfigurierten Anwesenheitsquellen wird auf bestätigte Abwesenheit gewartet, sofern Abwesenheitsmodus jetzt anwenden nicht aktiviert ist; ohne Quellen wird Abwesenheit sofort aktiviert. Funktioniert bei deaktivierter Wochenroutine und aktualisiert eine aktive Abwesenheit.",
@@ -338,6 +352,16 @@
           "description": "Beendet diese Pause beim nächsten geplanten Blockbeginn. Der Ablaufzeitpunkt wird bei der Anfrage festgelegt und folgt späteren Zeitplanänderungen nicht. Nicht mit duration_minutes kombinierbar. Schlägt fehl, wenn kein zukünftiger Block existiert; andere Pausengründe bleiben aktiv."
         }
       }
+    },
+    "get_notification_text": {
+      "name": "Benachrichtigungstext abrufen",
+      "description": "Liefert Titel- und Nachrichtenvorlagen für eine Velair-Blueprint-Benachrichtigung in der allgemeinen Sprache von Home Assistant mit Englisch als Fallback. Diese Aktion liefert nur Text. Sie erstellt keine Benachrichtigung und verändert die Klimaregelung nicht.",
+      "fields": {
+        "notification": {
+          "name": "Benachrichtigung",
+          "description": "Zu übersetzende Blueprint-Benachrichtigung. Fülle vor der Anzeige die benannten Platzhalter des Ergebnisses mit dem Kontext der Automation."
+        }
+      }
     }
   },
   "selector": {
@@ -355,5 +379,33 @@
         "turn_off": "Ausschalten"
       }
     }
+  },
+  "common": {
+    "notification_boost_maximum_title": "Velair: Sollwert der temporären Anpassung begrenzt",
+    "notification_boost_maximum_message": "Die relative temporäre Anpassung für `{entity_id}` hat {requested} angefordert. Die unterstützte Obergrenze liegt bei {limit}, deshalb hat Velair {applied} angewendet. Die temporäre Anpassung bleibt mit diesem begrenzten Sollwert aktiv. [Velair öffnen](/velair).",
+    "notification_boost_minimum_title": "Velair: Sollwert der temporären Anpassung begrenzt",
+    "notification_boost_minimum_message": "Die relative temporäre Anpassung für `{entity_id}` hat {requested} angefordert. Die unterstützte Untergrenze liegt bei {limit}, deshalb hat Velair {applied} angewendet. Die temporäre Anpassung bleibt mit diesem begrenzten Sollwert aktiv. [Velair öffnen](/velair).",
+    "notification_room_assist_maximum_title": "Velair: Room Assist-Sollwert begrenzt",
+    "notification_room_assist_maximum_message": "Room Assist hat den von `{entity_id}` unterstützten maximalen Sollwert erreicht. Angefordert wurden {requested}; die unterstützte Grenze liegt bei {limit}, deshalb hat Velair {applied} angewendet. Weitere Korrekturen sind begrenzt, bis die Messwerte wieder im unterstützten Bereich des Thermostats liegen. [Velair öffnen](/velair).",
+    "notification_room_assist_minimum_title": "Velair: Room Assist-Sollwert begrenzt",
+    "notification_room_assist_minimum_message": "Room Assist hat den von `{entity_id}` unterstützten minimalen Sollwert erreicht. Angefordert wurden {requested}; die unterstützte Grenze liegt bei {limit}, deshalb hat Velair {applied} angewendet. Weitere Korrekturen sind begrenzt, bis die Messwerte wieder im unterstützten Bereich des Thermostats liegen. [Velair öffnen](/velair).",
+    "notification_temperature_reset_title": "Velair muss zurückgesetzt werden",
+    "notification_temperature_reset_message": "Diese Velair-Version hat ältere veröffentlichte Celsius-Daten gefunden, während Home Assistant Fahrenheit verwendet. Die Zeitplanung wurde angehalten. [Velair öffnen](/velair) und Velair zurücksetzen verwenden, um sichere Standardwerte in Fahrenheit anzulegen.",
+    "notification_temperature_unit_changed_title": "Velair: Temperatureinheit geändert",
+    "notification_temperature_unit_changed_message": "Home Assistant verwendet jetzt eine andere Temperatureinheit als die gespeicherten Velair-Daten. Die Zeitplanung wurde angehalten, um falsche Sollwerte zu vermeiden. [Velair öffnen](/velair), die Änderung prüfen und alle gespeicherten Temperaturen in die aktuelle Einheit umwandeln.",
+    "notification_supply_correction_heat_title": "Velair: gemeinsame Versorgung ausgeschaltet",
+    "notification_supply_correction_heat_message": "Velair hat {name} ({output}) für die gemeinsame Versorgung \"{supply_name}\" ausgeschaltet, nachdem ein externes Einschalten erkannt wurde. Die automatische Versorgungssteuerung war aktiviert und die zugehörigen Thermostate hatten keinen geschätzten Heizbedarf. Die Automatik unter Versorgungssteuerung prüfen oder deaktivieren. [Versorgungssteuerung öffnen](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair: gemeinsame Versorgung ausgeschaltet",
+    "notification_supply_correction_cool_message": "Velair hat {name} ({output}) für die gemeinsame Versorgung \"{supply_name}\" ausgeschaltet, nachdem ein externes Einschalten erkannt wurde. Die automatische Versorgungssteuerung war aktiviert und die zugehörigen Thermostate hatten keinen geschätzten Kühlbedarf. Die Automatik unter Versorgungssteuerung prüfen oder deaktivieren. [Versorgungssteuerung öffnen](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: automatische Versorgungssteuerung pausiert",
+    "notification_supply_paused_message": "{name} ({output}) für die gemeinsame Versorgung \"{supply_name}\" wurde außerhalb von Velair ausgeschaltet. Die automatische Versorgungssteuerung bleibt pausiert, bis sie fortgesetzt wird. Versorgungssteuerung öffnen und Automatische Steuerung fortsetzen auswählen. [Versorgungssteuerung öffnen](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair kann die ausgewählten Thermostate nicht sicher fortsetzen",
+    "notification_window_unavailable_message": "Mindestens ein Fenster- oder Türkontakt kann nicht bestätigen, dass die Zone geschlossen ist:\n\n{contacts}\n\nBetroffene Thermostate:\n\n{climates}\n\nVelair setzt diese Thermostate erst fort, wenn alle ausgewählten Kontakte geschlossen (`off`) melden. Die Klimasteuerung reagiert weiterhin auf Kontakte, die zuverlässig offen (`on`) melden.",
+    "notification_occupancy_unavailable_title": "Velair: Anwesenheitsstatus nicht verfügbar",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) meldet `{state}`. Velair führt die Aktionen Zuhause und Abwesend erst aus, wenn diese Entität einen gültigen Status für Anwesenheit (`on`/`home`) oder Abwesenheit (`off`/`not_home`) meldet.",
+    "notification_seasonal_sensor_title": "Velair: Temperatur nicht verfügbar",
+    "notification_seasonal_sensor_message": "Die Automation {automation_name} ({automation_id}) kann {sensor_name} ({sensor_id}) nicht verwenden: Wert `{value}`, Einheit `{unit}`. Erforderlich sind eine endliche Zahl und die Einheit °C oder °F. Saisonale Aktionen sind ausgesetzt; die aktuelle Auswahl bleibt erhalten.",
+    "notification_seasonal_configuration_title": "Velair: ungültige saisonale Konfiguration",
+    "notification_seasonal_configuration_message": "Prüfe {automation_name} ({automation_id}): Der untere Schwellenwert muss kleiner als der obere sein, die Einheit muss °C oder °F sein und die Verzögerung muss positiv sein. Saisonale Aktionen werden erst nach der Korrektur ausgeführt."
   }
 }

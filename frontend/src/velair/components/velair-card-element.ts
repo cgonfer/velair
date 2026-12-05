@@ -1,3 +1,5 @@
+import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { focusLibraryOrderControl } from "../views/library-order-controls";
 import { climateCardBoostTemperatureError, climateCardBoostTargetPayload, type ClimateCardBoostDraft } from "../domain/climate-card-boost";
 import { controlUnitId, controlUnitIds, controlUnitState, controlUnitZone } from "../domain/control-units";
 import { targetFormatsForEntity } from "../domain/target-format-policy";
@@ -130,6 +132,11 @@ import {
 } from "../controllers/draft-validation";
 import {
   asPortabilityHost,
+  asSensorEntityIdsHost,
+  resetSensorEntityIdsReview,
+  previewSensorEntityIds,
+  applySensorEntityIds,
+  toggleSensorEntityId,
   downloadPortablePayload,
   exportPortableData,
   handlePortableImportFile,
@@ -326,6 +333,7 @@ export class VelairCard extends LitElement {
     );
     this._hass = value;
     if (oldValue?.connection !== value?.connection) {
+      resetSensorEntityIdsReview(asSensorEntityIdsHost(this));
       if (oldValue?.connection) {
         this._diagnosticsSubscriptionGeneration += 1;
         this._subscribingDiagnostics = false;
@@ -402,16 +410,20 @@ export class VelairCard extends LitElement {
     else { await this.updateComplete; this.renderRoot.querySelector<import("./profiles-view-element").VelairProfilesView>("velair-profiles-view")?.focusUsage(usage); }
   }
 
-  private async _openNextEventSchedule(entityId: string, weekday?: string, modeId?: string): Promise<void> {
+  private async _openNextEventSchedule(entityId: string, weekday?: string, target?: string | import("../types").PlannedReturnTarget): Promise<void> {
     const owner = controlUnitId(this._data, entityId);
     if (!controlUnitIds(this._data).includes(owner)) return;
     const day = weekday && WEEKDAYS.includes(weekday) ? weekday
       : WEEKDAYS.includes(this._selectedWeekday) ? this._selectedWeekday : weekdayForDate(new Date());
+    const modeId = typeof target === "string" ? target : target?.kind === "mode" ? target.id : undefined;
     const mode = modeId ? this._data?.modes?.find(candidate => candidate.key === modeId) : undefined;
     if (modeId && modeId !== "default" && !mode) return;
-    const selectionData = modeId && this._data ? {
+    const profile = typeof target === "object" && target.kind === "profile"
+      ? this._data?.profiles?.find(candidate => candidate.key === target.id) : undefined;
+    if (typeof target === "object" && target.kind === "profile" && !profile) return;
+    const selectionData = target && this._data ? {
       ...this._data,
-      profile_selection: { base_profile_ids: mode?.profile_ids ?? [], base_mode_id: mode?.key ?? null, zone_profile_overrides: {} },
+      profile_selection: { base_profile_ids: profile ? [profile.key] : mode?.profile_ids ?? [], base_mode_id: mode?.key ?? null, zone_profile_overrides: {} },
       effective_zone_profiles: undefined, effective_profile_ids: undefined,
     } : this._data;
     const effect = activeClimateProfileZoneEffect(selectionData, owner);
@@ -457,10 +469,15 @@ export class VelairCard extends LitElement {
   @state() private _plannedReturnDirty = false;
   @state() private _plannedReturnBusy = false;
   private _setPlannedReturnBusy(busy: boolean): void { this._plannedReturnBusy = busy; }
-  public canNavigatePanel(): boolean { return !this._roomGroupsBusy && !this._plannedReturnBusy && !this._applyingTemplateTargets && !this._sharedDemandBusy; }
+  public canNavigatePanel(): boolean {
+    return !this._roomGroupsBusy && !this._plannedReturnBusy && !this._applyingTemplateTargets && !this._sharedDemandBusy
+      && !this._presetLibraryBusy && !this._templateAction
+      && !this.renderRoot?.querySelector<import("./profiles-view-element").VelairProfilesView>("velair-profiles-view")?.scheduleSavePending;
+  }
   private _setPlannedReturnDirty(dirty: boolean): void { this._plannedReturnDirty = dirty; }
   @state() private _profileScheduleDirty = false;
   @state() private _presetLibraryDirty = false;
+  @state() private _presetLibraryBusy = false;
   @state() private _presetLibraryDraft?: import("../types").PresetLibraryDraft;
   @state() private _roomGroupsDirty = false;
   @state() private _roomGroupsBusy = false;
@@ -478,7 +495,7 @@ export class VelairCard extends LitElement {
     this._sharedSupplyLibraryDraft = draft;
     this._sharedDemandBusy = busy;
   }
-  private _setPresetLibraryDirty(dirty: boolean, draft?: import("../types").PresetLibraryDraft): void { this._presetLibraryDirty = dirty; this._presetLibraryDraft = draft; }
+  private _setPresetLibraryDirty(dirty: boolean, draft?: import("../types").PresetLibraryDraft, busy = false): void { this._presetLibraryDirty = dirty; this._presetLibraryDraft = draft; this._presetLibraryBusy = busy; }
   @state() private _selectedWeekday = "monday";
   @state() private _draftBlocks: DraftScheduleBlock[] = [];
   @state() private _draftTemplateLink?: import("../types").TemplateLink;
@@ -509,7 +526,7 @@ export class VelairCard extends LitElement {
 
   private _selectTemplateLibrarySource(source: "templates" | "presets"): void {
     if (source === this._templateLibrarySource) return;
-    if (this._applyingTemplateTargets) return;
+    if (this._applyingTemplateTargets || this._templateAction || this._presetLibraryBusy) return;
     if (this._templateApplication?.dirty && !this._confirmDiscardChanges()) return;
     this._templateApplication = undefined;
     this._templateApplyOpen = false;
@@ -777,7 +794,7 @@ export class VelairCard extends LitElement {
   @state() private _applyingTemplateTargets = false;
   @state() private _templateListCanScrollUp = false;
   @state() private _templateListCanScrollDown = false;
-  @state() private _templateAction?: "save" | "delete";
+  @state() private _templateAction?: "save" | "delete" | "order";
   @state() private _settingsSaving = false;
   @state() private _selectedDiagnosticEntity?: string;
   @state() private _diagnosticsHistorySaving = false;
@@ -790,6 +807,11 @@ export class VelairCard extends LitElement {
   @state() private _diagnosticsExportOpen = false;
   @state() private _diagnosticsRedactEntityIds = true;
   @state() private _temperatureMigrationAction?: "°C" | "°F";
+  @state() private _sensorIdsPreview?: import("../types").SensorEntityIdsPreview;
+  @state() private _sensorIdsResult?: import("../types").SensorEntityIdsResult;
+  @state() private _sensorIdsSelected = new Set<string>();
+  @state() private _sensorIdsAction?: "preview" | "apply";
+  @state() private _sensorIdsError?: string;
   @state() private _maintenanceAction?: "reset";
   @state() private _portabilityAction?: "export" | "import";
   @state() private _exportSections = new Set<PortableSection>(PORTABLE_SECTIONS);
@@ -933,6 +955,7 @@ export class VelairCard extends LitElement {
   }
 
   public disconnectedCallback(): void {
+    resetSensorEntityIdsReview(asSensorEntityIdsHost(this));
     dismissInlineHelpWithin(this);
     this._detachPanelSchedule?.();
     this._detachPanelSchedule = undefined;
@@ -1940,6 +1963,30 @@ export class VelairCard extends LitElement {
     await updateSettingsFirstWeekday(asSettingsActionsHost(this), value);
   }
 
+  private async _moveTemplateItem(id: string, direction: -1 | 1): Promise<void> {
+    const api = this._api();
+    if (!api || this._templateAction || this._applyingTemplateTargets || this._data?.configuration_revision === undefined) return;
+    const order = movedLibraryIds(this._scheduleTemplates().map(item => item.key), id, direction);
+    if (!order) return;
+    const revision = this._data.configuration_revision;
+    const connection = this.hass?.connection;
+    this._templateAction = "order";
+    this._error = undefined;
+    try {
+      const response = await api.reorderLibrary("templates", order, revision);
+      if (this.hass?.connection !== connection || !this._isScheduleResponseCurrent(response)
+        || !libraryOrderResponseIsCurrent(response, this._data)) return;
+      if (this._templateConfigurationRevision === revision) this._templateConfigurationRevision = response.configuration_revision;
+      if (this._draftConfigurationRevision === revision) this._draftConfigurationRevision = response.configuration_revision;
+      this._applyScheduleData(response);
+    } catch (error) { this._showError(backendErrorMessage(error, this._t("unableSave"))); }
+    finally {
+      this._templateAction = undefined;
+      await this.updateComplete;
+      focusLibraryOrderControl(this.renderRoot, "templates", id, direction);
+    }
+  }
+
   private async _saveSettings(settings: Partial<PanelSettings>): Promise<void> {
     await saveSettings(asSettingsActionsHost(this), settings);
   }
@@ -2585,6 +2632,18 @@ export class VelairCard extends LitElement {
 
   private async _importPortableData(): Promise<void> {
     await importPortableData(asPortabilityHost(this));
+  }
+
+  private async _previewSensorEntityIds(): Promise<void> {
+    await previewSensorEntityIds(asSensorEntityIdsHost(this));
+  }
+
+  private async _applySensorEntityIds(): Promise<void> {
+    await applySensorEntityIds(asSensorEntityIdsHost(this));
+  }
+
+  private _toggleSensorEntityId(entityId: string, checked: boolean): void {
+    toggleSensorEntityId(asSensorEntityIdsHost(this), entityId, checked);
   }
 
   private async _resetVelairData(): Promise<void> {

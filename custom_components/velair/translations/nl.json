@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Modus"
+        "name": "Modus",
+        "state": {
+          "default": "Standaard",
+          "manual": "Handmatig"
+        }
       }
     },
     "switch": {
@@ -338,6 +342,26 @@
           "description": "Beëindig deze pauze bij de start van het volgende geplande blok. De eindtijd wordt bij de aanvraag vastgelegd en volgt latere schemawijzigingen niet. Niet te combineren met duration_minutes. Mislukt als er geen toekomstig blok is; andere pauzeredenen blijven actief."
         }
       }
+    },
+    "get_notification_text": {
+      "name": "Meldingstekst ophalen",
+      "description": "Geeft titel- en berichtsjablonen terug voor een Velair-blueprintmelding in de algemene taal van Home Assistant, met Engels als terugval. Deze actie geeft alleen tekst terug, maakt geen melding aan en wijzigt de klimaatregeling niet.",
+      "fields": {
+        "notification": {
+          "name": "Melding",
+          "description": "Te vertalen blueprintmelding. Vul de teruggegeven benoemde plaatshouders vóór weergave in met de context van de automatisering."
+        }
+      }
+    },
+    "boost": {
+      "name": "Tijdelijke aanpassing",
+      "description": "Pas de regeling van één zone tijdelijk aan met een absoluut doel, een doeltemperatuurbereik of een verschil dat één keer wordt berekend op basis van het huidige instelpunt van het apparaat. Bij afloop geldt het normale terugkeergedrag van een tijdelijke aanpassing.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Temperatuurverschil",
+          "description": "Verschil met teken in de temperatuureenheid die in Home Assistant is ingesteld, één keer berekend op basis van het gemelde instelpunt van het apparaat voordat de tijdelijke aanpassing start. Verschuift een bereik als geheel. Kan niet met absolute doelen worden gecombineerd. Apparaatgrenzen verkleinen de aanpassing en veroorzaken een blijvende melding; gewone afronding op de temperatuurstap doet dat niet."
+        }
+      }
     }
   },
   "selector": {
@@ -355,5 +379,33 @@
         "turn_off": "Uitschakelen"
       }
     }
+  },
+  "common": {
+    "notification_room_assist_maximum_title": "Velair: doeltemperatuur van Room Assist begrensd",
+    "notification_room_assist_maximum_message": "Room Assist heeft de maximale doeltemperatuur bereikt die `{entity_id}` ondersteunt. Er werd {requested} gevraagd; de ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. Verdere correctie is beperkt totdat de metingen weer binnen het ondersteunde bereik van de thermostaat vallen. [Velair openen](/velair).",
+    "notification_room_assist_minimum_title": "Velair: doeltemperatuur van Room Assist begrensd",
+    "notification_room_assist_minimum_message": "Room Assist heeft de minimale doeltemperatuur bereikt die `{entity_id}` ondersteunt. Er werd {requested} gevraagd; de ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. Verdere correctie is beperkt totdat de metingen weer binnen het ondersteunde bereik van de thermostaat vallen. [Velair openen](/velair).",
+    "notification_temperature_reset_title": "Velair moet worden gereset",
+    "notification_temperature_reset_message": "Deze versie van Velair heeft eerder gepubliceerde Celsius-gegevens in een oud formaat gevonden terwijl Home Assistant Fahrenheit gebruikt. De planning is gestopt. [Open Velair](/velair) en gebruik Velair resetten om veilige standaardwaarden in Fahrenheit aan te maken.",
+    "notification_temperature_unit_changed_title": "Velair: temperatuureenheid gewijzigd",
+    "notification_temperature_unit_changed_message": "Home Assistant gebruikt nu een andere temperatuureenheid dan de opgeslagen gegevens van Velair. De planning is gestopt om onjuiste doeltemperaturen te voorkomen. [Open Velair](/velair), controleer de wijziging en zet alle opgeslagen temperaturen om naar de huidige eenheid.",
+    "notification_supply_correction_heat_title": "Velair: gedeelde toevoer uitgeschakeld",
+    "notification_supply_correction_heat_message": "Velair heeft {name} ({output}) voor gedeelde toevoer \"{supply_name}\" uitgeschakeld nadat een externe inschakeling werd gedetecteerd. De automatische toevoerregeling was ingeschakeld en de gekoppelde thermostaten hadden geen geschatte verwarmingsvraag. Controleer of deactiveer de automatische regeling in Toevoerregeling. [Toevoerregeling openen](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair: gedeelde toevoer uitgeschakeld",
+    "notification_supply_correction_cool_message": "Velair heeft {name} ({output}) voor gedeelde toevoer \"{supply_name}\" uitgeschakeld nadat een externe inschakeling werd gedetecteerd. De automatische toevoerregeling was ingeschakeld en de gekoppelde thermostaten hadden geen geschatte koelvraag. Controleer of deactiveer de automatische regeling in Toevoerregeling. [Toevoerregeling openen](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: automatische toevoerregeling gepauzeerd",
+    "notification_supply_paused_message": "{name} ({output}) voor gedeelde toevoer \"{supply_name}\" is buiten Velair uitgeschakeld. De automatische toevoerregeling blijft gepauzeerd totdat u deze hervat. Open Toevoerregeling en selecteer Automatische regeling hervatten. [Toevoerregeling openen](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair kan de geselecteerde thermostaten niet veilig hervatten",
+    "notification_window_unavailable_message": "Een of meer raam- of deurcontacten kunnen niet bevestigen dat de zone gesloten is:\n\n{contacts}\n\nBetrokken thermostaten:\n\n{climates}\n\nVelair hervat deze thermostaten pas wanneer alle geselecteerde contacten gesloten (`off`) melden. De klimaatregeling blijft reageren op contacten die betrouwbaar open (`on`) melden.",
+    "notification_occupancy_unavailable_title": "Velair: aanwezigheidsstatus niet beschikbaar",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) meldt `{state}`. De acties Thuis en Afwezig van Velair worden pas uitgevoerd wanneer deze entiteit een geldige status voor aanwezigheid (`on`/`home`) of afwezigheid (`off`/`not_home`) meldt.",
+    "notification_seasonal_sensor_title": "Velair: temperatuur niet beschikbaar",
+    "notification_seasonal_sensor_message": "Automatisering {automation_name} ({automation_id}) kan {sensor_name} ({sensor_id}) niet gebruiken: waarde `{value}`, eenheid `{unit}`. Een eindig getal en de eenheid °C of °F zijn vereist. Seizoensacties zijn onderbroken; de huidige selectie blijft behouden.",
+    "notification_seasonal_configuration_title": "Velair: ongeldige seizoensconfiguratie",
+    "notification_seasonal_configuration_message": "Controleer {automation_name} ({automation_id}): de onderste drempel moet lager zijn dan de bovenste, de eenheid moet °C of °F zijn en de vertraging moet positief zijn. Seizoensacties worden pas na de correctie uitgevoerd.",
+    "notification_boost_maximum_title": "Doel van tijdelijke Velair-aanpassing begrensd",
+    "notification_boost_maximum_message": "De relatieve tijdelijke aanpassing voor `{entity_id}` vroeg {requested}. De hoogste ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. De tijdelijke aanpassing blijft actief met dit begrensde doel. [Velair openen](/velair).",
+    "notification_boost_minimum_title": "Doel van tijdelijke Velair-aanpassing begrensd",
+    "notification_boost_minimum_message": "De relatieve tijdelijke aanpassing voor `{entity_id}` vroeg {requested}. De laagste ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. De tijdelijke aanpassing blijft actief met dit begrensde doel. [Velair openen](/velair)."
   }
 }

@@ -15,7 +15,7 @@ describe("template application real card", () => {
   card.setConfig({ type: "custom:velair-card", view: "templates" });
   card.hass = { connection: { sendMessagePromise, subscribeMessage: vi.fn().mockResolvedValue(() => undefined) }, states: { "climate.room": { state: "off", attributes: { hvac_modes: ["off", "cool"], min_temp: 7, max_temp: 35, friendly_name: "Room" } } }, config: { time_zone: "UTC" }, callService: vi.fn() } as unknown as HomeAssistant;
   document.body.append(card); await settle(card);
-  card.shadowRoot!.querySelector<HTMLButtonElement>(".template-item button")!.click(); await settle(card);
+  card.shadowRoot!.querySelector<HTMLButtonElement>(".template-item-main")!.click(); await settle(card);
   card.shadowRoot!.querySelector<HTMLButtonElement>(".template-apply-button")!.click(); await settle(card);
   const method = card.shadowRoot!.querySelectorAll<HTMLSelectElement>(".template-application-controls select")[1]; method.value = "hours"; method.dispatchEvent(new Event("change", { bubbles: true })); await settle(card);
   const checkbox = card.shadowRoot!.querySelector<HTMLInputElement>('.template-application-choices input')!;

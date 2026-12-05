@@ -1,3 +1,4 @@
+import { renderPreconditioningOffset } from "./preconditioning-offset";
 import { controlUnitId, controlUnitZone, controlUnitNameContext } from "../domain/control-units";
 import { renderEntityNameContext } from "./entity-name";
 import { climateRequiresRangeTarget } from "../domain/climate";
@@ -45,7 +46,7 @@ import {
 } from "../domain/room-assist";
 import { renderInlineHelp } from "./inline-help";
 import { renderPlannedReturnOverview, renderPlannedReturnZoneSignal } from "./planned-return-visibility";
-import { plannedReturnModeName } from "./planned-return-visibility";
+import { plannedReturnSetupName } from "./planned-return-visibility";
 import { plannedReturnPreparationReasons } from "./planned-return-preparation-view";
 import type { VelairViewHost } from "../host-types";
 import type { ComfortAssessment, EffectiveNextEvent, ExternalExecutionInfo, RoomSensorAssistStatus, ScheduleBlock, ScheduleEvent, ScheduleZone, ZoneRuntimeStatus } from "../types";
@@ -284,6 +285,10 @@ function renderOverviewRuntimeZone(host: OverviewViewHost, entityId: string) {
     ? formatOverviewRange(host, targetLow, targetHigh, entityId)
     : undefined;
   const appliedTemperature = numericTemperature(status.applied_temperature);
+  const appliedLow = numericTemperature(status.applied_target_temp_low);
+  const appliedHigh = numericTemperature(status.applied_target_temp_high);
+  const appliedRange = appliedLow !== undefined && appliedHigh !== undefined && (appliedLow !== targetLow || appliedHigh !== targetHigh)
+    ? formatOverviewRange(host, appliedLow, appliedHigh, entityId) : undefined;
   const manualDetail = displayStatus.control_mode === "manual"
     ? manualControlSessionDetail(host, displayStatus)
     : undefined;
@@ -305,6 +310,7 @@ function renderOverviewRuntimeZone(host: OverviewViewHost, entityId: string) {
   const hasStandardDetails = roomTemperature !== undefined
     || targetTemperature !== undefined
     || targetRange !== undefined
+    || appliedRange !== undefined
     || (appliedTemperature !== undefined && targetTemperature !== undefined
       && Math.abs(appliedTemperature - targetTemperature) >= 0.05);
   return html`
@@ -328,6 +334,7 @@ function renderOverviewRuntimeZone(host: OverviewViewHost, entityId: string) {
           zoneStatePresentation[activityStatus.state],
         )}
         <div class="overview-zone-signals">
+          ${externallyManaged ? nothing : renderPreconditioningOffset(host, entityId, status, "overview")}
           ${externallyManaged ? nothing : renderPlannedReturnZoneSignal(host, entityId)}
           ${renderOverviewZoneProfile(host, entityId)}
           ${externallyManaged && externalExecution
@@ -352,6 +359,7 @@ function renderOverviewRuntimeZone(host: OverviewViewHost, entityId: string) {
             : targetRange !== undefined
               ? renderOverviewTextMetric(host._t("overviewZoneTarget"), targetRange)
             : nothing}
+          ${appliedRange ? renderOverviewTextMetric(host._t("overviewZoneApplied"), appliedRange) : nothing}
           ${appliedTemperature !== undefined && targetTemperature !== undefined
             && Math.abs(appliedTemperature - targetTemperature) >= 0.05
             ? renderOverviewMetric(host._t("overviewZoneApplied"), appliedTemperature, host, entityId)
@@ -988,7 +996,6 @@ export function renderOverviewTimelines(host: OverviewViewHost, zoneIds: string[
           </div>
         </div>
       </div>
-      <span class="timeline-scroll-hint">${host._t("timelineScrollHint")}</span>
     </section>
   `;
 }
@@ -1344,7 +1351,7 @@ export function renderNextEvents(host: OverviewViewHost, zoneIds?: string[]) {
 
 function renderEffectiveEvent(host: OverviewViewHost, row: EffectiveNextEvent, entityId: string) {
   const labels = { scheduled: "nextEffectiveWeekly", preparation: "nextEffectivePreparation", arrival: "nextEffectiveArrival", suspended: "nextEffectiveSuspended" } as const;
-  const mode = plannedReturnModeName(host, row.mode_id);
+  const mode = plannedReturnSetupName(host, row.target, row.mode_id);
   const event = row.event && row.when ? { ...row.event, when: row.when,
     target_when: row.phase === "preparation" ? row.return_at ?? row.event.target_when : row.phase === "arrival" ? null : row.event.target_when } : row.event;
   const name = host._friendlyEntityName(entityId);
@@ -1359,14 +1366,14 @@ function renderEffectiveEvent(host: OverviewViewHost, row: EffectiveNextEvent, e
     host._formatEventAction(value), host._formatEventMode(value)].filter(Boolean).join(" · ");
   const help = [host._t(labels[row.phase]),
     event && row.phase !== "suspended" ? describeEvent(event) : row.when ? host._formatDateTime(row.when) : "",
-    row.source === "planned_return" && mode ? host._t("nextEffectiveMode", { mode }) : "",
+    row.source === "planned_return" && mode ? host._t("plannedReturnEffectiveSetup", { setup: mode }) : "",
     row.reason ? host._t(plannedReturnPreparationReasons[row.reason] ?? "plannedReturnPreparationReasonUnknown") : "",
     row.blocked_until ? host._t("nextEffectiveBlockedUntil", { time: host._formatDateTime(row.blocked_until) }) : "",
     row.phase === "suspended" && row.blocked_until ? host._t("nextEffectiveExpiryHelp") : "",
     row.source === "planned_return" && row.weekly_event ? `${host._t("nextEffectiveWeeklyReference")}: ${describeEvent(row.weekly_event)}` : "",
   ].filter(Boolean);
   return html`<div class="effective-event event" data-source=${row.source} data-phase=${row.phase} data-entity-id=${entityId} data-control-unit-id=${row.entity_id}>
-    <div class="effective-event-identity event-identity"><button class="overview-climate-identity effective-event-schedule" type="button" title=${host._t("nextEventOpenSchedule", { name })} aria-label=${host._t("nextEventOpenSchedule", { name })} @click=${() => host._openNextEventSchedule?.(entityId, event?.weekday ?? row.weekly_event?.weekday, row.source === "planned_return" ? row.mode_id ?? "default" : undefined)}><strong class="overview-climate-name">${name}</strong>${renderGroupOwnership(host, entityId, true)}</button>${dependency ? html`<span class="effective-event-master">
+    <div class="effective-event-identity event-identity"><button class="overview-climate-identity effective-event-schedule" type="button" title=${host._t("nextEventOpenSchedule", { name })} aria-label=${host._t("nextEventOpenSchedule", { name })} @click=${() => host._openNextEventSchedule?.(entityId, event?.weekday ?? row.weekly_event?.weekday, row.source === "planned_return" ? row.target ?? row.mode_id ?? "default" : undefined)}><strong class="overview-climate-name">${name}</strong>${renderGroupOwnership(host, entityId, true)}</button>${dependency ? html`<span class="effective-event-master">
         <span>${masterLabel}</span>
         ${dependencyReason ? renderInlineHelp(`next-event-master-${entityId}`, masterLabel, host._t(dependencyReason)) : nothing}
       </span>` : nothing}</div>
@@ -1374,7 +1381,7 @@ function renderEffectiveEvent(host: OverviewViewHost, row: EffectiveNextEvent, e
     <div class="effective-event-body">
       ${row.phase === "suspended" ? html`<div class="event-details"><span class="event-time">${host._t("nextEffectiveCompactSuspended")}</span><strong class="event-target">—</strong><span class="event-mode">—</span></div>`
         : event ? renderEventDetails(host, event, false)
-          : html`<div class="event-details"><span class="event-time">${row.when ? host._formatDateTime(row.when) : "—"}</span><strong class="event-target">${host._t("nextEffectiveCompactApplyMode")}</strong><span class="event-mode">—</span></div>`}
+          : html`<div class="event-details"><span class="event-time">${row.when ? host._formatDateTime(row.when) : "—"}</span><strong class="event-target">${host._t("plannedReturnApplySetup")}</strong><span class="event-mode">—</span></div>`}
     </div>
     <span class="effective-event-help">${renderInlineHelp(`next-event-${entityId}`, host._t("nextEffectiveDetails", { name }), help)}</span>
   </div>`;

@@ -503,6 +503,7 @@ export const profileStyles = css`
   .mode-item.built-in {
     grid-template-columns: minmax(0, 1fr) 32px 34px;
   }
+  .mode-item.built-in .mode-item-main { cursor: default; }
 
   .mode-item.built-in .mode-item-main,
   .mode-item.built-in .mode-lock {
@@ -937,7 +938,6 @@ export const profileStyles = css`
     gap: 4px;
     min-width: 0;
   }
-
   .profile-field-label,
   .profile-metadata-row > label {
     color: var(--primary-text-color);

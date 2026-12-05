@@ -7,6 +7,8 @@ import logging
 
 from homeassistant.core import callback
 
+from .notification_text import async_get_notification_text
+
 _LOGGER = logging.getLogger(__name__)
 _COOLDOWN = timedelta(minutes=15)
 
@@ -47,29 +49,26 @@ class SharedSupplyNotifications:
                 key = next(iter(self._pending))
                 group_id, kind = key
                 output, name, direction, supply_name = self._pending.pop(key)
-                message = (
-                    f'Velair turned off {name} ({output}) for shared supply "{supply_name}" '
-                    "after an external turn-on was detected. Automatic Supply control was enabled "
-                    "and the associated thermostats had no estimated "
-                    f"{'heating' if direction == 'heat' else 'cooling'} demand. "
-                    "Review or disable automatic control in Supply control."
-                )
-                title = "Velair: shared supply turned off"
                 notification_id = f"velair_supply_control_{group_id}"
                 if kind == "suspension":
-                    title = "Velair: automatic Supply control paused"
                     notification_id += "_paused"
-                    message = (
-                        f'{name} ({output}) for shared supply "{supply_name}" was turned off '
-                        "outside Velair. Automatic Supply control is paused until you resume it. "
-                        "Open Supply control and select Resume automatic control."
+                try:
+                    notification = (
+                        "supply_paused" if kind == "suspension" else
+                        f"supply_correction_{'heat' if direction == 'heat' else 'cool'}"
                     )
+                    text = await async_get_notification_text(self._hass, notification)
+                    title = text["title"]
+                    message = text["message"].format(name=name, output=output, supply_name=supply_name)
+                except Exception:
+                    _LOGGER.warning("Could not prepare shared supply notification", exc_info=True)
+                    continue
                 channels = []
                 if self._hass.services.has_service("persistent_notification", "create"):
                     channels.append(("persistent_notification", "create", {
                         "notification_id": notification_id,
                         "title": title,
-                        "message": message + " [Open Supply control](/velair/supply-control).",
+                        "message": message,
                     }))
                 if self._hass.services.has_service("logbook", "log"):
                     channels.append(("logbook", "log", {

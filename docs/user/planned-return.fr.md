@@ -9,8 +9,8 @@ Traductions: [Original en anglais](planned-return.md) · [Español](planned-retu
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.5 |
-| Dernière synchronisation | 2026-10-24 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-03 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -23,28 +23,32 @@ La configuration précédente enregistrée par Retour prévu inclut la base Mode
 
 Le retour prévu prépare le logement pour une heure d’arrivée régulière ou ponctuelle après
 que les signaux d’occupation sélectionnés confirment que tout le logement est vide, ou après un
-démarrage ponctuel explicite sans sources d’occupation ou avec **Appliquer le mode Absence maintenant** sélectionné. Configurez-le dans
+démarrage ponctuel explicite sans sources d’occupation ou avec **Appliquer la configuration d’absence maintenant** sélectionné. Configurez-le dans
 Velair ; aucun blueprint supplémentaire ni action quotidienne n’est nécessaire pour une routine
 hebdomadaire stable. La routine automatique est désactivée par défaut et fonctionne localement
-dans Home Assistant. Les retours ponctuels nécessitent des modes Absence/Retour enregistrés et une
+dans Home Assistant. Les retours ponctuels nécessitent des configurations Absence/Retour enregistrées et une
 programmation automatique opérationnelle ; les sources d’occupation sont facultatives pour les
 démarrages explicites. La routine hebdomadaire exige au moins une source d’occupation.
 
 <a id="setup"></a>
 ## Configuration
 
-**Absence et retour** contient les réglages partagés des retours ponctuels et de la routine hebdomadaire. La détection d’absence fonctionne pour un retour ponctuel démarré ou lorsque la routine hebdomadaire enregistrée est activée. Ces champs ne créent pas une automatisation Présence/Absence permanente séparée. Le délai mesure une absence détectée continue, pas le temps depuis l’enregistrement. Le Mode Absence s’applique normalement après confirmation du départ ; les pièces éligibles peuvent se préparer avant l’application du Mode de destination à l’arrivée.
+**Absence et retour** contient les réglages partagés des retours ponctuels et de la routine hebdomadaire. La détection d’absence fonctionne pour un retour ponctuel démarré ou lorsque la routine hebdomadaire enregistrée est activée. Ces champs ne créent pas une automatisation Présence/Absence permanente séparée. Le délai mesure une absence détectée continue, pas le temps depuis l’enregistrement. La configuration d’absence s’applique normalement après confirmation du départ ; les pièces éligibles peuvent se préparer avant l’application de la configuration de destination à l’arrivée.
 
-Sans source d’occupation, démarrer un retour ponctuel applique immédiatement le Mode Absence sans utiliser le délai de confirmation. Cette exception apparaît près du délai lorsqu’aucune source n’est sélectionnée.
+Sans source d’occupation, démarrer un retour ponctuel applique immédiatement la configuration d’absence sans utiliser le délai de confirmation. Cette exception apparaît près du délai lorsqu’aucune source n’est sélectionnée.
 
 Les blocs de destination **Température uniquement** gardent le mode HVAC sous contrôle externe. Retour prévu n’allume pas un équipement éteint pour préparer ce bloc ; son confort à l’arrivée ne peut pas être promis tant qu’il reste éteint. Utilisez un bloc de destination **Chauffage** ou **Refroidissement** explicite si la préparation doit démarrer l’équipement. La sélection de destination à l’arrivée respecte toujours cette politique.
 
-1. Créez les Modes Absence et Présence souhaités, ou utilisez Par défaut comme destination. Les Profils d’absence peuvent éteindre les appareils ou réduire la demande hebdomadaire.
+Les deux sélecteurs **Absence et retour** proposent **Par défaut**, les **Modes** et les **Profils** enregistrés. Ils sont indépendants : utilisez par exemple un Profil d’absence et un Mode de retour, ou deux Profils sans créer de Modes. Le type reste affiché avec le nom pour distinguer un Mode et un Profil portant le même nom.
+
+Un Profil sélectionné directement devient la base complète. Il efface les exceptions de Profil par pièce ; les pièces non couvertes suivent leurs programmes Par défaut. Un Mode sélectionne ses Profils associés comme auparavant. Ce sont des références actives : renommer conserve la sélection et les modifications de programme sont utilisées sans copier les blocs. Pour supprimer un Mode ou Profil référencé, choisissez d’abord une autre configuration ici et enregistrez. Annuler un départ confirmé restaure la base et les exceptions enregistrées, même lorsqu’une extrémité utilise directement un Profil.
+
+1. Créez les Profils à utiliser pendant l’absence et après le retour, ou utilisez des Modes existants combinant des Profils. Chaque sélecteur propose aussi Par défaut. Les Profils d’absence peuvent éteindre les appareils ou réduire la demande hebdomadaire.
 2. Ouvrez l’onglet **Retour prévu** et ajoutez les sources d’occupation pour les départs surveillés ou hebdomadaires : capteurs binaires, input booleans, groupes ou zone Home Assistant `zone.home`. Incluez toute personne pouvant rester, y compris les invités. Home Assistant reste responsable des personnes et positions ; un helper peut combiner les règles complexes.
-3. Dans **Absence et retour**, choisissez le temps d’absence continue, le Mode Absence et le Mode de destination. Le délai par défaut est de dix minutes ; le contrôle accepte minutes ou heures. L’arrivée est reconnue immédiatement. L’aide du Mode de destination explique la préparation adaptative et l’action à l’arrivée sans estimation valide.
+3. Dans **Absence et retour**, choisissez le temps d’absence continue, la configuration d’absence et la configuration de destination. Le délai par défaut est de dix minutes ; le contrôle accepte minutes ou heures. L’arrivée est reconnue immédiatement. L’aide de la configuration de destination explique la préparation adaptative et l’action à l’arrivée sans estimation valide.
 4. Dans **Heures d’arrivée**, saisissez l’heure habituelle pour chaque jour concerné. Les arrivées hebdomadaires s’appliquent au jour où le logement devient vide. Un jour sans heure applique Absence après confirmation et rétablit la destination à la présence détectée, sans préparation anticipée. Velair prépare chaque zone avec l’horaire de destination à l’arrivée.
 5. Activez le préconditionnement adaptatif pour les zones devant démarrer tôt. Les réglages et l’apprentissage local chauffage/refroidissement existants sont réutilisés.
-6. Activez **Routine hebdomadaire** dans la barre d’état, puis Enregistrer. Cela active confirmation automatique d’absence, sélection du Mode Absence et **Heures d’arrivée** hebdomadaires. Saisir des heures ne suffit pas à activer la routine. Un retour ponctuel reste possible interrupteur éteint. L’interrupteur modifie le brouillon ; Annuler rétablit la valeur enregistrée. Arrêtez toute automatisation Présence/Absence sélectionnant des Modes pour ce foyer afin d’éviter des contrôleurs concurrents.
+6. Activez **Routine hebdomadaire** dans la barre d’état, puis Enregistrer. Cela active confirmation automatique d’absence, sélection de la configuration d’absence et **Heures d’arrivée** hebdomadaires. Saisir des heures ne suffit pas à activer la routine. Un retour ponctuel reste possible interrupteur éteint. L’interrupteur modifie le brouillon ; Annuler rétablit la valeur enregistrée. Arrêtez toute automatisation Présence/Absence sélectionnant des Modes ou des Profils pour ce foyer afin d’éviter des contrôleurs concurrents.
 
 Les jours suivent la préférence **Premier jour de la semaine** enregistrée dans les paramètres
 Velair. Saisissez directement une heure d’arrivée pour chaque jour. Si vous partez un jour sans
@@ -55,8 +59,8 @@ l’enregistrement. Annuler et Enregistrer sont à droite du pied de formulaire.
 
 Le résumé supérieur regroupe trois parties de la routine dans des conteneurs bordés distincts
 correspondant aux sections de réglages, sans carte englobante ni bordure latérale commune. La
-routine hebdomadaire montre le mode Absence, le délai de confirmation, la préparation adaptative
-et le mode de destination dans une présentation simple ; l’interrupteur modifie son activation. Le délai
+routine hebdomadaire montre la configuration d’absence, le délai de confirmation, la préparation adaptative
+et la configuration de destination dans une présentation simple ; l’interrupteur modifie son activation. Le délai
 est le temps pendant lequel le logement doit rester vide, pas une estimation du temps de préparation.
 La section occupation montre le résultat combiné et les nombres de sources ; développez-la pour
 examiner chaque signal. Les signaux inconnus empêchent la confirmation automatique du départ et se distinguent
@@ -64,7 +68,7 @@ de la présence confirmée. La section retour rapide regroupe le départ ponctue
 d’arrivée de l’épisode actuel. Les actions d’exécution utilisent la configuration enregistrée ;
 enregistrez ou annulez donc les modifications en attente avant d’annoncer un nouveau départ.
 
-Le formulaire regroupe sources d’occupation, délai, Mode Absence et destination dans **Absence et retour**. À grande largeur, délai et deux Modes partagent une ligne ; sur tablette le délai est au-dessus des deux Modes ; sur mobile les trois contrôles s’empilent dans cet ordre. Chacun garde son aide près de lui. **Heures d’arrivée** contient uniquement les heures par jour, leur explication et le fuseau Home Assistant. Les sources de présence utilisent
+Le formulaire regroupe sources d’occupation, délai, configuration d’absence et destination dans **Absence et retour**. À grande largeur, délai et deux sélecteurs de configuration partagent une ligne ; sur tablette le délai est au-dessus des deux sélecteurs de configuration ; sur mobile les trois contrôles s’empilent dans cet ordre. Chacun garde son aide près de lui. **Heures d’arrivée** contient uniquement les heures par jour, leur explication et le fuseau Home Assistant. Les sources de présence utilisent
 l’action Ajouter circulaire verte de l’éditeur de blocs lorsqu’une source est sélectionnée.
 Ajouter et Supprimer désactivés gardent leur aspect transparent ; les actions activées fournissent
 un retour visuel au survol et au focus.
@@ -82,7 +86,7 @@ Les états occupés reconnus sont `on` et `home` ; les états vides sont `off` e
 Pour la zone du domicile, zéro personne signifie vide et un nombre positif signifie occupé.
 Un signal occupé suffit à rendre le logement occupé ; seule l’absence rapportée par tous les
 signaux le rend vide. Si aucun signal ne rapporte de présence et qu’un est inconnu ou indisponible,
-l’occupation est inconnue : les absences automatiques ne peuvent pas démarrer. Une demande explicite **Appliquer le mode Absence maintenant** peut toujours activer Absence, mais ne peut confirmer le départ tant que l’occupation reste inconnue. Un retour accepté reste
+l’occupation est inconnue : les absences automatiques ne peuvent pas démarrer. Une demande explicite **Appliquer la configuration d’absence maintenant** peut toujours activer Absence, mais ne peut confirmer le départ tant que l’occupation reste inconnue. Un retour accepté reste
 programmé. Le panneau montre le résultat combiné et chaque source.
 
 Sélectionnez des signaux représentant l’occupation : un capteur de mouvement éteint ne signifie
@@ -94,19 +98,19 @@ pas nécessairement que personne n’est à la maison.
 Développez **Préparation des pièces** sous la routine pour voir tous les équipements gérés. La liste commence repliée. Sans futur retour accepté, les nombres décrivent les capacités enregistrées : préparation anticipée, action à l’arrivée uniquement ou aucune préparation. Pour un retour accepté, le résumé partagé compte les pièces en attente, en préparation, à la cible, suspendues, indisponibles ou à l’arrivée uniquement. Il montre l’arrivée enregistrée et le premier début estimé éligible disponible ; les pièces peuvent démarrer séparément. Développer ne modifie rien et n’envoie aucune commande. La même vue s’applique aux retours hebdomadaires et ponctuels.
 
 Chaque ligne identifie la pièce, la source de sa programmation de destination et l’état de
-préparation. Un appareil absent des profils du mode de destination utilise encore sa programmation
+préparation. Un appareil absent du Profil ou des Profils associés de la configuration de destination utilise encore sa programmation
 **Par défaut** ; un comportement normal explicite utilise aussi Par défaut. Une programmation de
 profil utilise le nom de ce profil. Une pause du profil de destination, une zone désactivée ou une
 exécution externe est identifiée séparément au lieu d’être marquée arrivée uniquement. Sans
 préconditionnement adaptatif, une pièce locale activée suit sa programmation effective à l’arrivée ;
-elle n’est pas automatiquement exclue des changements de mode.
+elle n’est pas automatiquement exclue des changements de configuration.
 
 Sans retour futur, cette liste décrit les possibilités offertes par la configuration enregistrée, pas une
 prédiction de démarrage anticipé. Une fois un retour accepté, elle résout chaque consigne de
 destination à cette heure et montre les états en attente, en préparation, consigne atteinte,
 suspendu ou indisponible avec leur raison. L’absence de données de température ou d’estimation
 valide empêche la préparation anticipée ; Forçage, Réglage manuel et pauses explicites gardent
-leur priorité normale. Sans **Appliquer le mode Absence maintenant**, un départ non confirmé ne peut pas apparaître en préparation.
+leur priorité normale. Sans **Appliquer la configuration d’absence maintenant**, un départ non confirmé ne peut pas apparaître en préparation.
 **En préparation** décrit l’intention active de préparation de Velair, pas une confirmation que
 l’appareil a reçu une commande ou fonctionne physiquement. **Consigne atteinte** correspond à une
 température actuelle mesurée dans la tolérance de préparation et peut déjà être le cas avant le
@@ -132,7 +136,7 @@ Date et heure restent ensemble. Sur mobile, **Planifier le retour** se trouve su
 aligné au bord droit du champ d’heure ; sur les dispositions larges, l’action reste à côté des
 champs. L’explication est sous les commandes.
 Vous pouvez le faire avant de partir ou lorsque vous êtes déjà absent. Velair utilise les réglages
-de modes et présence enregistrés. Par défaut, avec des sources d’occupation configurées, il garde la demande
+de configuration et présence enregistrés. Par défaut, avec des sources d’occupation configurées, il garde la demande
 en attente et applique Absence uniquement après que toutes les sources rapportent l’absence pendant
 le délai de confirmation, protégeant les personnes restées chez elles.
 Sans sources d’occupation enregistrées, **Planifier le retour** est votre confirmation explicite
@@ -141,13 +145,13 @@ et ne détecte pas votre retour physique dans ce cas ; il prépare normalement l
 la destination à l’arrivée enregistrée. Par défaut, une source configurée inconnue/indisponible reste en attente ;
 une entité manquante ne peut pas être considérée comme une liste vide de sources.
 
-Avec des sources d’occupation enregistrées, **Appliquer le mode Absence maintenant** est une case facultative pour chaque retour ponctuel. Elle commence décochée et n’est pas un réglage enregistré de la routine. La cocher applique immédiatement le Mode Absence configuré, même si vous êtes encore chez vous. La préparation et le changement de destination à l’heure prévue deviennent immédiatement actifs. Le retour automatique par présence attend que toutes les sources signalent une absence continue pendant le délai de confirmation configuré. Une présence ou un relevé inconnu remet cette attente à zéro ; après confirmation, la présence active immédiatement la destination.
+Avec des sources d’occupation enregistrées, **Appliquer la configuration d’absence maintenant** est une case facultative pour chaque retour ponctuel. Elle commence décochée et n’est pas un réglage enregistré de la routine. La cocher applique immédiatement la configuration d’absence configurée, même si vous êtes encore chez vous. La préparation et le changement de destination à l’heure prévue deviennent immédiatement actifs. Le retour automatique par présence attend que toutes les sources signalent une absence continue pendant le délai de confirmation configuré. Une présence ou un relevé inconnu remet cette attente à zéro ; après confirmation, la présence active immédiatement la destination.
 
 Par exemple, avec un délai de dix minutes et un retour à 18:00 :
 
 | Heure | Observation | Résultat |
 | --- | --- | --- |
-| 08:00 | Planifier le retour avec Appliquer le mode Absence maintenant coché, encore chez soi. | Absence s’applique ; retour à l’heure prévue et préparation sont actifs. |
+| 08:00 | Planifier le retour avec Appliquer la configuration d’absence maintenant coché, encore chez soi. | Absence s’applique ; retour à l’heure prévue et préparation sont actifs. |
 | 08:10 | Toutes les sources signalent une absence. | Début des dix minutes de confirmation. |
 | 08:15 | Présence après une courte sortie. | Remise à zéro de la confirmation ; maintien d’Absence. |
 | 08:30 | Toutes les sources signalent à nouveau une absence. | Début d’un nouveau délai de dix minutes. |
@@ -161,7 +165,7 @@ La chronologie commence à l’application d’Absence ; son aide distingue cett
 La date et l’heure ponctuelles remplacent l’heure hebdomadaire pour cette absence uniquement.
 Cela fonctionne aussi avec la routine automatique désactivée. Vous pouvez modifier ou annuler
 l’annonce en attente ; si un départ normal en attente n’est pas confirmé avant l’heure d’arrivée, elle expire sans
-changer de modes. Si toutes les sources indiquent déjà une absence et qu’aucun épisode n’est actif,
+changer la configuration active. Si toutes les sources indiquent déjà une absence et qu’aucun épisode n’est actif,
 planifier le retour démarre immédiatement le délai de confirmation configuré ; aucun nouveau
 changement de capteur n’est nécessaire. Si une absence est déjà active, modifiez la date et l’heure
 d’arrivée avec l’éditeur existant de l’épisode ; le retour devient ainsi ponctuel sans appliquer à
@@ -176,9 +180,9 @@ sont rejetées ; une heure répétée utilise sa première occurrence future.
 Les épisodes terminés, ignorés et annulés restent verrouillés pour la routine automatique jusqu’à
 détection de l’occupation, afin qu’un logement vide ne démarre pas seul un nouveau départ hebdomadaire.
 Vous pouvez choisir explicitement **Planifier le retour** après tout épisode inactif sans attendre
-d’être de retour chez vous. La nouvelle demande utilise les sources et modes actuels. Avec des sources, elle
+d’être de retour chez vous. La nouvelle demande utilise les sources et configurations actuelles. Avec des sources, elle
 confirme à nouveau l’absence pendant le délai configuré même si tout le monde est déjà absent,
-sans changer immédiatement le mode. Sans sources, l’enregistrement explicite active immédiatement
+sans changer immédiatement la configuration active. Sans sources, l’enregistrement explicite active immédiatement
 Absence. Le panneau latéral et la carte de tableau de bord affichent tous deux un nouveau formulaire
 dès qu’un épisode devient inactif. Si la planification est indisponible, le formulaire reste visible
 avec **Planifier le retour** désactivé et une explication des réglages enregistrés et de l’état
@@ -186,9 +190,9 @@ du planificateur requis. Un retour actif peut toujours être annulé dans cette 
 
 Après confirmation du départ, utilisez **Annuler** pour arrêter le retour et restaurer les modes
 et profils précédents enregistrés, ou **Modifier l’arrivée** pour actualiser sa date et son heure.
-Pendant une confirmation normale d’absence, annuler laisse la sélection active inchangée, car le mode Absence
-n’a pas été appliqué. Avec Absence appliquée manuellement de façon immédiate, Annuler restaure la sélection précédente même pendant la confirmation du départ surveillé. Désactiver la routine automatique ou modifier les heures hebdomadaires n’annule
-pas un retour manuel. Modifier ses sources de présence ou modes invalide l’annonce précédente.
+Pendant une confirmation normale d’absence, annuler laisse la sélection active inchangée, car la configuration d’absence
+n’a pas été appliquée. Avec Absence appliquée manuellement de façon immédiate, Annuler restaure la sélection précédente même pendant la confirmation du départ surveillé. Désactiver la routine automatique ou modifier les heures hebdomadaires n’annule
+pas un retour manuel. Modifier ses sources de présence ou configurations invalide l’annonce précédente.
 Les sélections explicites de modes/profils annulent les retours en attente et actifs. Un planificateur
 arrêté n’exécute pas le retour.
 
@@ -203,7 +207,7 @@ Absence/Préparation et les erreurs actives avec départ confirmé.
 Le panneau latéral ne répète pas ces indicateurs. Survolez-le pour une brève explication de cette phase.
 Pendant la confirmation d’absence, une ligne discrète de temporisation explique que Velair vérifie
 que le logement reste vide. **Jusqu’à** montre l’échéance de confirmation du backend à l’heure
-locale de Home Assistant, avec la date si elle diffère d’aujourd’hui. Velair active le mode Absence après
+locale de Home Assistant, avec la date si elle diffère d’aujourd’hui. Velair active la configuration d’absence après
 confirmation uniquement si chaque source sélectionnée indique toujours une absence. C’est une
 échéance, pas un compte à rebours en direct ni un départ confirmé. Le même processus apparaît
 pendant la confirmation hebdomadaire avant qu’un épisode existe ; des données d’échéance manquantes
@@ -260,10 +264,10 @@ data:
   return_time: "19:25"
 ```
 
-Cela utilise les réglages de présence et modes enregistrés, ainsi que le même comportement de
+Cela utilise les réglages de présence et de configuration enregistrés, ainsi que le même comportement de
 confirmation, préparation et dérogations que **Planifier le retour**. Cela fonctionne lorsque
 la routine hebdomadaire est désactivée et actualise la date et l’heure si une absence est déjà
-active, sans appliquer à nouveau Absence. Les modes enregistrés et la programmation automatique
+active, sans appliquer à nouveau Absence. Les configurations enregistrées et la programmation automatique
 doivent être opérationnels. Les sources sont facultatives pour les retours ponctuels : une liste
 enregistrée vide applique Absence immédiatement ; des sources configurées gardent les règles
 normales de confirmation sauf si `apply_away_now: true` est fourni. Une arrivée passée ou à l’instant présent est rejetée sans remplacer
@@ -286,15 +290,15 @@ retour** explicite peut remplacer cet épisode inactif. Panneau et carte utilise
 <a id="cancelling-a-return-examples"></a>
 ## Annuler un retour : exemples
 
-Le délai de confirmation d’absence intervient **avant** l’application du mode Absence. Annuler
+Le délai de confirmation d’absence intervient **avant** l’application de la configuration d’absence. Annuler
 pendant ce délai ne nécessite aucune restauration : le mode et les profils précédents restent
 actifs. Annuler après un départ confirmé restaure la sélection enregistrée au début de l’épisode,
-plutôt que d’activer immédiatement le mode Retour configuré.
+plutôt que d’activer immédiatement la configuration de retour configurée.
 
 Pour les exemples suivants, supposons :
 
 - **Confort** est actif, sélectionnant les profils **Confort salon** et **Confort chambre**.
-- Le mode Absence est **Absent**, le mode Retour est **Soirée** et l’arrivée est prévue à 18:00.
+- La configuration d’absence est **Absent**, la configuration de retour est **Soirée** et l’arrivée est prévue à 18:00.
 - Les sources rapportent un logement vide à 13:00 et le délai de confirmation est de cinq minutes.
 
 <a id="cancel-before-confirmation-finishes"></a>
@@ -318,7 +322,7 @@ Il s’agit d’un épisode distinct utilisant la même configuration initiale :
 | 13:05 | Toutes les sources configurées rapportent toujours l’absence. | Velair applique Absence et ses profils. |
 | 13:10 | Sélectionner **Annuler**. | Velair restaure Confort et les deux profils d’origine, puis retire l’arrivée. |
 
-Le résultat est Confort, **pas** le mode Retour Soirée configuré. Si la préparation de Soirée avait
+Le résultat est Confort, **pas** la configuration de retour Soirée configurée. Si la préparation de Soirée avait
 déjà commencé, l’annulation la retire aussi et restaure la sélection d’origine. Les forçages actifs,
 ajustements manuels et pauses indépendantes gardent leur priorité.
 
@@ -383,8 +387,8 @@ arrêté gardent leurs conditions existantes de transmission. La préparation pr
 <a id="preparation-and-room-assist"></a>
 ### Préparation et Room Assist
 
-Le mode de destination définit la configuration nécessaire à l’arrivée. Chaque zone démarre à
-sa propre heure estimée ; le mode complet est sélectionné à l’arrivée, pas au démarrage de la
+La configuration de destination définit la configuration nécessaire à l’arrivée. Chaque zone démarre à
+sa propre heure estimée ; la configuration complète est sélectionnée à l’arrivée, pas au démarrage de la
 première zone. Les zones qui n’ont pas encore démarré continuent de suivre la programmation Absence.
 
 Une fois qu’une zone commence à se préparer, sa consigne temporaire d’arrivée est prioritaire
@@ -396,7 +400,7 @@ et un retour à 19:25 :
 | 09:25, absence confirmée | Absence demande 16 degrés |
 | 16:25, cette zone commence à se préparer | La programmation d’arrivée demande 21 degrés |
 | 17:00, un bloc Absence demande 18 degrés | La préparation continue vers 21 degrés |
-| 19:25, arrivée planifiée | Le mode de destination démarre sa programmation normale |
+| 19:25, arrivée planifiée | La configuration de destination démarre sa programmation normale |
 
 Un bloc de programmation Absence n’annule pas la préparation du retour de la zone. Cette priorité
 s’applique aussi au refroidissement et aux plages de température.
@@ -425,7 +429,7 @@ absences terminées ou annulées jusqu’à ce que le logement soit à nouveau o
 
 Cette sélection explicite annule également la préparation déjà en cours pour l’épisode, même si
 la configuration du mode ou profil sélectionné est déjà active. Elle diffère d’un changement de
-température programmé dans le mode Absence, qui n’annule pas la préparation. Ni le panneau ni la
+température programmé dans la configuration d’absence, qui n’annule pas la préparation. Ni le panneau ni la
 carte ne proposent de boutons Ignorer, Je suis à la maison ou Fermer ; les commandes partagées sont
 Annuler et Modifier l’arrivée. Le backend conserve des opérations distinctes pour ignorer le retour
 et signaler l’arrivée aux consommateurs d’API ; leurs contrats sont documentés dans
@@ -441,7 +445,7 @@ ne change pas la sélection. Après application manuelle immédiate d’Absence,
 
 Pour un retour ponctuel, Velair enregistre la sélection lorsque vous choisissez **Planifier le
 retour**. Pour la routine hebdomadaire, il l’enregistre lorsque l’absence est confirmée, juste
-avant d’appliquer le mode Absence.
+avant d’appliquer la configuration d’absence.
 
 La sélection précédente survit aux modifications d’arrivée et aux redémarrages Home Assistant.
 Cela restaure la sélection de profils, pas les températures historiques ni les états des appareils ;
@@ -467,7 +471,7 @@ Home Assistant était hors ligne. Une application manuelle immédiate d’Absenc
 - Sans préconditionnement activé, mesure de température ou consigne thermique, la destination
   change toujours à l’arrivée mais cette zone ne démarre pas sa préparation en avance.
 - Les transitions affectant des zones dont les programmations sont exécutées par un système externe sont rejetées avant changement
-  de mode ; Velair ne reprend pas le contrôle local à leur contrôleur.
+  de configuration active ; Velair ne reprend pas le contrôle local à leur contrôleur.
 - Le blueprint générique Présence/Absence existant reste inchangé et utile à d’autres installations et actions.
 - Les sauvegardes portables comprennent la configuration de routine, pas les épisodes d’occupation
   ni temporisateurs. Les routines importées restent désactivées jusqu’à activation explicite.
@@ -479,13 +483,13 @@ Consultez [Profils climatiques](climate-profiles.fr.md),
 <a id="overview-and-diagnostics"></a>
 ## Vue d’ensemble et diagnostic
 
-Vue d’ensemble affiche un résumé compact du foyer pendant un épisode hebdomadaire ou ponctuel, ou un incident. Il indique origine, état, échéance de confirmation ou arrivée prévue. Un retour accepté ajoute des compteurs d’icônes de préparation avec aide au survol, au focus clavier ou au toucher. Un départ confirmé ajoute une chronologie en lecture seule avec heures et Modes de départ/arrivée et points de préparation estimée de chaque équipement éligible, avec couleur et nom correspondants dans la légende. Chaque entrée affiche aussi le début estimé à côté du nom, sur la même ligne, au fuseau et format horaire Home Assistant ; une date ultérieure inclut la date. Les points et cercles de légende font 8 px ; un trait vertical neutre marque l’heure actuelle. La légende commence sur une ligne : les noms longs sont raccourcis visuellement et « +N équipements » développe les autres pièces dans le résumé. **Afficher moins** rétablit une ligne. Chaque pièce garde sa couleur et l’aide nom complet/début estimé au survol, au focus ou au toucher. Développer/replier ne navigue pas et ne change pas le retour. Seules les préparations adaptatives avec estimation valide sont tracées ; les pièces à l’arrivée uniquement, suspendues, déjà à la cible et indisponibles sont exclues. Les points superposés partagent un cercle divisé en secteurs colorés égaux, un par équipement. Leur aide ou celle de la légende donne les heures estimées. Ce sont des estimations actuelles, pas un historique d’activité physique. La chronologie se place à côté du résumé si possible, sinon dessous ; elle mesure l’absence écoulée, pas la progression thermique. Sélectionner le résumé hors des aides ouvre le détail dans l’onglet Retour prévu ; les aides ne naviguent pas et ne changent rien.
+Vue d’ensemble affiche un résumé compact du foyer pendant un épisode hebdomadaire ou ponctuel, ou un incident. Il indique origine, état, échéance de confirmation ou arrivée prévue. Un retour accepté ajoute des compteurs d’icônes de préparation avec aide au survol, au focus clavier ou au toucher. Un départ confirmé ajoute une chronologie en lecture seule avec heures et configurations de départ/arrivée et points de préparation estimée de chaque équipement éligible, avec couleur et nom correspondants dans la légende. Chaque entrée affiche aussi le début estimé à côté du nom, sur la même ligne, au fuseau et format horaire Home Assistant ; une date ultérieure inclut la date. Les points et cercles de légende font 8 px ; un trait vertical neutre marque l’heure actuelle. La légende commence sur une ligne : les noms longs sont raccourcis visuellement et « +N équipements » développe les autres pièces dans le résumé. **Afficher moins** rétablit une ligne. Chaque pièce garde sa couleur et l’aide nom complet/début estimé au survol, au focus ou au toucher. Développer/replier ne navigue pas et ne change pas le retour. Seules les préparations adaptatives avec estimation valide sont tracées ; les pièces à l’arrivée uniquement, suspendues, déjà à la cible et indisponibles sont exclues. Les points superposés partagent un cercle divisé en secteurs colorés égaux, un par équipement. Leur aide ou celle de la légende donne les heures estimées. Ce sont des estimations actuelles, pas un historique d’activité physique. La chronologie se place à côté du résumé si possible, sinon dessous ; elle mesure l’absence écoulée, pas la progression thermique. Sélectionner le résumé hors des aides ouvre le détail dans l’onglet Retour prévu ; les aides ne naviguent pas et ne changent rien.
 
 **Prochains événements pendant un retour actif**
 
 Vue d’ensemble et les cartes de prochains événements montrent le prochain changement de contrôle prévu par équipement, identifié comme horaire hebdomadaire ou Retour prévu. Une action hebdomadaire avant le début de préparation reste éligible. Dès que la préparation contrôle l’équipement, sa transition suivante est l’arrivée, pas un bloc Absence sans rapport, même si la cible est déjà atteinte. Les autres équipements gardent leurs événements hebdomadaires.
 
-Les débuts de préparation sont estimés selon les mesures actuelles. L’arrivée peut modifier température ou options HVAC, éteindre ou activer un Profil en pause ; ce n’est pas forcément une commande de température. Forçage, manuel et pauses gardent leur priorité. Les lignes suspendues expliquent le blocage et n’affichent une expiration connue que si tous les blocages en ont une ; elle ne promet pas un début de préparation. Les lignes hebdomadaires et de retour partagent nom, source courte, heures, action et mode HVAC. L’aide en fin de ligne donne phase complète, Mode d’arrivée, motif/expiration de suspension et référence hebdomadaire lorsque le retour est prioritaire ; elle s’ouvre au survol, au focus clavier ou au toucher. Pas de sous-titre d’état sous le nom. Les largeurs de colonnes sont communes et adaptées à la plus grande valeur, sans espaces fixes inutiles pour heures, actions et HVAC. Les listes étroites gardent les événements sur une ligne, avec défilement horizontal et colonne de noms fixe.
+Les débuts de préparation sont estimés selon les mesures actuelles. L’arrivée peut modifier température ou options HVAC, éteindre ou activer un Profil en pause ; ce n’est pas forcément une commande de température. Forçage, manuel et pauses gardent leur priorité. Les lignes suspendues expliquent le blocage et n’affichent une expiration connue que si tous les blocages en ont une ; elle ne promet pas un début de préparation. Les lignes hebdomadaires et de retour partagent nom, source courte, heures, action et mode HVAC. L’aide en fin de ligne donne phase complète, configuration d’arrivée, motif/expiration de suspension et référence hebdomadaire lorsque le retour est prioritaire ; elle s’ouvre au survol, au focus clavier ou au toucher. Pas de sous-titre d’état sous le nom. Les largeurs de colonnes sont communes et adaptées à la plus grande valeur, sans espaces fixes inutiles pour heures, actions et HVAC. Les listes étroites gardent les événements sur une ligne, avec défilement horizontal et colonne de noms fixe.
 
 Ces prévisions ne confirment pas la transmission et ne changent pas l’exécution. Les capteurs et vues d’anticipation hebdomadaire existants gardent leur sens. Installez des versions correspondantes d’intégration et frontend pour ces prévisions effectives ; un ancien backend continue à fournir les événements hebdomadaires.
 
@@ -494,7 +498,7 @@ fonctionnement existant reste visible : ce signal explique l’origine au lieu d
 états chauffage, refroidissement, pause, programmé ou préconditionnement. Les estimations de
 démarrage futur sont indiquées séparément. Contrôle manuel, Forçage et pauses indépendantes gardent
 leur priorité. L’attribution Absence couvre les profils Absence effectifs de l’épisode, ou Par
-défaut s’il a été explicitement choisi comme mode Absence ; elle ne couvre pas un appareil non
+défaut s’il a été explicitement choisi comme configuration d’absence ; elle ne couvre pas un appareil non
 associé conservant simplement sa programmation Par défaut. La préparation peut légitimement
 utiliser le repli Par défaut de la destination lorsque le backend choisit la consigne d’arrivée
 de cet appareil.
@@ -512,7 +516,7 @@ profils. L’intention de contrôle et la réussite de transmission restent dist
 <a id="dashboard-card"></a>
 ## Carte de tableau de bord
 
-La carte Lovelace facultative montre les commandes compactes du Retour ponctuel. L’en-tête inclut les nombres de sources présentes, absentes et inconnues et le délai de confirmation enregistré. Un retour accepté affiche des pastilles de préparation compactes ; leurs aides au survol, au clavier et au toucher donnent nombres de pièces, arrivée et premier début estimé éligible. La chronologie du foyer utilise le graphique du panneau : typographie de dates identique, champ sombre d’arrivée modifiable, trait neutre Maintenant et points de préparation individuels éligibles. La légende commence sur une ligne, se développe avec +N et se replie avec Afficher moins. Les Modes restent sous le rail. Chaque nom et début estimé reste accessible dans les aides de points et de légende. Les aides expliquent aussi départ, icône d’arrivée, phase, compteurs de présence et délai par survol, focus clavier ou toucher. L’aide de présence liste les noms des sources correspondantes. Le champ d’arrivée reste un bouton d’édition ; son aide est sur l’icône adjacente. Configuration hebdomadaire, sources et liste complète de préparation restent dans la barre latérale. Configurez-y d’abord le foyer.
+La carte Lovelace facultative montre les commandes compactes du Retour ponctuel. L’en-tête inclut les nombres de sources présentes, absentes et inconnues et le délai de confirmation enregistré. Un retour accepté affiche des pastilles de préparation compactes ; leurs aides au survol, au clavier et au toucher donnent nombres de pièces, arrivée et premier début estimé éligible. La chronologie du foyer utilise le graphique du panneau : typographie de dates identique, champ sombre d’arrivée modifiable, trait neutre Maintenant et points de préparation individuels éligibles. La légende commence sur une ligne, se développe avec +N et se replie avec Afficher moins. Les configurations restent sous le rail. Chaque nom et début estimé reste accessible dans les aides de points et de légende. Les aides expliquent aussi départ, icône d’arrivée, phase, compteurs de présence et délai par survol, focus clavier ou toucher. L’aide de présence liste les noms des sources correspondantes. Le champ d’arrivée reste un bouton d’édition ; son aide est sur l’icône adjacente. Configuration hebdomadaire, sources et liste complète de préparation restent dans la barre latérale. Configurez-y d’abord le foyer.
 
 ```yaml
 type: custom:velair-card
@@ -536,7 +540,7 @@ filtre de thermostat.
 La carte **Thermostat : état et contrôle** peut exposer **Retour ponctuel** comme action rapide Velair avec Forçage et Pause. Activez-la dans l’éditeur d’actions, choisissez d’afficher son nom ou placez-la dans Plus. L’éditeur groupe Forçage, Pause et Retour ponctuel en premier même désactivés. Elle ouvre les mêmes commandes compactes dans le panneau inférieur avec un titre simple comme Forçage et Pause ; les trois formulaires utilisent les champs compacts de 38 px. Un départ actif utilise la chronologie affinée de Retour prévu : typographie départ/arrivée identique, surface d’arrivée sombre modifiable, trait neutre Maintenant et point uniquement pour l’équipement sélectionné. Le panneau omet les pastilles de préparation et montre nom et début estimé de l’équipement dans la légende. Sans estimation de préparation anticipée actuelle valide, une brève explication remplace la chronologie : action à l’arrivée uniquement, cible atteinte, suspension et motif, indisponibilité ou estimation manquante. Une autre pièce ne remplace jamais l’estimation sélectionnée. L’arrivée reste modifiable et l’annulation disponible sans chronologie. Les indicateurs de présence restent dans l’en-tête. Cette action contrôle le retour du foyer, y compris les autres équipements, pas seulement celui de la carte. Les paragraphes de compte à rebours et le panneau de premier début sont omis. La carte Retour prévu dédiée au foyer montre tous les points éligibles et garde ses pastilles et sa légende. Le X ferme sans annuler le départ ; une arrivée non enregistrée demande confirmation d’abandon et une action en cours bloque la fermeture. Les configurations existantes gardent cette action masquée. Les nouvelles cartes du sélecteur Home Assistant l’activent ; le YAML exige `type: planned-return` dans `climate_actions`.
 
 Pendant **Absence** et **Préparation de l’arrivée**, la carte montre l’heure d’application d’Absence et l’arrivée
-enregistrée avec les noms des modes Absence et Retour de l’épisode. Avec Absence manuelle immédiate, cette application peut précéder la confirmation du départ physique. Un indicateur d’heure actuelle,
+enregistrée avec les noms des configurations Absence et Retour de l’épisode. Avec Absence manuelle immédiate, cette application peut précéder la confirmation du départ physique. Un indicateur d’heure actuelle,
 identifié par son infobulle **Maintenant**, avance selon le temps UTC écoulé, y compris aux changements
 d’heure, et reste dans la barre. Les extrémités incluent les dates si leurs dates calendaires
 Home Assistant diffèrent. Les modifications d’arrivée non enregistrées ne changent pas cette barre.
@@ -545,6 +549,6 @@ statique sans chronologie. Panneau et carte actualisent leur horloge locale une 
 uniquement lorsqu’ils sont visibles et actifs, et immédiatement lorsqu’ils redeviennent visibles ;
 ce rafraîchissement n’interroge jamais le backend.
 
-Dans l’onglet Retour prévu, la chronologie omet les compteurs et le résumé de compte à rebours, puisque les états des pièces sont expliqués au-dessus. Les heures de départ et d’arrivée modifiable sont au-dessus du rail avec la même typographie. L’arrivée est une surface sombre de type champ ouvrant l’éditeur, sans crayon ni soulignement. Les Modes Absence et de destination sont dessous. Un trait vertical neutre Maintenant marque la fin du segment écoulé. Les équipements éligibles ont de petits points colorés et une légende correspondante affichant noms et débuts estimés, avec aides individuelles. Les points superposés partagent un cercle segmenté. La légende se développe dans le panneau sur demande et peut se replier. Les équipements suspendus, à la cible, à l’arrivée uniquement et indisponibles restent dans Préparation des pièces au-dessus, sans point inventé. La carte du foyer garde ses pastilles de préparation. La section détaillée reste au-dessus ; la chronologie ne répète pas le premier début dans un panneau supplémentaire. Changer l’arrivée enregistrée ou la destination réinitialise la légende et abandonne les estimations périmées. Modifier un brouillon ne change pas la projection enregistrée. Annulation et modification d’arrivée restent disponibles.
+Dans l’onglet Retour prévu, la chronologie omet les compteurs et le résumé de compte à rebours, puisque les états des pièces sont expliqués au-dessus. Les heures de départ et d’arrivée modifiable sont au-dessus du rail avec la même typographie. L’arrivée est une surface sombre de type champ ouvrant l’éditeur, sans crayon ni soulignement. Les configurations d’absence et de destination sont dessous. Un trait vertical neutre Maintenant marque la fin du segment écoulé. Les équipements éligibles ont de petits points colorés et une légende correspondante affichant noms et débuts estimés, avec aides individuelles. Les points superposés partagent un cercle segmenté. La légende se développe dans le panneau sur demande et peut se replier. Les équipements suspendus, à la cible, à l’arrivée uniquement et indisponibles restent dans Préparation des pièces au-dessus, sans point inventé. La carte du foyer garde ses pastilles de préparation. La section détaillée reste au-dessus ; la chronologie ne répète pas le premier début dans un panneau supplémentaire. Changer l’arrivée enregistrée ou la destination réinitialise la légende et abandonne les estimations périmées. Modifier un brouillon ne change pas la projection enregistrée. Annulation et modification d’arrivée restent disponibles.
 
 Les commandes du tableau de bord utilisent le même graphique. La carte du foyer garde les pastilles d’état car elle n’inclut pas toute la section de préparation. Elle garde tous les points éligibles actuels ; l’action intégrée d’une carte climatique montre uniquement sa pièce sélectionnée, avec nom et début estimé dans la légende. Les champs date/heure gardent leur taille compacte et les commandes Retour/Changer existantes. Ouvrir l’éditeur conserve la chronologie acceptée ; Retour rétablit l’arrivée enregistrée. Accepter une autre arrivée ou destination réinitialise la légende et abandonne les estimations périmées. Les pièces suspendues, prêtes, indisponibles et à l’arrivée uniquement ne reçoivent pas de point. Un point avant le départ est placé au bord ; son aide conserve l’estimation réelle. Le progrès écoulé mesure le temps vers l’arrivée, pas le progrès thermique. Sans estimation du foyer, les aides expliquent l’état connu sans laisser penser que la préparation est désactivée.

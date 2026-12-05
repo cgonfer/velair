@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Mode"
+        "name": "Mode",
+        "state": {
+          "default": "Default",
+          "manual": "Manual"
+        }
       }
     },
     "switch": {
@@ -158,6 +162,26 @@
     }
   },
   "services": {
+    "boost": {
+      "name": "Boost",
+      "description": "Temporarily override one zone with an absolute target, a target range, or an offset calculated once from its current equipment setpoint. Return using the normal Boost behavior when it ends.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Temperature offset",
+          "description": "Signed difference in Home Assistant's configured temperature unit, calculated once from the reported equipment setpoint before Boost starts. Shifts a range as a whole. Cannot be combined with absolute targets. Device limits reduce the adjustment and create a persistent notification; ordinary step rounding does not."
+        }
+      }
+    },
+    "get_notification_text": {
+      "name": "Get notification text",
+      "description": "Return title and message templates for a Velair blueprint notification in Home Assistant's general language, with English fallback. This action only returns text and does not create a notification or change climate control.",
+      "fields": {
+        "notification": {
+          "name": "Notification",
+          "description": "Blueprint notification to translate. Format the returned named placeholders with the automation's context before displaying it."
+        }
+      }
+    },
     "pause_zone": {
       "name": "Pause zone",
       "description": "Add or update a reason that pauses automatic schedule execution for one managed climate entity. The climate can optionally be turned off while any reason remains.",
@@ -355,5 +379,33 @@
         "turn_off": "Turn off"
       }
     }
+  },
+  "common": {
+    "notification_boost_maximum_title": "Velair Boost target limited",
+    "notification_boost_maximum_message": "The relative Boost for `{entity_id}` requested {requested}. The maximum supported limit is {limit}, so Velair applied {applied}. The Boost remains active with this limited target. [Open Velair](/velair).",
+    "notification_boost_minimum_title": "Velair Boost target limited",
+    "notification_boost_minimum_message": "The relative Boost for `{entity_id}` requested {requested}. The minimum supported limit is {limit}, so Velair applied {applied}. The Boost remains active with this limited target. [Open Velair](/velair).",
+    "notification_room_assist_maximum_title": "Velair Room Assist target limited",
+    "notification_room_assist_maximum_message": "Room Assist has reached the maximum target supported by `{entity_id}`. It requested {requested}; the supported limit is {limit}, so Velair applied {applied}. Further correction is limited until the readings return within the thermostat's supported range. [Open Velair](/velair).",
+    "notification_room_assist_minimum_title": "Velair Room Assist target limited",
+    "notification_room_assist_minimum_message": "Room Assist has reached the minimum target supported by `{entity_id}`. It requested {requested}; the supported limit is {limit}, so Velair applied {applied}. Further correction is limited until the readings return within the thermostat's supported range. [Open Velair](/velair).",
+    "notification_temperature_reset_title": "Velair reset required",
+    "notification_temperature_reset_message": "This Velair version found published legacy Celsius data while Home Assistant uses Fahrenheit. The scheduler has stopped. [Open Velair](/velair) and use Reset Velair to create safe Fahrenheit defaults.",
+    "notification_temperature_unit_changed_title": "Velair temperature unit changed",
+    "notification_temperature_unit_changed_message": "Home Assistant now uses a different temperature unit from Velair's stored data. The scheduler has stopped to avoid applying incorrect targets. [Open Velair](/velair), review the change, and migrate all stored temperatures to the current unit.",
+    "notification_supply_correction_heat_title": "Velair: shared supply turned off",
+    "notification_supply_correction_heat_message": "Velair turned off {name} ({output}) for shared supply \"{supply_name}\" after an external turn-on was detected. Automatic Supply control was enabled and the associated thermostats had no estimated heating demand. Review or disable automatic control in Supply control. [Open Supply control](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair: shared supply turned off",
+    "notification_supply_correction_cool_message": "Velair turned off {name} ({output}) for shared supply \"{supply_name}\" after an external turn-on was detected. Automatic Supply control was enabled and the associated thermostats had no estimated cooling demand. Review or disable automatic control in Supply control. [Open Supply control](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: automatic Supply control paused",
+    "notification_supply_paused_message": "{name} ({output}) for shared supply \"{supply_name}\" was turned off outside Velair. Automatic Supply control is paused until you resume it. Open Supply control and select Resume automatic control. [Open Supply control](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair cannot safely resume the selected thermostats",
+    "notification_window_unavailable_message": "One or more window or door contacts cannot confirm that the zone is closed:\n\n{contacts}\n\nAffected thermostats:\n\n{climates}\n\nVelair will not resume these climates until every selected contact reports closed (`off`). Climate control still reacts to contacts that reliably report open (`on`).",
+    "notification_occupancy_unavailable_title": "Velair occupancy state is unavailable",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) reports `{state}`. Velair Home and Away actions are not run until this entity reports a valid occupied (`on`/`home`) or empty (`off`/`not_home`) state.",
+    "notification_seasonal_sensor_title": "Velair: temperature unavailable",
+    "notification_seasonal_sensor_message": "Automation {automation_name} ({automation_id}) cannot use {sensor_name} ({sensor_id}): value `{value}`, unit `{unit}`. A finite number and a °C or °F unit are required. Seasonal actions are suspended; the current selection is preserved.",
+    "notification_seasonal_configuration_title": "Velair: invalid seasonal configuration",
+    "notification_seasonal_configuration_message": "Check {automation_name} ({automation_id}): the lower threshold must be less than the upper threshold, the unit must be °C or °F, and the delay must be positive. Seasonal actions will not run until this is corrected."
   }
 }

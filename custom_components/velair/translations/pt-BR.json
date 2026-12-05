@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Modo"
+        "name": "Modo",
+        "state": {
+          "default": "Padrão",
+          "manual": "Manual"
+        }
       }
     },
     "switch": {
@@ -158,6 +162,16 @@
     }
   },
   "services": {
+    "boost": {
+      "name": "Reforço",
+      "description": "Substitui temporariamente o controle de uma zona por uma temperatura-alvo absoluta, uma faixa de temperaturas-alvo ou uma diferença calculada uma única vez a partir da temperatura solicitada atual do equipamento. Ao terminar, segue o comportamento normal de retorno do Reforço.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Diferença de temperatura",
+          "description": "Diferença com sinal na unidade de temperatura configurada no Home Assistant, calculada uma única vez a partir da temperatura solicitada informada pelo equipamento antes do início do Reforço. Desloca uma faixa inteira. Não pode ser combinada com temperaturas-alvo absolutas. Os limites do dispositivo reduzem o ajuste e geram uma notificação persistente; o arredondamento normal para o incremento de temperatura não gera notificação."
+        }
+      }
+    },
     "start_planned_return": {
       "name": "Estou saindo",
       "description": "Planeja um retorno pontual em data e hora futuras usando os Modos salvos e a programação Automática. Com fontes de ocupação configuradas, aguarda a ausência confirmada, a menos que Aplicar modo Ausente agora esteja habilitado; sem fontes, ativa Ausente imediatamente. Funciona com a rotina semanal desabilitada e atualiza uma ausência ativa.",
@@ -338,6 +352,16 @@
           "description": "Encerra esta pausa no início do próximo bloco programado. O término é fixado na solicitação e não acompanha alterações posteriores da programação. Não pode ser combinado com duration_minutes. Falha se não houver bloco futuro; outros motivos de pausa continuam ativos."
         }
       }
+    },
+    "get_notification_text": {
+      "name": "Obter texto de notificação",
+      "description": "Retorna modelos de título e mensagem para uma notificação dos blueprints do Velair no idioma geral do Home Assistant, com inglês como alternativa. Esta ação apenas retorna texto e não cria notificações nem altera o controle de climatização.",
+      "fields": {
+        "notification": {
+          "name": "Notificação",
+          "description": "Notificação do blueprint a traduzir. Preencha os espaços reservados nomeados retornados com o contexto da automação antes de exibir o texto."
+        }
+      }
     }
   },
   "selector": {
@@ -355,5 +379,33 @@
         "turn_off": "Desligar"
       }
     }
+  },
+  "common": {
+    "notification_boost_maximum_title": "Velair: temperatura-alvo do Reforço limitada",
+    "notification_boost_maximum_message": "O Reforço relativo de `{entity_id}` solicitou {requested}. O limite máximo compatível é {limit}, então o Velair aplicou {applied}. O Reforço permanece ativo com essa temperatura-alvo limitada. [Abrir Velair](/velair).",
+    "notification_boost_minimum_title": "Velair: temperatura-alvo do Reforço limitada",
+    "notification_boost_minimum_message": "O Reforço relativo de `{entity_id}` solicitou {requested}. O limite mínimo compatível é {limit}, então o Velair aplicou {applied}. O Reforço permanece ativo com essa temperatura-alvo limitada. [Abrir Velair](/velair).",
+    "notification_room_assist_maximum_title": "Velair: temperatura alvo do Room Assist limitada",
+    "notification_room_assist_maximum_message": "O Room Assist atingiu a temperatura alvo máxima compatível com `{entity_id}`. Solicitou {requested}; o limite compatível é {limit}, então o Velair aplicou {applied}. As correções adicionais ficam limitadas até as leituras voltarem à faixa compatível com o termostato. [Abrir Velair](/velair).",
+    "notification_room_assist_minimum_title": "Velair: temperatura alvo do Room Assist limitada",
+    "notification_room_assist_minimum_message": "O Room Assist atingiu a temperatura alvo mínima compatível com `{entity_id}`. Solicitou {requested}; o limite compatível é {limit}, então o Velair aplicou {applied}. As correções adicionais ficam limitadas até as leituras voltarem à faixa compatível com o termostato. [Abrir Velair](/velair).",
+    "notification_temperature_reset_title": "É necessário redefinir o Velair",
+    "notification_temperature_reset_message": "Esta versão do Velair encontrou dados Celsius publicados em um formato antigo enquanto o Home Assistant usa Fahrenheit. A programação foi interrompida. [Abra o Velair](/velair) e use Redefinir Velair para criar valores padrão seguros em Fahrenheit.",
+    "notification_temperature_unit_changed_title": "Velair: unidade de temperatura alterada",
+    "notification_temperature_unit_changed_message": "O Home Assistant agora usa uma unidade de temperatura diferente da dos dados salvos do Velair. A programação foi interrompida para evitar aplicar temperaturas alvo incorretas. [Abra o Velair](/velair), revise a alteração e converta todas as temperaturas salvas para a unidade atual.",
+    "notification_supply_correction_heat_title": "Velair: fornecimento compartilhado desligado",
+    "notification_supply_correction_heat_message": "O Velair desligou {name} ({output}) do fornecimento compartilhado \"{supply_name}\" após detectar uma ativação externa. O controle automático do fornecimento estava ativado e os termostatos associados não tinham demanda estimada de aquecimento. Revise ou desative o controle automático em Controle do fornecimento. [Abrir Controle do fornecimento](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair: fornecimento compartilhado desligado",
+    "notification_supply_correction_cool_message": "O Velair desligou {name} ({output}) do fornecimento compartilhado \"{supply_name}\" após detectar uma ativação externa. O controle automático do fornecimento estava ativado e os termostatos associados não tinham demanda estimada de resfriamento. Revise ou desative o controle automático em Controle do fornecimento. [Abrir Controle do fornecimento](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: controle automático do fornecimento pausado",
+    "notification_supply_paused_message": "{name} ({output}) do fornecimento compartilhado \"{supply_name}\" foi desligado fora do Velair. O controle automático do fornecimento fica pausado até ser retomado. Abra Controle do fornecimento e selecione Retomar controle automático. [Abrir Controle do fornecimento](/velair/supply-control).",
+    "notification_window_unavailable_title": "O Velair não pode retomar com segurança os termostatos selecionados",
+    "notification_window_unavailable_message": "Um ou mais contatos de janelas ou portas não conseguem confirmar que a zona está fechada:\n\n{contacts}\n\nTermostatos afetados:\n\n{climates}\n\nO Velair não retomará esses termostatos até todos os contatos selecionados indicarem que estão fechados (`off`). O controle da climatização continua a reagir aos contatos que indicam de forma confiável que estão abertos (`on`).",
+    "notification_occupancy_unavailable_title": "Velair: estado de presença indisponível",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) indica `{state}`. As ações Em casa e Ausente do Velair não são executadas até esta entidade indicar um estado válido de presença (`on`/`home`) ou ausência (`off`/`not_home`).",
+    "notification_seasonal_sensor_title": "Velair: temperatura indisponível",
+    "notification_seasonal_sensor_message": "A automação {automation_name} ({automation_id}) não pode usar {sensor_name} ({sensor_id}): valor `{value}`, unidade `{unit}`. São necessários um número finito e uma unidade °C ou °F. As ações sazonais estão suspensas; a seleção atual é mantida.",
+    "notification_seasonal_configuration_title": "Velair: configuração sazonal inválida",
+    "notification_seasonal_configuration_message": "Verifique {automation_name} ({automation_id}): o limite inferior deve ser menor que o superior, a unidade deve ser °C ou °F e o atraso deve ser positivo. As ações sazonais não serão executadas até a configuração ser corrigida."
   }
 }

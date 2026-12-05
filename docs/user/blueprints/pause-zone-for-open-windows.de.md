@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.2 |
-| Letzte Synchronisierung | 2026-10-17 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -37,7 +37,7 @@ Verwende diesen Blueprint, wenn das Öffnen eines Fensters oder einer Tür Velai
 <a id="requirements"></a>
 ## Voraussetzungen
 
-- Blueprint-Version 1.0.0, Velair ab 1.6.0 und Home Assistant ab 2024.6.0. Velair 1.6.0 stellt die unabhängigen, gleichzeitig aktiven Pausengründe mit eigener Zuordnung bereit, die dieser Blueprint verwendet.
+- Blueprint-Version 1.1.0, Velair ab 1.6.0 und Home Assistant ab 2024.6.0. Velair 1.6.0 stellt die unabhängigen, gleichzeitig aktiven Pausengründe mit eigener Zuordnung bereit, die dieser Blueprint verwendet.
 - Ein oder mehrere bereits von Velair verwaltete Klimageräte.
 - Eine oder mehrere `binary_sensor`-Entitäten mit Geräteklasse `window`, `door` oder `opening`.
 - Bei jedem gewählten Kontakt muss `on` offen und `off` geschlossen bedeuten.
@@ -85,6 +85,8 @@ Bleibt ein Kontakt für die Warnverzögerung `unknown` oder `unavailable`, erste
 Nach dem Home-Assistant-Start führt ein Abgleichslauf die drei Prüfungen als interne parallele Zweige aus. Jeder prüft zuerst seine zusammengefasste Bedingung, wartet bis zur konfigurierten Dauer auf die Gegenbedingung und endet sofort, wenn diese eintritt. Der Öffnungszweig kann daher Klimageräte pausieren, während der Verfügbarkeitszweig noch wartet. Er handelt nur nach Ablauf der Wartezeit und erneuter erfolgreicher Gesamtprüfung. Home Assistant kann nicht rekonstruieren, wie lange eine Bedingung vor dem Start galt. Diese unterbrechbaren Starttimer beginnen daher wieder bei null. Der normale Betrieb verwendet anschließend die oben beschriebenen durchgängigen Template-Auslösertimer. Es gibt keine regelmäßigen Abfragen.
 
 Automationsläufe können sich überlappen. Ein `opened_due`-Ereignis wird deshalb nicht blockiert, während der Verfügbarkeitszweig beim Start wartet. Diese Wartezeit belegt nur einen der begrenzten Parallelplätze. Die Aktionen gelangen sicher zum aktuellen Zustand: Jeder Klimagerätedurchlauf prüft den zusammengefassten Kontaktzustand erneut, Velair führt Übersteuerungsänderungen je Klimagerät nacheinander aus, und bei geänderten Bedingungen setzt ein entgegengesetzter Gesamtauslöser die spätere Pausen- oder Fortsetzungsentscheidung um.
+
+Benachrichtigungen verwenden die allgemeine Sprache von Home Assistant, wenn Velairs Benachrichtigungstextdienst verfügbar ist, mit Englisch als Fallback für fehlende Übersetzungen. Ohne den Dienst bleiben sie Englisch. Importiere diesen Blueprint nach dem Velair-Update erneut, um dies zu aktivieren; ein Integrationsupdate allein ersetzt keine importierten Blueprints.
 
 <a id="safety-and-precedence"></a>
 ## Sicherheit und Vorrang

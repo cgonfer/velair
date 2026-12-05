@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.6 |
-| Letzte Synchronisierung | 2026-11-08 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -125,6 +125,8 @@ Diese Manuell/Automatisch-Steuerung unterscheidet sich vom Modus **Manuell** bei
 ## Anzeigereihenfolge
 
 Verschiebe Gruppen und unabhängige Geräte mit den bestehenden Reihenfolgereglern in den Einstellungen. Eine neue Gruppe übernimmt zunächst die Position ihres frühesten Mitglieds. Ordne Mitglieder im Detailpanel des Tabs Raumgruppen. Die Übersicht zeigt sie als aufeinanderfolgende Einzeleinträge in dieser Reihenfolge; Zeitplanauswahlen zeigen einen Gruppeneintrag. Beide Reihenfolgen speichert das Backend.
+
+Die Bibliothek **Raumgruppen** bietet außerdem **Nach oben** und **Nach unten**. Damit verschiebst du Gruppen in derselben gespeicherten Einheitenreihenfolge: unabhängige Klimageräte behalten ihre Positionen, während Gruppen ihre Positionen tauschen. Das Ergebnis gilt auch in Einstellungen und anderen einheitenbasierten Ansichten. Eine Verschiebung wird sofort und unabhängig von ungespeicherten Änderungen an Mitgliedschaft oder Konfiguration gespeichert.
 
 Die Mitgliedsliste zeigt nur ausgewählte Geräte. Neue werden ohne Umordnung der bestehenden angehängt. Nutze die Pfeile zum Verschieben und die Entfernen-Aktion zum Herausnehmen. Lange Listen lassen sich vollständig erweitern. Mitgliedschaftsänderungen werden erst nach Prüfung und Speicherung angewendet.
 

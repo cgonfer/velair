@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.2 |
-| Letzte Synchronisierung | 2026-10-17 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -35,7 +35,7 @@ Verwende diesen Blueprint, wenn Home Assistant bereits eine Entität hat, die di
 <a id="requirements"></a>
 ## Voraussetzungen
 
-- Blueprint-Version 1.0.0 und Home Assistant ab 2024.6.0.
+- Blueprint-Version 1.1.0 und Home Assistant ab 2024.6.0.
 - Ein `binary_sensor` oder `input_boolean` mit `on`/`off` oder eine Personengruppe mit `home`/`not_home`.
 - Velair wird nur benötigt, wenn deine konfigurierten Aktionen dessen Modi, Profile, Entitäten oder Dienste verwenden. Ansonsten kann der Blueprint normale Home-Assistant-Aktionen ohne Velair ausführen.
 
@@ -82,6 +82,8 @@ Modi sind für Zuhause-, Abwesend- und Urlaubsoptionen meist verständlicher, da
 Die Zustandsauslöser für Anwesenheit (`on`/`home`) und Abwesenheit (`off`/`not_home`) verwenden die nativen `for`-Zeitdauern von Home Assistant. Der Zustand muss deshalb über die gesamte Verzögerung ununterbrochen bestehen bleiben. Separate Template-Auslöser zur Verfügbarkeit erkennen anhaltende Zustände `unknown`/`unavailable` und die Rückkehr zu einem unterstützten Zustand. Home Assistant erstellt nach der Warnverzögerung eine dauerhafte Benachrichtigung für die Automation, aktualisiert sie statt Duplikate zu erzeugen und entfernt sie nach der Wiederherstellung. Zuhause- und Abwesenheitsaktionen laufen nicht, solange die Entität keinen gültigen Zustand liefert.
 
 Beim Start laufen Prüfungen für Anwesenheit, Abwesenheit und Verfügbarkeit als interne parallele Zweige. Jeder prüft seinen Ausgangszustand, wartet bis zum konfigurierten Zeitlimit unterbrechbar auf den entgegengesetzten Zustand, fährt nur nach Ablauf fort und prüft vor der Aktion erneut. Der begrenzte äußere Parallelmodus verhindert, dass eine Verfügbarkeitswartezeit beim Start einen späteren gültigen Anwesenheitswechsel blockiert. Es gibt keine regelmäßigen Abfragen.
+
+Benachrichtigungen verwenden die allgemeine Sprache von Home Assistant, wenn Velairs Benachrichtigungstextdienst verfügbar ist, mit Englisch als Fallback für fehlende Übersetzungen. Ohne den Dienst bleiben sie Englisch. Importiere diesen Blueprint nach dem Velair-Update erneut, um dies zu aktivieren; ein Integrationsupdate allein ersetzt keine importierten Blueprints.
 
 <a id="safety-and-precedence"></a>
 ## Sicherheit und Vorrang

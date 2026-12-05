@@ -8,8 +8,8 @@ Traductions: [Original en anglais](home-away-from-occupancy.md) · [Español](ho
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.2 |
-| Dernière synchronisation | 2026-10-17 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-03 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -35,7 +35,7 @@ Utilisez ce blueprint lorsque Home Assistant possède déjà une entité représ
 <a id="requirements"></a>
 ## Prérequis
 
-- Version 1.0.0 du blueprint et Home Assistant 2024.6.0 ou ultérieur.
+- Version 1.1.0 du blueprint et Home Assistant 2024.6.0 ou ultérieur.
 - Un `binary_sensor` ou `input_boolean` avec `on`/`off`, ou un groupe de personnes avec `home`/`not_home`.
 - Velair est requis uniquement lorsque les actions configurées utilisent ses Modes, Profils, entités ou services. Sinon, le blueprint peut exécuter des actions Home Assistant standard sans Velair.
 
@@ -82,6 +82,8 @@ Les Modes sont généralement plus clairs pour les choix Présence, Absence et V
 Les déclencheurs des états occupé (`on`/`home`) et vide (`off`/`not_home`) utilisent les durées natives `for` de Home Assistant : l’état doit donc rester continu pendant tout le délai. Des déclencheurs de disponibilité distincts, basés sur des modèles de texte, détectent un état `unknown`/`unavailable` prolongé et le retour à un état pris en charge. Home Assistant crée une notification persistante propre à l’automatisation après le délai d’avertissement, la met à jour au lieu de la dupliquer et la supprime après récupération. Les actions de présence et d’absence ne s’exécutent pas si l’entité n’a pas d’état valide.
 
 Au démarrage, les vérifications d’occupation, d’absence et de disponibilité s’exécutent dans des branches internes parallèles. Chacune vérifie son état initial, attend de manière interruptible l’état opposé jusqu’au délai configuré, continue uniquement après expiration du délai et vérifie de nouveau avant d’agir. Le mode parallèle limité de l’automatisation empêche une attente de disponibilité au démarrage de bloquer une transition ultérieure valide d’occupation. Il n’y a pas d’interrogation périodique.
+
+Les notifications utilisent la langue générale de Home Assistant lorsque le service de texte de notification de Velair est disponible, avec repli sur l’anglais pour les traductions manquantes. Sans ce service, elles restent en anglais. Réimportez ce blueprint après la mise à jour de Velair pour activer ce comportement ; la mise à jour de l’intégration seule ne remplace pas les blueprints importés.
 
 <a id="safety-and-precedence"></a>
 ## Sécurité et priorités

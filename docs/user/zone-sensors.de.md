@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.1 |
-| Letzte Synchronisierung | 2026-10-11 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -27,6 +27,23 @@ Sie beschreiben unterschiedliche Ebenen. Eine Zone kann automatisch gesteuert we
 
 Der separate Sensor **Raumklima** stellt bei aktiviertem Komfort die eingeschalteten `derived_metrics` und die geordnete, nur zur Laufzeit vorhandene Liste `insights` bereit. Hinweise enthalten `code`, `kind`, `tone` und zugehörige `metrics`. Sie dienen der Beobachtung und führen niemals Klimasteuerungsaktionen aus. Siehe [Umgebungskomfort](comfort.de.md#comfort-insights).
 Bei aktiviertem Außenvergleich stellt derselbe Sensor außerdem den Teilbaum `outdoor` bereit. Dieser enthält Quellmesswerte, die ausdrücklich ausgewiesene absolute Luftfeuchtigkeit innen und außen, unabhängige Angaben zur Datenqualität und eine fachliche Bewertung der Lüftungsmöglichkeit beziehungsweise eines Zielkonflikts. Velair erstellt keine Stellvertreterentitäten für einzelne Messwerte. Für die unten beschriebene, vom Backend bestimmte Zusammenfassung für Automatisierungen gibt es jedoch einen separaten Enum-Sensor **Lüftungsmöglichkeit**.
+
+<a id="comfort-history"></a>
+## Komfortverlauf
+
+Wenn diese Entitäten in Home Assistant Recorder aufgenommen sind, werden ihre Hauptzustände weiterhin aufgezeichnet. Um das Datenbankwachstum zu begrenzen, zeichnet Velair daneben nur folgende benutzerdefinierte Komfortattribute auf:
+
+| Sensor | In neuem Recorder-Verlauf erhaltene benutzerdefinierte Attribute |
+| --- | --- |
+| Raumklima | `data_quality`, `data_issues` |
+| Lüftungsmöglichkeit | `reason`, `blocked_by` |
+| Luftqualität | `availability` |
+
+Andere Komfortattribute wie `comfort_zone`, `derived_metrics`, `outdoor`, Quellenreferenzen und Hinweise bleiben live mit ihren bisherigen Namen und Strukturen verfügbar. Vorlagen und Automationen können weiterhin auf Änderungen reagieren, diese Details aber nicht aus neuen historischen Datensätzen abrufen. Standardmetadaten von Home-Assistant-Entitäten bleiben unverändert.
+
+Dies gilt für einfache, geführte und eigene temperaturabhängige Komfortmodelle, einschließlich optionaler Kennwerte und Außenvergleich. Die Aufzeichnung der ursprünglichen Temperatur-, Feuchte- oder CO2-Quellentitäten bleibt von deiner Recorder-Konfiguration abhängig und wird nicht verändert.
+
+Bestehender Verlauf wird weder umgeschrieben noch gelöscht. Die Änderung reduziert zukünftiges Speicherwachstum; alte Daten unterliegen weiterhin der Aufbewahrung und Wartung von Home Assistant. Ein Upgrade verkleinert die Datenbankdatei daher nicht sofort.
 
 <a id="environmental-condition"></a>
 ## Umgebungszustand
@@ -162,12 +179,12 @@ Zu den Attributen gehören `evaluation_scope`, `potential_effects`, `blocked_by`
 Für eine Klimaentität wie `climate.living_room` verwendet ein neu angelegter Entitätsregistereintrag normalerweise eine Entitäts-ID wie:
 
 ```text
-sensor.velair_ventilation_opportunity_living_room
-sensor.velair_control_living_room
-sensor.velair_delivery_diagnostics_living_room
+sensor.velair_living_room_ventilation_opportunity
+sensor.velair_living_room_control
+sensor.velair_living_room_delivery_diagnostics
 ```
 
-Dies sind vorgeschlagene Entitäts-IDs und keine dauerhafte API. Home Assistant kann zur Vermeidung von Kollisionen ein Suffix hinzufügen; außerdem kannst du eine Entität umbenennen. Wähle Entitäten anhand ihrer tatsächlichen IDs in deinem eigenen Home-Assistant-Entitätsregister aus. Der angezeigte Entitätsname verwendet den Anzeigenamen der verwalteten Klimaentität, die vorgeschlagene ID dagegen deren Objekt-ID. Name und Bereich des Velair-Dienstgeräts sind nicht Bestandteil dieser vorgeschlagenen ID.
+Dies sind vorgeschlagene Entitäts-IDs und keine dauerhafte API. Home Assistant kann zur Vermeidung von Kollisionen ein Suffix hinzufügen; außerdem kannst du eine Entität umbenennen. Wähle Entitäten anhand ihrer tatsächlichen IDs in deinem eigenen Home-Assistant-Entitätsregister aus. Der angezeigte Entitätsname verwendet den Anzeigenamen der verwalteten Klimaentität, während die Grundlage der anfänglichen ID aus deren Objekt-ID und dem Sensorzweck besteht. Home Assistant wendet darauf seine konfigurierten Namensregeln für Geräte und Bereiche an. Bestehende registrierte IDs bleiben erhalten, einschließlich benutzerdefinierter IDs. Administratoren können sie optional unter **Einstellungen → Wartung → Sensor-Entitäts-IDs prüfen** überprüfen; lies vor dem Umbenennen von IDs, die Automationen oder andere Verbraucher verwenden, die [Bedienungsanleitung](usage.de.md#sensor-entity-ids).
 
 <a id="zone-control"></a>
 ## Zonensteuerung
@@ -264,7 +281,7 @@ Die folgende Automatisierung benachrichtigt erst, wenn Velair seine begrenzten W
 alias: Velair living room delivery exhausted
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 actions:
   - action: persistent_notification.create
@@ -280,8 +297,8 @@ Diese Template-Bedingung prüft, ob Velair aktuell die automatische Steuerung ü
 ```yaml
 condition: template
 value_template: >-
-  {{ is_state('sensor.velair_control_living_room', 'automatic')
-     and state_attr('sensor.velair_control_living_room', 'runtime_state')
+  {{ is_state('sensor.velair_living_room_control', 'automatic')
+     and state_attr('sensor.velair_living_room_control', 'runtime_state')
          == 'scheduled' }}
 ```
 

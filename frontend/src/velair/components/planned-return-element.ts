@@ -12,14 +12,14 @@ import { baseStyles } from "../styles/base-styles";
 import { orderedWeekdays } from "../domain/settings";
 import { VelairApiClient } from "../api/client";
 import { backendErrorMessage } from "../domain/backend-errors";
-import { plannedReturnDraft, plannedReturnEpisodeActive, returnWallTime, returnWallTimeToIso } from "../domain/planned-return";
+import { plannedReturnDraft, plannedReturnEpisodeActive, plannedReturnTarget, plannedReturnTargetKey, plannedReturnTargetFromKey, plannedReturnTargetPresentation, returnWallTime, returnWallTimeToIso, type PlannedReturnDraft } from "../domain/planned-return";
 import { plannedReturnPreparationStyles, renderPlannedReturnPreparation, plannedReturnPreparationReasons } from "../views/planned-return-preparation-view";
 import { currentArrivalPreparation, preparationRoom } from "../domain/planned-return-preparation";
 import { renderPreparationBadges, plannedReturnPreparationStatusStyles } from "../views/planned-return-preparation-status";
 import { plannedReturnDepartureHelp, plannedReturnPhaseHelp, plannedReturnDepartureStatusStyles, renderPlannedReturnDepartureStatus } from "../views/planned-return-departure-status";
 import { overviewPreparationPoints } from "../domain/overview-preparation-timeline";
 import "./overview-preparation-timeline-element";
-import type { HomeAssistant, PlannedReturnConfig, PlannedReturnStatus, ScheduleResponse } from "../types";
+import type { HomeAssistant, PlannedReturnStatus, ScheduleResponse } from "../types";
 import type { TranslationKey } from "../translations";
 
 export class PlannedReturnElement extends LitElement {
@@ -382,6 +382,13 @@ export class PlannedReturnElement extends LitElement {
   protected updated(changed: PropertyValues): void {
     dismissDisconnectedInlineHelp();
     this.syncTimelineClock();
+    // Replacing options can change a native select after its value binding ran.
+    // Reconcile once the complete library is rendered, keeping the draft visible.
+    for (const field of ["away_target", "destination_target"] as const) {
+      const select = this.shadowRoot?.querySelector<HTMLSelectElement>(`select[data-field="${field}"]`);
+      const value = plannedReturnTargetKey(this.draft[field]);
+      if (select && select.value !== value) select.value = value;
+    }
     if (changed.has("busy")) this.dispatchEvent(new CustomEvent("planned-return-busy", { bubbles: true, composed: true, detail: this.busy }));
     if (changed.has("dirty") || changed.has("arrivalDirty")) this.dispatchEvent(new CustomEvent("velair-dirty-changed", { bubbles: true, composed: true, detail: { dirty: this.dirty || this.arrivalDirty, scope: "planned-return" } }));
   }
@@ -398,7 +405,7 @@ export class PlannedReturnElement extends LitElement {
     this.dirty = true;
     if (this.delayValid) this.patch({ absence_delay_minutes: Math.round(Number(this.delayValue) * (this.delayUnit === "hours" ? 60 : 1)) });
   }
-  private patch(patch: Partial<PlannedReturnConfig>): void { if (this.busy) return; this.draft = { ...this.draft, ...patch }; this.dirty = true; }
+  private patch(patch: Partial<PlannedReturnDraft>): void { if (this.busy) return; this.draft = { ...this.draft, ...patch }; this.dirty = true; }
   private async run(action: (api: VelairApiClient) => Promise<ScheduleResponse>, savesConfiguration = false, closesArrivalEditor = false): Promise<void> {
     if (!this.hass || this.busy) return;
     this.busy = true; this.error = undefined;
@@ -417,15 +424,22 @@ export class PlannedReturnElement extends LitElement {
       this.focusArrivalControl();
     }
   }
-  private modeSelect(field: "away_mode_id" | "destination_mode_id", label: TranslationKey) {
-    const value = this.draft[field];
-    const selectedMode = this.data?.modes?.find((mode) => mode.key === value);
-    const customIcon = selectedMode && "icon" in selectedMode && typeof selectedMode.icon === "string" ? selectedMode.icon : undefined;
-    const icon = value === "default" ? "mdi:calendar-clock-outline" : customIcon ?? "mdi:format-list-bulleted";
-    return html`<label><span class="field-label">${this.t(label)}</span><span class="select-wrap"><ha-icon icon=${icon}></ha-icon><select data-field=${field} .value=${value} ?disabled=${this.busy} @change=${(e: Event) => this.patch({ [field]: (e.target as HTMLSelectElement).value })}>
+  private targetSelect(field: "away_target" | "destination_target", label: TranslationKey) {
+    const target = this.draft[field];
+    const value = plannedReturnTargetKey(target);
+    const presentation = plannedReturnTargetPresentation(target, this.data, this.t);
+    const library = target.kind === "mode" ? this.data?.modes : this.data?.profiles;
+    const missing = target.kind !== "default" && !library?.some(item => item.key === target.id);
+    return html`<label><span class="field-label">${this.t(label)}</span><span class="select-wrap"><ha-icon icon=${presentation.icon}></ha-icon><select data-field=${field} .value=${live(value)} ?disabled=${this.busy} @change=${(e: Event) => this.patch({ [field]: plannedReturnTargetFromKey((e.target as HTMLSelectElement).value) })}>
       <option value="default" ?selected=${value === "default"}>${this.t("modeDefault")}</option>
-      ${value !== "default" && !selectedMode ? html`<option value=${value} selected>${value}</option>` : nothing}
-      ${(this.data?.modes ?? []).map((mode) => html`<option value=${mode.key} ?selected=${value === mode.key}>${mode.name}</option>`)}
+      ${missing ? html`<option value=${value} selected>${presentation.label}</option>` : nothing}
+      ${(["mode", "profile"] as const).map(kind => html`<optgroup label=${this.t(kind === "mode" ? "plannedReturnModesGroup" : "profiles")}>
+        ${(kind === "mode" ? this.data?.modes ?? [] : this.data?.profiles ?? []).map(item => {
+          const option = { kind, id: item.key };
+          const key = plannedReturnTargetKey(option);
+          return html`<option value=${key} ?selected=${value === key}>${plannedReturnTargetPresentation(option, this.data, this.t).label}</option>`;
+        })}
+      </optgroup>`)}
     </select></span></label>`;
   }
   private sourceState(id: string): "home" | "away" | "unknown" {
@@ -459,7 +473,7 @@ export class PlannedReturnElement extends LitElement {
     return html`<section class="planned-return-settings">
       <form @submit=${(e: Event) => { e.preventDefault(); if (!invalid && this.delayValid) void this.run((api) => api.updatePlannedReturn(this.draft), true); }}>
       <fieldset ?disabled=${this.busy}>
-        <p class="help">${this.t("plannedReturnConflictHelp")}</p>
+        <p class="help">${this.t("plannedReturnSetupConflictHelp")}</p>
         <section class="settings-zone-order presence-settings">
           <div class="section-heading"><ha-icon class="settings-startup-icon" icon="mdi:home-account"></ha-icon><div><span class="section-label">${this.t("plannedReturnAwayAndReturn")}</span><p>${this.t("plannedReturnAwayAndReturnHelp")}</p></div></div>
           <p class="help occupancy-description">${this.t("plannedReturnPresenceDescription")}</p>
@@ -468,9 +482,9 @@ export class PlannedReturnElement extends LitElement {
             <div class="configured-source-panel">${this.renderSourceSummary()}<ul id="configured-occupancy-sources" class="source-list configured-sources" ?hidden=${!this.sourcesExpanded}>${sources.map((id) => html`<li data-source=${id}><ha-icon icon=${this.hass?.states?.[id]?.attributes?.icon ?? "mdi:home-account"}></ha-icon><span class="source-copy">${entityName(this.hass, id)}<small>${id}</small></span><button class="icon-button danger remove-source" type="button" ?disabled=${this.busy} title=${this.t("plannedReturnRemoveSource", { entity: id })} aria-label=${this.t("plannedReturnRemoveSource", { entity: id })} @click=${() => this.patch({ occupancy_entity_ids: sources.filter((source) => source !== id) })}><ha-icon icon="mdi:trash-can"></ha-icon></button></li>`)}</ul></div></div>
           </div>
           ${invalid ? html`<p class="error" role="alert">${this.t("plannedReturnSensorInvalid")}</p>` : nothing}
-          <div class="absence-rule"><div class="delay-field"><label class="field-label" for="absence-delay">${this.t("plannedReturnEmptyFor")}</label><div class="delay-controls"><input id="absence-delay" type="number" min="0" max=${this.delayUnit === "hours" ? "24" : "1440"} step=${this.delayUnit === "hours" ? "any" : "1"} required ?disabled=${this.busy} aria-invalid=${this.delayValid ? "false" : "true"} .value=${live(this.delayValue)} @input=${(e: Event) => this.editDelay(e)} @blur=${() => { if (!this.busy && this.delayValid) this.syncDelayValue(); }}><span class="select-wrap"><select class="delay-unit" data-field="delay_unit" aria-label=${this.t("plannedReturnDelayUnit")} .value=${this.delayUnit} ?disabled=${this.busy} @change=${(e: Event) => { if (this.busy) return; this.delayUnit = (e.target as HTMLSelectElement).value as "minutes" | "hours"; this.syncDelayValue(); }}><option value="minutes">${this.t("plannedReturnMinutes")}</option><option value="hours">${this.t("plannedReturnHours")}</option></select></span></div>${this.delayUnit === "hours" && this.delayValid ? html`<p class="help effective-delay">${this.t("plannedReturnEffectiveDelay", { minutes: this.draft.absence_delay_minutes })}</p>` : nothing}<p class="help absence-delay-help">${this.t(sources.length ? "plannedReturnAbsenceDelayHelp" : "plannedReturnSensorlessSettingsHelp")}</p></div>
-            <div class="mode-field away-mode">${this.modeSelect("away_mode_id", "plannedReturnActivateAway")}<p class="help">${this.t("plannedReturnAwayModeHelp")}</p></div>
-            <div class="mode-field return-mode">${this.modeSelect("destination_mode_id", "plannedReturnActivateDestination")}<p class="help">${this.t("plannedReturnReturnModeHelp")}</p></div>
+          <div class="absence-rule"><div class="delay-field"><label class="field-label" for="absence-delay">${this.t("plannedReturnEmptyFor")}</label><div class="delay-controls"><input id="absence-delay" type="number" min="0" max=${this.delayUnit === "hours" ? "24" : "1440"} step=${this.delayUnit === "hours" ? "any" : "1"} required ?disabled=${this.busy} aria-invalid=${this.delayValid ? "false" : "true"} .value=${live(this.delayValue)} @input=${(e: Event) => this.editDelay(e)} @blur=${() => { if (!this.busy && this.delayValid) this.syncDelayValue(); }}><span class="select-wrap"><select class="delay-unit" data-field="delay_unit" aria-label=${this.t("plannedReturnDelayUnit")} .value=${this.delayUnit} ?disabled=${this.busy} @change=${(e: Event) => { if (this.busy) return; this.delayUnit = (e.target as HTMLSelectElement).value as "minutes" | "hours"; this.syncDelayValue(); }}><option value="minutes">${this.t("plannedReturnMinutes")}</option><option value="hours">${this.t("plannedReturnHours")}</option></select></span></div>${this.delayUnit === "hours" && this.delayValid ? html`<p class="help effective-delay">${this.t("plannedReturnEffectiveDelay", { minutes: this.draft.absence_delay_minutes })}</p>` : nothing}<p class="help absence-delay-help">${this.t(sources.length ? "plannedReturnAbsenceDelayHelp" : "plannedReturnSensorlessSetupHelp")}</p></div>
+            <div class="mode-field away-mode">${this.targetSelect("away_target", "plannedReturnChooseAwaySetup")}<p class="help">${this.t("plannedReturnAwaySetupHelp")}</p></div>
+            <div class="mode-field return-mode">${this.targetSelect("destination_target", "plannedReturnChooseReturnSetup")}<p class="help">${this.t("plannedReturnReturnSetupHelp")}</p></div>
           </div>
         </section>
         <section class="settings-zone-order weekly-settings">
@@ -507,20 +521,17 @@ export class PlannedReturnElement extends LitElement {
     this.arrival = part === "date" ? `${value}T${this.arrival.slice(11)}` : `${this.arrival.slice(0, 10)}T${value}`;
     this.arrivalDirty = this.arrival !== this.arrivalBaseline;
   }
-  private routineMode(id: string): string {
-    return id === "default" ? this.t("modeDefault") : this.data?.modes?.find((mode) => mode.key === id)?.name ?? id;
-  }
   private renderRoutine() {
     const config = this.settings ? this.draft : plannedReturnDraft(this.data?.planned_return);
     return html`<div class=${`status-item routine-status ${config.enabled ? "is-enabled" : ""}`}>
       <div class="routine-header" role="group" aria-label=${`${this.t("plannedReturnAutomaticOrigin")}: ${this.t(config.enabled ? "plannedReturnRoutineEnabled" : "plannedReturnRoutineDisabled")}`}><ha-icon icon=${config.enabled ? "mdi:calendar-check-outline" : "mdi:calendar-blank-outline"}></ha-icon><div class="status-copy">${this.t("plannedReturnAutomaticOrigin")}</div>${this.settings ? html`<ha-switch class="routine-toggle" .checked=${config.enabled} ?disabled=${this.busy} aria-label=${this.t("plannedReturnEnabled")} aria-describedby="weekly-routine-help" @change=${(e: Event) => { const toggle = e.target as HTMLInputElement; if (this.busy) { toggle.checked = this.draft.enabled; return; } this.patch({ enabled: Boolean(toggle.checked) }); }}></ha-switch>` : nothing}</div>
-      ${this.settings ? html`<p class="help routine-toggle-help" id="weekly-routine-help">${this.t("plannedReturnRoutineScopeHelp")}</p>` : nothing}
+      ${this.settings ? html`<p class="help routine-toggle-help" id="weekly-routine-help">${this.t("plannedReturnRoutineSetupScopeHelp")}</p>` : nothing}
       <div class="routine-flow">
-        <div class="routine-step away-step"><ha-icon icon="mdi:home-export-outline"></ha-icon><small>${this.t("plannedReturnAway")}</small><strong>${this.routineMode(config.away_mode_id)}</strong><span class="flow-delay" title=${this.t("plannedReturnConfirmationSummary", { minutes: config.absence_delay_minutes })}><ha-icon icon="mdi:timer-outline"></ha-icon>${this.t("plannedReturnDelaySummary", { minutes: config.absence_delay_minutes })}</span></div>
+        <div class="routine-step away-step"><ha-icon icon="mdi:home-export-outline"></ha-icon><small>${this.t("plannedReturnAway")}</small><strong>${plannedReturnTargetPresentation(config.away_target, this.data, this.t).label}</strong><span class="flow-delay" title=${this.t("plannedReturnConfirmationSummary", { minutes: config.absence_delay_minutes })}><ha-icon icon="mdi:timer-outline"></ha-icon>${this.t("plannedReturnDelaySummary", { minutes: config.absence_delay_minutes })}</span></div>
         <ha-icon class="flow-arrow" icon="mdi:arrow-right"></ha-icon>
         <div class="routine-step preparation-step" title=${this.t("plannedReturnPreparationHelp")}><ha-icon icon="mdi:clock-fast"></ha-icon><span>${this.t("plannedReturnZonePreparation")}</span><small>${this.t("plannedReturnAdaptiveSummary")}</small></div>
         <ha-icon class="flow-arrow" icon="mdi:arrow-right"></ha-icon>
-        <div class="routine-step destination-step"><ha-icon icon="mdi:home-import-outline"></ha-icon><small>${this.t("plannedReturnDestination")}</small><strong>${this.routineMode(config.destination_mode_id)}</strong></div>
+        <div class="routine-step destination-step"><ha-icon icon="mdi:home-import-outline"></ha-icon><small>${this.t("plannedReturnDestination")}</small><strong>${plannedReturnTargetPresentation(config.destination_target, this.data, this.t).label}</strong></div>
       </div>
       ${renderPlannedReturnPreparation({
         preparation: this.data?.planned_return_status?.preparation,
@@ -537,7 +548,7 @@ export class PlannedReturnElement extends LitElement {
     return (this.data?.planned_return?.occupancy_entity_ids ?? (status.sources ?? []).map((source) => source.entity_id)).length > 0;
   }
   private renderOccupancy(status: PlannedReturnStatus) {
-    if (!this.hasSavedOccupancySources(status)) return html`<div class="occupancy-panel unmonitored-occupancy"><div class="status-item aggregate-occupancy"><ha-icon icon="mdi:home-outline" aria-hidden="true"></ha-icon><div class="status-copy"><small>${this.t("plannedReturnHousehold")}</small><strong>${this.t("plannedReturnOccupancyUnmonitored")}</strong></div></div><p class="help">${this.t("plannedReturnOccupancyUnmonitoredHelp")}</p></div>`;
+    if (!this.hasSavedOccupancySources(status)) return html`<div class="occupancy-panel unmonitored-occupancy"><div class="status-item aggregate-occupancy"><ha-icon icon="mdi:home-outline" aria-hidden="true"></ha-icon><div class="status-copy"><small>${this.t("plannedReturnHousehold")}</small><strong>${this.t("plannedReturnOccupancyUnmonitored")}</strong></div></div><p class="help">${this.t("plannedReturnUnmonitoredSetupHelp")}</p></div>`;
     const counts = { home: 0, away: 0, unknown: 0 };
     for (const source of status.sources ?? []) counts[source.state]++;
     const icon = status.occupancy === "home" ? "mdi:home-account" : status.occupancy === "away" ? "mdi:home-outline" : "mdi:home-question-outline";
@@ -638,19 +649,23 @@ export class PlannedReturnElement extends LitElement {
     const labels = plannedReturnTimelineLabels(timeline.departure, timeline.arrival, this.timeZone, languageFromHass(this.hass), this.displayHour12);
     const points = this.preparationPoints(status, timeline);
     const names = Object.fromEntries(points.map(point => [point.entityId, controlUnitLabel(this.data, this.hass, point.entityId)]));
-    const departureMode = status.away_mode_id ? this.routineMode(status.away_mode_id) : undefined;
-    const arrivalMode = status.destination_mode_id ? this.routineMode(status.destination_mode_id) : undefined;
+    const departureTarget = plannedReturnTarget(status.away_target, status.away_mode_id);
+    const departure = plannedReturnTargetPresentation(departureTarget, this.data, this.t);
+    const departureMode = departure.label;
+    const arrivalTarget = plannedReturnTarget(status.destination_target, status.destination_mode_id);
+    const arrival = plannedReturnTargetPresentation(arrivalTarget, this.data, this.t);
+    const arrivalMode = arrival.label;
     return html`<div class="return-timeline panel-return-timeline" role="group" aria-label=${this.t("plannedReturnTimeline")}>
       <div class="panel-return-times"><span class="return-endpoint-help"><span class="departure-icon" role="img" aria-label=${this.t("plannedReturnDeparted")}><ha-icon icon="mdi:home-export-outline" aria-hidden="true"></ha-icon></span><strong class="return-time-value" aria-label=${`${this.t("plannedReturnDeparted")}: ${this.displayTime(status.departure_at!)}`}>${labels.departure}</strong>${renderInlineHelp("panel-return-departure", this.t("plannedReturnDeparted"), plannedReturnDepartureHelp(status, this.t), { appearance: "overlay" })}</span>
         <span>${this.renderArrivalTrigger(status, labels.arrival, false, true)}<span class="arrival-icon return-endpoint-help" role="group" aria-label=${this.t("plannedReturnArrival")}><ha-icon icon="mdi:home-import-outline" aria-hidden="true"></ha-icon>${renderInlineHelp("panel-return-arrival", this.t("plannedReturnArrival"), this.t("plannedReturnArrivalMeaningHelp"), { appearance: "overlay" })}</span></span></div>
       <velair-overview-preparation-timeline .points=${points} .names=${names} .progress=${timeline.progress}
-        .episodeKey=${`${status.departure_at}|${status.return_at}|${status.destination_mode_id}`}
+        .episodeKey=${`${status.departure_at}|${status.return_at}|${plannedReturnTargetKey(arrivalTarget)}`}
         .estimateLabel=${(start: number) => this.t("plannedReturnOverviewPreparationStartEstimate", { time: plannedReturnTimelineLabels(timeline.departure, start, this.timeZone, languageFromHass(this.hass), this.displayHour12).arrival })}
         .startTimeLabel=${(start: number) => plannedReturnTimelineLabels(timeline.departure, start, this.timeZone, languageFromHass(this.hass), this.displayHour12).arrival}
         .nowLabel=${`${this.t("plannedReturnTimelineNow")}: ${this.displayTime(new Date(this.timelineNow).toISOString())}`}
         .moreLabel=${(count: number) => this.t("plannedReturnOverviewMoreClimates", { count })} .collapseLabel=${this.t("plannedReturnOverviewCollapseClimates")} .timelineLabel=${this.t("plannedReturnTimeline")}>
-        <div class="panel-return-modes">${departureMode ? html`<span class="return-mode-chip departure-mode" role="group" aria-label=${`${this.t("plannedReturnAway")}: ${departureMode}`}><ha-icon icon="mdi:format-list-bulleted" aria-hidden="true"></ha-icon><span>${departureMode}</span>${renderInlineHelp("panel-return-away-mode", this.t("plannedReturnAway"), this.t("plannedReturnOverviewAwayModeHelp", { mode: departureMode }), { appearance: "overlay" })}</span>` : html`<span></span>`}
-          ${arrivalMode ? html`<span class="return-mode-chip arrival-mode" role="group" aria-label=${`${this.t("plannedReturnDestination")}: ${arrivalMode}`}><ha-icon icon="mdi:format-list-bulleted" aria-hidden="true"></ha-icon><span>${arrivalMode}</span>${renderInlineHelp("panel-return-destination-mode", this.t("plannedReturnDestination"), this.t("plannedReturnOverviewDestinationModeHelp", { mode: arrivalMode }), { appearance: "overlay" })}</span>` : nothing}</div>
+        <div class="panel-return-modes">${departureMode ? html`<span class="return-mode-chip departure-mode" role="group" aria-label=${`${this.t("plannedReturnAway")}: ${departureMode}`}><ha-icon icon=${departure.icon} aria-hidden="true"></ha-icon><span>${departureMode}</span>${renderInlineHelp("panel-return-away-mode", this.t("plannedReturnAway"), this.t("plannedReturnOverviewAwaySetupHelp", { setup: departureMode }), { appearance: "overlay" })}</span>` : html`<span></span>`}
+          ${arrivalMode ? html`<span class="return-mode-chip arrival-mode" role="group" aria-label=${`${this.t("plannedReturnDestination")}: ${arrivalMode}`}><ha-icon icon=${arrival.icon} aria-hidden="true"></ha-icon><span>${arrivalMode}</span>${renderInlineHelp("panel-return-destination-mode", this.t("plannedReturnDestination"), this.t("plannedReturnOverviewDestinationSetupHelp", { setup: arrivalMode }), { appearance: "overlay" })}</span>` : nothing}</div>
       </velair-overview-preparation-timeline>
     </div>`;
   }
@@ -662,7 +677,7 @@ export class PlannedReturnElement extends LitElement {
     const deadline = status.absence_confirm_at;
     const instant = deadline && /(?:Z|[+-]\d{2}:\d{2})$/.test(deadline) ? Date.parse(deadline) : NaN;
     const label = Number.isFinite(instant) ? plannedReturnTimelineLabels(Date.now(), instant, this.timeZone, languageFromHass(this.hass), this.displayHour12).arrival : undefined;
-    return html`<div class="absence-confirmation" role="status" title=${this.t("plannedReturnStateHelp_confirming_absence")}><ha-icon icon="mdi:timer-sand" aria-hidden="true"></ha-icon><div class="absence-confirmation-summary"><span class="absence-confirmation-heading">${this.t("plannedReturnCheckingEmpty")}${label ? html` <time class="absence-confirmation-deadline" datetime=${deadline!}>${this.t("plannedReturnCheckingUntil", { time: label }).replace(/^./u, (letter) => letter.toLocaleLowerCase())}</time>` : nothing}</span></div><p class="help">${this.t("plannedReturnCheckingHelp")}</p></div>`;
+    return html`<div class="absence-confirmation" role="status" title=${this.t("plannedReturnStateHelp_confirming_absence")}><ha-icon icon="mdi:timer-sand" aria-hidden="true"></ha-icon><div class="absence-confirmation-summary"><span class="absence-confirmation-heading">${this.t("plannedReturnCheckingEmpty")}${label ? html` <time class="absence-confirmation-deadline" datetime=${deadline!}>${this.t("plannedReturnCheckingUntil", { time: label }).replace(/^./u, (letter) => letter.toLocaleLowerCase())}</time>` : nothing}</span></div><p class="help">${this.t("plannedReturnCheckingSetupHelp")}</p></div>`;
   }
   private renderPreparationHelp(status: PlannedReturnStatus) {
     if (this.embedded) return nothing;
@@ -671,7 +686,7 @@ export class PlannedReturnElement extends LitElement {
     if (this.arrivalEditorOpen || !timeline) return nothing;
     const summary = plannedReturnPreparationSummary(status);
     const summaryKey: TranslationKey = summary === "unknown" ? "plannedReturnPreparationNoEstimate" : summary === "none" || summary === "arrival_only" ? `plannedReturnPreparationCategory_${summary}` : `plannedReturnPreparationState_${summary}`;
-    return html`<span class="preparation-info">${renderInlineHelp("return-preparation-help", this.t("plannedReturnRoomPreparation"), [this.t(summaryKey), this.t(summary === "unknown" ? "plannedReturnPreparationNoEstimateHelp" : "plannedReturnPreparationConfigurationHelp")])}</span>`;
+    return html`<span class="preparation-info">${renderInlineHelp("return-preparation-help", this.t("plannedReturnRoomPreparation"), [this.t(summaryKey), this.t(summary === "unknown" ? "plannedReturnPreparationNoEstimateHelp" : "plannedReturnPreparationSetupHelp")])}</span>`;
   }
   private renderQuickReturn(status: PlannedReturnStatus) {
     const active = plannedReturnEpisodeActive(status);
@@ -684,10 +699,10 @@ export class PlannedReturnElement extends LitElement {
       ${active ? this.renderEpisode(status) : html`<div class="actions manual-departure"><div class="arrival-fields">
         <label for="manual-return-date">${this.t("plannedReturnDate")}<input id="manual-return-date" type="date" min=${this.today} .value=${this.manualDate} ?disabled=${this.busy} @input=${(e: Event) => { this.manualDate = (e.target as HTMLInputElement).value; }}></label>
         <label for="manual-return-time">${this.t("plannedReturnTime")}<input id="manual-return-time" type="time" .value=${this.manualTime} ?disabled=${this.busy} @input=${(e: Event) => { this.manualTime = (e.target as HTMLInputElement).value; }}></label>
-      </div>${this.hasSavedOccupancySources(status) ? html`<div class="manual-departure-options"><label class="apply-away-now" for="apply-away-now"><input id="apply-away-now" type="checkbox" .checked=${live(this.applyAwayNow)} ?disabled=${this.busy || this.dirty || !status.can_start} aria-describedby="apply-away-now-help" @change=${(e: Event) => { if (!this.busy && !this.dirty && status.can_start) this.applyAwayNow = (e.target as HTMLInputElement).checked; }}><span>${this.t("plannedReturnApplyAwayNow")}</span></label><p id="apply-away-now-help" class="help">${this.t("plannedReturnApplyAwayNowHelp")}</p></div>` : nothing}<button class="start-return primary compact" ?disabled=${this.busy || this.dirty || !status.can_start || !validArrival} @click=${() => this.start()}>${this.t("plannedReturnLeaving")}</button></div><p class="help manual-departure-help">${this.t(this.hasSavedOccupancySources(status) ? this.applyAwayNow ? "plannedReturnManualAwayScheduleHelp" : "plannedReturnLeavingHelp" : "plannedReturnLeavingWithoutSourcesHelp")}</p>`}
+      </div>${this.hasSavedOccupancySources(status) ? html`<div class="manual-departure-options"><label class="apply-away-now" for="apply-away-now"><input id="apply-away-now" type="checkbox" .checked=${live(this.applyAwayNow)} ?disabled=${this.busy || this.dirty || !status.can_start} aria-describedby="apply-away-now-help" @change=${(e: Event) => { if (!this.busy && !this.dirty && status.can_start) this.applyAwayNow = (e.target as HTMLInputElement).checked; }}><span>${this.t("plannedReturnApplyAwaySetupNow")}</span></label><p id="apply-away-now-help" class="help">${this.t("plannedReturnApplyAwaySetupNowHelp")}</p></div>` : nothing}<button class="start-return primary compact" ?disabled=${this.busy || this.dirty || !status.can_start || !validArrival} @click=${() => this.start()}>${this.t("plannedReturnLeaving")}</button></div><p class="help manual-departure-help">${this.t(this.hasSavedOccupancySources(status) ? this.applyAwayNow ? "plannedReturnManualAwayScheduleHelp" : "plannedReturnLeavingSetupHelp" : "plannedReturnLeavingWithoutSourcesSetupHelp")}</p>`}
       ${this.arrivalDirty && active ? html`<p class="help arrival-unsaved" role="status">${this.t("plannedReturnArrivalUnsaved")}</p>` : nothing}
       ${this.dirty ? html`<p class="help">${this.t("plannedReturnSaveFirst")}</p>` : nothing}
-      ${!status.can_start ? html`<p class="help quick-return-unavailable">${this.t("plannedReturnQuickUnavailable")}</p>` : nothing}
+      ${!status.can_start ? html`<p class="help quick-return-unavailable">${this.t("plannedReturnQuickSetupUnavailable")}</p>` : nothing}
       ${status.error ? html`<p class="error" role="alert">${status.error}</p>` : nothing}
       ${this.renderNotices()}
     </div>`;

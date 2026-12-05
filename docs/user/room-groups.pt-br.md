@@ -8,8 +8,8 @@ Traduções: [Original em inglês](room-groups.md) · [Español](room-groups.es.
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.6 |
-| Última sincronização | 2026-11-08 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -123,6 +123,8 @@ Esse controle Manual/Automático é separado do nome de Modo **Manual**, usado a
 ## Ordem de exibição
 
 Use os controles de ordenação existentes em Configurações para mover grupos e dispositivos independentes. Um grupo novo assume inicialmente a posição de seu primeiro membro na ordem atual. Ordene os membros no painel de detalhes da aba Grupos de cômodo. A Visão geral expande o grupo em entradas individuais consecutivas nessa ordem; os seletores de programação mostram uma entrada do grupo. Ambas as ordens são salvas pelo backend.
+
+A biblioteca de Grupos de cômodo também oferece **Subir** e **Mover para baixo**. Esses controles movem os grupos na mesma ordem de unidades salva: equipamentos independentes mantêm suas posições enquanto os grupos trocam de posição. O resultado é compartilhado com Configurações e outras visualizações por unidade. Cada movimento é salvo imediatamente, independentemente de edições pendentes de membros ou configurações do grupo.
 
 A lista mostra apenas os membros selecionados. Novas seleções são acrescentadas ao final sem mudar a ordem existente. Use as setas para ordenar e o controle de remoção para retirar um membro. Listas longas podem ser expandidas para mostrar todos. Mudanças de composição só se aplicam depois de revisar e salvar o grupo.
 

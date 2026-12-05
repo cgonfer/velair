@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](home-away-from-occupancy.md) · [Español](ho
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.0-beta.2 |
-| Ultima sincronizzazione | 2026-10-17 |
+| Versione di riferimento | 1.9.3-beta.7 |
+| Ultima sincronizzazione | 2026-12-03 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -35,7 +35,7 @@ Usa questo blueprint quando Home Assistant dispone già di un’entità che rapp
 <a id="requirements"></a>
 ## Requisiti
 
-- Blueprint versione 1.0.0 e Home Assistant 2024.6.0 o successivo.
+- Blueprint versione 1.1.0 e Home Assistant 2024.6.0 o successivo.
 - Un `binary_sensor` o `input_boolean` con `on`/`off`, oppure un gruppo di persone con `home`/`not_home`.
 - Velair è necessario solo quando le azioni configurate usano le sue modalità, i suoi profili, le sue entità o i suoi servizi. Altrimenti il blueprint può eseguire azioni standard di Home Assistant senza Velair.
 
@@ -82,6 +82,8 @@ Usare le modalità è normalmente più chiaro per le scelte Home, Away e Vacatio
 I trigger degli stati di presenza (`on`/`home`) e assenza (`off`/`not_home`) usano le durate native `for` di Home Assistant: lo stato deve quindi restare continuo per l’intero ritardo. Trigger template separati rilevano uno stato `unknown`/`unavailable` prolungato e il recupero a qualsiasi stato supportato. Home Assistant crea una sola notifica persistente specifica dell’automazione dopo il ritardo di avviso, la aggiorna anziché duplicarla e la rimuove dopo il recupero. Le azioni Presenza e Assenza non vengono eseguite mentre l’entità non ha uno stato valido.
 
 All’avvio, le verifiche di presenza, assenza e disponibilità vengono eseguite come rami interni paralleli. Ciascun ramo verifica lo stato iniziale, attende in modo interrompibile lo stato opposto fino al timeout configurato, continua solo dopo il timeout e verifica nuovamente prima di agire. La modalità parallela esterna limitata impedisce che un’attesa di disponibilità all’avvio blocchi un successivo passaggio valido di presenza. Non ci sono interrogazioni periodiche.
+
+Le notifiche usano la lingua generale di Home Assistant quando il servizio di testo delle notifiche di Velair è disponibile, con ripiego sull’inglese per le traduzioni mancanti. Senza il servizio restano in inglese. Reimporta questo blueprint dopo aver aggiornato Velair per abilitare questo comportamento; aggiornare solo l’integrazione non sostituisce i blueprint importati.
 
 <a id="safety-and-precedence"></a>
 ## Sicurezza e priorità
