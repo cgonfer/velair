@@ -1152,10 +1152,9 @@ describe("profiles view", () => {
     const nameRow = element.shadowRoot?.querySelector(".mode-name-row");
     expect(element.shadowRoot?.querySelector(".mode-editor-heading")).toBeNull();
     expect(nameRow?.querySelector("input")).toBe(name);
-    expect(nameRow?.querySelector(".mode-save")).not.toBeNull();
-    expect(profileStyles.cssText).toMatch(
-      /\.mode-name-row\s*\{[^}]*gap:\s*12px[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/,
-    );
+    expect(nameRow?.querySelector(".mode-save")).toBeNull();
+    expect(element.shadowRoot?.querySelectorAll(".mode-editor .mode-save")).toHaveLength(1);
+    expect(element.shadowRoot?.querySelector(".mode-editor .draft-action-footer .mode-save")?.textContent).toContain("Save mode");
     expect(name.value).toBe("");
     expect(profile.checked).toBe(false);
     expect((element.shadowRoot?.querySelector(".mode-save") as HTMLButtonElement).disabled).toBe(true);
@@ -1230,6 +1229,61 @@ describe("profiles view", () => {
     expect(element.shadowRoot?.querySelector(".mode-field small")?.textContent).toContain("unique");
     expect((element.shadowRoot?.querySelector(".mode-save") as HTMLButtonElement).disabled).toBe(true);
     element.remove();
+  });
+
+  it("clears mode changes when the saved name and profile selections are restored", async () => {
+    const element = new VelairProfilesView();
+    const sendMessagePromise = vi.fn();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const dirty = vi.fn();
+    element.addEventListener("profile-dirty-changed", dirty);
+    element.hass = { connection: { sendMessagePromise }, states: {} } as never;
+    element.data = {
+      ...data,
+      profiles: [...data.profiles!, { key: "home", name: "Home", zones: {} }],
+      modes: [
+        { key: "first", name: "First", profile_ids: ["away", "home"] },
+        { key: "second", name: "Second", profile_ids: ["home"] },
+      ],
+    };
+    document.body.append(element);
+    try {
+      await element.updateComplete;
+      const root = element.shadowRoot!;
+      const [first, second] = root.querySelectorAll<HTMLButtonElement>("button.mode-item-main");
+      first.click();
+      await element.updateComplete;
+      const name = root.querySelector<HTMLInputElement>("#mode-name-input")!;
+      const save = root.querySelector<HTMLButtonElement>(".mode-save")!;
+      const profile = root.querySelector<HTMLInputElement>(".mode-profile-choice input")!;
+
+      profile.click();
+      name.value = "Edited";
+      name.dispatchEvent(new Event("input"));
+      await element.updateComplete;
+      expect(save.disabled).toBe(false);
+      second.click();
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(name.value).toBe("Edited");
+
+      name.value = "First";
+      name.dispatchEvent(new Event("input"));
+      await element.updateComplete;
+      expect(save.disabled).toBe(false);
+
+      profile.click();
+      await element.updateComplete;
+      expect(save.disabled).toBe(true);
+      expect(dirty.mock.lastCall?.[0].detail).toBe(false);
+      second.click();
+      await element.updateComplete;
+      expect(name.value).toBe("Second");
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(sendMessagePromise).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+      element.remove();
+    }
   });
 
   it("reports unsaved mode drafts to the profiles host", async () => {
@@ -1316,7 +1370,7 @@ describe("profiles view", () => {
     await element.updateComplete;
     expect(iconInput.getAttribute("aria-invalid")).toBe("true");
     expect(element.shadowRoot?.querySelector(".profile-icon-field .field-error")?.textContent).toContain("mdi:icon-name");
-    expect((element.shadowRoot?.querySelector(".template-detail-actions .icon-button.primary") as HTMLButtonElement).disabled).toBe(true);
+    expect(element.shadowRoot?.querySelector<HTMLButtonElement>(".profile-workspace-save button")?.disabled).toBe(true);
     element.remove();
   });
 
@@ -1340,18 +1394,18 @@ describe("profiles view", () => {
     expect(colorCode.getAttribute("aria-invalid")).toBe("true");
     expect(element.shadowRoot?.querySelector(".profile-color-field .field-error")?.textContent).toContain("#RRGGBB");
     expect(element.shadowRoot?.querySelector(".profile-icon-preview")?.classList).toContain("color-invalid");
-    expect((element.shadowRoot?.querySelector(".template-detail-actions .icon-button.primary") as HTMLButtonElement).disabled).toBe(true);
+    expect(element.shadowRoot?.querySelector<HTMLButtonElement>(".profile-workspace-save button")?.disabled).toBe(true);
     element.remove();
   });
 
-  it("creates and selects a backend-backed empty profile", async () => {
+  it("opens a local profile draft and creates and selects it only when saved", async () => {
     const created = {
       ...data,
       global: { mode: "running", active_profile_ids: [] },
-      profiles: [{ key: "new_profile", name: "New profile", icon: "mdi:account-outline", zones: {} }],
+      profiles: [{ key: "new_profile", name: "Vacation", icon: "mdi:account-outline", zones: {} }],
       profile_id: "new_profile",
     } as unknown as ScheduleResponse;
-    const sendMessagePromise = vi.fn().mockResolvedValue(created);
+    const sendMessagePromise = vi.fn().mockRejectedValueOnce(new Error("Save failed")).mockResolvedValueOnce(created);
     const element = new VelairProfilesView();
     element.hass = { connection: { sendMessagePromise }, states: {} } as never;
     element.data = { ...data, profiles: [] } as unknown as ScheduleResponse;
@@ -1360,13 +1414,47 @@ describe("profiles view", () => {
 
     expect(element.shadowRoot?.querySelector(".profile-list-empty")?.textContent).toContain("No profiles");
     (element.shadowRoot?.querySelector(".profile-library .template-list-heading .icon-button.primary") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(sendMessagePromise).toHaveBeenCalled());
-    await vi.waitFor(() => expect(element.shadowRoot?.querySelector(".profile-editor")).not.toBeNull());
+    await element.updateComplete;
+    const root = element.shadowRoot!;
+    const editor = root.querySelector(".profile-editor");
+    const name = root.querySelector<HTMLInputElement>(".profile-name-field input")!;
+    const save = root.querySelector<HTMLButtonElement>(".profile-workspace-save button")!;
+    const success = vi.fn();
+    const saveError = vi.fn();
+    element.addEventListener("profile-success", success);
+    element.addEventListener("profile-error", saveError);
+    expect(editor).not.toBeNull();
+    expect(name.value).toBe("New profile");
+    expect(root.querySelector(".profile-heading-id code")).toBeNull();
+    expect(root.querySelector(".profile-item-main")).toBeNull();
+    expect(sendMessagePromise).not.toHaveBeenCalled();
 
+    name.value = "";
+    name.dispatchEvent(new Event("input"));
+    await element.updateComplete;
+    expect(save.disabled).toBe(true);
+    name.value = "Vacation";
+    name.dispatchEvent(new Event("input"));
+    await element.updateComplete;
+    save.click();
+    await vi.waitFor(() => expect(saveError).toHaveBeenLastCalledWith(expect.objectContaining({ detail: "Save failed" })));
+    expect(save.disabled).toBe(false);
+    expect(sendMessagePromise).toHaveBeenCalledTimes(1);
+    expect(root.querySelector(".profile-editor")).toBe(editor);
+    expect(name.value).toBe("Vacation");
+    expect(success).not.toHaveBeenCalled();
+
+    save.click();
+    await vi.waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+    await element.updateComplete;
     expect(sendMessagePromise).toHaveBeenCalledWith({
       type: "velair/set_profile",
-      profile: { name: "New profile", icon: "mdi:account-outline", zones: {} },
+      profile: { name: "Vacation", icon: "mdi:account-outline", zones: {} },
     });
+    expect(root.querySelector(".profile-editor")).toBe(editor);
+    expect(root.querySelector(".profile-heading-id code")?.textContent).toBe("new_profile");
+    expect(root.querySelector('.profile-item-main[aria-pressed="true"]')?.textContent).toContain("Vacation");
+    expect(save.disabled).toBe(true);
     element.remove();
   });
 
@@ -1618,7 +1706,7 @@ describe("profiles view", () => {
     temperatureInput.value = "99";
     temperatureInput.dispatchEvent(new Event("input"));
     await element.updateComplete;
-    expect((element.shadowRoot?.querySelector(".template-detail-actions .icon-button.primary") as HTMLButtonElement).disabled).toBe(true);
+    expect(element.shadowRoot?.querySelector<HTMLButtonElement>(".profile-workspace-save button")?.disabled).toBe(true);
     expect((element.shadowRoot?.querySelector(".profile-item-activate") as HTMLButtonElement).disabled).toBe(true);
 
     const templateSelect = element.shadowRoot?.querySelector(".profile-template-select select") as HTMLSelectElement;
@@ -1985,7 +2073,7 @@ describe("profiles view", () => {
     await selectFirstProfile(element);
 
     const save = element.shadowRoot?.querySelector(
-      ".profile-editor .template-detail-actions button",
+      ".profile-workspace-save button",
     ) as HTMLButtonElement;
     const error = element.shadowRoot?.querySelector(".profile-schedule-error");
     expect(save.disabled).toBe(true);
@@ -2044,9 +2132,14 @@ describe("profiles view", () => {
     await selectFirstProfile(element);
 
     const save = element.shadowRoot?.querySelector(
-      ".profile-editor .template-detail-actions button",
+      ".profile-workspace-save button",
     ) as HTMLButtonElement;
     const error = element.shadowRoot?.querySelector(".profile-schedule-error");
+    expect(save.disabled).toBe(true);
+    const name = element.shadowRoot!.querySelector<HTMLInputElement>(".profile-name-field input")!;
+    name.value = "Winter schedule";
+    name.dispatchEvent(new Event("input"));
+    await element.updateComplete;
     expect(save.disabled).toBe(false);
     expect(error?.querySelector(".notice-stack.contextual")?.getAttribute("aria-live")).toBe("polite");
     expect(error?.querySelectorAll(".notice-row")).toHaveLength(0);
@@ -2248,10 +2341,8 @@ describe("profiles view", () => {
     expect(profileStyles.cssText).not.toMatch(/\.mode-item\.built-in\s*\{[^}]*opacity/);
     expect(profileStyles.cssText).toMatch(/\.profile-item-copy code\s*\{[^}]*font-size:\s*11px/);
     expect(profileStyles.cssText).toMatch(/\.profile-heading-id\s*\{[^}]*font-size:\s*12px/);
-    expect(profileStyles.cssText).toMatch(/@media \(max-width: 600px\)[\s\S]*\.profile-detail-heading\s*\{[^}]*display:\s*grid/);
     expect(profileStyles.cssText).toMatch(/@media \(max-width: 600px\)[\s\S]*\.profile-workspace-zone\s*\{[^}]*border:\s*0[^}]*padding:\s*0/);
     expect(profileStyles.cssText).toMatch(/@container \(max-width: 600px\)[\s\S]*\.profile-week\s*\{[^}]*background:\s*transparent[^}]*padding:\s*0/);
-    expect(profileStyles.cssText).toMatch(/\.profile-detail-heading\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/);
     expect(profileStyles.cssText).toMatch(/\.active-setup-popover\s*\{[^}]*position:\s*absolute/);
     expect(profileStyles.cssText).toMatch(/\.active-setup-popover\s*\{[^}]*right:\s*0/);
     expect(profileStyles.cssText).toMatch(/@media \(max-width: 600px\)[\s\S]*\.active-setup-popover\s*\{[^}]*position:\s*absolute/);
@@ -2292,7 +2383,8 @@ describe("grouped profile schedule editing", () => {
   it("requires an explicit base and preserves comparison and draft after a rejected grouped Save", async () => {
     const element = await grouped();
     expect(element.shadowRoot?.textContent).toContain("Different schedules");
-    expect(element.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button[title="Save"]')!.disabled).toBe(true);
+    expect(element.shadowRoot!.querySelector(".profile-detail-heading .draft-action-primary")).toBeNull();
+    expect(element.shadowRoot!.querySelectorAll(".profile-editor .draft-action-primary")).toHaveLength(1);
     expect(element.shadowRoot!.querySelector<HTMLButtonElement>(".profile-workspace-save button")!.disabled).toBe(true);
     expect(element.shadowRoot?.querySelector(".profile-block-list")).toBeNull();
     expect(element.shadowRoot?.querySelector(".timeline-panel")).toBeNull();
@@ -2656,7 +2748,7 @@ describe("grouped profile schedule editing", () => {
     expect(list.querySelector("button, small")).toBeNull();
     expect(footer.querySelector(".group-save-summaries > small")?.textContent).toContain("other pending profile changes");
     expect(footer.querySelector("button")).not.toBeNull();
-    expect(element.shadowRoot!.querySelector(".profile-group-save-actions .group-save-summary-list")?.hasAttribute("tabindex")).toBe(false);
+    expect(element.shadowRoot!.querySelectorAll(".profile-editor .group-save-summary-list")).toHaveLength(1);
     element.remove();
   });
   it("saves independently chosen All days and weekdays together without replacement confirmation", async () => {

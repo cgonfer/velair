@@ -169,6 +169,50 @@
         "temperature_offset": {
           "name": "Temperaturdifferenz",
           "description": "Vorzeichenbehaftete Differenz in der in Home Assistant konfigurierten Temperatureinheit, einmalig aus dem gemeldeten Gerätesollwert vor Beginn der temporären Anpassung berechnet. Verschiebt einen Bereich als Ganzes. Nicht mit absoluten Sollwerten kombinierbar. Gerätegrenzen verringern die Anpassung und erzeugen eine dauerhafte Benachrichtigung; normales Runden auf Temperaturschritte nicht."
+        },
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "temperature": {
+          "name": "Zieltemperatur",
+          "description": "Einzelner absoluter Sollwert für die temporäre Anpassung. Bei einem Solltemperaturbereich oder einer Temperaturdifferenz leer lassen."
+        },
+        "target_temp_low": {
+          "name": "Untere Zieltemperatur",
+          "description": "Unterer Sollwert des Temperaturbereichs für die temporäre Anpassung. Zusammen mit dem oberen Sollwert verwenden und den einzelnen Sollwert leer lassen."
+        },
+        "target_temp_high": {
+          "name": "Obere Zieltemperatur",
+          "description": "Oberer Sollwert des Temperaturbereichs für die temporäre Anpassung. Zusammen mit dem unteren Sollwert verwenden und den einzelnen Sollwert leer lassen."
+        },
+        "duration_minutes": {
+          "name": "Dauer",
+          "description": "Dauer der temporären Anpassung in Minuten."
+        },
+        "hvac_mode": {
+          "name": "HVAC-Modus",
+          "description": "Optionaler Modus, der vor der temporären Anpassung angewendet wird. Ohne Angabe bleibt der aktuelle Modus erhalten, wenn das Klimagerät bereits eingeschaltet ist."
+        },
+        "fan_mode": {
+          "name": "Lüftermodus",
+          "description": "Optionaler Lüftermodus für die temporäre Anpassung, sofern unterstützt."
+        },
+        "preset_mode": {
+          "name": "Geräte-Preset",
+          "description": "Optionales Geräte-Preset für die temporäre Anpassung, sofern unterstützt."
+        },
+        "swing_mode": {
+          "name": "Schwenkmodus",
+          "description": "Optionaler Schwenkmodus für die temporäre Anpassung, sofern unterstützt."
+        },
+        "swing_horizontal_mode": {
+          "name": "Horizontaler Schwenkmodus",
+          "description": "Optionaler horizontaler Schwenkmodus für die temporäre Anpassung, sofern unterstützt."
+        },
+        "humidity": {
+          "name": "Zielluftfeuchtigkeit",
+          "description": "Optionale Zielluftfeuchtigkeit für die temporäre Anpassung, sofern unterstützt."
         }
       }
     },
@@ -219,20 +263,24 @@
           "description": "Auslassen, um den Modus beizubehalten. Zum Ausschalten replace mit turn_off verwenden."
         },
         "fan_mode": {
-          "name": "Lüftermodus"
+          "name": "Lüftermodus",
+          "description": "Im gemeinsamen Velair-Preset gespeicherter Lüftermodus. Auslassen, um die gespeicherte Einstellung beizubehalten."
         },
         "preset_mode": {
           "name": "Geräte-Preset",
           "description": "Preset-Modus des Geräts, unabhängig vom gemeinsamen Velair-Preset."
         },
         "swing_mode": {
-          "name": "Schwenkmodus"
+          "name": "Schwenkmodus",
+          "description": "Im gemeinsamen Velair-Preset gespeicherter Schwenkmodus. Auslassen, um die gespeicherte Einstellung beizubehalten."
         },
         "swing_horizontal_mode": {
-          "name": "Horizontaler Schwenkmodus"
+          "name": "Horizontaler Schwenkmodus",
+          "description": "Im gemeinsamen Velair-Preset gespeicherter horizontaler Schwenkmodus. Auslassen, um die gespeicherte Einstellung beizubehalten."
         },
         "humidity": {
-          "name": "Zielluftfeuchtigkeit"
+          "name": "Zielluftfeuchtigkeit",
+          "description": "Im gemeinsamen Velair-Preset gespeicherte Zielluftfeuchtigkeit. Auslassen, um die gespeicherte Einstellung beizubehalten."
         },
         "operation": {
           "name": "Vorgang",
@@ -330,6 +378,10 @@
         "profile_id": {
           "name": "Profil-ID",
           "description": "Stabile Profil-ID oder YAML null, um ausdrücklich den Standardzeitplan der Zone zu verwenden."
+        },
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
         }
       }
     },
@@ -350,6 +402,22 @@
         "until_next_block": {
           "name": "Bis zum nächsten Block",
           "description": "Beendet diese Pause beim nächsten geplanten Blockbeginn. Der Ablaufzeitpunkt wird bei der Anfrage festgelegt und folgt späteren Zeitplanänderungen nicht. Nicht mit duration_minutes kombinierbar. Schlägt fehl, wenn kein zukünftiger Block existiert; andere Pausengründe bleiben aktiv."
+        },
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "duration_minutes": {
+          "name": "Dauer",
+          "description": "Dauer dieses Pausengrunds in Minuten. Für eine unbefristete Pause auslassen. Nicht mit until_next_block kombinierbar."
+        },
+        "action": {
+          "name": "Pausenaktion",
+          "description": "Optionale Aktion, die beim Pausieren der Zone sofort angewendet wird."
+        },
+        "pause_id": {
+          "name": "Pausen-ID",
+          "description": "Optionale stabile Kennung eines Pausengrunds für eine Automation. Eine erneute Verwendung aktualisiert nur diesen Grund; ohne Angabe werden alle Gründe durch eine manuelle Pause ersetzt."
         }
       }
     },
@@ -360,6 +428,228 @@
         "notification": {
           "name": "Benachrichtigung",
           "description": "Zu übersetzende Blueprint-Benachrichtigung. Fülle vor der Anzeige die benannten Platzhalter des Ergebnisses mit dem Kontext der Automation."
+        }
+      }
+    },
+    "set_temperature": {
+      "name": "Temperatur einstellen",
+      "description": "Über Home Assistant einen einzelnen Sollwert oder einen Solltemperaturbereich mit unterer und oberer Grenze für eine Klimaentität einstellen.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "temperature": {
+          "name": "Zieltemperatur",
+          "description": "Einzelne Zieltemperatur. Bei einem Solltemperaturbereich mit unterer und oberer Grenze leer lassen."
+        },
+        "target_temp_low": {
+          "name": "Untere Zieltemperatur",
+          "description": "Unterer Sollwert eines Temperaturbereichs. Zusammen mit dem oberen Sollwert verwenden und den einzelnen Sollwert leer lassen."
+        },
+        "target_temp_high": {
+          "name": "Obere Zieltemperatur",
+          "description": "Oberer Sollwert eines Temperaturbereichs. Zusammen mit dem unteren Sollwert verwenden und den einzelnen Sollwert leer lassen."
+        },
+        "hvac_mode": {
+          "name": "HVAC-Modus",
+          "description": "Optionaler Modus, der vor dem Einstellen der Temperatur angewendet wird. Ohne Angabe bleibt der aktuelle Modus erhalten, wenn das Klimagerät bereits eingeschaltet ist."
+        },
+        "fan_mode": {
+          "name": "Lüftermodus",
+          "description": "Optionaler Lüftermodus, der angewendet wird, sofern das Klimagerät ihn unterstützt."
+        },
+        "preset_mode": {
+          "name": "Geräte-Preset",
+          "description": "Optionales Geräte-Preset, das angewendet wird, sofern das Klimagerät es unterstützt."
+        },
+        "swing_mode": {
+          "name": "Schwenkmodus",
+          "description": "Optionaler Schwenkmodus, der angewendet wird, sofern das Klimagerät ihn unterstützt."
+        },
+        "swing_horizontal_mode": {
+          "name": "Horizontaler Schwenkmodus",
+          "description": "Optionaler horizontaler Schwenkmodus, der angewendet wird, sofern das Klimagerät ihn unterstützt."
+        },
+        "humidity": {
+          "name": "Zielluftfeuchtigkeit",
+          "description": "Optionale Zielluftfeuchtigkeit, die angewendet wird, sofern das Klimagerät sie unterstützt."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "HVAC-Modus einstellen",
+      "description": "Für ein lokal von Velair gesteuertes Klimagerät einen HVAC-Modus außer off einstellen, ohne eine Zieltemperatur zu senden.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "hvac_mode": {
+          "name": "HVAC-Modus",
+          "description": "Vom ausgewählten Klimagerät unterstützter Modus außer off."
+        }
+      }
+    },
+    "apply_schedule": {
+      "name": "Zeitplan anwenden",
+      "description": "Den aktuell aktiven Zeitplanblock jetzt anwenden.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Verwaltetes Klimagerät, dessen aktueller Zeitplan angewendet wird. Auslassen, um die aktuellen Zeitpläne auf alle verwalteten Klimageräte anzuwenden."
+        },
+        "hvac_mode": {
+          "name": "HVAC-Modus",
+          "description": "Optionaler abweichender Modus beim Anwenden des aktuellen Zeitplans."
+        }
+      }
+    },
+    "cancel_boost": {
+      "name": "Temporäre Anpassung beenden",
+      "description": "Eine aktive temporäre Anpassung beenden und das Klimagerät sofort zum aktuellen ausdrücklich festgelegten Zeitplanziel oder zu seinem Zustand vor der temporären Anpassung zurückführen.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pause",
+      "description": "Die automatische Zeitplanausführung vorübergehend pausieren.",
+      "fields": {
+        "duration_minutes": {
+          "name": "Dauer",
+          "description": "Pausendauer in Minuten. Auslassen, um die automatische Zeitplanung unbefristet zu pausieren."
+        }
+      }
+    },
+    "resume": {
+      "name": "Fortsetzen",
+      "description": "Die automatische Zeitplanausführung fortsetzen und den aktuellen Zeitplan anwenden."
+    },
+    "resume_zone": {
+      "name": "Zone fortsetzen",
+      "description": "Einen bestimmten Pausengrund entfernen oder aus Kompatibilität mit älteren Aufrufen alle Gründe entfernen, wenn pause_id fehlt.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "apply_current_schedule": {
+          "name": "Aktuellen Zeitplan anwenden",
+          "description": "Nach dem Fortsetzen den aktuell aktiven Zeitplanblock für dieses Klimagerät anwenden, sofern einer vorhanden ist."
+        },
+        "pause_id": {
+          "name": "Pausen-ID",
+          "description": "Optionale stabile Kennung eines Pausengrunds. Bei Angabe wird nur dieser Grund entfernt."
+        },
+        "resume_all": {
+          "name": "Alle fortsetzen",
+          "description": "Ausdrücklich alle Pausengründe entfernen. Nicht mit der Pausen-ID kombinierbar; ohne beide Angaben bleibt das bisherige Verhalten erhalten und alle Gründe werden entfernt."
+        }
+      }
+    },
+    "set_daily_schedule": {
+      "name": "Tagesplan festlegen",
+      "description": "Den Zeitplan eines Wochentags für eine verwaltete Klimaentität ersetzen.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "weekday": {
+          "name": "Wochentag",
+          "description": "Wochentag, dessen Zeitplan ersetzt wird. Die englische Kennung verwenden, zum Beispiel monday."
+        },
+        "blocks": {
+          "name": "Zeitplanblöcke",
+          "description": "Genau eines von blocks oder template_link angeben. Blöcke verwenden start und preset_key für ein verknüpftes Velair-Preset oder direkt angegebene Einstellungen. Temperaturblöcke benötigen einen Sollwert; temperature_only true behält den HVAC-Modus einschließlich off bei und darf weder Modus noch Geräteoptionen enthalten. Reine Modusblöcke benötigen action set_hvac_mode und einen hvac_mode außer off. Ausschaltblöcke benötigen start und action turn_off."
+        },
+        "template_link": {
+          "name": "Vorlagenverknüpfung",
+          "description": "Diesen Tag mit einer Vorlage verknüpfen. mode hours mit template_key und bindings mit slot_id als Schlüssel verwenden, oder mode full mit template_key und ohne bindings. Ohne mode gilt hours. Anstelle von blocks verwenden."
+        },
+        "unlink_template": {
+          "name": "Vorlagenverknüpfung lösen",
+          "description": "Eine Vorlagenverknüpfung ausdrücklich durch unabhängige Blöcke ersetzen."
+        },
+        "expected_revision": {
+          "name": "Konfigurationsrevision",
+          "description": "Von Velair zurückgegebene Konfigurationsrevision, erforderlich beim Ändern gemeinsamer Verweise."
+        }
+      }
+    },
+    "clear_schedule": {
+      "name": "Zeitplan löschen",
+      "description": "Für eine verwaltete Klimaentität den Zeitplan eines Wochentags löschen oder alle Wochentage, wenn weekday fehlt.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "weekday": {
+          "name": "Wochentag",
+          "description": "Zu löschender Wochentag. Auslassen, um alle Wochentage zu löschen. Die englische Kennung verwenden, zum Beispiel monday."
+        }
+      }
+    },
+    "enable_room_sensor_assist": {
+      "name": "Raumsensor-Assistent aktivieren",
+      "description": "Den Raumsensor-Assistenten für eine verwaltete Klimaentität mit konfiguriertem Raumtemperatursensor oder aktiviertem Sensorzeitplan einschalten.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        }
+      }
+    },
+    "disable_room_sensor_assist": {
+      "name": "Raumsensor-Assistent deaktivieren",
+      "description": "Den Raumsensor-Assistenten für eine verwaltete Klimaentität ausschalten und bei Bedarf den aktuellen Sollwert aus dem Zeitplan wiederherstellen.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        }
+      }
+    },
+    "set_external_change_policy": {
+      "name": "Verhalten bei externen Änderungen festlegen",
+      "description": "Festlegen, ob Velair seine aktuelle Steuerung erneut anwendet oder die manuelle Steuerung startet, wenn ein verwaltetes Klimagerät außerhalb von Velair geändert wird.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "policy": {
+          "name": "Verhalten bei externen Änderungen",
+          "description": "keep_automatic wendet die automatische Steuerung erneut an, until_next_block hält bis zum nächsten Block, for_duration hält für eine festgelegte Dauer und until_resumed hält bis zur Fortsetzung der automatischen Steuerung."
+        },
+        "duration_minutes": {
+          "name": "Dauer",
+          "description": "Dauer der manuellen Anpassung in Minuten, wenn policy auf for_duration gesetzt ist."
+        }
+      }
+    },
+    "resume_automatic_control": {
+      "name": "Automatik fortsetzen",
+      "description": "Die manuelle Anpassung beenden, die aktuell beabsichtigte Velair-Aktion bestimmen und sie nur übermitteln, wenn der Zustand des Zeitplaners und andere Übersteuerungen dies zulassen.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
+        }
+      }
+    },
+    "enter_manual_adjustment": {
+      "name": "Manuelle Anpassung starten",
+      "description": "Die manuelle Anpassung mit dem aktuellen HVAC-Modus und Sollwert des Klimageräts starten. Dabei gilt das gespeicherte Verhalten bei externen Anpassungen; ist Automatisch beibehalten gespeichert, bleibt die ausdrücklich gestartete Anpassung bis zur Fortsetzung der automatischen Steuerung bestehen.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaentität",
+          "description": "Zu steuernde verwaltete Klimaentität."
         }
       }
     }
@@ -393,10 +683,12 @@
     "notification_temperature_reset_message": "Diese Velair-Version hat ältere veröffentlichte Celsius-Daten gefunden, während Home Assistant Fahrenheit verwendet. Die Zeitplanung wurde angehalten. [Velair öffnen](/velair) und Velair zurücksetzen verwenden, um sichere Standardwerte in Fahrenheit anzulegen.",
     "notification_temperature_unit_changed_title": "Velair: Temperatureinheit geändert",
     "notification_temperature_unit_changed_message": "Home Assistant verwendet jetzt eine andere Temperatureinheit als die gespeicherten Velair-Daten. Die Zeitplanung wurde angehalten, um falsche Sollwerte zu vermeiden. [Velair öffnen](/velair), die Änderung prüfen und alle gespeicherten Temperaturen in die aktuelle Einheit umwandeln.",
-    "notification_supply_correction_heat_title": "Velair: gemeinsame Versorgung ausgeschaltet",
-    "notification_supply_correction_heat_message": "Velair hat {name} ({output}) für die gemeinsame Versorgung \"{supply_name}\" ausgeschaltet, nachdem ein externes Einschalten erkannt wurde. Die automatische Versorgungssteuerung war aktiviert und die zugehörigen Thermostate hatten keinen geschätzten Heizbedarf. Die Automatik unter Versorgungssteuerung prüfen oder deaktivieren. [Versorgungssteuerung öffnen](/velair/supply-control).",
-    "notification_supply_correction_cool_title": "Velair: gemeinsame Versorgung ausgeschaltet",
-    "notification_supply_correction_cool_message": "Velair hat {name} ({output}) für die gemeinsame Versorgung \"{supply_name}\" ausgeschaltet, nachdem ein externes Einschalten erkannt wurde. Die automatische Versorgungssteuerung war aktiviert und die zugehörigen Thermostate hatten keinen geschätzten Kühlbedarf. Die Automatik unter Versorgungssteuerung prüfen oder deaktivieren. [Versorgungssteuerung öffnen](/velair/supply-control).",
+    "notification_supply_correction_heat_title": "Velair hat das Abschalten einer gemeinsamen Versorgung angefordert",
+    "notification_supply_correction_heat_message": "Home Assistant hat {name} ({output}) für die gemeinsame Versorgung „{supply_name}“ als eingeschaltet gemeldet, ohne dass ein passender Velair-Befehl vorlag. Velair hat das Abschalten angefordert, da kein geschätzter Heizbedarf bestand. Prüfe die Aktivität des Schalters und die Geräteprotokolle, um den gemeldeten Zustand zu untersuchen. [Versorgungssteuerung öffnen](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair hat das Abschalten einer gemeinsamen Versorgung angefordert",
+    "notification_supply_correction_cool_message": "Home Assistant hat {name} ({output}) für die gemeinsame Versorgung „{supply_name}“ als eingeschaltet gemeldet, ohne dass ein passender Velair-Befehl vorlag. Velair hat das Abschalten angefordert, da kein geschätzter Kühlbedarf bestand. Prüfe die Aktivität des Schalters und die Geräteprotokolle, um den gemeldeten Zustand zu untersuchen. [Versorgungssteuerung öffnen](/velair/supply-control).",
+    "notification_supply_repeated_correction_title": "Velair hat wiederholte Korrekturen der Versorgung erkannt",
+    "notification_supply_repeated_correction_message": "Home Assistant hat {name} ({output}) für die gemeinsame Versorgung „{supply_name}“ innerhalb von {minutes} Minuten mindestens {count} Mal als eingeschaltet gemeldet, ohne dass ein passender Velair-Befehl vorlag. Velair hat jedes Mal das Abschalten angefordert, da kein geschätzter Bedarf bestand. Prüfe die Aktivität des Schalters und die Geräteprotokolle, um den gemeldeten Zustand zu untersuchen. [Versorgungssteuerung öffnen](/velair/supply-control).",
     "notification_supply_paused_title": "Velair: automatische Versorgungssteuerung pausiert",
     "notification_supply_paused_message": "{name} ({output}) für die gemeinsame Versorgung \"{supply_name}\" wurde außerhalb von Velair ausgeschaltet. Die automatische Versorgungssteuerung bleibt pausiert, bis sie fortgesetzt wird. Versorgungssteuerung öffnen und Automatische Steuerung fortsetzen auswählen. [Versorgungssteuerung öffnen](/velair/supply-control).",
     "notification_window_unavailable_title": "Velair kann die ausgewählten Thermostate nicht sicher fortsetzen",

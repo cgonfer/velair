@@ -61,6 +61,18 @@ def preparation_status(runtime, now, arrival, target, plans, *, prepared_profile
                 target = owner._current_schedule_event_for_schedule(entity, schedule, dt_util.as_local(arrival))
             else:
                 target = prepared_targets.get(entity)
+            if target is not None:
+                row["target_action"] = target.action
+                row.update(owner._configuration_resources.preset_context(
+                    entity, target.weekday, target.start,
+                    profile_id=profile_id if source == "profile" else None))
+                target_value = (temperature_target_from_mapping(
+                    {key: value for key, value in asdict(target).items() if value is not None})
+                    if target.action == "set_temperature" else {})
+                if target.action == "set_hvac_mode" and target.hvac_mode:
+                    target_value["hvac_mode"] = target.hvac_mode
+                if target_value:
+                    row["target"] = target_value
             if target is None or target.action != "set_temperature":
                 _unavailable(row, "missing_target")
             else:
@@ -68,7 +80,6 @@ def preparation_status(runtime, now, arrival, target, plans, *, prepared_profile
                          **temperature_target_from_mapping({key: value for key, value in asdict(target).items() if value is not None})}
                 if target.hvac_mode:
                     block["hvac_mode"] = target.hvac_mode
-                row["target"] = temperature_target_from_mapping(block)
                 _arrival_preparation(owner, runtime, entity, zone, config, block,
                                      arrival, now, events.get(entity), runtime.is_preparing(entity), row,
                                      prediction=(prepared_predictions or {}).get(entity))

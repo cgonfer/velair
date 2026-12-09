@@ -8,8 +8,8 @@ Traduções: [Original em inglês](planned-return.md) · [Español](planned-retu
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-04 |
+| Versão de referência | 1.9.3-beta.9 |
+| Última sincronização | 2026-12-08 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -57,7 +57,15 @@ Selecione sinais que representem presença: um sensor de movimento desligado nã
 
 Expanda **Preparação dos ambientes** abaixo do fluxo da rotina para ver cada equipamento gerenciado. A lista começa recolhida. Sem um retorno futuro aceito, as contagens descrevem a capacidade salva: preparação antecipada, operação apenas na chegada e nenhuma preparação. Com um retorno aceito, o resumo compartilhado conta ambientes aguardando, preparando, na temperatura-alvo, suspensos, indisponíveis ou definidos para agir apenas na chegada. Mostra a chegada salva e o primeiro início estimado elegível quando disponível; ambientes individuais podem começar em horários diferentes. Expandir a lista não muda configurações nem envia comandos de climatização. A mesma visão se aplica a retornos semanais e pontuais.
 
-Cada linha identifica o ambiente, a origem da programação de destino e o status da preparação. Uma entidade fora do Perfil ou dos Perfis associados à configuração de destino ainda usa sua programação **Padrão**; um comportamento normal explícito também usa Padrão. Uma programação de Perfil usa o nome desse Perfil. Uma pausa do Perfil de destino, uma zona desabilitada ou a execução externa são identificadas separadamente, em vez de aparecerem como funcionamento apenas na chegada. Sem Pré-condicionamento adaptativo, um ambiente local habilitado segue sua programação efetiva na chegada; ele não é automaticamente excluído das mudanças de configuração.
+Cada linha identifica o cômodo, a origem da programação de destino e o estado
+da preparação. Se o bloco de destino usar uma predefinição do Velair, um ícone
+de termômetro aparece ao lado do objetivo ou da ação de chegada. Passe o mouse
+sobre o ícone, toque nele ou dê foco com o teclado para ver
+**Predefinição: nome completo** na ajuda contextual padrão. O ícone indica
+a predefinição do destino mesmo enquanto a configuração de ausência pausa o
+cômodo. Configurações diretas no destino não têm marcador de predefinição.
+
+Uma entidade fora do Perfil ou dos Perfis associados à configuração de destino ainda usa sua programação **Padrão**; um comportamento normal explícito também usa Padrão. Uma programação de Perfil usa o nome desse Perfil. Uma pausa do Perfil de destino, uma zona desabilitada ou a execução externa são identificadas separadamente, em vez de aparecerem como funcionamento apenas na chegada. Sem Pré-condicionamento adaptativo, um ambiente local habilitado segue sua programação efetiva na chegada; ele não é automaticamente excluído das mudanças de configuração.
 
 Sem um retorno futuro, essa lista descreve o que a configuração salva permite, e não prevê que o ambiente começará antes. Depois que um retorno é aceito, ela determina o alvo de cada destino naquele horário de chegada e mostra os estados pendente, em preparação, alvo atingido, suspenso ou indisponível, com o motivo correspondente. A ausência de dados de temperatura ou de uma estimativa válida impede a preparação antecipada; Reforço, Ajuste manual e pausas explícitas mantêm sua prioridade habitual. Sem **Aplicar configuração de ausência agora**, uma saída não confirmada não pode aparecer como em preparação. **Preparando** descreve a intenção de preparação ativa do Velair, e não confirma que o equipamento recebeu um comando ou está funcionando fisicamente. **Temperatura-alvo atingida** significa que a temperatura medida no momento está dentro da tolerância de preparação e já pode ser verdadeiro antes da saída; isso não inicia uma ausência nem ignora a confirmação.
 

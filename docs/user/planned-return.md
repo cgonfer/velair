@@ -150,7 +150,12 @@ settings or send climate commands. The same overview applies to weekly and one-o
 returns.
 
 Each row identifies the room, its destination schedule source and preparation
-status. A climate absent from the destination setup's Profile or mapped Profiles still uses its
+status. If the destination block uses a Velair preset, a thermometer icon appears
+beside the arrival objective or action. Hover, tap or keyboard focus reveals
+**Preset: full name** in the standard contextual help. This is the destination
+preset, including while Away pauses the room, rather than the preset currently
+active during absence. Direct destination settings have no preset marker.
+A climate absent from the destination setup's Profile or mapped Profiles still uses its
 **Default** schedule; an explicit normal behavior also uses Default. A Profile
 schedule uses that Profile's name. A destination Profile pause, disabled zone or
 external execution is identified separately rather than labelled arrival-only.

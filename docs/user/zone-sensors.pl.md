@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](zone-sensors.md) · [Español](zo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.7 |
-| Ostatnia synchronizacja | 2026-12-03 |
+| Wersja odniesienia | 1.9.3-beta.9 |
+| Ostatnia synchronizacja | 2026-12-08 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -207,12 +207,31 @@ Czujnik pozostaje dostępny podczas migracji jednostki, ponieważ odpowiedzialno
 | `schedule_source` | `default` dla domyślnego harmonogramu strefy, `profile` dla obowiązującego harmonogramu Profilu lub `profile_pause`, gdy obowiązujący Profil wstrzymuje strefę. |
 | `profile_id` / `profile_name` | Stały identyfikator i wyświetlana nazwa Profilu odpowiadającego za strefę, jeśli ma zastosowanie. |
 | `mode_id` / `mode_name` | Stały identyfikator i wyświetlana nazwa wybranego Trybu, jeśli zastosowano Tryb niestandardowy. |
+| `preset_key` / `preset_name` | Stały klucz i wyświetlana nazwa presetu klimatycznego Velair, który określa bieżący cel lokalnego harmonogramu, jeśli taki preset ma zastosowanie. Są niezależne od natywnego `preset_mode` termostatu. |
 | `manual_source` | Tylko w stanie `manual`: `explicit`, gdy regulację ręczną wybrano bezpośrednio; `external_change`, gdy Velair ustąpił po wykryciu zmiany ustawień urządzenia; lub wartość zastępcza `other`. |
 | `manual_started_at` | Czas rozpoczęcia bieżącej regulacji ręcznej. |
 | `manual_until` | Planowane zakończenie regulacji, jeśli wybrana polityka ręczna je przewiduje. Może nie występować przy regulacji bezterminowej. |
 | `manual_policy` | Tylko w stanie `manual`: `until_next_block`, `for_duration`, `until_resumed` lub wartość zastępcza `unknown`. |
 
-Opcjonalne atrybuty są pomijane, gdy nie mają zastosowania. Na przykład stan `automatic` nie zawiera `manual_source` ani `manual_until`. Stan sterowania i stan działania są celowo rozdzielone. Na przykład:
+Opcjonalne atrybuty są pomijane, gdy nie mają zastosowania. Na przykład stan `automatic` nie zawiera `manual_source` ani `manual_until`.
+
+Atrybuty presetu są opcjonalne dla każdego pomieszczenia i bloku. Blok z ustawieniami wpisanymi bezpośrednio nie zawiera atrybutów presetu, nawet gdy jego temperatura odpowiada zapisanemu presetowi. Podczas adaptacyjnego przygotowania temperatury wskazują przygotowywany przyszły blok. Dotyczy to również sytuacji, w której cel osiągnięto wcześniej, a kontekst przygotowania pozostaje aktywny. Korekty Room Assist nie zmieniają przypisanego presetu. Preset z działaniem `Off` zachowuje swoją tożsamość.
+
+Podczas przygotowania do planowanego powrotu preset pochodzi z harmonogramu domyślnego lub harmonogramu profilu zaplanowanego na przyjazd. Dotyczy to także ustawień powrotu wybranych przez Tryb. Aktualny harmonogram nieobecności nie określa tego presetu. Blok docelowy z ustawieniami wpisanymi bezpośrednio nie ma atrybutów presetu.
+
+Atrybuty są pomijane podczas Wzmocnienia, Regulacji ręcznej, pauzy, zatrzymania lub wyłączenia harmonogramu, wykonywania zewnętrznego oraz gdy nie można ustalić skutecznej konfiguracji. Po wznowieniu zwykłego harmonogramu Velair ponownie ustala preset bieżącego bloku. Atrybuty opisują aktualny zamiar sterowania Velair. Przyjęcie polecenia przez urządzenie i fizyczne osiągnięcie celu wymagają osobnego potwierdzenia.
+
+Używaj `preset_key` w warunkach automatyzacji. Zmiana nazwy presetu aktualizuje `preset_name` i zachowuje jego klucz. Zastąp obie wartości w przykładzie identyfikatorem encji i kluczem presetu ze swojej instalacji:
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Oba atrybuty są krótkimi ciągami znaków zapisywanymi w historii Recorder, jeśli rejestrowanie czujnika jest włączone. Nie zawierają konfiguracji presetu, danych pomiarowych temperatury ani okresowo zmienianego znacznika czasu. Ponowna ocena tego samego kontekstu sterowania zachowuje te wartości. Velair nie zapisuje osobnego rekordu aktywnego presetu.
+
+**Przegląd** używa tej samej tożsamości bieżącego presetu dla ikony obok celu. **Następne wydarzenia** i przygotowanie **Planowanego powrotu** pokazują preset odpowiedniego bloku przyszłego lub docelowego. Sposób wyświetlania nie dodaje czujników, cyklicznego odpytywania, zapisanego rekordu presetu ani atrybutów czujników Komfortu.
+
+Stan sterowania i stan działania są celowo rozdzielone. Na przykład:
 
 - `automatic` z `runtime_state: paused`: Velair nadal odpowiada za strefę, ale pauza blokuje normalne wykonywanie harmonogramu;
 - `automatic` z `runtime_state: boost`: Velair odpowiada za tymczasowe Wzmocnienie;

@@ -8,8 +8,8 @@ Traducciones: [Original en inglés](room-groups.md) · [Español](room-groups.es
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.7 |
-| Última sincronización | 2026-12-03 |
+| Versión de referencia | 1.9.3-beta.9 |
+| Última sincronización | 2026-12-08 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -40,7 +40,7 @@ El grupo es una unidad de control interna de Velair, no una entidad nueva `clima
 3. Elige un miembro cuya temperatura ambiente comunicada represente la temperatura propia del grupo. Esta referencia no convierte al dispositivo en propietario del grupo. Configura un sensor externo opcional en **Room Assist**, igual que para un equipo independiente.
 4. Elige si Velair envía órdenes a todos los miembros o a uno cuya instalación ya las propague a los demás dispositivos.
 5. Elige qué configuración adoptar con **Usar configuración de**. Exporta primero la configuración actual si necesitas una copia de recuperación; incluye **Aprendizaje de preacondicionamiento** para respaldar también la calibración.
-6. Usa el botón de guardar de la cabecera para abrir **Revisar cambios del grupo**. Todavía no se ha aplicado nada. Lee las diferencias de configuración y el aviso de reinicio del aprendizaje y elige **Confirmar y guardar** o **Volver a editar**. Los errores de validación y guardado permanecen en este flujo para que puedas corregir el borrador y reintentar.
+6. Pulsa **Revisar cambios del grupo** al pie del editor. La acción sigue visible mientras editas un borrador y el pie queda fuera de pantalla. Lee las diferencias de configuración y el aviso de reinicio del aprendizaje y elige **Confirmar y guardar** o **Volver a editar**. Los errores de validación y guardado permanecen en este flujo para que puedas corregir el borrador y reintentar.
 
 <a id="configuration-fields"></a>
 ### Campos de configuración
@@ -83,7 +83,7 @@ Confort sigue siendo individual: su panel y sus tarjetas muestran cada equipo co
 
 **Próximos eventos** muestra cada equipo con su grupo debajo del nombre, igual que las filas individuales de **Línea temporal de hoy**. Los miembros muestran el mismo evento del grupo; Velair no crea programaciones ni eventos de backend separados. Selecciona el nombre para abrir la programación compartida en el día del evento, incluida la programación propia de un Perfil si aporta el evento. Regreso a casa usa la programación del Modo de destino. También funciona desde la tarjeta Próximos eventos de un panel. Filtrar la tarjeta por un miembro muestra solo ese miembro; filtrar por un grupo muestra todos sus miembros.
 
-Selecciona un grupo para editarlo en el panel adyacente, con la misma distribución de listado y detalle que Plantillas y Control de suministro. El resumen identifica miembros, referencia y destinatarios, junto con el control compartido y el estado de preparación. La acción de cabecera revisa y guarda; la eliminación está en el listado y requiere confirmación. Las ayudas explican las elecciones de referencia, envío y configuración. Si falta información obligatoria, la revisión identifica los campos que debes completar. Mientras editas, el resumen sigue describiendo el grupo guardado hasta confirmar y guardar los cambios.
+Selecciona un grupo para editarlo en el panel adyacente, con la misma distribución de listado y detalle que Plantillas y Control de suministro. El resumen identifica miembros, referencia y destinatarios, junto con el control compartido y el estado de preparación. La acción al pie del editor permite revisar y guardar los cambios; la eliminación está en el listado y requiere confirmación. Las ayudas explican las elecciones de referencia, envío y configuración. Si falta información obligatoria, la revisión identifica los campos que debes completar. Mientras editas, el resumen sigue describiendo el grupo guardado hasta confirmar y guardar los cambios.
 
 Diagnóstico separa las evidencias individuales de la intención común de la habitación. Una llamada de servicio aceptada no demuestra movimiento de válvulas ni flujo de calor. Con un destinatario seleccionado, Velair no afirma haber enviado órdenes directamente a los otros miembros.
 

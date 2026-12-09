@@ -27,6 +27,7 @@ _current_guard: ContextVar[_Guard | None] = ContextVar("velair_delivery_guard", 
 class _ReceiptCapture:
     task: asyncio.Task | None
     targets: dict[str, dict[str, Any]]
+    resumed_modes: dict[str, str] | None
 
 
 _current_receipt: ContextVar[_ReceiptCapture | None] = ContextVar(
@@ -35,10 +36,12 @@ _current_receipt: ContextVar[_ReceiptCapture | None] = ContextVar(
 
 
 @contextmanager
-def capture_delivery_receipt() -> Iterator[dict[str, dict[str, Any]]]:
+def capture_delivery_receipt(
+    *, resumed_modes: dict[str, str] | None = None,
+) -> Iterator[dict[str, dict[str, Any]]]:
     """Capture only successfully awaited physical calls made by this task."""
     receipt: dict[str, dict[str, Any]] = {}
-    token = _current_receipt.set(_ReceiptCapture(asyncio.current_task(), receipt))
+    token = _current_receipt.set(_ReceiptCapture(asyncio.current_task(), receipt, resumed_modes))
     try:
         yield receipt
     finally:
@@ -69,12 +72,23 @@ def record_delivery_receipt(entity_id: str, expected: dict[str, Any]) -> None:
     target.update(fields)
 
 
+def current_delivery_receipt() -> dict[str, dict[str, Any]]:
+    """Read physical calls accepted in this task's current attempt."""
+    capture = _current_receipt.get()
+    return capture.targets if capture is not None and capture.task is asyncio.current_task() else {}
+
+
+def resumed_hvac_mode(entity_id: str) -> str | None:
+    """Read a mode already accepted before a capability refresh interrupted delivery."""
+    capture = _current_receipt.get()
+    if capture is not None and capture.task is asyncio.current_task() and capture.resumed_modes:
+        return capture.resumed_modes.get(entity_id)
+    return None
+
+
 def accepted_temperature_target(entity_id: str) -> dict[str, float] | None:
     """Read this task's accepted target for explanatory output, without I/O."""
-    capture = _current_receipt.get()
-    if capture is None or capture.task is not asyncio.current_task():
-        return None
-    fields = capture.targets.get(entity_id, {})
+    fields = current_delivery_receipt().get(entity_id, {})
     target = {key: fields[key] for key in ("temperature", "target_temp_low", "target_temp_high")
               if fields.get(key) is not None}
     return target or None

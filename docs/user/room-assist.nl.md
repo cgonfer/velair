@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](room-assist.md) · [Español](room-assist.es.md)
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.7 |
-| Laatst gesynchroniseerd | 2026-12-05 |
+| Referentieversie | 1.9.3-beta.9 |
+| Laatst gesynchroniseerd | 2026-12-06 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -32,6 +32,8 @@ Bij een blok met **Alleen temperatuur** wordt Room Assist onderbroken zolang het
 ## Wat Room Assist doet
 
 Velair behoudt het geplande doel als werkelijk gebruikersdoel, maar corrigeert tijdelijk de naar het apparaat gestuurde doeltemperatuur op basis van externe kamersensor en eigen apparaatmeting.
+
+Met de optionele functie [Apparaat uitschakelen](#equipment-shutdown) kan dezelfde vraagbeslissing een geschikt klimaatapparaat uitschakelen en bij terugkerende vraag de geplande modus herstellen. De functie staat standaard uit.
 
 Bij één doel in vaste `heat` of `cool` maakt een niet-nul dode band twee schakelgrenzen. Met afremming **Standaard** onthoudt Room Assist naar welke grens het beweegt en wisselt het pas wanneer de externe kamersensor de tegenoverliggende grens bereikt. Zo ontstaat een echte hysterese op basis van de externe sensor, in plaats van een interne sensor die rond het centrale doel een nieuwe cyclus begint. Maximale correctie begrenst de correctie met teken die vanaf de actieve grens wordt berekend. Optionele afremniveaus nemen de vraag sterker terug; **Hoog** begint daarmee bij het geplande doel in plaats van de verder gelegen schakelgrens.
 
@@ -58,6 +60,7 @@ Bij **Niet ingesteld** worden vaste paren ongewijzigd zonder Room Assist-correct
 8. Stel eventueel **Minimale aanvraagmarge** in als kleine correcties de thermostaat niet laten reageren. **Minimale terugnamemarge** volgt die aanvankelijk; voer een eigen waarde in of herstel overerving met **Aanvraagmarge gebruiken**. Beide moeten binnen **Maximale correctie** passen. Aanvraag `0` en overgeërfde terugname behouden het bestaande gedrag.
 9. Schakel eventueel **Instelpunt begrenzen tot schemadoel** in voor vast verwarmen of koelen. Dit voorkomt dat het uiteindelijke geassisteerde instelpunt onder het verwarmingsdoel of boven het koeldoel van het schema komt. Standaard staat dit uit.
 10. Pas Vernieuwingsvertraging aan als sensorupdates te traag of te frequent aanvoelen.
+11. Open eventueel **Apparaat uitschakelen** en activeer **Schakel het apparaat uit als de vraag stopt**. Stel **Minimale inschakelduur** en **Minimale uitschakelduur** in voor aangevraagde moduswisselingen; beide zijn standaard `0` seconden.
 
 Alleen een kamersensor kiezen bewaart die sensor. Velair gebruikt deze pas als effectieve kamertemperatuur wanneer Ondersteuning via kamersensor is ingeschakeld.
 
@@ -77,7 +80,7 @@ Alleen de gekozen optie wordt getoond. Wanneer **Vaste sensor** al de opgeslagen
 <a id="understand-and-try"></a>
 ### Begrijpen en uitproberen
 
-De instellingen zijn naar doel gegroepeerd en beginnen allemaal ingeklapt; open de benodigde groepen. **Wanneer aanvragen en terugnemen** bevat de band en afremming. **Thermostaatrespons** bevat beide minimale marges en **Maximale correctie**. **Bescherming en updates** bevat de schemadoelbegrenzing en Vernieuwingsvertraging. Gesloten groepen vatten opgeslagen waarden samen, inclusief overerving van de terugnamemarge en een ingeschakelde doelbegrenzing. Gewone regelaars slaan nog steeds direct op. Langere uitleg staat achter hulpknoppen in plaats van permanent in het formulier.
+De instellingen zijn naar doel gegroepeerd en beginnen allemaal ingeklapt; open de benodigde groepen. **Wanneer aanvragen en terugnemen** bevat de band en afremming. **Thermostaatrespons** bevat beide minimale marges en **Maximale correctie**. **Bescherming en updates** bevat de schemadoelbegrenzing en Vernieuwingsvertraging. Gesloten groepen vatten opgeslagen waarden samen, inclusief overerving van de terugnamemarge en een ingeschakelde doelbegrenzing. Gewone regelaars slaan nog steeds direct op. Langere uitleg staat achter hulpknoppen in plaats van permanent in het formulier. **Apparaat uitschakelen** bevat de optionele Uit-opdracht en de minimumtijden voor de modi.
 
 Kies **Begrijpen en uitproberen**, of **Effect bekijken** in veldhulp, om een onafhankelijke proef te openen. De grafiek staat bovenaan. Vragen eronder leggen aanpassingen uit en tonen de regelaars; een vraag openen kiest geen waarden. Bij algemeen openen zijn de vragen gesloten. **Effect bekijken** opent de vraag voor het betreffende veld. Elke vraag biedt een manier om wijzigingen te vergelijken; veldbeschrijvingen verklaren wat de regelaars doen. Een melding boven de grafiek volgt de gekozen stap zonder inhoud te bedekken. Het zichtbare voorbeeldbericht zegt dat geen opdrachten worden verstuurd en tijdelijke voorbereiding ontbreekt. **Kamer**, **Doel**, **Apparaat** en **Instelpunt** heten hetzelfde als in de livegrafiek. Instelpunt is hier een berekende voorbeeldaanvraag, nooit bewijs van verzending. De melding onderscheidt dit apparaatinstelpunt van de kamermeting waarbij vraag stopt of hervat.
 
@@ -128,13 +131,33 @@ Vóór het terugnemen blijft de bestaande ondersteuningsberekening ongewijzigd. 
 
 De actuele status toont de effectieve temperaturen voor afremmen en hervatten. De grafiek houdt de nominale dode band zichtbaar en onderscheidt de effectieve afremdrempels. De gedeelde toevoervraag volgt dezelfde bevestigde fase.
 
-Kies **Standaard** voordat je de dode band op nul zet. Het opgeslagen niveau blijft bewaard als de huidige modus of temperatuurreferentie het niet kan gebruiken; de status legt uit waarom extra afremming niet actief is. Ongeldige opgeslagen combinaties onderbreken extra afremming in plaats van stilzwijgend de dode band te wijzigen.
+Schakel **Apparaat uitschakelen** uit voordat je de dode zone op nul zet. Kies **Standaard** voordat je de dode band op nul zet. Het opgeslagen niveau blijft bewaard als de huidige modus of temperatuurreferentie het niet kan gebruiken; de status legt uit waarom extra afremming niet actief is. Ongeldige opgeslagen combinaties onderbreken extra afremming in plaats van stilzwijgend de dode band te wijzigen.
 
 Fysieke minimum- en maximuminstelpunten kunnen de beschikbare afremming beperken. Bij twee instelpunten verschuift het volledige paar samen en kan elke grens de verschuiving beperken. **Technische gegevens** onderscheidt het gevraagde en toegepaste resultaat en de grafiek markeert de bereikte grens.
 
 Afremming vermindert de gevraagde verwarming of koeling; het bevestigt niet dat klep, compressor of thermostaat gestopt is. Apparaatregeling, minimale looptijden en thermische traagheid kunnen nog steeds overschrijding veroorzaken. Deze instelling leert geen cycli en neemt de vraag niet vóór het geplande doel terug. Controleer haar met echte verwarmings- en koelcycli voordat je voor een bepaalde kamer op een niveau vertrouwt.
 
-Draagbare exports gebruiken model **32** om aparte aanvraag- en terugnamemarges, de optionele schemadoelbegrenzing, het aantal stappen voor Hoog, het afremniveau en voorbereidingsverschuivingen te bewaren. Oudere ondersteunde imports zonder aantal stappen voor Hoog gebruiken `2`. Bewaar een back-up uit de eerdere versie als je wilt kunnen teruggaan; oudere Velair-versies kunnen model 32 niet importeren.
+<a id="equipment-shutdown"></a>
+
+### Apparaat uitschakelen
+
+**Schakel het apparaat uit als de vraag stopt** verandert de actie bij de bestaande Room Assist-schakeldrempels. Dit voegt geen hysteresis toe en verandert de drempels van Standaard, Gemiddeld of Hoog niet. Zonder deze optie verandert terugname het instelpunt zoals voorheen. Met de optie kan Room Assist `off` sturen en later de momenteel geplande modus **Verwarmen** of **Koelen** met het doel herstellen.
+
+Vereist zijn een geldige externe kamersensor, een positieve Room Assist-dode zone, een expliciet verwarmings- of koelblok en een klimaatapparaat dat `off` ondersteunt. Bereiken met vaste modus gebruiken hun ingestelde **Referentie-instelpunt**. **Alleen temperatuur**, **Huidige modus behouden**, automatische modi en oorspronkelijke tweerichtingsbereiken houden hun bestaande gedrag. Instellingen blijven bewaard als een blok of apparaat ze niet kan gebruiken; de livestatus verklaart de reden.
+
+Bijvoorbeeld: met Verwarmen op `21 °C`, een dode zone van `1 °C` en Hoog-afremming neemt Room Assist vraag terug bij `21 °C` en vraagt opnieuw warmte bij `20 °C`. Apparaat uitschakelen gebruikt dezelfde grenzen voor Uit en Verwarmen. Het kamerdoel blijft `21 °C` terwijl het apparaat uit is. Koeling keert de temperatuurrichting om.
+
+**Minimale inschakelduur** en **Minimale uitschakelduur** accepteren hele seconden van `0` tot `86400`. Beide zijn standaard `0`, wat die wachttijd uitschakelt. De minimale inschakelduur stelt alleen temperatuurafhankelijk uitschakelen uit; intussen blijft de bestaande terugname via het instelpunt gelden. Een expliciet Uit-blok of handmatige overname houdt voorrang. De minimale uitschakelduur beschermt een nieuwe automatische start, inclusief eigen apparaatregeling herstellen, Tijdelijke aanpassing en latere blokken. Een gewijzigde instelling berekent de resterende beveiliging opnieuw vanaf de oorspronkelijke moduswisseling; elke sensormeting begint geen volledige nieuwe aftelling.
+
+Als de kamersensor niet beschikbaar is, onderbreekt Velair deze regeling en herstelt het de momenteel geplande modus en het doel zodra de startbeveiliging dit toestaat. Na geaccepteerd herstel kan de [Toevoerregeling](shared-climate-supply.nl.md#equipment-shutdown) weer het eigen instelpunt en de temperatuur van het apparaat gebruiken. Verbergt het apparaat zijn interne temperatuur terwijl het uit is, dan kan de externe sensor nog steeds terugkerende vraag bepalen; het geplande doel wordt hersteld voordat de gewone correctie met geldige apparaatmetingen verdergaat.
+
+De optie uitzetten bewaart de ingestelde tijden en een al lopende startbeveiliging. Home Assistant herstarten volgt de bestaande instelling voor het toepassen van het actieve schema bij opstarten. Velair slaat geen oud doel of hysteresisfase op om te herhalen. Het reconstrueert modusbeveiliging uit beschikbare toestanden en wacht de volledige ingestelde duur als de leeftijd van de overgang onzeker is.
+
+De grafiek behoudt stop- en hervatdrempels en voegt de aangevraagde uitschakel-/herstartactie, modus, wachtreden en vroegste tijdstip toe. Een bewaard instelpunt tijdens Uit is context, geen bedrijfsaanvraag. Toevoerstatussen staan apart omdat een andere kamer de gedeelde bron aan kan houden. **Begrijpen en uitproberen** toont dezelfde actie en een afzonderlijke illustratieve tijdlijn: temperatuurpadmonsters betekenen geen verstreken tijd. Grafiek, geaccepteerde serviceaanroepen en gemelde modi bewijzen geen fysieke compressor- of klepwerking; minimumtijden beschermen aangevraagde moduswisselingen.
+
+Room Assist schakelt het beheerde `climate`, geen aparte schakelaar. Een Toevoerschakelaar moet een afzonderlijke gedeelde bron bedienen, geen tweede uitschakelroute voor hetzelfde klimaatapparaat. Zie [Apparaat uitschakelen en gedeelde toevoer](shared-climate-supply.nl.md#equipment-shutdown) voor gecoördineerde tijden.
+
+Draagbare exports gebruiken model **33** om aparte aanvraag- en terugnamemarges, de optionele schemadoelbegrenzing, het aantal stappen voor Hoog, het afremniveau en voorbereidingsverschuivingen te bewaren. Oudere ondersteunde imports zonder aantal stappen voor Hoog gebruiken `2`. Bewaar een back-up uit de eerdere versie als je wilt kunnen teruggaan; oudere Velair-versies kunnen model 33 niet importeren. Ook Apparaat uitschakelen en de bijbehorende tijden worden bewaard. Oudere ondersteunde imports zonder die instellingen laten de functie uit met beide minimumtijden op `0`.
 
 <a id="minimum-control-margin"></a>
 ### Minimale regelmarge
@@ -380,7 +403,7 @@ Room Assist regelt het via Home Assistant verstuurde doel. Het vervangt geen fir
 
 Een verwarmingscyclus naar de ondergrens vraagt bijvoorbeeld een doel dat verwarmen ontmoedigt totdat de externe sensor die rand bereikt. Een apparaat met brede interne hysterese of minimumlooptijd kan tijdelijk toch beginnen of doorgaan met verwarmen. Velair leidt geen ongedocumenteerde apparaatstopmarge af en inspecteert `hvac_action` niet om de fase te veranderen.
 
-Geplande bescherming voorkomt dat een verschuivende interne sensor het doel voorbij het gebruikersschema duwt; ze belooft geen onmiddellijke HVAC-stop. Een externe sensor direct koppelen of apparaatkalibratie blijft waar beschikbaar de beste optie. Gebruik een `Uit`-blok als expliciet stoppen nodig is in plaats van vasthouden door de thermostaat.
+Geplande bescherming voorkomt dat een verschuivende interne sensor het doel voorbij het gebruikersschema duwt; ze belooft geen onmiddellijke HVAC-stop. Een externe sensor direct koppelen of apparaatkalibratie blijft waar beschikbaar de beste optie. Gebruik een `Off`-blok voor gepland stoppen of activeer [Apparaat uitschakelen](#equipment-shutdown) als een geschikte vaste verwarmings-/koelregeling bij haar terugnamedrempel expliciet Uit moet aanvragen.
 
 Maximale correctie moet groot genoeg zijn voor de omgekeerde correctie die het apparaat nodig kan hebben. De editor toont dit advies onder de instellingsnaam. Bijvoorbeeld:
 

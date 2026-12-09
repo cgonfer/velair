@@ -616,6 +616,8 @@ class ZoneControlSensor(_ZoneSensor):
                     "profile_name",
                     "mode_id",
                     "mode_name",
+                    "preset_key",
+                    "preset_name",
                     "manual_source",
                     "manual_started_at",
                     "manual_until",

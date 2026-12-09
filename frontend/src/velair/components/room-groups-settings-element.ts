@@ -1,6 +1,7 @@
 import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/library-order";
 import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
-import { handleLibraryItemClick } from "../views/library-item-interactions";
+import { handleLibraryItemClick, revealLibraryEditor } from "../views/library-item-interactions";
+import { renderDraftActionFooter } from "../views/draft-action-footer";
 import { LitElement, html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { renderSettingsDisclosure, renderSettingsSection } from "../views/settings-disclosure";
@@ -357,12 +358,15 @@ export class VelairRoomGroupsSettings extends LitElement {
             <div class="template-list" role="group" aria-label=${this._t("roomGroups")}>
               ${groups.map(group => html`<div class=${group.id === this._selectedId ? "template-item library-order-item library-selectable-item active" : "template-item library-order-item library-selectable-item"} @click=${handleLibraryItemClick}>
                 ${this._renderOrderControls(group)}
-                <button class="template-item-main" type="button" data-select-group=${group.id} aria-pressed=${String(group.id === this._selectedId)} ?disabled=${this._busy} @click=${() => this._select(group.id)}><span class="resource-item-heading"><strong>${group.id === this._selectedId ? this._group?.name || this._t("roomGroupCreate") : group.name}</strong></span><span class="room-group-list-copy">${this._t("roomGroupMemberCount", { count: group.id === this._selectedId ? this._group?.members.length ?? 0 : group.members.length })}</span>${this.data?.room_groups?.[group.id] ? html`<span class="room-group-list-copy">${this._name(group.temperature_entity_id)}</span><span class="room-group-list-copy">${this._stateLabel(group.id)}</span>` : nothing}</button>
+                <button class="template-item-main" type="button" data-select-group=${group.id} aria-pressed=${String(group.id === this._selectedId)} ?disabled=${this._busy} @click=${(event: Event) => {
+                  this._select(group.id);
+                  if (group.id === this._selectedId) void revealLibraryEditor(event, this.updateComplete);
+                }}><span class="resource-item-heading"><strong>${group.id === this._selectedId ? this._group?.name || this._t("roomGroupCreate") : group.name}</strong></span><span class="room-group-list-copy">${this._t("roomGroupMemberCount", { count: group.id === this._selectedId ? this._group?.members.length ?? 0 : group.members.length })}</span>${this.data?.room_groups?.[group.id] ? html`<span class="room-group-list-copy">${this._name(group.temperature_entity_id)}</span><span class="room-group-list-copy">${this._stateLabel(group.id)}</span>` : nothing}</button>
                 <span class="resource-delete-control" title=${this._t("roomGroupDissolve")}><button class="icon-button danger template-item-delete" type="button" data-remove-group=${group.id} title=${this._t("roomGroupDissolve")} aria-label=${`${this._t("roomGroupDissolve")}: ${group.name || this._t("roomGroupCreate")}`} ?disabled=${this._busy} @click=${() => this._requestRemove(group.id)}><ha-icon icon="mdi:trash-can" aria-hidden="true"></ha-icon></button></span>
               </div>`)}
             </div>
           </div>
-          <div class="template-detail">${this._group ? this._editor() : html`<div class="template-placeholder compact"><span>${this._t("roomGroupsEmpty")}</span></div>`}</div>
+          <div class="template-detail" tabindex="-1" role="group" aria-label=${this._group?.name || this._t("roomGroups")}>${this._group ? this._editor() : html`<div class="template-placeholder compact"><span>${this._t("roomGroupsEmpty")}</span></div>`}</div>
         </div>` : renderEmptyLibrary({ message: this._t("roomGroupsEmpty"), addLabel: this._t("roomGroupCreate"), disabled: this._busy, onAdd: () => this._add() })}
       </div>
       ${this._memberPicker()}
@@ -390,10 +394,6 @@ export class VelairRoomGroupsSettings extends LitElement {
     const legacyReference = field === "reference" && Boolean(this._group?.temperature_entity_id) && !this._group!.members.includes(this._group!.temperature_entity_id);
     return (this._validationAttempted || legacyReference) && this._requiredFieldErrors().some(error => error.field === field);
   }
-  private _saveButton() {
-    const label = this._t("save");
-    return html`<button class="icon-button primary" data-action="review" type="button" title=${label} aria-label=${label} ?disabled=${this._busy || !this._dirty} @click=${() => this._run("preview")}><ha-icon icon=${this._busy ? "mdi:loading" : "mdi:content-save"} aria-hidden="true"></ha-icon></button>`;
-  }
   private _editor() {
     const group = this._group!;
     const sources = group.members;
@@ -403,11 +403,9 @@ export class VelairRoomGroupsSettings extends LitElement {
     return html`<article class="room-group-editor" aria-busy=${String(this._busy)}>
       <header class="template-detail-heading room-group-detail-header">
         <label class="template-name-field">${this._dirty ? html`<span class="pill warning">${this._t("unsaved")}</span>` : nothing}<div class="template-name-input-wrap"><ha-icon icon="mdi:pencil" aria-hidden="true"></ha-icon><input data-field="name" class=${nameInvalid ? "invalid" : ""} aria-label=${this._t("name")} aria-invalid=${String(nameInvalid)} aria-describedby=${nameInvalid ? "room-group-name-error" : nothing} .value=${group.name} maxlength="100" required ?disabled=${this._busy} @input=${(event: Event) => this._change({ name: (event.target as HTMLInputElement).value })} @blur=${() => { this._nameValidationAttempted = true; }}></div></label>
-        <div class="template-detail-actions">${this._saveButton()}</div>
       </header>
       ${nameInvalid ? html`<span class="field-error" id="room-group-name-error" role="alert">${this._t("roomGroupNameRequired")}</span>` : nothing}
       <div class="room-group-summary-badges"><span class="pill">${this._t("roomGroupMemberCount", { count: group.members.length })}</span>${existing ? html`<span class="pill">${this._stateLabel(group.id)}</span>` : nothing}</div>
-      ${this._error && !this._preview ? html`<p class="room-group-error" role="alert">${this._error}</p>` : nothing}
       ${this._removing === group.id ? html`<div class="room-group-review" role="alert"><strong>${this._t("roomGroupDissolve")}</strong><p class="room-group-copy">${this._t("roomGroupDissolveHelp")}</p><p class="room-group-copy">${this._t("roomGroupTemporaryReset")}</p><div class="room-group-review-actions"><button class="command-button danger" data-action="confirm-remove" type="button" ?disabled=${this._busy} @click=${() => this._run("remove", group.id)}><ha-icon icon="mdi:trash-can" aria-hidden="true"></ha-icon><span>${this._t("roomGroupDissolve")}</span></button><button class="command-button" type="button" ?disabled=${this._busy} @click=${() => { this._removing = ""; this._removalFocusId = group.id; }}><span>${this._t("cancel")}</span></button></div></div>` : nothing}
       <div class="room-group-fields">
         ${keyed(group.id, renderSettingsDisclosure("members", "mdi:thermostat", this._t("roomGroupMembers"), html`
@@ -430,6 +428,16 @@ export class VelairRoomGroupsSettings extends LitElement {
         ${!existing ? renderSettingsSection("initial-configuration", "mdi:content-copy", this._t("roomGroupInitialConfiguration"), html`<div class="room-group-field"><div class="settings-policy-heading"><label class="label" for="room-group-source">${this._t("roomGroupAdoptConfiguration")}</label></div><span class="select-wrap"><select id="room-group-source" class=${this._fieldInvalid("source") ? "invalid" : ""} aria-invalid=${String(this._fieldInvalid("source"))} aria-describedby=${this._fieldInvalid("source") ? "room-group-source-error" : nothing} .value=${this._source} ?disabled=${this._busy} @change=${(event: Event) => { this._source = (event.target as HTMLSelectElement).value; this._dirty = true; this._preview = undefined; }}><option value="" .selected=${!this._source}>—</option>${repeat(group.members, id => id, id => html`<option value=${id} .selected=${id === this._source}>${this._name(id)} (${id})</option>`)}</select></span><p class="room-group-copy room-group-adoption-description">${this._t("roomGroupAdoptConfigurationHelp")}</p>${this._fieldError("source")}</div><p class="notice external-execution-notice room-group-adoption-notice"><ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon><span>${this._t("roomGroupAdoptConfigurationNotice")}</span></p>`) : nothing}
       </div>
       ${existing ? html`<div class="room-group-status">${renderSettingsDisclosure("control", "mdi:information-outline", this._t("roomGroupControlState"), html`${this._dirty ? html`<p class="room-group-copy">${this._t("roomGroupSavedStateNote")}</p>` : nothing}${renderRoomGroupSummary(this.host!, this.data?.room_groups?.[group.id])}`)}</div>` : nothing}
+      ${renderDraftActionFooter({
+        pending: this._dirty,
+        content: html`
+          ${this._error && !this._preview ? html`<p class="room-group-error draft-action-feedback" role="alert">${this._error}</p>` : nothing}
+          <button class="command-button primary draft-action-primary" data-action="review" type="button"
+            ?disabled=${this._busy || !this._dirty} @click=${() => this._run("preview")}>
+            <ha-icon icon=${this._busy ? "mdi:loading" : "mdi:clipboard-check-outline"} aria-hidden="true"></ha-icon>
+            <span>${this._t("roomGroupReview")}</span>
+          </button>`,
+      })}
     </article>`;
   }
   private _memberPicker() {
@@ -476,7 +484,7 @@ export class VelairRoomGroupsSettings extends LitElement {
       <p id="room-group-review-guidance">${this._t("roomGroupReviewGuidance")}</p>
       ${this._preview ? this._review() : nothing}
       ${this._preview && this._error ? html`<p class="room-group-error" role="alert">${this._error}</p>` : nothing}
-      <footer class="documentation-dialog-footer room-group-review-footer"><button class="command-button compact" type="button" data-action="back-to-edit" ?disabled=${this._busy} @click=${this._backToEdit}><span>${this._t("roomGroupBackToEdit")}</span></button><button class="command-button primary compact" type="button" data-action="save" ?disabled=${this._busy || !this._preview} @click=${() => this._run("save")}><ha-icon icon=${this._busy ? "mdi:loading" : "mdi:content-save"} aria-hidden="true"></ha-icon><span>${this._t("roomGroupConfirmSave")}</span></button></footer>
+      <footer class="documentation-dialog-footer room-group-review-footer"><button class="command-button secondary compact" type="button" data-action="back-to-edit" ?disabled=${this._busy} @click=${this._backToEdit}><span>${this._t("roomGroupBackToEdit")}</span></button><button class="command-button primary compact" type="button" data-action="save" ?disabled=${this._busy || !this._preview} @click=${() => this._run("save")}><ha-icon icon=${this._busy ? "mdi:loading" : "mdi:content-save"} aria-hidden="true"></ha-icon><span>${this._t("roomGroupConfirmSave")}</span></button></footer>
     </dialog>`;
   }
   private _review() {

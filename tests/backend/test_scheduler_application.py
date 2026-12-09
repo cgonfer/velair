@@ -12387,7 +12387,14 @@ class VelairSchedulerZoneRuntimeStatusTest(_PreparedSchedulerFixture, unittest.T
     def test_preconditioning_precedes_scheduled_and_exposes_interval(self) -> None:
         self.scheduler._get_active_zone_override = Mock(return_value=None)
         now = scheduler_module.dt_util.now()
-        event = SimpleNamespace(temperature=21.0, when=now - timedelta(minutes=30), target_when=now + timedelta(minutes=30))
+        event = scheduler_module.ClimateEvent(
+            entity_id=self.entity_id,
+            temperature=21.0,
+            when=now - timedelta(minutes=30),
+            target_when=now + timedelta(minutes=30),
+            weekday="tuesday",
+            start="18:30",
+        )
         self.scheduler.get_active_target_event = Mock(return_value=event)
         self.scheduler._iter_current_events = Mock(return_value=[SimpleNamespace(temperature=20.0, target_when=None)])
         result = self.read_scheduler(self.scheduler, '_zone_runtime_status',self.entity_id)

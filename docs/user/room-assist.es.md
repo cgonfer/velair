@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](room-assist.md) · [Español](room-assist.es
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.7 |
-| Última sincronización | 2026-12-05 |
+| Versión de referencia | 1.9.3-beta.9 |
+| Última sincronización | 2026-12-06 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -34,6 +34,8 @@ Room Assist funciona localmente y mediante eventos. Velair no realiza sondeo con
 ## Qué hace
 
 Velair conserva el objetivo programado como objetivo real del usuario, pero ajusta temporalmente el objetivo enviado a la entidad de climatización a partir del sensor externo de habitación y la lectura propia del equipo.
+
+El [Apagado del equipo](#equipment-shutdown) opcional permite que esa misma decisión de demanda apague un equipo compatible y restaure su modo programado cuando vuelva la demanda. Está desactivado por defecto.
 
 Para un objetivo único en `heat` o `cool` fijos, una banda muerta distinta de cero crea dos límites de conmutación. Con el frenado **Predeterminado**, Room Assist recuerda hacia qué límite avanza y solo cambia de dirección cuando el sensor externo alcanza el límite opuesto. Así crea un ciclo real de histéresis basado en el sensor externo, en lugar de permitir que el sensor interno del equipo inicie otro ciclo cerca del objetivo central. El Ajuste máximo de control limita la corrección con signo calculada desde el límite activo. Los niveles opcionales de frenado retiran la demanda con más firmeza; **Alto** empieza a retirarla en el objetivo programado, en vez de esperar al límite de conmutación más alejado.
 
@@ -61,6 +63,7 @@ Con **Sin configurar**, los pares de modo fijo se envían sin cambios ni correcc
 8. Opcionalmente, configura **Margen mínimo de solicitud** si las correcciones pequeñas no hacen responder al termostato. **Margen mínimo de retirada** lo sigue inicialmente; introduce un valor independiente o elige **Usar margen de solicitud** para restaurar la herencia. Ambos márgenes deben caber dentro del Ajuste máximo de control. Deja la solicitud en `0` y la retirada heredada para conservar el comportamiento existente.
 9. Opcionalmente, activa **Limitar consigna al objetivo programado** en calefacción o refrigeración fija. Impide que la consigna asistida final quede por debajo del objetivo de calefacción programado o por encima del de refrigeración. Está desactivado por defecto.
 10. Ajusta Retraso de actualización si las actualizaciones de sensores parecen demasiado lentas o frecuentes.
+11. Opcionalmente, despliega **Apagado del equipo** y activa **Apagar el equipo al terminar la demanda**. Configura **Tiempo mínimo encendido** y **Tiempo mínimo apagado** para los cambios de modo solicitados; ambos valen `0` segundos por defecto.
 
 Solo se muestra la opción seleccionada. Si **Sensor fijo** ya es la modalidad guardada, cambiar su sensor se guarda inmediatamente. Alternar entre **Sensor fijo** y **Por horario** cambia un borrador: **Guardar** aplica la modalidad y sus ajustes, y **Cancelar** restaura la configuración guardada. Al alternar se conservan el sensor fijo y la programación guardada; no se activan ambos a la vez.
 
@@ -68,7 +71,7 @@ Solo se muestra la opción seleccionada. Si **Sensor fijo** ya es la modalidad g
 <a id="understand-and-try"></a>
 ### Entender y probar
 
-Los ajustes se agrupan por finalidad y todos los grupos comienzan contraídos; abre los que necesites. **Cuándo solicitar y retirar** contiene la banda y el frenado. **Respuesta del termostato** contiene ambos márgenes mínimos y el Ajuste máximo de control. **Protección y actualizaciones** contiene el límite de objetivo programado y la demora de actualización. Los grupos cerrados resumen los valores guardados, incluida la herencia de retirada y el límite de objetivo activado. Los controles normales siguen guardando al cambiarlos. Las explicaciones largas están en los botones de ayuda, sin ocupar permanentemente la configuración.
+Los ajustes se agrupan por finalidad y todos los grupos comienzan contraídos; abre los que necesites. **Cuándo solicitar y retirar** contiene la banda y el frenado. **Respuesta del termostato** contiene ambos márgenes mínimos y el Ajuste máximo de control. **Protección y actualizaciones** contiene el límite de objetivo programado y la demora de actualización. Los grupos cerrados resumen los valores guardados, incluida la herencia de retirada y el límite de objetivo activado. Los controles normales siguen guardando al cambiarlos. Las explicaciones largas están en los botones de ayuda, sin ocupar permanentemente la configuración. **Apagado del equipo** contiene la acción opcional de Apagado y sus tiempos mínimos de modo.
 
 Elige **Entender y probar**, o **Ver efecto** en la ayuda de un campo, para abrir una prueba independiente. El gráfico aparece primero. Las preguntas inferiores explican los ajustes y muestran sus controles; abrir una pregunta no elige valores. La entrada general comienza con las preguntas cerradas; **Ver efecto** abre la correspondiente al campo. Cada pregunta ofrece cómo comparar cambios y sus descripciones explican cada control. Un mensaje informativo encima del gráfico sigue el paso seleccionado sin taparlo. El aviso visible aclara que no se envían órdenes ni se incluye preparación temporal. **Habitación**, **Objetivo**, **Equipo** y **Consigna** conservan los nombres del gráfico en directo. Aquí Consigna es una solicitud calculada de ejemplo, nunca evidencia de entrega. El mensaje distingue esa consigna del equipo de la lectura de habitación donde se retira o reanuda la demanda.
 
@@ -119,13 +122,33 @@ Antes de retirar demanda, el cálculo de asistencia existente no cambia. El fren
 
 El estado actual muestra las temperaturas efectivas de retirada y reactivación. El gráfico mantiene visible la banda muerta nominal y distingue los umbrales efectivos de frenado. La demanda del suministro compartido sigue la misma fase confirmada.
 
-Elige **Predeterminado** antes de poner la banda muerta a cero. El nivel guardado se conserva si el modo o la referencia de temperatura actuales no permiten usarlo, y el estado explica por qué el frenado adicional está inactivo. Las combinaciones guardadas inválidas suspenden el frenado adicional sin modificar silenciosamente la banda muerta.
+Desactiva **Apagado del equipo** antes de poner la banda de control a cero. Elige **Predeterminado** antes de poner la banda muerta a cero. El nivel guardado se conserva si el modo o la referencia de temperatura actuales no permiten usarlo, y el estado explica por qué el frenado adicional está inactivo. Las combinaciones guardadas inválidas suspenden el frenado adicional sin modificar silenciosamente la banda muerta.
 
 Las consignas físicas mínima y máxima pueden limitar el frenado disponible. Con dos consignas se mueve el par completo y cualquiera de sus límites puede restringir el desplazamiento. **Datos técnicos** distingue el resultado solicitado y el aplicado, y el gráfico identifica el límite alcanzado.
 
 El frenado reduce la demanda de calor o frío; no confirma que la válvula, el compresor o el termostato se hayan detenido. El control del equipo, sus tiempos mínimos de funcionamiento y la inercia térmica pueden seguir causando sobrepasos. Este ajuste no aprende ciclos ni retira demanda antes del objetivo programado. Valídalo con ciclos reales de calefacción y refrigeración antes de confiar en un nivel para una habitación concreta.
 
-Las exportaciones portables usan el modelo **32** para conservar los márgenes independientes de solicitud y retirada, el límite opcional del objetivo programado, los pasos de frenado Alto, el nivel de frenado y las compensaciones de preparación. Las importaciones antiguas compatibles sin número de pasos de Alto usan `2`. Conserva una copia de la versión anterior si necesitas volver a ella; las versiones antiguas de Velair no pueden importar exportaciones del modelo 32.
+<a id="equipment-shutdown"></a>
+
+### Apagado del equipo
+
+**Apagar el equipo al terminar la demanda** cambia la acción en los límites de conmutación existentes de Room Assist. No crea otra histéresis ni cambia los umbrales de Predeterminado, Moderado o Alto. Sin la opción, la retirada modifica la consigna como antes. Con ella, Room Assist puede enviar `off` y restaurar después el modo **Calor** o **Frío** y el objetivo programados actuales.
+
+Requiere un sensor externo de habitación válido, una banda de control positiva, un bloque explícito de Calor o Frío y un equipo que indique compatibilidad con `off`. Los intervalos de modo fijo usan su **Consigna de referencia** configurada. **Solo temperatura**, **Mantener modo actual**, modos automáticos e intervalos bidireccionales nativos conservan su comportamiento. Los ajustes se conservan cuando un bloque o dispositivo no permite usarlos; el estado indica el motivo de inactividad.
+
+Por ejemplo, con Calor a `21 °C`, banda de `1 °C` y frenado Alto, Room Assist retira demanda a `21 °C` y vuelve a pedir calor a `20 °C`. El Apagado del equipo usa esos mismos límites para solicitar Apagado y Calor. El objetivo de habitación sigue en `21 °C` mientras el equipo está apagado. En refrigeración se invierte la dirección de temperatura.
+
+**Tiempo mínimo encendido** y **Tiempo mínimo apagado** admiten segundos enteros de `0` a `86400`. Ambos valen `0` por defecto, lo que desactiva esa espera. El mínimo encendido solo retrasa el apagado por temperatura; mientras tanto sigue aplicándose la retirada por consigna existente. Un bloque explícito de Apagado o la toma de control manual mantienen su prioridad. El mínimo apagado protege un nuevo arranque automático, incluida la restauración nativa, el Refuerzo y los bloques posteriores. Cambiar un ajuste recalcula la protección restante desde la transición de modo original; no reinicia una cuenta completa con cada lectura.
+
+Si el sensor de habitación deja de estar disponible, Velair suspende esta regulación y restaura el modo y el objetivo programados actuales cuando lo permite la protección de arranque. Tras aceptarse la restauración, el [Control de suministro](shared-climate-supply.es.md#equipment-shutdown) puede volver a usar la consigna y temperatura nativas. Si el equipo oculta su temperatura interna mientras está apagado, el sensor externo aún puede determinar cuándo vuelve la demanda; se restaura el objetivo programado antes de reanudar la corrección normal con lecturas válidas.
+
+Desactivar la opción conserva sus tiempos guardados y cualquier protección de arranque pendiente. Reiniciar Home Assistant respeta el ajuste existente de aplicar el horario activo al arrancar. Velair no guarda un objetivo antiguo ni una fase de histéresis para reproducirlos. Reconstruye la protección de modo a partir del estado disponible y espera el intervalo completo si se desconoce la antigüedad de la transición.
+
+El gráfico conserva los límites de parada y reanudación y añade la acción de apagado/reactivación solicitada, modo, motivo de espera y momento habilitado. Una consigna conservada estando apagado es contexto, no una solicitud de funcionamiento. Los estados de Suministro aparecen separados porque otra habitación puede mantener la fuente compartida encendida. **Entender y probar** muestra la misma acción y una secuencia temporal ilustrativa independiente: las muestras del recorrido de temperatura no implican tiempo transcurrido. Ni el gráfico, ni las llamadas aceptadas, ni los modos comunicados demuestran el funcionamiento físico del compresor o la válvula; los tiempos mínimos protegen las transiciones de modo solicitadas.
+
+Room Assist conmuta el `climate` gestionado, no un interruptor separado. El interruptor de Suministro debe accionar una fuente compartida distinta, no otra vía para apagar el mismo equipo. Consulta [Apagado del equipo y suministro compartido](shared-climate-supply.es.md#equipment-shutdown) para las reglas de coordinación.
+
+Las exportaciones portables usan el modelo **33** para conservar los márgenes independientes de solicitud y retirada, el límite opcional del objetivo programado, los pasos de frenado Alto, el nivel de frenado y las compensaciones de preparación. Las importaciones antiguas compatibles sin número de pasos de Alto usan `2`. Conserva una copia de la versión anterior si necesitas volver a ella; las versiones antiguas de Velair no pueden importar exportaciones del modelo 33. También conservan el Apagado del equipo y sus tiempos. Las importaciones antiguas compatibles sin estos ajustes lo dejan desactivado con ambos mínimos en `0`.
 
 <a id="minimum-control-margin"></a>
 
@@ -390,7 +413,7 @@ Room Assist controla el objetivo enviado mediante Home Assistant. No puede susti
 
 Por ejemplo, un ciclo de calefacción fija que avanza hacia el límite inferior envía un objetivo pensado para reducir la demanda de calefacción hasta que el sensor externo alcance ese borde. Un dispositivo con histéresis interna amplia o tiempo mínimo de funcionamiento puede empezar o seguir calentando temporalmente. Velair no deduce un margen de parada específico sin documentar ni inspecciona `hvac_action` para cambiar su fase.
 
-La protección programada evita que Velair desplace el objetivo al otro lado de la consigna del usuario al variar el sensor interno; no promete una parada inmediata de la climatización. Vincular un sensor externo o calibrarlo directamente en el dispositivo sigue siendo la mejor opción cuando está disponible. Utiliza un bloque `Off` cuando necesites una parada explícita, en lugar de un mantenimiento controlado por el termostato.
+La protección programada evita que Velair desplace el objetivo al otro lado de la consigna del usuario al variar el sensor interno; no promete una parada inmediata de la climatización. Vincular un sensor externo o calibrarlo directamente en el dispositivo sigue siendo la mejor opción cuando está disponible. Utiliza un bloque `Off` para una parada programada, o activa [Apagado del equipo](#equipment-shutdown) cuando una regulación compatible de Calor/Frío fijo deba enviar una orden explícita de Apagado en su límite de retirada.
 
 El Ajuste máximo de control debe permitir la corrección inversa que pueda necesitar el dispositivo. El editor de Room Assist mantiene esta orientación visible debajo del nombre del ajuste para que no pase inadvertida al configurar. Por ejemplo:
 

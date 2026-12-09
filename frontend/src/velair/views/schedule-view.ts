@@ -11,6 +11,7 @@ import { cloneThermostatsLabel, renderDayLayoutControls, renderScheduleDayTabs, 
 import { availableScheduleTemplates } from "../domain/templates";
 import { renderInlineHelp } from "./inline-help";
 import { renderDocumentationHelp } from "./documentation-links";
+import { renderDraftActionFooter } from "./draft-action-footer";
 import { html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { firstTemperatureStepAtOrAbove } from "../domain/climate";
@@ -338,9 +339,14 @@ export function renderScheduleEditor(host: ScheduleViewHost, entityId: string, z
           ${renderZoneTargets(host)}
         `,
       }) : nothing}
-      <div class="schedule-save-actions schedule-save-footer">${mixed && host._groupBaseChosen ? renderGroupSaveSummary(host, { sourceDay: host._selectedWeekday, days }) : nothing}<button class="command-button primary" type="button"
-        ?disabled=${host._saving || host._materializingTemplate || !host._dirty || (mixed && !host._groupBaseChosen) || (hasValidationError && !host._layoutOnlyDirty)}
-        @click=${host._saveSelectedDay}><ha-icon icon="mdi:content-save"></ha-icon><span>${host._t(host._saving ? "saving" : "save")}</span></button></div>
+      ${renderDraftActionFooter({ pending: host._dirty || host._saving, className: "schedule-save-footer", content: html`
+        ${mixed && host._groupBaseChosen ? renderGroupSaveSummary(host, { sourceDay: host._selectedWeekday, days }) : nothing}
+        <button class="command-button primary draft-action-primary" type="button"
+          ?disabled=${host._saving || host._materializingTemplate || !host._dirty || (mixed && !host._groupBaseChosen) || (hasValidationError && !host._layoutOnlyDirty)}
+          @click=${host._saveSelectedDay}>
+          <ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon><span>${host._t(host._saving ? "saving" : "save")}</span>
+        </button>
+      ` })}
     </section>
   `;
 }

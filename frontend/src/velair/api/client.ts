@@ -1,4 +1,5 @@
 import { DOMAIN } from "../constants";
+import type { PanelNavigationPreferences, PanelNavigationUpdate } from "../domain/panel-navigation";
 import type {
   HomeAssistant,
   PlannedReturnConfig, PlannedReturnStatus,
@@ -23,6 +24,14 @@ import type {
 
 export class VelairApiClient {
   public constructor(private readonly hass: HomeAssistant) {}
+
+  public getPanelNavigation(): Promise<PanelNavigationPreferences> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/get_panel_navigation" });
+  }
+
+  public updatePanelNavigation(update: PanelNavigationUpdate): Promise<PanelNavigationPreferences> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/update_panel_navigation", ...update });
+  }
 
   public reorderLibrary(library: import("../types").LibraryKind, ordered_ids: string[], expected_revision: number): Promise<ScheduleResponse> {
     return this.hass.connection.sendMessagePromise({ type: "velair/reorder_library", library, ordered_ids, expected_revision });

@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](room-groups.md) · [Español](room-groups.es.
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.7 |
-| Ultima sincronizzazione | 2026-12-03 |
+| Versione di riferimento | 1.9.3-beta.9 |
+| Ultima sincronizzazione | 2026-12-08 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -40,7 +40,7 @@ Il gruppo è un’unità di controllo interna a Velair, non una nuova entità `c
 3. Scegli un membro la cui temperatura ambiente riportata rappresenti la temperatura propria del gruppo. Questo riferimento non rende il dispositivo proprietario del gruppo. Configura un sensore esterno facoltativo in **Room Assist**, come per un dispositivo indipendente.
 4. Scegli se Velair invia comandi a tutti i membri o a uno il cui impianto li propaga già agli altri dispositivi.
 5. Scegli la configurazione da adottare con **Usa la configurazione di**. Esporta prima la configurazione attuale se ti serve una copia di ripristino; includi **Apprendimento del precondizionamento** per salvare anche la calibrazione.
-6. Usa il pulsante di salvataggio nell’intestazione per aprire **Controlla le modifiche del gruppo**. Nulla è ancora applicato. Leggi le differenze e l’avviso di azzeramento dell’apprendimento, poi scegli **Conferma e salva** o **Torna alla modifica**. Gli errori di validazione e salvataggio restano nel flusso di revisione per correggere la bozza e riprovare.
+6. Scegli **Controlla le modifiche del gruppo** in fondo all’editor. Il pulsante rimane visibile mentre modifichi una bozza e la parte finale dell’editor è fuori dallo schermo. Leggi le differenze di configurazione e l’avviso di azzeramento dell’apprendimento, poi scegli **Conferma e salva** o **Torna alla modifica**. Gli errori di validazione e salvataggio restano nel flusso di revisione per correggere la bozza e riprovare.
 
 <a id="configuration-fields"></a>
 ### Campi di configurazione
@@ -83,7 +83,7 @@ La **Panoramica** continua a mostrare ogni dispositivo fisico. Il gruppo identif
 
 I **Prossimi eventi** mostrano ogni dispositivo con il gruppo sotto il nome, come le righe individuali della **Cronologia di oggi**. I membri mostrano lo stesso evento autorevole del gruppo; Velair non crea programmazioni o eventi backend separati. Seleziona un nome per aprire la programmazione condivisa nel giorno dell’evento, inclusa la programmazione propria di un Profilo se genera l’evento. Ritorno programmato usa la programmazione della Modalità di destinazione. Funziona anche dalla scheda Prossimi eventi di una dashboard. Un filtro su un membro mostra solo quel membro; un filtro sul gruppo mostra tutti i membri.
 
-Seleziona un gruppo per modificarlo nel pannello adiacente, con la stessa disposizione elenco/dettaglio di Modelli e Controllo alimentazione. Il riepilogo identifica membri, origine della temperatura e destinatari, oltre al controllo condiviso e allo stato di preparazione. L’azione nell’intestazione revisiona e salva; l’eliminazione è nell’elenco e richiede conferma. L’aiuto spiega riferimento, invio e configurazione. La revisione identifica i campi obbligatori mancanti. Durante la modifica il riepilogo continua a descrivere il gruppo salvato fino alla revisione e al salvataggio della bozza.
+Seleziona un gruppo per modificarlo nel pannello adiacente, con la stessa disposizione elenco/dettaglio di Modelli e Controllo alimentazione. Il riepilogo identifica membri, origine della temperatura e destinatari, oltre al controllo condiviso e allo stato di preparazione. Il pulsante in fondo all’editor permette di controllare e salvare le modifiche. L’eliminazione è nell’elenco e richiede conferma. L’aiuto spiega riferimento, invio e configurazione. La revisione identifica i campi obbligatori mancanti. Durante la modifica il riepilogo continua a descrivere il gruppo salvato fino alla revisione e al salvataggio della bozza.
 
 La Diagnostica distingue le prove individuali dall’intento comune della stanza. Una chiamata di servizio accettata non dimostra movimento delle valvole o flusso di calore. Con un destinatario selezionato, Velair non afferma di aver comandato direttamente gli altri membri.
 

@@ -197,17 +197,73 @@ describe("sensors view", () => {
     const container = document.createElement("div");
     render(renderSensorsView(viewHost, ["climate.second"]), container);
     const groups = [...container.querySelectorAll<HTMLDetailsElement>(".sensor-assist-settings > details")];
-    expect(groups).toHaveLength(3);
-    expect(groups.map(group => group.open)).toEqual([false, false, false]);
-    expect(groups[1].querySelector("summary")?.textContent).toContain("roomSensorAssistWithdrawalInheritedState");
-    expect(groups[2].querySelector("summary")?.textContent).toContain("roomSensorStatusDisabled");
+    expect(groups).toHaveLength(4);
+    expect(groups.map(group => group.open)).toEqual([false, false, false, false]);
+    expect(groups[2].querySelector("summary")?.textContent).toContain("roomSensorAssistWithdrawalInheritedState");
+    expect(groups[3].querySelector("summary")?.textContent).toContain("roomSensorStatusDisabled");
     groups[0].open = true;
-    groups[1].open = true;
+    groups[2].open = true;
     viewHost._data!.zones["climate.second"].preconditioning!.room_sensor_assist_withdrawal_margin = 0;
     render(renderSensorsView(viewHost, ["climate.second"]), container);
-    expect(groups.map(group => group.open)).toEqual([true, true, false]);
-    expect(groups[1].querySelector("summary")?.textContent).not.toContain("roomSensorAssistWithdrawalInheritedState");
+    expect(groups.map(group => group.open)).toEqual([true, false, true, false]);
+    expect(groups[2].querySelector("summary")?.textContent).not.toContain("roomSensorAssistWithdrawalInheritedState");
     expect(saveZonePreconditioning).not.toHaveBeenCalled();
+  });
+
+  it("saves Equipment shutdown only for a climate with Off support and preserves independent timings", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds:["climate.second"] });
+    viewHost.hass!.states["climate.second"] = {state:"heat",attributes:{hvac_modes:["heat","off"]}} as never;
+    const container=document.createElement("div");
+    render(renderSensorsView(viewHost,["climate.second"]),container);
+    const toggle=container.querySelector('[id$="-shutdown"]') as HTMLElement & { checked:boolean; disabled:boolean };
+    expect(toggle.disabled).toBe(false);
+    toggle.checked=true; toggle.dispatchEvent(new Event("change"));
+    expect(saveZonePreconditioning).toHaveBeenLastCalledWith("climate.second",{room_sensor_assist_shutdown_enabled:true});
+    saveZonePreconditioning.mockClear();
+    const minimum=container.querySelector<HTMLInputElement>('[id$="room_sensor_assist_minimum_off_seconds"]')!;
+    minimum.value="60.5"; minimum.dispatchEvent(new Event("change"));
+    expect(saveZonePreconditioning).not.toHaveBeenCalled();
+    expect(minimum.getAttribute("aria-invalid")).toBe("true");
+    minimum.value="0"; minimum.dispatchEvent(new Event("change"));
+    expect(saveZonePreconditioning).toHaveBeenLastCalledWith("climate.second",{room_sensor_assist_minimum_off_seconds:0});
+    expect(minimum.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("opens supply help from the minimum-off description", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds: ["climate.second"] });
+    viewHost._t = (key, values) => translate("es", key, values);
+    const container = document.createElement("div");
+    render(renderSensorsView(viewHost, ["climate.second"]), container);
+
+    const description = container.querySelector('[id$="room_sensor_assist_minimum_off_seconds-description"]')!;
+    const inlineHelp = description.querySelector(".documentation-help-inline")!;
+    const trigger = inlineHelp.querySelector<HTMLButtonElement>("button")!;
+    const help = inlineHelp.querySelector<HTMLDialogElement>("dialog")!;
+    expect(trigger.textContent?.trim()).toBe("Control de suministro");
+    expect(trigger.querySelector("ha-icon")).toBeNull();
+    expect(help.open).toBe(false);
+    expect(help.querySelector(".documentation-dialog-summary")?.textContent).toBe(translate("es", "equipmentShutdownSupplyHelp"));
+    expect(help.querySelector("a")?.getAttribute("href")).toMatch(/shared-climate-supply\.md#equipment-shutdown$/);
+
+    help.showModal = vi.fn(() => { help.open = true; });
+    trigger.click();
+    expect(help.open).toBe(true);
+    expect(saveZonePreconditioning).not.toHaveBeenCalled();
+  });
+
+  it("requires a positive band for shutdown while allowing an existing saved option to be disabled", () => {
+    const { viewHost, saveZonePreconditioning } = host({ expandedZoneIds:["climate.second"],deadband:0 });
+    viewHost.hass!.states["climate.second"] = {state:"heat",attributes:{hvac_modes:["heat","off"]}} as never;
+    const container=document.createElement("div");
+    render(renderSensorsView(viewHost,["climate.second"]),container);
+    const toggle=container.querySelector('[id$="-shutdown"]') as HTMLElement & { checked:boolean; disabled:boolean };
+    expect(toggle.disabled).toBe(true);
+    expect(container.textContent).toContain("equipmentShutdownRequiresBand");
+    viewHost._data!.zones["climate.second"].preconditioning!.room_sensor_assist_shutdown_enabled=true;
+    render(renderSensorsView(viewHost,["climate.second"]),container);
+    expect(toggle.disabled).toBe(false);
+    toggle.checked=false; toggle.dispatchEvent(new Event("change"));
+    expect(saveZonePreconditioning).toHaveBeenLastCalledWith("climate.second",{room_sensor_assist_shutdown_enabled:false});
   });
 
   it("exposes only the card's visible settings to exploration", () => {
@@ -815,7 +871,7 @@ describe("sensors view", () => {
       Object.defineProperty(dialog, "showModal", { value: show });
       expect(label.htmlFor).toBe(input.id);
       expect(input.labels).toHaveLength(1);
-      expect(container.querySelectorAll(".sensor-config-row .documentation-help-button")).toHaveLength(7);
+      expect(container.querySelectorAll(".sensor-config-row .documentation-help-button")).toHaveLength(10);
       expect(container.querySelector(".sensor-assist-settings h4 .inline-help")).toBeNull();
 
       for (const outside of [row, label, input]) {
@@ -841,9 +897,9 @@ describe("sensors view", () => {
     });
     const container = document.createElement("div");
     render(renderSensorsView(viewHost, ["climate.first"]), container);
-    const descriptions = ["roomSensorAssistDeadbandDescription", "roomSensorAssistRequestMarginDescription", "roomSensorAssistWithdrawalInherited", "roomSensorAssistMaxDeltaDescription", "roomSensorAssistDebounceDescription"];
+    const descriptions = ["roomSensorAssistDeadbandDescription", "equipmentShutdownMinimumOnDescription", "equipmentShutdownMinimumOffDescription", "roomSensorAssistRequestMarginDescription", "roomSensorAssistWithdrawalInherited", "roomSensorAssistMaxDeltaDescription", "roomSensorAssistDebounceDescription"];
     const inputs = [...container.querySelectorAll<HTMLInputElement>(".sensor-config-row input[type=number]")];
-    expect(inputs).toHaveLength(5);
+    expect(inputs).toHaveLength(7);
     inputs.forEach((input, index) => {
       const description = document.getElementById(input.getAttribute("aria-describedby")!.split(" ")[0])
         ?? container.querySelector(`#${input.getAttribute("aria-describedby")!.split(" ")[0]}`)!;

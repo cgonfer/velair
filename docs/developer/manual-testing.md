@@ -70,6 +70,48 @@ cards. The candidate run also exercises visible controls, observes service calls
 checks responsive boundaries and restarts its owned HA process. Its fictional
 configuration and authentication are removed when the run ends.
 
+## Velair preset identity
+
+Freeze and build the current component before making product changes, then use
+the real-HA preset runner for the baseline and rebuilt candidate:
+
+```powershell
+python scripts/quality/preset_context.py --component <baseline-component> --output <comparison-directory> --phase before
+python scripts/quality/preset_context.py --component custom_components/velair --output <comparison-directory> --phase after
+```
+
+Keep output outside the repository. The fictional household is persisted through
+Home Assistant and Velair APIs in disposable Docker, using the pinned quality
+environment. Compare Overview, Diagnostics, the compact climate card, next
+events and Planned Return at all six quality viewports in light and dark themes.
+Inspect original PNGs and native detail crops, including ranges, long names,
+Room Assist's nominal objective, Off and options-only presets. Scroll normally
+for content that exceeds a viewport. Keep Spanish data, selection and framing
+consistent between phases and check canonical English separately. Do not
+intercept responses, replace rendered DOM or alter the clock.
+
+Append `--alignment` to the candidate command to validate measured centers,
+spacing and viewport geometry. The checks compare both labels and values in
+Room Assist, so a wrapped preset cannot conceal staggered temperature readings.
+Inspect the retained geometry report and native images together. For a card-only
+revision, `--surfaces climate-card` limits capture to that surface; the default
+still captures all five locations.
+
+Overview, next events and Planned Return show an icon-only preset reference;
+compare its size with the adjacent objective or action, including Room Assist's
+smaller values. Hover, touch and keyboard must reveal the translated
+`Preset: full name` help without an underline. Diagnostics retains the readable
+name and selectable key. The climate card must not show a preset marker in its
+header or target controls, including when its timeline or target controls hide.
+
+Also check distinct presets with equal temperatures, resource renames, direct
+blocks, heating/cooling, grouped rooms, hidden timelines and keyboard controls.
+Observe preset removal and restoration through Boost, Manual adjustment, pauses
+and external execution. For Planned Return, compare the destination before and
+during preparation, after early completion and after restart, including an Away
+setup that pauses the room. Confirm metadata reads neither persist nor send
+commands; no new Comfort attributes, entities or polling should appear.
+
 ## Guided Room Assist examples
 
 1. Compare the frozen previous configuration with the grouped panel. Keep sensor,
@@ -165,7 +207,7 @@ configuration and authentication are removed when the run ends.
 
 ## Room Assist minimum control margin
 
-For portable model v32, also verify separate request/withdrawal margins and the
+For portable model v33, also verify separate request/withdrawal margins and the
 optional directional limit. Missing/null withdrawal must inherit request across
 old-client patches, export/import and restart; explicit zero stays independent.
 Use the reset action to send null. Reject either effective margin above Maximum
@@ -228,6 +270,37 @@ at mobile/tablet/desktop sizes in both themes.
    parity. Band and stop/resume thresholds must not change. Check that later
    braking, offsets, range/physical constraints and target limits do not trigger
    a second minimum enforcement; preview and delivered results must agree.
+
+## Room Assist equipment shutdown
+
+1. Confirm a fresh install and an older supported import leave shutdown disabled
+   with both minimum times zero. Enable it with a fixed or scheduled external
+   sensor and explicit Heat/Cool; reject zero deadband and invalid timing values
+   (booleans, fractions, negatives and values above 86400). Preserve settings on
+   failed saves. Round-trip model 33 and verify seconds are unchanged by unit
+   conversion; reject enabled shutdown or nonzero times under an older model.
+2. Run Default, Moderate and High cycles in heating and cooling. Verify the
+   existing phase and thresholds are unchanged, the climate switches Off only
+   on withdrawal, and resumption uses the current block's mode and target.
+   Include fixed-range references, grouped devices and a climate hiding its
+   internal temperature while Off. Unsupported Off, Temperature only, Keep
+   and automatic modes must retain configuration and explain inactivity.
+3. Check minimum-On withdrawal, returning demand during a hold, minimum-Off
+   resumption, Boost and subsequent block replacement. Explicit Off and manual
+   takeover must cancel obsolete work. Lose/recover the sensor and verify native
+   mode/target restoration observes pending protection and releases Room Assist
+   supply ownership only after acceptance. Restart with both startup policies;
+   unknown transition age must use conservative protection without old targets.
+4. With a distinct shared source, overlap a 60-second climate protection with
+   a 20-second supply confirmation and expect eligibility after 60 seconds,
+   subject to the source's remaining protection and command delivery. Overlap
+   minimum-On with off-delay, cancel requests during waits, add another room,
+   fail individual group deliveries and make terminals or the source unavailable.
+   A hold cannot start an idle source, and failed Off cannot retain it forever.
+5. At mobile/tablet/desktop widths in both themes, inspect shared panel/card
+   thresholds, retained setpoint, requested/reported mode, wait reason/deadline
+   and separate source status. Understand and try must remain read-only and use
+   a separate illustrative timing clock, without implying compressor operation.
 
 ## Temporary preparation offsets
 

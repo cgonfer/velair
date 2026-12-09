@@ -25,7 +25,7 @@ describe("card content", () => {
       _saveMessage: "Previous change saved",
       _schedulerMenuOpen: false,
       _showInitialLoading: false,
-      _successNoticeProgress: () => 60,
+      _successNoticeCountdown: { message: "Previous change saved" },
       _t: (key: string) => key,
       _visibleZoneIds: (ids: string[]) => ids,
     } as unknown as VelairViewHost;
@@ -36,9 +36,11 @@ describe("card content", () => {
     expect(stack?.querySelectorAll(".notice-row")).toHaveLength(2);
     expect(stack?.querySelector('[role="alert"]')?.textContent).toContain("Could not save");
     expect(stack?.querySelector('[role="status"]')?.textContent).toContain("Previous change saved");
+    expect(stack?.querySelector('[role="status"] .notice-progress-fill')).not.toBeNull();
+    expect(stack?.querySelector('[role="alert"] .notice-progress-fill')).toBeNull();
   });
 
-  it("finishes a leaving success notice progress bar at zero", () => {
+  it("removes the countdown from a leaving success notice", () => {
     const container = document.createElement("div");
     const host = {
       _data: undefined,
@@ -52,14 +54,15 @@ describe("card content", () => {
       _orderedZoneIds: (ids: string[]) => ids,
       _schedulerMenuOpen: false,
       _showInitialLoading: false,
-      _successNoticeProgress: () => 60,
+      _successNoticeCountdown: { message: "Saved" },
       _t: (key: string) => key,
       _visibleZoneIds: (ids: string[]) => ids,
     } as unknown as VelairViewHost;
 
     render(renderCardContent(host), container);
 
-    expect(container.querySelector<HTMLElement>(".notice-progress-fill")?.style.width).toBe("0%");
+    expect(container.querySelector(".notice-row.leaving")).not.toBeNull();
+    expect(container.querySelector(".notice-progress-fill")).toBeNull();
   });
 
   it("preserves the remaining notice DOM identity while another row leaves", () => {
@@ -78,7 +81,6 @@ describe("card content", () => {
       _orderedZoneIds: (ids: string[]) => ids,
       _schedulerMenuOpen: false,
       _showInitialLoading: false,
-      _successNoticeProgress: () => 60,
       _t: (key: string) => key,
       _visibleZoneIds: (ids: string[]) => ids,
     } as unknown as VelairViewHost;
@@ -98,12 +100,14 @@ describe("card content", () => {
 
   it("keeps notice positioning on one responsive stack and respects reduced motion", () => {
     const cssText = noticeStyles.cssText;
-    expect(cssText).toMatch(/\.notice-stack\.floating\s*\{[^}]*bottom:\s*max\(16px, env\(safe-area-inset-bottom\)\)/);
-    expect(cssText).toMatch(/\.notice-stack\s*\{[^}]*max-width:\s*min\(520px, calc\(100vw - 32px\)\)/);
+    expect(cssText).toContain("bottom: max(calc(16px + var(--velair-draft-action-clearance, 0px)), env(safe-area-inset-bottom))");
+    expect(cssText).toMatch(/\.notice-stack\.floating\s*\{[^}]*max-width:\s*min\(348px, calc\(100vw - 32px\)\)/);
     expect(cssText).toMatch(/\.notice-row\.leaving\s*\{[^}]*grid-template-rows:\s*0fr[^}]*opacity:\s*0/);
     expect(cssText).toMatch(/\.notice-row\.entering\s*\{[^}]*grid-template-rows:\s*0fr[^}]*opacity:\s*0/);
     expect(cssText).toMatch(/\.notice\s*>\s*span\s*\{[^}]*min-width:\s*0[^}]*overflow-wrap:\s*anywhere/);
     expect(cssText).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*transition-duration:\s*0ms/);
+    expect(cssText).toContain("animation: velair-notice-countdown 5000ms linear both");
+    expect(cssText).toContain("rgb(from var(--notice-surface) r g b / 1)");
     expect(cssText).not.toMatch(/\.notice\.error\s*\{[^}]*bottom:/);
   });
 

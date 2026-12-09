@@ -266,6 +266,7 @@ because its ownership information is not a temperature value.
 | `schedule_source` | `default` for the zone's Default schedule, `profile` for an effective Profile schedule, or `profile_pause` when the effective Profile pauses the zone. |
 | `profile_id` / `profile_name` | Stable ID and display name of the Profile that owns the zone, when one applies. |
 | `mode_id` / `mode_name` | Stable ID and display name of the selected Mode, when a custom Mode applies. |
+| `preset_key` / `preset_name` | Stable key and display name of the Velair climate preset governing the current local scheduled target, when one applies. These are unrelated to the thermostat's native `preset_mode`. |
 | `manual_source` | Present only in `manual`: `explicit` when Manual adjustment was selected directly, `external_change` when Velair yielded to a detected climate change, or the defensive fallback `other`. |
 | `manual_started_at` | Timestamp at which the current Manual adjustment began. |
 | `manual_until` | Planned expiry when the selected Manual policy has one. It may be absent for an open-ended adjustment. |
@@ -273,6 +274,42 @@ because its ownership information is not a temperature value.
 
 Optional attributes are omitted when they do not apply. For example, an
 `automatic` entity has no `manual_source` or `manual_until`.
+
+Preset attributes are optional per room and block. A block with direct settings
+has no preset attributes, even if its temperature matches a saved preset. During
+Adaptive Preconditioning, they identify the future block being prepared,
+including after its target is reached early while that preparation context is
+retained. Room Assist adjustments do not change this identity. A preset whose
+action is `Off` also retains its identity.
+
+During Planned Return preparation, the preset comes from the destination
+Default or Profile schedule, including a destination selected through a Mode.
+It does not come from the currently selected Away schedule. An inline
+destination block has no preset attributes.
+
+The attributes are absent during Boost, Manual adjustment, pauses, stopped or
+disabled scheduling, external execution or unresolved configuration. When normal
+scheduling resumes, the current block's
+identity is derived again. It describes Velair's current intent, not confirmation
+that the device accepted or physically reached the target.
+
+Use `preset_key` for automation conditions: renaming a preset updates
+`preset_name` without changing its key. Replace both example values with the
+entity ID and preset key from your installation:
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Both attributes are compact strings retained in Recorder history when the sensor
+is recorded. They contain no preset configuration, temperature telemetry or
+periodically changing timestamp. Re-evaluating the same control context does not
+change these values, and no separate active-preset record is stored by Velair.
+
+Overview uses the same current preset identity for its objective marker.
+Next events and Planned Return preparation identify
+their own future or destination block. These display details add no sensor,
+polling, persisted preset record or Comfort sensor attributes.
 
 The control state and runtime state are intentionally separate. For example:
 

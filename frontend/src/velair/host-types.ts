@@ -40,6 +40,7 @@ export type PortableSummaryViewItem = {
 
 export type VelairViewHost = {
   requestUpdate(): void;
+  readonly updateComplete: Promise<boolean>;
   _draftSavedDayLayoutKey?: string;
   _draftDayLayoutKey?: string;
   _layoutOnlyDirty?: boolean;
@@ -207,7 +208,9 @@ export type VelairViewHost = {
   _handleClimateCardActionsScroll(event: Event): void;
   _closeSchedulerMenu(): void;
   _copySelectedDay(): Promise<void>;
-  _createTemplate(): Promise<void>;
+  _createTemplate(): boolean;
+  _newTemplateDraft?: ScheduleTemplate;
+  _newTemplateSaveError?: string;
   _currentTimelineNow(): Date;
   _deleteSelectedTemplate(): Promise<void>;
   _dismissNotice(type: "error" | "success"): void;
@@ -327,7 +330,7 @@ export type VelairViewHost = {
   _setProfileScheduleDirty(dirty: boolean): void;
   _shortWeekdayName(weekday: string): string;
   _showOverviewTimelineDetail(entityId: string, detail: string, anchorPercent: number, event: Event): void;
-  _successNoticeProgress(): number;
+  _successNoticeCountdown?: import("./controllers/notice-actions").SuccessNoticeCountdown;
   _t(key: TranslationKey, replacements?: Record<string, string | number>): string;
   _temperatureError(block: DraftScheduleBlock, source?: BlockDraftSource): string | undefined;
   _temperatureLimits(source?: BlockDraftSource, entityId?: string): [number, number];

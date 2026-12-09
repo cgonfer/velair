@@ -2,8 +2,10 @@ import { html, nothing } from "lit";
 import type { LibraryKind } from "../types";
 import type { TranslationKey } from "../translations";
 
+type OrderingScope = LibraryKind | "panel-navigation";
+
 export function renderLibraryOrderControls(options: {
-  library: LibraryKind; id: string; name: string; index: number; total: number;
+  library: OrderingScope; id: string; name: string; index: number; total: number;
   disabled?: boolean; t: (key: TranslationKey) => string;
   move: (direction: -1 | 1) => void;
 }) {
@@ -23,7 +25,7 @@ export function renderLibraryOrderControls(options: {
 }
 
 /** Lit may reuse list positions; restore focus to the moved resource, not its row. */
-export function focusLibraryOrderControl(root: ParentNode, library: LibraryKind, id: string, direction: -1 | 1): void {
+export function focusLibraryOrderControl(root: ParentNode, library: OrderingScope, id: string, direction: -1 | 1): void {
   const controls = [...root.querySelectorAll<HTMLElement>(".library-order-controls")]
     .find(element => element.dataset.library === library && element.dataset.orderId === id);
   const requested = controls?.querySelector<HTMLButtonElement>(`[data-direction="${direction === -1 ? "up" : "down"}"]`);

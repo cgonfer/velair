@@ -61,13 +61,6 @@ test("selected screens have explicit visual evidence in both themes", { annotati
     await expect(overview.locator(".overview-zone-card")).toHaveCount(3);
     await expect(overview.locator(".effective-event .event-target").last()).toContainText("20–24");
     await assertEventDetails(overview, page);
-    if (!dark && testInfo.project.name === "mobile") {
-      const viewport = page.viewportSize();
-      await page.setViewportSize({ width: 320, height: viewport.height });
-      await assertEventDetails(overview, page);
-      await assertFitsViewport(overview, page);
-      await page.setViewportSize(viewport);
-    }
     await overview.locator(".overview-timeline-scroll").evaluateAll(elements => elements.forEach(element => { element.scrollLeft = 0; }));
     await overview.locator(".effective-event-list").evaluateAll(elements => elements.forEach(element => { element.scrollLeft = 0; }));
     await screenshot(page, testInfo, `overview-${suffix}`);
@@ -113,5 +106,13 @@ test("selected screens have explicit visual evidence in both themes", { annotati
     await expect(dialog).toBeVisible();
     await screenshot(page, testInfo, `dialog-${suffix}`, dialog);
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  }
+  if (testInfo.project.name === "mobile") {
+    // Keep temporary viewport changes out of the reference captures.
+    await page.setViewportSize({ width: 320, height: page.viewportSize().height });
+    const overview = await openPanel(page);
+    await theme(page, false);
+    await assertEventDetails(overview, page);
+    await assertFitsViewport(overview, page);
   }
 });

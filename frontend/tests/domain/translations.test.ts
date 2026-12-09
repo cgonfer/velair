@@ -202,10 +202,12 @@ describe("supported translations", () => {
       for (const [key, translated] of entries) {
         const source = sourceEntries.get(key)!;
         for (const term of RESERVED_TRANSLATION_TERMS) {
+          const expected = occurrenceCount(source, term);
+          if (expected === 0) continue;
           expect(
             occurrenceCount(translated, term),
             `${language}.${key} must preserve ${term}`,
-          ).toBeGreaterThanOrEqual(occurrenceCount(source, term));
+          ).toBeGreaterThanOrEqual(expected);
         }
       }
     }

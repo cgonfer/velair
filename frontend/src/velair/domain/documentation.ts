@@ -21,6 +21,7 @@ const TOPIC_PATHS = {
   manualControl: "docs/user/manual-control.md",
   externalSystems: "docs/user/external-systems.md",
   sharedSupply: "docs/user/shared-climate-supply.md",
+  sharedSupplyEquipmentShutdown: "docs/user/shared-climate-supply.md#equipment-shutdown",
   roomGroups: "docs/user/room-groups.md",
 } as const;
 

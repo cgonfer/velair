@@ -8,8 +8,8 @@ Traduções: [Original em inglês](zone-sensors.md) · [Español](zone-sensors.e
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-03 |
+| Versão de referência | 1.9.3-beta.9 |
+| Última sincronização | 2026-12-08 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -207,12 +207,54 @@ O sensor permanece disponível durante uma migração necessária de unidade por
 | `schedule_source` | `default` para Predefinição, `profile` para programação efetiva de Perfil ou `profile_pause` quando o Perfil pausa a zona. |
 | `profile_id` / `profile_name` | ID estável e nome do Perfil responsável, quando aplicável. |
 | `mode_id` / `mode_name` | ID estável e nome do Modo selecionado, quando personalizado. |
+| `preset_key` / `preset_name` | Chave estável e nome apresentado da predefinição climática do Velair que determina o objetivo programado local atual, quando aplicável. São independentes do `preset_mode` nativo do termóstato. |
 | `manual_source` | Só em `manual`: `explicit` para seleção direta, `external_change` para mudança externa detetada no dispositivo ou alternativa defensiva `other`. |
 | `manual_started_at` | Horário de início do Ajuste manual atual. |
 | `manual_until` | Expiração planeada, se prevista pela política; pode estar ausente em ajuste sem prazo. |
 | `manual_policy` | Só em `manual`: `until_next_block`, `for_duration`, `until_resumed` ou alternativa defensiva `unknown`. |
 
 Atributos opcionais são omitidos quando não se aplicam. Por exemplo, uma entidade `automatic` não tem `manual_source` ou `manual_until`.
+
+Os atributos da predefinição são opcionais por divisão e por bloco. Um bloco
+com definições diretas não tem estes atributos, mesmo que a sua temperatura
+coincida com a de uma predefinição guardada. Durante o Pré-condicionamento
+adaptativo, identificam o bloco futuro em preparação, inclusive quando a sua
+temperatura-alvo é atingida antes da hora e o contexto de preparação continua
+ativo. Os ajustes do Room Assist não alteram esta identificação. As
+predefinições com a ação `Off` também preservam a sua identificação.
+
+Durante a preparação do Regresso planeado, a predefinição vem da programação
+de destino, seja a Predefinição ou a programação de um Perfil, inclusive
+quando o destino é escolhido através de um Modo. A programação de ausência
+atualmente selecionada é independente dessa escolha. Se o bloco de destino
+tiver definições diretas, os atributos da predefinição ficam ausentes.
+
+Os atributos ficam ausentes durante o Reforço, o Ajuste manual, as pausas, a
+programação parada ou desativada, a execução externa ou quando não é possível
+determinar a configuração. Quando a programação normal é retomada, o Velair
+volta a determinar a predefinição do bloco atual. A identificação descreve a
+intenção de controlo do Velair. A aceitação do objetivo pelo dispositivo e o
+cumprimento físico desse objetivo são independentes.
+
+Use `preset_key` nas condições de automação. Mudar o nome de uma predefinição
+atualiza `preset_name` sem alterar a chave. Substitua ambos os valores do
+exemplo pelo ID da entidade e pela chave da predefinição da sua instalação.
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Ambos os atributos são cadeias de texto curtas, conservadas no histórico do
+Recorder quando o registo do sensor está ativo. Não incluem a configuração
+da predefinição, a telemetria da temperatura nem um carimbo temporal que muda
+periodicamente. Reavaliar o mesmo contexto de controlo mantém estes valores.
+O Velair determina a predefinição ativa sem guardar um registo separado.
+
+**Visão geral** usa a mesma predefinição atual no marcador do objetivo.
+**Próximos eventos** e a preparação do **Regresso planeado** identificam o
+respetivo bloco futuro ou de destino. Estes elementos de apresentação
+funcionam sem novos sensores, consultas periódicas, registos persistentes
+da predefinição ou atributos do sensor de Conforto.
 
 Estado de controlo e estado de execução são separados intencionalmente. Por exemplo:
 

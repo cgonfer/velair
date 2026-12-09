@@ -51,6 +51,77 @@ Diagnostics uses that snapshot directly, without a preceding
 `velair/get_diagnostics` request. Explicit one-shot diagnostic requests remain
 available.
 
+## Panel navigation preferences
+
+`velair/get_panel_navigation` takes no additional fields. It returns the
+preferences for the authenticated Home Assistant account on this Velair
+installation. The first request initializes the account from the upgrade cohort
+and saved feature configuration, or from the new-account defaults.
+
+```json
+{
+  "pinned_views": ["sensors"],
+  "tab_order": ["sensors", "schedules"],
+  "tab_display": { "sensors": "both", "overview": "icon" },
+  "groups": {
+    "schedules": { "mode": "both", "default_subsection": "default" },
+    "templates": { "mode": "none", "default_subsection": "templates" }
+  },
+  "introduction": "pending",
+  "show_intro": false
+}
+```
+
+`velair/update_panel_navigation` accepts one operation per call and returns the
+committed preferences in the same shape. Send the operation fields at the top
+level of the WebSocket message.
+
+| `operation` | Fields |
+| --- | --- |
+| `pin` | `view`, `pinned` (boolean) |
+| `set_group` | `group`, `mode` (`none`, `first`, `second`, `both`) |
+| `set_default` | `group`, `subsection` |
+| `move_tab` | `tab`, `direction` (`up` or `down`) |
+| `set_tab_display` | `tab`, `display` (`text`, `icon`, or `both`) |
+| `introduction` | `action` (`offer`, `complete`, `suppress`) |
+| `offer_pin_hint` | None |
+| `reset` | None |
+
+The pinnable views are `modes`, `room-groups`, `supply-control`, `sensors`,
+`comfort`, `preconditioning`, `planned-return`, `diagnostics` and `settings`.
+Group `schedules` has subsections `default` and `profiles`. Group `templates` has
+subsections `templates` and `presets`, in that order. The default subsection is
+used when the group is shown together.
+
+`tab_order` contains the ordered pinned views and the IDs of visible groups.
+Each group has one stable ID across its three visible modes. The server repairs
+older or stale orders against the available shortcuts when loading preferences
+and appends new shortcuts at the end. `move_tab` moves a tab one position in
+the account's current order. An unpinned tab or a move beyond either end of the
+list leaves the current order in place.
+
+`tab_display` lists the tabs with an appearance other than text only. It accepts
+the IDs from `tab_order` and `overview`. A return to `text` removes the override.
+Unpinning a tab retains its appearance for the next time it is pinned. An update
+for a currently unpinned tab leaves the saved preference in place.
+
+`offer_pin_hint` is requested when the account opens **Edit menu** on mobile.
+The first successful request persists `pin_hint_seen: true` and returns
+`show_pin_hint: true`. Later requests and ordinary reads omit `show_pin_hint`.
+The `reset` operation restores new-account defaults for shortcuts, their order
+and display, and group opening preferences. It preserves the account's
+introduction and pin hint status.
+
+Introduction states are `ineligible`, `pending`, `deferred`, `completed` and
+`suppressed`. An `offer` from the account in `pending` atomically moves it to
+`deferred`. Only that response has `show_intro: true`, so another window can show
+a help shortcut without opening the introduction automatically. `complete` and
+`suppress` record terminal outcomes. Account IDs come from the connection.
+Navigation preferences use separate local storage and do not update climate
+configuration, its revision, or portable backups.
+Keep the config entry migration to minor version 2 in future upgrade paths so
+installations that skip this release still register their existing accounts.
+
 ## Library display order
 
 `velair/reorder_library` updates display preferences and returns a fresh schedule
@@ -250,6 +321,32 @@ See [Planned Return](../user/planned-return.md) for behavior and limits.
 Most write commands return the full schedule response:
 
 The response includes a runtime-only `zone_runtime` mapping. It is derived by the backend and never persisted. Each managed climate reports an authoritative `state` (`stopped`, `paused`, `boost`, `preconditioning`, `scheduled`, `idle`, or `externally_managed`) plus the minimal available room, target, applied setpoint, HVAC mode, and relevant timing fields used by Overview.
+
+An optional `zone_runtime[entity_id].preset_key` / `preset_name` pair identifies
+the Velair library preset of the current local scheduled target, including the
+future block during preconditioning. The existing Zone control entity exposes
+the same compact fields. They come from committed block-reference metadata,
+not matching temperatures or the device's native `preset_mode`. They are absent
+for inline blocks and when Boost, Manual adjustment, a pause, stopped/disabled
+scheduling, external execution or unresolved configuration prevents a local
+preset from governing the zone. Planned Return preparation uses its prepared
+destination schedule's ownership and block origin rather than the active Away
+schedule; an inline destination has no preset identity. These fields
+describe control intent, not delivery evidence; rename changes the name only.
+
+The optional `zone_runtime[entity_id].target_action` describes the governing
+scheduled action (`set_temperature`, `turn_off`, `set_hvac_mode` or
+`set_climate_options`). Consumers must not associate non-thermal presets with a
+device's residual temperature. Older responses without this field remain valid.
+The optional companion `target_hvac_mode` is the scheduled goal's explicit mode;
+`hvac_mode` continues to describe the physical device. A pending or failed mode
+change must not relabel the preset's goal with the device's previous mode.
+
+Each `next_effective_events` row can expose its own optional `preset_key` and
+`preset_name`. These fields describe that row's resolved event source, not the
+currently active block. They are informational metadata outside the serialized
+climate event and do not participate in delivery comparisons. Missing or inline
+sources omit the identity instead of matching a preset by temperature.
 
 An optional `zone_runtime[entity_id].planned_return` identifies current effective
 Planned Return authority. Its shape is `{ phase: "away" | "preparing", origin:
@@ -496,7 +593,7 @@ its absence when using an older backend.
     "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.8"
+    "integration": "1.9.3-beta.9"
   }
 }
 ```
@@ -1940,7 +2037,7 @@ Returns a versioned portable JSON payload:
 ```json
 {
   "format": "velair_portable_data",
-  "model_version": 32,
+  "model_version": 33,
   "temperature_unit": "°C",
   "exported_at": "2026-05-25T00:00:00+00:00",
   "sections": {}
@@ -1966,13 +2063,23 @@ Zones-only imports clear retained learning only for changed offset directions;
 combined imports retain compatible supplied history. Internal predictor/sample
 schemas and selection rules are unchanged.
 Existing supported backups remain importable; older Velair versions reject new
-model 32 exports, including exports created without an enabled sensor schedule
+model 33 exports, including exports created without an enabled sensor schedule
 or non-default braking level.
 
 Model 32 additionally preserves nullable withdrawal-margin inheritance and the
 optional directional target limit. Explicit new-feature configuration requires
 model 32; supported earlier files default to inherited withdrawal and a disabled
 limit. Numeric margins use delta conversion; `null` and the boolean are unchanged.
+
+Model 33 adds `room_sensor_assist_shutdown_enabled` (strict boolean, default
+false), `room_sensor_assist_minimum_on_seconds` and
+`room_sensor_assist_minimum_off_seconds` (strict integer seconds 0–86400,
+default zero). They use the existing preconditioning update and preview APIs.
+Enabled shutdown requires positive Room Assist deadband. Earlier supported
+imports default to disabled/zero; files declaring a model below 33 cannot carry
+enabled shutdown or nonzero timing options. Duration values do not change under
+temperature-unit conversion. See [Equipment shutdown](../user/room-assist.md#equipment-shutdown)
+for applicability, native fallback and shared-source coordination.
 
 ```ts
 await hass.connection.sendMessagePromise({
@@ -2164,7 +2271,12 @@ describe current saved configuration without invented targets or start times.
 Each zone contains `entity_id`, `profile_id`, `schedule_source` (`profile`,
 `default`, `paused`), `preparation` (`adaptive`, `arrival_only`, `none`), `state`
 (`configured`, `pending`, `preparing`, `reached`, `suspended`, `unavailable`),
-`reason`, `start_at` and an optional `target` temperature mapping. `start_at`
+`reason`, `start_at` and an optional `target` mapping. An arrival-context zone can
+also include `preset_key`, `preset_name` and `target_action`, resolved from its
+destination block. The target carries thermal values when applicable and can
+carry the HVAC mode for a mode-only action; no temperature is invented for Off
+or options-only actions. These fields do not change preparation or delivery.
+`start_at`
 denotes a predicted start, never an episode's departure time. Profile normal
 behavior and rooms outside a directly selected Profile or Mode membership resolve to Default. Capability classification
 is distinct from temporary delivery suspension. Existing `zones` remains for

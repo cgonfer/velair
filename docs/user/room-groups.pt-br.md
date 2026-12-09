@@ -8,8 +8,8 @@ Traduções: [Original em inglês](room-groups.md) · [Español](room-groups.es.
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-03 |
+| Versão de referência | 1.9.3-beta.9 |
+| Última sincronização | 2026-12-08 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -40,7 +40,12 @@ O grupo é uma unidade de controle interna do Velair. Não é uma nova entidade 
 3. Escolha um membro cuja temperatura ambiente informada represente a temperatura própria do grupo. Essa referência não torna o dispositivo dono do grupo. Configure um sensor externo opcional no **Room Assist**, como em um dispositivo independente.
 4. Escolha se o Velair envia comandos a todos os membros ou a um membro selecionado cuja instalação já propaga os comandos aos demais dispositivos.
 5. Escolha a configuração existente a adotar em **Usar configuração de**. Exporte a configuração atual antes se precisar de uma cópia de recuperação; inclua **Aprendizado do pré-condicionamento** para também preservar a calibração.
-6. Use o botão de salvar do cabeçalho para abrir **Revisar alterações do grupo**. Nada foi aplicado ainda. Leia as diferenças de configuração e o aviso de reinício do aprendizado; escolha **Confirmar e salvar** ou **Voltar à edição**. Erros de validação e de gravação permanecem no fluxo de revisão para corrigir o rascunho e tentar novamente.
+6. Selecione **Revisar alterações do grupo** na parte inferior do editor.
+   A ação continua visível enquanto você edita um rascunho e o rodapé está
+   fora da tela. Leia as diferenças de configuração e o aviso de reinício do
+   aprendizado. Depois, escolha **Confirmar e salvar** ou **Voltar à edição**.
+   Os erros de validação e de gravação aparecem na revisão para que você possa
+   corrigir o rascunho e tentar novamente.
 
 <a id="configuration-fields"></a>
 ### Campos de configuração
@@ -83,7 +88,7 @@ A **Visão geral** continua mostrando cada dispositivo físico. Seu grupo identi
 
 **Próximos eventos** mostra cada dispositivo físico com o grupo abaixo do nome, como nas linhas individuais da **Linha do tempo de hoje**. Os membros mostram o mesmo evento autoritativo do grupo; o Velair não cria programações ou eventos de backend separados. Selecione o nome de um dispositivo para abrir a programação compartilhada do grupo no dia do evento, incluindo a programação própria de um Perfil quando ele fornece o evento. Retorno planejado usa a programação do Modo de destino. Isso também funciona em um cartão Próximos eventos no dashboard. Um cartão filtrado por um membro mostra apenas ele; um filtro por grupo mostra todos os membros.
 
-Selecione um grupo na lista para editá-lo no painel de detalhes ao lado, com a mesma organização de lista/detalhes de Modelos e Controle do fornecimento. O resumo identifica membros, fonte de temperatura e destinatários, além do estado compartilhado de controle e preparação. A ação do cabeçalho revisa e salva alterações; a remoção está na lista e exige confirmação. A ajuda explica as escolhas de referência, envio e configuração. Se faltarem informações obrigatórias, a revisão identifica os campos a completar. Durante a edição, o resumo de estado continua descrevendo o grupo salvo até que as alterações revisadas sejam salvas. O Diagnóstico separa evidências de cada dispositivo da intenção comum do cômodo. Chamadas bem-sucedidas de serviços do Home Assistant não comprovam movimento de válvula ou fluxo térmico. Quando os comandos são enviados a um membro selecionado, o Velair não afirma ter comandado diretamente os demais.
+Selecione um grupo na lista para editá-lo no painel de detalhes ao lado, com a mesma organização de lista/detalhes de Modelos e Controle do fornecimento. O resumo identifica membros, fonte de temperatura e destinatários, além do estado compartilhado de controle e preparação. A ação na parte inferior do editor permite revisar e salvar as alterações. A remoção está na lista e exige confirmação. A ajuda explica as escolhas de referência, envio e configuração. Se faltarem informações obrigatórias, a revisão identifica os campos a completar. Durante a edição, o resumo de estado continua descrevendo o grupo salvo até que as alterações revisadas sejam salvas. O Diagnóstico separa evidências de cada dispositivo da intenção comum do cômodo. Chamadas bem-sucedidas de serviços do Home Assistant não comprovam movimento de válvula ou fluxo térmico. Quando os comandos são enviados a um membro selecionado, o Velair não afirma ter comandado diretamente os demais.
 
 <a id="temperature-reference-and-room-assist"></a>
 ## Referência de temperatura e Room Assist

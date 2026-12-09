@@ -179,6 +179,22 @@
         "until_next_block": {
           "name": "Hasta el siguiente bloque",
           "description": "Finaliza esta pausa al inicio del siguiente bloque programado. El vencimiento se fija al solicitarla y no sigue los cambios posteriores del horario. No se puede combinar con duration_minutes. Falla si no existe ningún bloque futuro; los demás motivos de pausa siguen activos."
+        },
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "duration_minutes": {
+          "name": "Duración",
+          "description": "Duración de este motivo de pausa en minutos. Omítela para una pausa indefinida. No se puede combinar con until_next_block."
+        },
+        "action": {
+          "name": "Acción durante la pausa",
+          "description": "Acción opcional que se aplica de inmediato al pausar la zona."
+        },
+        "pause_id": {
+          "name": "ID de pausa",
+          "description": "Identificador estable opcional del motivo para una automatización. Reutilizarlo actualiza solo ese motivo; omitirlo sustituye todos los motivos por una única pausa manual."
         }
       }
     },
@@ -233,20 +249,24 @@
           "description": "Omítelo para conservar el modo. Para una acción solo de apagado, usa replace con la acción turn_off."
         },
         "fan_mode": {
-          "name": "Modo del ventilador"
+          "name": "Modo del ventilador",
+          "description": "Modo del ventilador guardado en el preset compartido de Velair. Omítelo para conservar el ajuste guardado."
         },
         "preset_mode": {
           "name": "Preset del dispositivo",
           "description": "Modo preset del dispositivo, distinto del preset compartido de Velair."
         },
         "swing_mode": {
-          "name": "Modo de oscilación"
+          "name": "Modo de oscilación",
+          "description": "Modo de oscilación guardado en el preset compartido de Velair. Omítelo para conservar el ajuste guardado."
         },
         "swing_horizontal_mode": {
-          "name": "Modo de oscilación horizontal"
+          "name": "Modo de oscilación horizontal",
+          "description": "Modo de oscilación horizontal guardado en el preset compartido de Velair. Omítelo para conservar el ajuste guardado."
         },
         "humidity": {
-          "name": "Humedad objetivo"
+          "name": "Humedad objetivo",
+          "description": "Humedad objetivo guardada en el preset compartido de Velair. Omítela para conservar el ajuste guardado."
         },
         "operation": {
           "name": "Operación",
@@ -340,6 +360,10 @@
         "profile_id": {
           "name": "ID del perfil",
           "description": "ID estable de Perfil o null de YAML para usar explícitamente el horario Predeterminado de la zona."
+        },
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
         }
       }
     },
@@ -360,8 +384,274 @@
         "temperature_offset": {
           "name": "Desplazamiento de temperatura",
           "description": "Diferencia con signo en la unidad de temperatura configurada en Home Assistant, calculada una sola vez a partir de la consigna comunicada por el equipo antes de iniciar el Refuerzo. Desplaza un intervalo completo. No puede combinarse con objetivos absolutos. Los límites del dispositivo reducen el ajuste y crean una notificación persistente; el redondeo normal al paso de temperatura no la crea."
+        },
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "temperature": {
+          "name": "Temperatura objetivo",
+          "description": "Objetivo absoluto único del Refuerzo. Déjalo vacío si utilizas un intervalo de temperaturas objetivo o un desplazamiento de temperatura."
+        },
+        "target_temp_low": {
+          "name": "Temperatura objetivo inferior",
+          "description": "Objetivo inferior del Refuerzo para un intervalo de temperaturas. Úsalo junto con el objetivo superior y deja vacío el objetivo único."
+        },
+        "target_temp_high": {
+          "name": "Temperatura objetivo superior",
+          "description": "Objetivo superior del Refuerzo para un intervalo de temperaturas. Úsalo junto con el objetivo inferior y deja vacío el objetivo único."
+        },
+        "duration_minutes": {
+          "name": "Duración",
+          "description": "Duración del Refuerzo en minutos."
+        },
+        "hvac_mode": {
+          "name": "Modo HVAC",
+          "description": "Modo opcional que se aplica antes del Refuerzo. Si se omite, se conserva el modo actual cuando la entidad de climatización ya está encendida."
+        },
+        "fan_mode": {
+          "name": "Modo del ventilador",
+          "description": "Modo opcional del ventilador que se aplica durante el Refuerzo si el dispositivo lo admite."
+        },
+        "preset_mode": {
+          "name": "Preset del dispositivo",
+          "description": "Preset opcional del dispositivo que se aplica durante el Refuerzo si el dispositivo lo admite."
+        },
+        "swing_mode": {
+          "name": "Modo de oscilación",
+          "description": "Modo opcional de oscilación que se aplica durante el Refuerzo si el dispositivo lo admite."
+        },
+        "swing_horizontal_mode": {
+          "name": "Modo de oscilación horizontal",
+          "description": "Modo opcional de oscilación horizontal que se aplica durante el Refuerzo si el dispositivo lo admite."
+        },
+        "humidity": {
+          "name": "Humedad objetivo",
+          "description": "Humedad objetivo opcional que se aplica durante el Refuerzo si el dispositivo la admite."
         }
       }
+    },
+    "set_temperature": {
+      "name": "Establecer temperatura",
+      "description": "Establece un objetivo único o un intervalo de temperaturas objetivo con límites inferior y superior para una entidad de climatización a través de Home Assistant.",
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "temperature": {
+          "name": "Temperatura objetivo",
+          "description": "Temperatura objetivo única. Déjala vacía si utilizas un intervalo de temperaturas objetivo con límites inferior y superior."
+        },
+        "target_temp_low": {
+          "name": "Temperatura objetivo inferior",
+          "description": "Objetivo inferior para un intervalo de temperaturas. Úsalo junto con el objetivo superior y deja vacío el objetivo único."
+        },
+        "target_temp_high": {
+          "name": "Temperatura objetivo superior",
+          "description": "Objetivo superior para un intervalo de temperaturas. Úsalo junto con el objetivo inferior y deja vacío el objetivo único."
+        },
+        "hvac_mode": {
+          "name": "Modo HVAC",
+          "description": "Modo opcional que se aplica antes de establecer la temperatura. Si se omite, se conserva el modo actual cuando la entidad de climatización ya está encendida."
+        },
+        "fan_mode": {
+          "name": "Modo del ventilador",
+          "description": "Modo opcional del ventilador que se aplica si la entidad de climatización lo admite."
+        },
+        "preset_mode": {
+          "name": "Preset del dispositivo",
+          "description": "Preset opcional del dispositivo que se aplica si la entidad de climatización lo admite."
+        },
+        "swing_mode": {
+          "name": "Modo de oscilación",
+          "description": "Modo opcional de oscilación que se aplica si la entidad de climatización lo admite."
+        },
+        "swing_horizontal_mode": {
+          "name": "Modo de oscilación horizontal",
+          "description": "Modo opcional de oscilación horizontal que se aplica si la entidad de climatización lo admite."
+        },
+        "humidity": {
+          "name": "Humedad objetivo",
+          "description": "Humedad objetivo opcional que se aplica si la entidad de climatización la admite."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "Establecer modo HVAC",
+      "description": "Establece un modo HVAC distinto de off para un equipo de climatización controlado localmente por Velair sin enviar una temperatura objetivo.",
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "hvac_mode": {
+          "name": "Modo HVAC",
+          "description": "Modo distinto de off que la entidad de climatización seleccionada declara admitir."
+        }
+      }
+    },
+    "apply_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Equipo de climatización gestionado al que se aplicará su horario actual. Omítelo para aplicar los horarios actuales a todos los equipos de climatización gestionados."
+        },
+        "hvac_mode": {
+          "name": "Modo HVAC",
+          "description": "Modo opcional que sustituye al previsto al aplicar el horario actual."
+        }
+      },
+      "name": "Aplicar horario",
+      "description": "Aplica ahora el bloque del horario que está activo actualmente."
+    },
+    "cancel_boost": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        }
+      },
+      "name": "Cancelar Refuerzo",
+      "description": "Cancela un Refuerzo activo y devuelve de inmediato el equipo de climatización al objetivo explícito de su horario actual o al estado anterior al Refuerzo."
+    },
+    "pause": {
+      "fields": {
+        "duration_minutes": {
+          "name": "Duración",
+          "description": "Duración de la pausa en minutos. Omítela para pausar la programación automática indefinidamente."
+        }
+      },
+      "name": "Pausar",
+      "description": "Pausa temporalmente la ejecución automática de los horarios."
+    },
+    "resume": {
+      "name": "Reanudar",
+      "description": "Reanuda la ejecución automática de los horarios y aplica el horario actual."
+    },
+    "resume_zone": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "apply_current_schedule": {
+          "name": "Aplicar horario actual",
+          "description": "Aplica el bloque del horario actualmente activo para este equipo de climatización después de reanudarlo, si existe un bloque activo."
+        },
+        "pause_id": {
+          "name": "ID de pausa",
+          "description": "Identificador estable opcional del motivo. Si se proporciona, se elimina únicamente ese motivo."
+        },
+        "resume_all": {
+          "name": "Reanudar todo",
+          "description": "Elimina explícitamente todos los motivos de pausa. No se puede combinar con ID de pausa; si se omiten ambos campos, se mantiene el comportamiento anterior de reanudar todo."
+        }
+      },
+      "name": "Reanudar zona",
+      "description": "Elimina un motivo de pausa identificado o todos los motivos si se omite pause_id para mantener la compatibilidad con el comportamiento anterior."
+    },
+    "set_daily_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "weekday": {
+          "name": "Día de la semana",
+          "description": "Día de la semana cuyo horario se sustituirá. Utiliza su identificador en inglés, por ejemplo monday."
+        },
+        "blocks": {
+          "name": "Bloques del horario",
+          "description": "Proporciona exactamente uno de los campos blocks o template_link. Los bloques usan start y preset_key para un preset de Velair vinculado, o ajustes definidos en el propio bloque. Los bloques de temperatura requieren un objetivo; temperature_only true conserva el modo HVAC, incluido off, y no puede incluir modo ni opciones del dispositivo. Los bloques de solo modo requieren action set_hvac_mode y un hvac_mode distinto de off. Los bloques de apagado requieren start y action turn_off."
+        },
+        "template_link": {
+          "name": "Vínculo con plantilla",
+          "description": "Vincula este día a una plantilla. Usa mode hours con template_key y bindings cuyas claves sean slot_id, o mode full con template_key y sin bindings. Si se omite mode, se utiliza hours. Úsalo en lugar de blocks."
+        },
+        "unlink_template": {
+          "name": "Desvincular plantilla",
+          "description": "Sustituye explícitamente un vínculo con plantilla por bloques independientes."
+        },
+        "expected_revision": {
+          "name": "Revisión de la configuración",
+          "description": "Revisión de la configuración devuelta por Velair, obligatoria al cambiar referencias compartidas."
+        }
+      },
+      "name": "Establecer horario diario",
+      "description": "Sustituye el horario de un día de la semana para una entidad de climatización gestionada."
+    },
+    "clear_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "weekday": {
+          "name": "Día de la semana",
+          "description": "Día de la semana que se va a borrar. Omítelo para borrar todos los días. Utiliza su identificador en inglés, por ejemplo monday."
+        }
+      },
+      "name": "Borrar horario",
+      "description": "Borra el horario de un día de la semana, o de todos los días si se omite weekday, para una entidad de climatización gestionada."
+    },
+    "enable_room_sensor_assist": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        }
+      },
+      "name": "Activar el control por sensor de estancia",
+      "description": "Activa el control por sensor de estancia para una entidad de climatización gestionada con un sensor de temperatura de estancia configurado o una programación de sensores habilitada."
+    },
+    "disable_room_sensor_assist": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        }
+      },
+      "name": "Desactivar el control por sensor de estancia",
+      "description": "Desactiva el control por sensor de estancia para una entidad de climatización gestionada y restablece su objetivo programado actual cuando sea necesario."
+    },
+    "set_external_change_policy": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "policy": {
+          "name": "Política de ajustes externos",
+          "description": "Usa keep_automatic para volver a aplicar el control automático, until_next_block para mantener el ajuste hasta el siguiente bloque, for_duration para mantenerlo durante un tiempo definido o until_resumed para mantenerlo hasta que se reanude el control automático."
+        },
+        "duration_minutes": {
+          "name": "Duración",
+          "description": "Duración del Ajuste manual en minutos cuando policy es for_duration."
+        }
+      },
+      "name": "Establecer la política de ajustes externos",
+      "description": "Elige si Velair vuelve a aplicar el control vigente o inicia un Ajuste manual cuando se modifica un equipo de climatización gestionado fuera de Velair."
+    },
+    "resume_automatic_control": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        }
+      },
+      "name": "Reanudar el control automático",
+      "description": "Finaliza el Ajuste manual, determina la acción que corresponde aplicar actualmente en Velair y la envía solo cuando el estado del programador y las demás anulaciones lo permiten."
+    },
+    "enter_manual_adjustment": {
+      "fields": {
+        "entity_id": {
+          "name": "Entidad de climatización",
+          "description": "Entidad de climatización gestionada que se va a controlar."
+        }
+      },
+      "name": "Iniciar Ajuste manual",
+      "description": "Inicia un Ajuste manual con el modo HVAC y la consigna actuales del equipo de climatización. Utiliza la política guardada para los ajustes externos; si se ha guardado Mantener automático, este ajuste explícito se mantiene hasta que se reanude el control automático."
     }
   },
   "selector": {
@@ -389,10 +679,12 @@
     "notification_temperature_reset_message": "Esta versión de Velair ha encontrado datos antiguos en Celsius mientras Home Assistant utiliza Fahrenheit. El planificador se ha detenido. [Abre Velair](/velair) y utiliza Restablecer Velair para crear valores predeterminados seguros en Fahrenheit.",
     "notification_temperature_unit_changed_title": "Velair: ha cambiado la unidad de temperatura",
     "notification_temperature_unit_changed_message": "Home Assistant utiliza ahora una unidad de temperatura distinta de la de los datos guardados de Velair. El planificador se ha detenido para evitar aplicar consignas incorrectas. [Abre Velair](/velair), revisa el cambio y migra todas las temperaturas guardadas a la unidad actual.",
-    "notification_supply_correction_heat_title": "Velair: suministro compartido apagado",
-    "notification_supply_correction_heat_message": "Velair apagó {name} ({output}) del suministro compartido \"{supply_name}\" tras detectar un encendido externo. El control automático del suministro estaba activado y los termostatos asociados no tenían demanda estimada de calefacción. Revisa o desactiva el control automático en Control de suministro. [Abrir Control de suministro](/velair/supply-control).",
-    "notification_supply_correction_cool_title": "Velair: suministro compartido apagado",
-    "notification_supply_correction_cool_message": "Velair apagó {name} ({output}) del suministro compartido \"{supply_name}\" tras detectar un encendido externo. El control automático del suministro estaba activado y los termostatos asociados no tenían demanda estimada de refrigeración. Revisa o desactiva el control automático en Control de suministro. [Abrir Control de suministro](/velair/supply-control).",
+    "notification_supply_correction_heat_title": "Velair solicitó apagar un suministro compartido",
+    "notification_supply_correction_heat_message": "Home Assistant informó que {name} ({output}), del suministro compartido «{supply_name}», estaba encendido sin una orden de Velair asociada. Velair solicitó apagarlo porque no había demanda estimada de calefacción. Consulta Actividad y los registros del dispositivo para investigar el estado comunicado. [Abrir Control de suministro](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair solicitó apagar un suministro compartido",
+    "notification_supply_correction_cool_message": "Home Assistant informó que {name} ({output}), del suministro compartido «{supply_name}», estaba encendido sin una orden de Velair asociada. Velair solicitó apagarlo porque no había demanda estimada de refrigeración. Consulta Actividad y los registros del dispositivo para investigar el estado comunicado. [Abrir Control de suministro](/velair/supply-control).",
+    "notification_supply_repeated_correction_title": "Velair detectó correcciones repetidas del suministro",
+    "notification_supply_repeated_correction_message": "Home Assistant informó que {name} ({output}), del suministro compartido «{supply_name}», estaba encendido al menos {count} veces en {minutes} minutos, sin una orden de Velair asociada. Velair solicitó apagarlo cada vez porque no había demanda estimada. Consulta Actividad y los registros del dispositivo para investigar el estado comunicado. [Abrir Control de suministro](/velair/supply-control).",
     "notification_supply_paused_title": "Velair: control automático del suministro pausado",
     "notification_supply_paused_message": "{name} ({output}) del suministro compartido \"{supply_name}\" se apagó fuera de Velair. El control automático del suministro queda pausado hasta que lo reanudes. Abre Control de suministro y selecciona Reanudar control automático. [Abrir Control de suministro](/velair/supply-control).",
     "notification_window_unavailable_title": "Velair no puede reanudar con seguridad los termostatos seleccionados",

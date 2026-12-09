@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.8 |
-| Última sincronização | 2026-12-05 |
+| Versão de referência | 1.9.3-beta.9 |
+| Última sincronização | 2026-12-08 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -57,11 +57,52 @@ Alterar um ID de entidade pode exigir atualizações em automações, painéis, 
 <a id="panel-navigation-and-direct-links"></a>
 ## Navegação do painel e links diretos
 
-O painel da barra lateral atualiza sua URL quando você muda de aba ou alterna entre as subseções de Programações e Modelos. Atualizar a página ou abrir uma URL copiada restaura essa seção. Os botões Voltar e Avançar do navegador também acompanham essa navegação.
+**Visão geral** está sempre disponível como aba. Se faltar espaço para as abas,
+deslize ou role a barra de abas na horizontal. Selecione **Editar menu** no
+cabeçalho do Velair para abrir qualquer seção. O alfinete de cada seção permite
+**Mostrar como aba** ou **Ocultar aba**. Um alfinete preenchido indica que a
+seção tem uma aba. Na primeira visita pelo celular, uma dica explica para que
+servem os alfinetes. Se a nova aba ficar fora da parte visível da barra,
+o Velair confirma que ela foi adicionada.
+
+Em **Programações e Perfis** e **Modelos e predefinições**, o alfinete com
+uma seta abre um menu onde você pode mostrar uma das seções, as duas juntas
+ou nenhuma. Uma marca de seleção indica cada seção acessível pelas abas.
+Quando as duas seções compartilham uma aba, escolha a seção inicial em **Ao
+abrir a aba**. Você também pode abrir cada seção diretamente em **Editar menu**.
+
+As preferências das abas são salvas para sua conta do Home Assistant nessa
+instalação. Depois de uma atualização, o Velair começa com **Programações** e
+adiciona abas para os recursos que você já configurou. Contas novas começam
+com **Programações**. Você pode ocultar todas as abas opcionais.
+
+Selecione **Personalizar abas…** em **Editar menu**. Escolha **Ícone e texto**,
+**Somente ícone** ou **Somente texto** para qualquer aba visível, incluindo
+**Visão geral**. Use **Subir** ou **Mover para baixo** para ordenar as abas.
+Cada alteração é salva imediatamente. Quando você exibe uma aba, ela vai para
+o fim. Ocultá-la mantém as outras na mesma ordem. Alternar entre uma seção e
+as duas em um grupo mantém sua posição.
+
+Use **Redefinir abas** na mesma janela para visualizar e restaurar os padrões
+da sua conta. Essa ação restaura as abas **Visão geral** e **Programações**,
+a ordem, a aparência e a seção inicial de cada grupo de abas. Depois, você
+pode voltar a um editor aberto e continuar trabalhando no rascunho.
+
+Se o Velair mostrar uma breve introdução depois da atualização, você pode
+fechá-la e reabri-la mais tarde em **Alterações no menu**. **Revisar abas**
+abre **Editar menu** e conclui a introdução. Se selecionar **Não mostrar
+novamente** antes de pressionar **Pular**, a introdução deixa de aparecer para
+sua conta.
+
+O painel da barra lateral atualiza sua URL quando você muda de aba ou alterna
+entre as subseções de Programações e Modelos. Atualizar a página ou abrir uma
+URL copiada restaura essa seção. Os botões Voltar e Avançar do navegador também
+acompanham essa navegação, incluindo as visitas a **Editar menu**.
 
 | Seção | Caminho |
 | --- | --- |
 | Visão geral | `/velair` |
+| Editar menu | `/velair/more` |
 | Programações: Padrão | `/velair/schedules/default` |
 | Programações: Perfis | `/velair/schedules/profiles` |
 | Modos | `/velair/modes` |
@@ -193,6 +234,34 @@ grid_options:
 A lista de próximos eventos de Visão geral e os cartões de próximos eventos do dashboard mostram a próxima mudança de controle projetada para cada equipamento gerenciado, incluindo preparação estimada e transições de chegada durante um Retorno planejado confirmado. Todas as linhas compartilham um layout compacto de nome/origem/horário/ação/HVAC, sem subtítulo de estado abaixo do nome. A ajuda informativa final explica a fase e, quando o retorno tem prioridade, mostra o Modo de chegada, detalhes de suspensão e referência semanal atual. A ajuda abre por mouse, foco ou toque. Suspensões explicam bloqueios de maior prioridade em vez de prometer um início bloqueado. Sensores existentes de próximo evento e vistas dedicadas de antecipação semanal mantêm seu significado semanal. Essa previsão é informativa; não muda a execução do agendador nem confirma o envio aos dispositivos.
 
 A visão geral das zonas usa cartões compactos e responsivos para mostrar o que o Velair e o equipamento fazem agora em cada ambiente. Quando a entidade informa `hvac_action`, o resumo usa seu valor atual de aquecimento, resfriamento, desumidificação, ventilação, ocioso, desligado, pré-aquecimento ou descongelamento como estado principal. O mesmo resumo identifica então o estado do Velair — programado, manual, reforço, pausa, pré-condicionamento ou automação desligada —, modo HVAC informado e horários relevantes, sem repetir a atividade em outro indicador. Se `hvac_action` estiver ausente ou inválido, mostra o próprio estado de execução sem deduzir o que o aparelho faz. Cada cartão apresenta primeiro nome e ID da entidade, seguidos de Perfil ativo e indicadores de Room Assist/Conforto/ar/dados, nessa ordem. Em cartões muito largos, esses indicadores e o resumo compacto compartilham o cabeçalho. Em cartões estreitos, incluindo celular e Lovelace compacto, identidade e estado compacto continuam lado a lado, e indicadores de Perfil/Conforto ocupam toda a linha abaixo. Etiquetas de Perfil, retorno, Room Assist e Conforto/ar/dados compartilham tipografia compacta e uma divisão entre ícone/rótulo e valor. Retorno usa roxo discreto; destaques de Conforto continuam distinguindo normal, informação, aviso e erro. Valores longos podem ser encurtados visualmente para preservar a altura compacta; o texto completo permanece disponível por ajuda de mouse, foco ou toque. O resumo usa ícone consistente, texto equilibrado e destaque discreto de atividade, sem título fixo ou selo decorativo externo. Quando Room Assist está ativo ou mantendo a temperatura, os detalhes se agrupam em Temperatura (termostato e depois sensor), Ponto de ajuste (termostato e depois programação) e Desvio, considerando a direção. Valores ausentes são omitidos. Indicadores neutros são discretos; a cor de aviso é reservada para condições que exigem atenção.
+
+Quando uma predefinição salva do Velair define o objetivo atual, **Visão geral**
+mostra um ícone de termômetro neutro ao lado desse objetivo. O ícone identifica
+uma predefinição da biblioteca, independentemente do modo de predefinição nativo
+do dispositivo. Em **Configuração ativa**, o **Diagnóstico** agrupa o nome e a
+chave de automação selecionável em **Predefinição do Velair**. Blocos com
+configurações diretas não têm um marcador de predefinição, mesmo quando a
+temperatura coincide com a de uma predefinição salva. Reforço, Ajuste manual,
+pausas e execução externa não conservam a predefinição programada anterior.
+
+**Próximos eventos** e **Retorno planejado** usam o mesmo ícone ao lado de
+cada objetivo ou ação futura. A predefinição pode ser diferente da que está
+ativa agora. Uma faixa tem um único ícone para os dois limites. O cartão do
+termostato não mostra o marcador de predefinição do Velair.
+
+Passe o mouse sobre o ícone, toque nele ou dê foco com o teclado para ver
+**Predefinição: nome completo** na ajuda contextual padrão. O ícone acompanha
+o tamanho do objetivo ao lado. Ele não exibe o nome nem fica sublinhado ao
+passar o mouse. Pressione Escape ou toque fora da ajuda para fechá-la. Quando
+a temperatura solicitada ajustada de um cômodo agrupado difere da
+temperatura-alvo nominal da predefinição, a ajuda também indica essa
+temperatura-alvo nominal. Os objetivos de desligar, somente de modo ou somente
+de opções mostram a ação correspondente ao lado do ícone
+em vez de uma temperatura residual do dispositivo. O Diagnóstico mostra o
+nome abreviado a no máximo 24 caracteres visíveis, incluindo as reticências,
+com a chave de automação completa e selecionável abaixo. A ajuda revela o
+nome completo. A apresentação não altera o nome salvo nem a chave de
+automação.
 
 O cartão Lovelace suporta os seguintes valores de `view`:
 
@@ -547,7 +616,11 @@ O sensor de temperatura do cômodo selecionado é útil para válvulas termostá
 
 Exemplos detalhados de aquecimento, resfriamento, automação e Lovelace estão em [Room Assist](room-assist.pt-br.md).
 
-A assistência por sensor do cômodo é uma opção avançada que exige um sensor de temperatura no cômodo, mas não exige pré-condicionamento adaptativo. Para um bloco de modo fixo `heat` ou `cool` com zona morta diferente de zero, o Velair trata os limites inferior e superior da zona morta como limites de comutação. Ele mantém uma fase de execução até o sensor separado atingir a borda oposta e então inverte: aquecimento fixo começa de forma segura em direção ao limite inferior e resfriamento fixo em direção ao superior. O desvio máximo de assistência limita a correção com sinal a partir da borda ativa. Uma zona morta de `0` preserva a correção anterior com sinal em torno da temperatura-alvo central. Temperaturas únicas em `auto` e `heat_cool` mantêm esse comportamento neutro, e faixas nativas `heat_cool` mantêm sua banda estável de manutenção; assim, o Velair não força uma unidade automática a alternar ativamente entre aquecimento e resfriamento. A zona morta tem padrão de `0.3 °C` ou `1 °F`, aceita incrementos de `0.1` grau de `0` até `5 °C` ou `9 °F` e é aplicada imediatamente ao salvar. O desvio máximo de assistência tem padrão de `2 °C` ou `4 °F` e pode ser configurado em incrementos de `0.1` grau até `10 °C` ou `18 °F`. A temperatura-alvo ou faixa visível da programação permanece inalterada, e continuam valendo o alinhamento ao incremento de temperatura, a proteção programada e os limites físicos do termostato. A fase existe apenas na execução atual e recomeça após mudança de bloco, temperatura-alvo ou modo, limpeza do Room Assist ou recarga da integração. O Velair influencia a unidade por meio da temperatura-alvo; não pode substituir a histerese do aparelho, a proteção do compressor ou o tempo mínimo de funcionamento. Use um bloco `Desligado` quando precisar de um desligamento explícito.
+A assistência por sensor do cômodo é uma opção avançada que exige um sensor de temperatura no cômodo, mas não exige pré-condicionamento adaptativo. Para um bloco de modo fixo `heat` ou `cool` com zona morta diferente de zero, o Velair trata os limites inferior e superior da zona morta como limites de comutação. Ele mantém uma fase de execução até o sensor separado atingir a borda oposta e então inverte: aquecimento fixo começa de forma segura em direção ao limite inferior e resfriamento fixo em direção ao superior. O desvio máximo de assistência limita a correção com sinal a partir da borda ativa. Uma zona morta de `0` preserva a correção anterior com sinal em torno da temperatura-alvo central. Temperaturas únicas em `auto` e `heat_cool` mantêm esse comportamento neutro, e faixas nativas `heat_cool` mantêm sua banda estável de manutenção; assim, o Velair não força uma unidade automática a alternar ativamente entre aquecimento e resfriamento. A zona morta tem padrão de `0.3 °C` ou `1 °F`, aceita incrementos de `0.1` grau de `0` até `5 °C` ou `9 °F` e é aplicada imediatamente ao salvar. O desvio máximo de assistência tem padrão de `2 °C` ou `4 °F` e pode ser configurado em incrementos de `0.1` grau até `10 °C` ou `18 °F`. A temperatura-alvo ou faixa visível da programação permanece inalterada, e continuam valendo o alinhamento ao incremento de temperatura, a proteção programada e os limites físicos do termostato. A fase existe apenas na execução atual e recomeça após mudança de bloco, temperatura-alvo ou modo, limpeza do Room Assist ou recarga da integração. O Room Assist comum atua pela temperatura solicitada e não pode ignorar o firmware do dispositivo. Use um bloco `Off` para uma parada programada ou ative o Desligamento do equipamento para solicitar Desligado explicitamente no limite de retirada existente.
+
+Os ajustes do Room Assist ficam em **Quando solicitar e retirar**, **Resposta do termostato**, **Proteção e atualizações** e **Desligamento do equipamento**, com resumos dos valores salvos. Os controles normais salvam imediatamente. **Entender e experimentar** abre um rascunho separado e um ciclo ilustrativo limitado de Aquecimento/Refrigeração usando os mesmos cálculos. Nada é enviado ou salvo antes de **Aplicar alterações**; o exemplo não prevê o tempo físico de aquecimento ou refrigeração. Veja [o exemplo guiado](room-assist.pt-br.md#understand-and-try) para comparação, herança, atraso efetivo e referências de faixas fixas compatíveis.
+
+O [Desligamento do equipamento](room-assist.pt-br.md#equipment-shutdown) opcional reutiliza os mesmos limites de histerese para enviar `off` ao terminar a demanda e restaurar o modo Aquecimento/Refrigeração e a temperatura-alvo atualmente programados quando ela voltar. Vem desativado por padrão e seus tempos mínimos ligado/desligado são zero segundos. Requer zona morta positiva, referência externa válida, bloco explícito Aquecimento/Refrigeração e suporte declarado a Desligado. O gráfico separa a ação solicitada e a proteção pendente do [Controle do fornecimento](shared-climate-supply.pt-br.md#equipment-shutdown), cujas esperas ocorrem juntas sem acrescentar um segundo ciclo térmico.
 
 O Velair segue a unidade de temperatura configurada no Home Assistant. Não há uma configuração separada de Celsius ou Fahrenheit. Configurações mostra essa unidade do Home Assistant como valor somente de leitura para verificar o comportamento ativo; altere-a nas configurações do sistema de unidades do Home Assistant. Novas programações, modelos integrados, limites de conforto, limites do Room Assist e padrões do pré-condicionamento adaptativo são fisicamente equivalentes nas duas unidades. Leituras de sensores de temperatura separados são convertidas antes de compará-las com a temperatura-alvo do termostato.
 
@@ -555,7 +628,7 @@ O Velair armazena valores térmicos sem conversão, na unidade registrada com se
 
 A atualização única de dados publicados do Velair que usavam apenas Celsius é diferente. Se o Home Assistant já usa Fahrenheit, o Velair assume que os dados antigos estão em Celsius sem perguntar, mantém o agendador interrompido e direciona o usuário a **Redefinir Velair**. A redefinição descarta a configuração antiga e cria atomicamente novos padrões Fahrenheit. Após essa atualização, mudanças futuras de unidade no Home Assistant usam a conversão explícita completa descrita acima e preservam os dados.
 
-Exportações atuais do modelo portátil v32 preservam os valores sem conversão e declaram sua unidade. Versões anteriores do Velair não conseguem importar exportações v32; use uma versão com suporte a v32 para restaurá-las. Arquivos antigos suportados, incluindo v4, v5, v8 e v9, continuam podendo ser importados. Importações convertem os dados térmicos selecionados quando a unidade do arquivo difere da unidade atual do Home Assistant. Arquivos antigos sem unidade são tratados como Celsius, pois todas as versões publicadas do Velair que os produziram armazenavam valores em Celsius. A exportação continua disponível enquanto a programação está interrompida por uma atualização de unidade, permitindo salvar uma cópia de referência antes da redefinição e importá-la depois.
+Exportações atuais do modelo portátil v33 preservam os valores sem conversão e declaram sua unidade. Versões anteriores do Velair não conseguem importar exportações v33; use uma versão com suporte a v33 para restaurá-las. Arquivos antigos suportados, incluindo v4, v5, v8 e v9, continuam podendo ser importados. Importações convertem os dados térmicos selecionados quando a unidade do arquivo difere da unidade atual do Home Assistant. Arquivos antigos sem unidade são tratados como Celsius, pois todas as versões publicadas do Velair que os produziram armazenavam valores em Celsius. A exportação continua disponível enquanto a programação está interrompida por uma atualização de unidade, permitindo salvar uma cópia de referência antes da redefinição e importá-la depois.
 
 Se um termostato estava indisponível durante a migração ou importação, o Velair verifica seus limites e seu incremento efetivo de temperatura. Um `target_temp_step` válido publicado pelo Home Assistant tem prioridade sobre o último incremento informado e depois sobre a alternativa manual por zona. O painel avisa quando uma temperatura-alvo armazenada já não é compatível, para que seja editada antes de depender dessa programação.
 
@@ -749,7 +822,7 @@ O arquivo pode conter:
 - definições de perfis de climatização;
 - definições de modos.
 
-As exportações atuais do modelo 32 preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração compartilhada dos grupos de cômodo. As configurações de zona também preservam programações opcionais de sensores do Room Assist, o nível de frenagem selecionado, a quantidade de passos da frenagem Alta por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como seções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizado. Importações validam a configuração combinada, incluindo consumidores existentes de recursos compartilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do arquivo permanecem. Backups existentes continuam importáveis; versões antigas do Velair não importam arquivos do modelo 32. Mantenha um backup da versão anterior caso precise voltar a ela. Consulte [o exemplo de backup](linked-schedule-examples.pt-br.md#back-up-the-whole-setup).
+As exportações atuais do modelo 33 preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração compartilhada dos grupos de cômodo. As configurações de zona também preservam programações opcionais de sensores do Room Assist, o nível de frenagem selecionado, a quantidade de passos da frenagem Alta por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como seções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizado. Importações validam a configuração combinada, incluindo consumidores existentes de recursos compartilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do arquivo permanecem. Backups existentes continuam importáveis; versões antigas do Velair não importam arquivos do modelo 33. Mantenha um backup da versão anterior caso precise voltar a ela. Consulte [o exemplo de backup](linked-schedule-examples.pt-br.md#back-up-the-whole-setup). Os ajustes de zona também preservam o Desligamento do equipamento e seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis. Importações antigas compatíveis sem esses ajustes deixam a opção desativada com ambos os tempos em zero.
 
 Ao importar, o Velair permite escolher quais seções sobrescrever. A importação substitui os dados selecionados; exporte antes se precisar de um ponto de recuperação. Definições de perfis e modos são portáteis, mas sua seleção ativa não é. O Velair mantém IDs de perfis ativos que ainda existam e volta às programações padrão apenas quando nenhum deles permanece.
 
@@ -771,7 +844,17 @@ A aba Configurações mostra informações técnicas de versão:
 - versão do armazenamento/modelo;
 - versão da integração.
 
-Ela também inclui uma ação de redefinição. Redefinir apaga todos os dados armazenados de programação do Velair, incluindo programações, modelos, preferências do painel, reforços e pausas ativos, políticas de ajustes externos por termostato e ajustes manuais ativos, configurações de conforto e Room Assist, configurações e aprendizado do pré-condicionamento adaptativo e comportamento ao iniciar. Em seguida, recria padrões na unidade correta para os termostatos gerenciados no momento. A seleção separada de categorias de Diagnóstico e seu registro de execução atual não fazem parte dessa redefinição de dados de programação. O Velair pede confirmação antes de executar isso.
+Também inclui a ação **Redefinir Velair**. Essa ação exclui todos os dados de
+programação armazenados no Velair, incluindo programações, modelos, configurações
+de exibição das zonas, reforços e pausas ativos, políticas de ajuste externo
+por termostato e ajustes manuais ativos, configurações de Conforto e Room Assist,
+configurações e aprendizado do Pré-condicionamento adaptativo e comportamento
+de inicialização. Em seguida, recria os padrões na unidade correta para os
+termostatos gerenciados atualmente. A seleção de categorias do Diagnóstico e
+seu registro de execução atual continuam disponíveis. As preferências das abas
+permanecem na sua conta do Home Assistant. Para restaurar as abas padrão, use
+**Redefinir abas** em **Editar menu**. O Velair pede confirmação antes de
+redefinir os dados de programação.
 
 <a id="services"></a>
 ## Serviços

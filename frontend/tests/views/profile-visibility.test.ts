@@ -137,12 +137,11 @@ describe("Profile visibility in Active setup", () => {
     expect(state._dirty).toBe(true);
     expect(element.data!.profiles!.find(p => p.key === "guest")!.show_in_active_setup).toBe(false);
     expect(send).not.toHaveBeenCalled();
-    element.shadowRoot!.querySelector<HTMLButtonElement>('.profile-group-save-actions > .icon-button.primary')!.click();
+    element.shadowRoot!.querySelector<HTMLButtonElement>(".profile-workspace-save button")!.click();
     await vi.waitFor(() => expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       type: "velair/set_profile", expected_revision: 7, profile: expect.objectContaining({ key: "guest", show_in_active_setup: true })
     })));
-    await element.updateComplete;
-    expect(state._dirty).toBe(false);
+    await vi.waitFor(() => expect(state._dirty).toBe(false));
   });
   it("preserves saved visibility when staying on a draft and translates its label", async () => {
     const { element, state, send } = await fixture({ workspace: "profiles", language: "es" });
@@ -194,7 +193,7 @@ describe("Profile visibility in Active setup", () => {
     toggle.checked = true;
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
     await element.updateComplete;
-    element.shadowRoot!.querySelector<HTMLButtonElement>(".profile-group-save-actions > .icon-button.primary")!.click();
+    element.shadowRoot!.querySelector<HTMLButtonElement>(".profile-workspace-save button")!.click();
     await vi.waitFor(() => expect(error).toHaveBeenCalled());
     expect((error.mock.calls[0][0] as CustomEvent<string>).detail).toContain("Configuration changed");
     expect(state._dirty).toBe(true);

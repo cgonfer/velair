@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](room-assist.md) · [Español](room-assist.es.
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.7 |
-| Ultima sincronizzazione | 2026-12-05 |
+| Versione di riferimento | 1.9.3-beta.9 |
+| Ultima sincronizzazione | 2026-12-06 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -33,6 +33,8 @@ Room Assist è locale e basato su eventi. Velair non interroga continuamente i s
 ## Cosa fa
 
 Velair mantiene l’obiettivo programmato come vero obiettivo dell’utente, ma corregge temporaneamente quello inviato all’entità climatica usando il sensore ambiente separato e la lettura del dispositivo.
+
+Lo [Spegnimento dell’apparecchio](#equipment-shutdown) facoltativo consente alla stessa decisione di richiesta di spegnere un apparecchio compatibile e ripristinarne il modo programmato quando torna la richiesta. È disattivato per impostazione predefinita.
 
 Per un obiettivo singolo in `heat` o `cool` fisso, una fascia di tolleranza diversa da zero crea due limiti di commutazione. Con la frenata **Predefinito**, Room Assist ricorda verso quale limite si dirige e cambia direzione solo quando il sensore ambiente separato raggiunge il limite opposto. Questo crea un vero ciclo di isteresi basato sul sensore esterno, anziché lasciare che quello interno avvii un nuovo ciclo vicino all’obiettivo centrale. Il delta massimo di assistenza limita la correzione con segno calcolata dal limite attivo. I livelli facoltativi di frenata riducono la richiesta con maggiore decisione; **Alto** inizia a ridurla all’obiettivo programmato anziché al limite di commutazione più lontano.
 
@@ -59,6 +61,7 @@ Con **Non configurato**, le coppie in modalità fissa vengono inviate invariate 
 8. Imposta facoltativamente **Margine minimo di richiesta** se le piccole correzioni non fanno reagire il termostato. **Margine minimo di ritiro** inizialmente lo segue; inserisci un valore separato oppure scegli **Usa margine di richiesta** per ripristinare l’ereditarietà. Entrambi devono rientrare nel Delta assistenza massimo. Lascia la richiesta a `0` e il ritiro ereditato per mantenere il comportamento esistente.
 9. Abilita facoltativamente **Limita la temperatura impostata all’obiettivo programmato** per riscaldamento o raffreddamento fisso. Impedisce alla temperatura assistita finale di scendere sotto l’obiettivo programmato di riscaldamento o superare quello di raffreddamento. È disattivato per impostazione predefinita.
 10. Regola **Ritardo aggiornamento** se gli aggiornamenti del sensore sembrano troppo lenti o troppo frequenti.
+11. Espandi facoltativamente **Spegnimento dell’apparecchio** e attiva **Spegni l’apparecchio quando termina la richiesta**. Configura **Tempo minimo di accensione** e **Tempo minimo di spegnimento** per i cambi di modo comandati; entrambi valgono `0` secondi per impostazione predefinita.
 
 Viene mostrata solo l’opzione selezionata. Quando **Sensore fisso** è già la modalità salvata, cambiarne il sensore viene salvato immediatamente. Passare da **Sensore fisso** a **Per orario**, o viceversa, modifica una bozza: **Salva** applica la modalità e le relative impostazioni, mentre **Annulla** ripristina la configurazione salvata. Il sensore fisso e la programmazione salvata vengono conservati durante il cambio; non si attivano entrambi contemporaneamente.
 
@@ -66,7 +69,7 @@ Viene mostrata solo l’opzione selezionata. Quando **Sensore fisso** è già la
 <a id="understand-and-try"></a>
 ### Comprendi e prova
 
-Le impostazioni sono raggruppate per scopo e tutti i gruppi iniziano chiusi: espandi quelli necessari. **Quando richiedere e ritirare** contiene banda e frenata. **Risposta del termostato** contiene entrambi i margini minimi e il Delta assistenza massimo. **Protezione e aggiornamenti** contiene il limite dell’obiettivo programmato e il ritardo di aggiornamento. I gruppi chiusi riepilogano i valori salvati, inclusi ritiro ereditato e limite obiettivo attivo. I controlli normali salvano ancora appena modificati. Le spiegazioni lunghe restano nei pulsanti di aiuto anziché occupare stabilmente la configurazione.
+Le impostazioni sono raggruppate per scopo e tutti i gruppi iniziano chiusi: espandi quelli necessari. **Quando richiedere e ritirare** contiene banda e frenata. **Risposta del termostato** contiene entrambi i margini minimi e il Delta assistenza massimo. **Protezione e aggiornamenti** contiene il limite dell’obiettivo programmato e il ritardo di aggiornamento. I gruppi chiusi riepilogano i valori salvati, inclusi ritiro ereditato e limite obiettivo attivo. I controlli normali salvano ancora appena modificati. Le spiegazioni lunghe restano nei pulsanti di aiuto anziché occupare stabilmente la configurazione. **Spegnimento dell’apparecchio** contiene l’azione Spento facoltativa e i relativi tempi minimi di modo.
 
 Scegli **Comprendi e prova**, oppure **Vedi effetto** nell’aiuto di un campo, per aprire una prova indipendente. Il grafico viene prima. Le domande sottostanti spiegano le regolazioni e ne mostrano i controlli; aprire una domanda non sceglie valori. L’accesso generale parte con le domande chiuse; **Vedi effetto** apre quella del campo. Ogni domanda offre un modo per confrontare le modifiche e le descrizioni spiegano i controlli. Un messaggio informativo sopra il grafico segue il passo selezionato senza coprirlo. L’avviso visibile chiarisce che non vengono inviati comandi e che la preparazione temporanea è esclusa. **Stanza**, **Obiettivo**, **Dispositivo** e **Impostata** usano gli stessi nomi del grafico dal vivo. Qui Impostata è una richiesta di esempio calcolata, mai una prova di invio. Il messaggio distingue tale temperatura del dispositivo dalla lettura della stanza alla quale la richiesta si ferma o riprende.
 
@@ -117,13 +120,33 @@ Prima della riduzione, il calcolo di assistenza esistente rimane invariato. La f
 
 Lo stato in tempo reale mostra le temperature effettive di riduzione e riattivazione. Il grafico mantiene visibile la fascia nominale e distingue le soglie effettive di frenata. La richiesta dell’alimentazione condivisa segue la stessa fase confermata.
 
-Scegli **Predefinito** prima di portare la tolleranza a zero. Il livello salvato viene conservato quando la modalità o il riferimento di temperatura attuali non consentono di usarlo; lo stato spiega perché la frenata aggiuntiva non è attiva. Combinazioni salvate non valide sospendono la frenata aggiuntiva senza modificare silenziosamente la tolleranza.
+Disattiva **Spegnimento dell’apparecchio** prima di impostare la banda morta a zero. Scegli **Predefinito** prima di portare la tolleranza a zero. Il livello salvato viene conservato quando la modalità o il riferimento di temperatura attuali non consentono di usarlo; lo stato spiega perché la frenata aggiuntiva non è attiva. Combinazioni salvate non valide sospendono la frenata aggiuntiva senza modificare silenziosamente la tolleranza.
 
 I setpoint fisici minimo e massimo possono limitare la frenata disponibile. Con due setpoint si sposta l’intera coppia e ciascun limite può restringere lo spostamento. **Dati tecnici** distingue il risultato richiesto da quello applicato e il grafico identifica il limite raggiunto.
 
 La frenata riduce la richiesta di riscaldamento o raffreddamento; non conferma l’arresto di valvola, compressore o termostato. Il controllo del dispositivo, i tempi minimi di funzionamento e l’inerzia termica possono comunque causare un superamento. Questa impostazione non apprende i cicli e non riduce la richiesta prima dell’obiettivo programmato. Verificala con cicli reali prima di affidarti a un livello per una stanza specifica.
 
-Le esportazioni portabili usano il modello **32** per conservare margini separati di richiesta e ritiro, limite facoltativo dell’obiettivo programmato, passi di frenata Alto, livello di frenata e scostamenti di preparazione. Le importazioni precedenti compatibili senza un numero di passi Alto usano `2`. Conserva un backup della versione precedente se devi tornare indietro; le vecchie versioni di Velair non possono importare esportazioni del modello 32.
+<a id="equipment-shutdown"></a>
+
+### Spegnimento dell’apparecchio
+
+**Spegni l’apparecchio quando termina la richiesta** cambia l’azione sulle soglie esistenti di Room Assist. Non crea un’altra isteresi né cambia le soglie Predefinito, Moderato o Alto. Senza l’opzione, il ritiro modifica la temperatura impostata come prima. Attivandola, Room Assist può inviare `off` e poi ripristinare il modo **Riscaldamento** o **Raffreddamento** e l’obiettivo attualmente programmati.
+
+Servono un sensore esterno della stanza valido, una banda morta Room Assist positiva, un blocco esplicito Riscaldamento o Raffreddamento e un apparecchio che dichiari `off`. Gli intervalli a modo fisso usano il **Setpoint di riferimento** configurato. **Solo temperatura**, **Mantieni la modalità corrente**, modi automatici e intervalli bidirezionali nativi conservano il comportamento esistente. I valori salvati restano quando un blocco o dispositivo non può usarli; lo stato ne spiega il motivo.
+
+Per esempio, con Riscaldamento a `21 °C`, banda morta di `1 °C` e frenata Alto, Room Assist ritira la richiesta a `21 °C` e richiede nuovamente calore a `20 °C`. Lo Spegnimento dell’apparecchio usa gli stessi limiti per richiedere Spento e Riscaldamento. L’obiettivo della stanza resta `21 °C` mentre l’apparecchio è spento. In raffreddamento la direzione delle temperature si inverte.
+
+**Tempo minimo di accensione** e **Tempo minimo di spegnimento** accettano secondi interi da `0` a `86400`. Entrambi sono `0` per impostazione predefinita, disattivando l’attesa corrispondente. Il minimo di accensione rinvia soltanto uno spegnimento dovuto alla temperatura; nel frattempo resta attivo il ritiro tramite temperatura impostata. Un blocco esplicito Spento o la presa di controllo manuale hanno sempre priorità. Il minimo di spegnimento protegge un nuovo avvio automatico, inclusi ripristino nativo, Incremento e blocchi successivi. Cambiare un valore ricalcola la protezione residua dalla transizione di modo originale; non ricomincia un conteggio completo a ogni lettura.
+
+Se il sensore della stanza diventa indisponibile, Velair sospende questa regolazione e ripristina modo e obiettivo attualmente programmati quando la protezione all’avvio lo consente. Dopo l’accettazione del ripristino, il [Controllo alimentazione](shared-climate-supply.it.md#equipment-shutdown) può tornare a usare temperatura impostata e lettura native. Se l’apparecchio nasconde la temperatura interna da spento, il sensore esterno può ancora determinare il ritorno della richiesta; l’obiettivo programmato viene ripristinato prima di riprendere la correzione normale con letture valide.
+
+Disattivare l’opzione conserva i tempi salvati e ogni protezione all’avvio già in corso. Riavviare Home Assistant rispetta l’impostazione esistente per applicare la programmazione attiva all’avvio. Velair non conserva un vecchio obiettivo o una fase di isteresi da ripetere. Ricostruisce la protezione del modo dallo stato disponibile e attende l’intero intervallo se l’età della transizione è incerta.
+
+Il grafico mantiene le soglie di arresto e ripresa e aggiunge azione di spegnimento/riattivazione richiesta, modo, motivo dell’attesa e orario consentito. Una temperatura impostata conservata da spento è un contesto, non una richiesta di funzionamento. Gli stati dell’Alimentazione sono separati perché un’altra stanza può mantenere accesa la sorgente condivisa. **Comprendi e prova** mostra la stessa azione e una sequenza temporale illustrativa separata: i campioni del percorso termico non indicano tempo trascorso. Grafico, chiamate accettate e modi riportati non dimostrano funzionamento fisico di compressore o valvola; i tempi minimi proteggono cambi di modo comandati.
+
+Room Assist commuta il `climate` gestito, non un interruttore separato. L’interruttore dell’Alimentazione deve azionare una sorgente condivisa distinta, non una seconda via di spegnimento dello stesso apparecchio. Vedi [Spegnimento dell’apparecchio e alimentazione condivisa](shared-climate-supply.it.md#equipment-shutdown) per la coordinazione dei tempi.
+
+Le esportazioni portabili usano il modello **33** per conservare margini separati di richiesta e ritiro, limite facoltativo dell’obiettivo programmato, passi di frenata Alto, livello di frenata e scostamenti di preparazione. Le importazioni precedenti compatibili senza un numero di passi Alto usano `2`. Conserva un backup della versione precedente se devi tornare indietro; le vecchie versioni di Velair non possono importare esportazioni del modello 33. Conservano anche lo Spegnimento dell’apparecchio e i suoi tempi. Le importazioni precedenti compatibili prive di queste impostazioni lo lasciano disattivato con entrambi i tempi minimi a `0`.
 
 <a id="minimum-control-margin"></a>
 
@@ -382,7 +405,7 @@ Room Assist controlla l’obiettivo inviato tramite Home Assistant. Non può sos
 
 Per esempio, un ciclo di riscaldamento fisso verso il limite inferiore invia un obiettivo per scoraggiare il riscaldamento finché il sensore ambiente separato raggiunge quel limite. Un dispositivo con ampia isteresi interna o tempo minimo può comunque iniziare o continuare temporaneamente a riscaldare. Velair non deduce un margine di arresto specifico non documentato né esamina `hvac_action` per cambiare fase.
 
-La protezione programmata impedisce a Velair di spostare l’obiettivo oltre la programmazione dell’utente mentre il sensore interno deriva; non promette un arresto HVAC immediato. Collegamento nativo di un sensore ambiente separato o calibrazione restano migliori quando disponibili. Usa un blocco `Off` quando serve un arresto esplicito invece del mantenimento gestito dal termostato.
+La protezione programmata impedisce a Velair di spostare l’obiettivo oltre la programmazione dell’utente mentre il sensore interno deriva; non promette un arresto HVAC immediato. Collegamento nativo di un sensore ambiente separato o calibrazione restano migliori quando disponibili. Usa un blocco `Off` per un arresto programmato, oppure attiva [Spegnimento dell’apparecchio](#equipment-shutdown) quando una regolazione compatibile a Riscaldamento/Raffreddamento fisso deve inviare Spento esplicitamente alla soglia di ritiro.
 
 Il delta massimo deve essere abbastanza grande da permettere la correzione inversa necessaria al dispositivo. L’editor mantiene questa indicazione visibile sotto il nome dell’impostazione per non perderla durante la configurazione. Per esempio:
 

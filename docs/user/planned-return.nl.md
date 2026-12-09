@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](planned-return.md) · [Español](planned-return.
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.7 |
-| Laatst gesynchroniseerd | 2026-12-03 |
+| Referentieversie | 1.9.3-beta.9 |
+| Laatst gesynchroniseerd | 2026-12-08 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -61,7 +61,9 @@ Kies signalen die werkelijk bezetting vertegenwoordigen: een uitgeschakelde bewe
 
 Vouw **Kamervoorbereiding** onder het routineverloop uit om alle beheerde klimaatapparaten te zien. De lijst begint ingeklapt. Zonder geaccepteerde toekomstige terugkeer tellen de waarden opgeslagen mogelijkheden: voorbereiding vooraf, alleen aankomst of geen voorbereiding. Bij een geaccepteerde terugkeer telt de gedeelde samenvatting wachtende, voorbereidende, op doel zijnde, onderbroken, onbeschikbare en alleen bij aankomst actieve kamers. Ze toont opgeslagen aankomst en vroegste geschikte geschatte start; kamers kunnen op verschillende tijden starten. Uitvouwen wijzigt geen instellingen en stuurt geen klimaatopdrachten. Hetzelfde overzicht geldt voor wekelijkse en eenmalige terugkeer.
 
-Elke regel noemt de kamer, de bron van het bestemmingsschema en de voorbereidingsstatus. Een klimaatapparaat dat niet in het rechtstreeks gekozen bestemmingsprofiel of de gekoppelde Profielen zit, gebruikt nog steeds zijn **Standaard**-schema; expliciet normaal gedrag gebruikt ook Standaard. Een profielschema gebruikt de profielnaam. Een pauze in het bestemmingsprofiel, uitgeschakelde zone of externe uitvoering wordt apart aangeduid en niet als alleen-bij-aankomst gelabeld. Zonder adaptieve voorconditionering volgt een lokale ingeschakelde kamer bij aankomst haar effectieve schema; ze is niet automatisch uitgesloten van configuratiewijzigingen.
+Elke regel noemt de kamer, de bron van het bestemmingsschema en de voorbereidingsstatus. Als het bestemmingsblok een Velair-preset gebruikt, verschijnt naast het doel of de actie bij aankomst een thermometerpictogram. Wijs het pictogram aan, tik erop of selecteer het met het toetsenbord om **Preset: volledige naam** in de contexthulp te zien. Het pictogram verwijst naar de preset op de bestemming, ook als Afwezig de kamer pauzeert. Bij rechtstreekse instellingen in het bestemmingsblok ontbreekt het pictogram.
+
+Een klimaatapparaat dat niet in het rechtstreeks gekozen bestemmingsprofiel of de gekoppelde Profielen zit, gebruikt nog steeds zijn **Standaard**-schema; expliciet normaal gedrag gebruikt ook Standaard. Een profielschema gebruikt de profielnaam. Een pauze in het bestemmingsprofiel, uitgeschakelde zone of externe uitvoering wordt apart aangeduid en niet als alleen-bij-aankomst gelabeld. Zonder adaptieve voorconditionering volgt een lokale ingeschakelde kamer bij aankomst haar effectieve schema; ze is niet automatisch uitgesloten van configuratiewijzigingen.
 
 Zonder toekomstige terugkeer beschrijft de lijst de mogelijkheden van de opgeslagen configuratie, geen voorspelling dat de kamer eerder start. Na acceptatie van een terugkeer bepaalt ze elke bestemmingsdoeltemperatuur voor die aankomsttijd en toont wachtend, voorbereidend, doel bereikt, onderbroken of niet beschikbaar met de relevante reden. Ontbrekende temperatuurgegevens of een geldige schatting verhinderen vervroegde voorbereiding; tijdelijke aanpassingen, handmatige aanpassingen en expliciete pauzes behouden hun normale voorrang. Zonder **Afwezigheidsconfiguratie nu toepassen** kan een onbevestigd vertrek niet als voorbereidend verschijnen. **Voorbereiden** beschrijft de actieve voorbereidingsopdracht van Velair, niet een bevestiging dat het apparaat een opdracht heeft ontvangen of fysiek draait. **Doel bereikt** betekent dat de actuele gemeten temperatuur binnen de voorbereidingstolerantie ligt en kan al vóór vertrek waar zijn; dit start geen afwezigheid en omzeilt de bevestiging niet.
 

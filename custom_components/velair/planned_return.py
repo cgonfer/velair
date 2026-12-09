@@ -713,6 +713,7 @@ class PlannedReturnRuntime:
         for entity in self._zone_order:
             event = events.get(entity)
             row_key = (arrival, target_key(target), self._destination_profiles is not None,
+                       owner._configuration_resources.generation,
                        self._prepared_nominals.get(entity), self._zone_row_facts.get(entity),
                        self._prediction_values.get(entity), event,
                        event.when <= now if event is not None else None,

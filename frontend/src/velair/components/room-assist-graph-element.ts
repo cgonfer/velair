@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, svg, type PropertyValues, type Template
 import { property, state } from "lit/decorators.js";
 import { appliedAssistRange, roomAssistDeadbandZone, roomAssistScheduledProtection, scheduledAssistRange, type RoomAssistScheduledProtection } from "../domain/room-assist";
 import { controlUnitId, controlUnitState } from "../domain/control-units";
+import { equipmentShutdownReasonKey, equipmentShutdownSetpointRetained, equipmentShutdownStatusKey } from "../domain/equipment-shutdown";
 import { formatTemperatureRange } from "../domain/formatters";
 import { layoutRoomAssistChips, layoutRoomAssistExampleChips, roomAssistGraphDomain, roomAssistRailLabelPlacement } from "../domain/room-assist-graph";
 import type { VelairViewHost } from "../host-types";
@@ -91,6 +92,11 @@ export class VelairRoomAssistGraph extends LitElement {
     .rail-label .inline-help-wrapper { vertical-align:middle; }
     .rail-label .inline-help { width:20px; height:20px; min-width:20px; }
     .rail-label .inline-help ha-icon { --mdc-icon-size:14px; }
+    .tag[data-retained=true] { opacity:.55; }
+    .shutdown { display:grid; gap:6px; margin:12px 0 4px; padding:10px 12px; border:1px solid var(--ra-rule); border-radius:8px; font-size:12px; line-height:1.5; }
+    .shutdown p { margin:0; }
+    .shutdown strong { font-weight:600; }
+    .shutdown-reading,.shutdown-source { color:var(--ra-muted); overflow-wrap:anywhere; }
     .legend { display:flex; gap:5px; align-items:center; flex-wrap:wrap; font-size:11px; line-height:18px; color:var(--ra-muted); margin-top:6px; }
     .hatch-key { width:20px; height:8px; background-color:color-mix(in srgb,var(--primary-color) 15%,transparent); background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--primary-color) 75%,transparent) 3px 4.25px); border-bottom:1px solid var(--primary-color); }
     .explanation { padding:8px 2px 2px; font-size:13px; line-height:1.5; }
@@ -425,6 +431,8 @@ export class VelairRoomAssistGraph extends LitElement {
     if (this.heldExampleTemplate) return this.heldExampleTemplate;
     if (!this.host || !this.readings) return nothing;
     const s = this.readings;
+    const shutdown = s.equipment_shutdown;
+    const retainedSetpoint = equipmentShutdownSetpointRetained(shutdown);
     const intent = this.presentationIntent;
     const valid = intent?.available === true;
     const direction = valid ? intent.direction : null;
@@ -458,8 +466,8 @@ export class VelairRoomAssistGraph extends LitElement {
     add("equipment", "raGraphEquipment", finite(s.climate_temperature) ? s.climate_temperature : undefined, "var(--ra-muted)", "raGraphEquipmentHelp");
     const accepted = Boolean(this.example) || s.status === "assisting" || s.status === "holding";
     const scalarApplied = accepted ? finite(s.applied_temperature) ? s.applied_temperature : s.climate_target_temperature : finite(s.climate_target_temperature) ? s.climate_target_temperature : s.applied_temperature;
-    add("setpoint", "raGraphSetpoint", applied ? [applied.low, applied.high] : finite(scalarApplied) ? scalarApplied : undefined, "var(--ra-applied)", this.example ? "roomAssistPreviewReadingsHelp" : valid ? "raGraphSetpointHelp" : "raGraphPendingHelp");
-    if (!roles.length) return nothing;
+    add("setpoint", retainedSetpoint ? "equipmentShutdownRetainedSetpoint" : "raGraphSetpoint", applied ? [applied.low, applied.high] : finite(scalarApplied) ? scalarApplied : undefined, "var(--ra-applied)", this.example ? "roomAssistPreviewReadingsHelp" : valid ? "raGraphSetpointHelp" : "raGraphPendingHelp");
+    if (!roles.length) return this.renderShutdown();
     const physicalSide = s.limited_by ?? (offset?.limited_by === "maximum" || offset?.limited_by === "minimum" ? offset.limited_by : undefined);
     const attrs = this.example ? { min_temp: this.example.context.minimum, max_temp: this.example.context.maximum } : controlUnitState(this.host._data, this.host.hass, controlUnitId(this.host._data, this.entityId))?.attributes;
     const physicalValue = finite(s.limit_temperature) ? s.limit_temperature : physicalSide === "maximum" ? attrs?.max_temp : physicalSide === "minimum" ? attrs?.min_temp : undefined;
@@ -477,7 +485,7 @@ export class VelairRoomAssistGraph extends LitElement {
     const color = "color-mix(in srgb,var(--primary-color,#148cac) 25%,var(--ra-muted))";
     const expectedTravel = direction === "heat" ? 1 : -1;
     const canDrawDemand = demand !== true || (finite(next) && finite(s.room_temperature) && (next - s.room_temperature) * expectedTravel > .000001);
-    const nextLabel = prep ? "raGraphFinish" : demand ? brakeStop ? "raGraphBrake" : "raGraphStop" : "raGraphResume";
+    const nextLabel = shutdown?.enabled && shutdown.applicable ? demand ? "equipmentShutdownThresholdOff" : "equipmentShutdownThresholdOn" : prep ? "raGraphFinish" : demand ? brakeStop ? "raGraphBrake" : "raGraphStop" : "raGraphResume";
     const controlText = finite(next) ? `${this.t(nextLabel)} · ${this.format(next)}` : this.t(valid && demand === false ? "raGraphNoDemand" : "raGraphUnknown");
     const info = prep && threshold && finite(next) ? this.t("raGraphPreparationHelp", { threshold: this.format(next), target: this.format(threshold.target), operation: direction === "cool" ? "+" : "−", margin: this.format(Math.abs(threshold.target - next)) }) : undefined;
     if (finite(s.room_temperature) && finite(next)) rails.push({ id: "control", from: canDrawDemand ? x(s.room_temperature) : x(next), to: x(next), hidden: !canDrawDemand, y: axis + 23, text: controlText, color: demand ? color : "var(--ra-muted)", arrow: true, wait: demand === false, brake: Boolean(demand && brakeStop), info });
@@ -571,13 +579,14 @@ export class VelairRoomAssistGraph extends LitElement {
             const chip = layout.chips.find((item) => item.id === role.id)!;
             const id = `ra-${role.id}-${this.entityId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
             const tooltip=renderInlineHelpTooltip(id, `${id}-trigger`, roleDetails.get(role.id)!);
-            return html`<span class="tag" data-motion-key=${this.example ? `chip-${role.id}` : nothing} data-motion-x=${chip.left} data-motion-y=${chip.top} data-highlighted=${Boolean(this.example && this.highlight && (this.highlight === "room_sensor_assist_deadband" ? role.id === "target" : role.id === "setpoint"))} style=${`left:${chip.left}px;top:${chip.top}px;max-width:${width - 8}px;--family:${role.color}`}><button class="chip" data-measure=${role.id} id=${`${id}-trigger`} type="button" aria-controls=${id} aria-describedby=${id} aria-expanded="false" @pointerenter=${inlineHelpAnchorHandlers.pointerenter} @pointerleave=${inlineHelpAnchorHandlers.pointerleave} @focus=${inlineHelpAnchorHandlers.focus} @focusout=${inlineHelpAnchorHandlers.focusout} @click=${inlineHelpAnchorHandlers.click} @keydown=${inlineHelpAnchorHandlers.keydown}>${role.label}<strong>${this.formatChipValue(role)}</strong>${role.id === "setpoint" && (guardEffect || protectionTag || s.target_limit?.active) ? html`<small>· ${this.t(s.target_limit?.active ? "roomSensorAssistTargetLimitShort" : protectionTag ? "roomAssistProtectionShort" : "raGraphBraked")}</small>` : nothing}</button>${this.example ? nothing : tooltip}</span>${this.example ? tooltip : nothing}`;
+            return html`<span class="tag" data-retained=${String(role.id === "setpoint" && retainedSetpoint)} data-motion-key=${this.example ? `chip-${role.id}` : nothing} data-motion-x=${chip.left} data-motion-y=${chip.top} data-highlighted=${Boolean(this.example && this.highlight && (this.highlight === "room_sensor_assist_deadband" ? role.id === "target" : role.id === "setpoint"))} style=${`left:${chip.left}px;top:${chip.top}px;max-width:${width - 8}px;--family:${role.color}`}><button class="chip" data-measure=${role.id} id=${`${id}-trigger`} type="button" aria-controls=${id} aria-describedby=${id} aria-expanded="false" @pointerenter=${inlineHelpAnchorHandlers.pointerenter} @pointerleave=${inlineHelpAnchorHandlers.pointerleave} @focus=${inlineHelpAnchorHandlers.focus} @focusout=${inlineHelpAnchorHandlers.focusout} @click=${inlineHelpAnchorHandlers.click} @keydown=${inlineHelpAnchorHandlers.keydown}>${role.label}<strong>${this.formatChipValue(role)}</strong>${role.id === "setpoint" && (guardEffect || protectionTag || s.target_limit?.active) ? html`<small>· ${this.t(s.target_limit?.active ? "roomSensorAssistTargetLimitShort" : protectionTag ? "roomAssistProtectionShort" : "raGraphBraked")}</small>` : nothing}</button>${this.example ? nothing : tooltip}</span>${this.example ? tooltip : nothing}`;
           })}
           ${rails.map((rail) => this.renderRailLabel(rail, width))}
           ${bound ? html`<span class="rail-label physical" data-measure="physical" style=${`left:${Math.max(0, Math.min(width - physicalLabelWidth, x(bound.value) - physicalLabelWidth / 2))}px;top:${physicalLabelY}px;--rail-color:var(--ra-muted)`}>${bound.text}</span>` : nothing}
         </div>
         ${margin ? html`<div class="legend" title=${this.t("raGraphBandHelp")}><span class="hatch-key" aria-hidden="true"></span>${this.t(nativeRange ? "raGraphOuterMargin" : "raGraphMargin", { value: this.format(displayedMargin) })}</div>` : nothing}
       </div>
+      ${this.renderShutdown()}
       ${guided ? nothing : html`<div class="explanation" @keydown=${(event: KeyboardEvent) => {
         if (event.key !== "Escape" || !this.detailView) return;
         const view = this.detailView;
@@ -709,6 +718,34 @@ export class VelairRoomAssistGraph extends LitElement {
       ${row("roomSensorAssistWithdrawalMargin", this.format(frame.minimum_margin?.withdrawal ?? this.settings?.room_sensor_assist_withdrawal_margin ?? this.settings?.room_sensor_assist_minimum_margin ?? 0))}
       ${frame.target_limit?.active ? row("roomSensorAssistTargetLimitState", this.t("roomSensorAssistTargetLimitApplied")) : nothing}
     </dl></section></div>`;
+  }
+
+  private renderShutdown() {
+    const status = this.readings?.equipment_shutdown;
+    if (!status?.enabled) return nothing;
+    const deadline = status.pending_until && Number.isFinite(Date.parse(status.pending_until))
+      ? this.host!._formatDateTime(status.pending_until) : undefined;
+    const supplyKeys: Record<string, TranslationKey> = {
+      demand: "equipmentShutdownSupplyReady", idle: "equipmentShutdownSupplyIdle",
+      waiting_for_room: "equipmentShutdownSupplyWaitingRoom", minimum_on: "equipmentShutdownSupplyMinimumOn",
+      on_delay: "sharedDemandWaitingOnDelay", minimum_off: "sharedDemandWaitingMinimumOff", off_delay: "sharedDemandWaitingOffDelay",
+      suspended: "sharedDemandControlSuspended", unavailable: "sharedDemandUnavailable", delivery_failed: "equipmentShutdownDeliveryFailed",
+      disabled: "roomSensorStatusDisabled",
+    };
+    const mode = (value:string|null) => value ? this.host!._modeLabel(value) : this.t("raGraphUnavailable");
+    return html`<section class="shutdown" data-equipment-shutdown aria-label=${this.t("equipmentShutdown")}>
+      <p><strong>${this.t("equipmentShutdown")} · ${this.t(equipmentShutdownStatusKey(status))}</strong></p>
+      ${!status.applicable && status.reason ? html`<p>${this.t(equipmentShutdownReasonKey(status.reason))}</p>` : nothing}
+      <p>${this.t("equipmentShutdownRequestedMode")}: ${mode(status.requested_hvac_mode)}</p>
+      <p class="shutdown-reading">${this.example ? this.t("equipmentShutdownNoReadback") : `${this.t("equipmentShutdownReportedMode")}: ${mode(status.observed_hvac_mode)}`}</p>
+      ${deadline ? html`<p>${this.t("equipmentShutdownUntil",{time:deadline})}</p>` : nothing}
+      ${this.example && finite(status.pending_seconds) ? html`<p>${this.t("equipmentShutdownRemaining",{seconds:String(status.pending_seconds)})}</p>` : nothing}
+      ${status.supplies?.map(source=>html`<p class="shutdown-source" data-shutdown-supply=${source.id}>
+        <strong>${this.t("equipmentShutdownSupply")} · ${source.name}</strong> · ${this.t(supplyKeys[source.status] ?? "sharedDemandWaiting")}
+        · ${this.t("equipmentShutdownSourceState",{state:source.output_state === "on" ? this.t("sharedDemandOn") : source.output_state === "off" ? this.t("sharedDemandOff") : this.t("sharedDemandUnavailable")})}
+        ${source.pending_until && Number.isFinite(Date.parse(source.pending_until)) ? html` · ${this.t("equipmentShutdownUntil",{time:this.host!._formatDateTime(source.pending_until)})}` : nothing}
+      </p>`)}
+    </section>`;
   }
 
   private renderData(roles: Role[], intent: Intent | undefined, guardEffect: boolean | undefined, correctionRespectsBound: boolean | undefined, equipmentStep: number | undefined, protection?:RoomAssistScheduledProtection) {

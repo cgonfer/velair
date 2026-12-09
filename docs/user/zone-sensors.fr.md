@@ -8,8 +8,8 @@ Traductions: [Original en anglais](zone-sensors.md) · [Español](zone-sensors.e
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-03 |
+| Version de référence | 1.9.3-beta.9 |
+| Dernière synchronisation | 2026-12-08 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -207,12 +207,29 @@ Le capteur reste disponible pendant une migration requise d’unité de tempéra
 | `schedule_source` | `default` pour la programmation par défaut de la zone, `profile` pour une programmation effective de Profil ou `profile_pause` lorsque le Profil effectif met la zone en pause. |
 | `profile_id` / `profile_name` | ID stable et nom affiché du Profil contrôlant la zone, le cas échéant. |
 | `mode_id` / `mode_name` | ID stable et nom affiché du Mode sélectionné, lorsqu’un Mode personnalisé s’applique. |
+| `preset_key` / `preset_name` | Clé stable et nom affiché du préréglage climatique Velair qui détermine la cible programmée localement, le cas échéant. Ces attributs sont indépendants du `preset_mode` natif du thermostat. |
 | `manual_source` | Présent uniquement dans `manual` : `explicit` si le réglage manuel a été sélectionné directement, `external_change` si Velair a cédé à un modification détectée de la climatisation, ou la valeur de repli défensive `other`. |
 | `manual_started_at` | Horodatage du début du réglage manuel actuel. |
 | `manual_until` | Expiration prévue lorsque la politique manuelle sélectionnée en définit une. Peut être absent pour un réglage sans limite de durée. |
 | `manual_policy` | Présent uniquement dans `manual` : `until_next_block`, `for_duration`, `until_resumed` ou la valeur de repli défensive `unknown`. |
 
 Les attributs facultatifs sont omis lorsqu’ils ne s’appliquent pas. Par exemple, une entité `automatic` n’a ni `manual_source` ni `manual_until`.
+
+Les attributs du préréglage sont facultatifs pour chaque pièce et chaque bloc. Un bloc avec des réglages directs n’en comporte pas, même si sa température correspond à un préréglage enregistré. Pendant le préconditionnement adaptatif, ils identifient le bloc à venir que Velair prépare. Ils restent présents si la cible est atteinte en avance tant que cette préparation est conservée. Les ajustements de Room Assist ne changent pas cette identité. Un préréglage dont l’action est `Off` conserve aussi son identité.
+
+Pendant la préparation d’un Retour prévu, le préréglage provient de la programmation Par défaut ou du Profil de destination, y compris si un Mode sélectionne cette destination. La programmation d’absence en cours ne détermine pas ce préréglage. Les attributs sont absents si le bloc de destination utilise des réglages directs.
+
+Ces attributs sont absents pendant un Forçage, un réglage manuel, une pause, lorsque la programmation est arrêtée ou désactivée, en cas d’exécution externe ou si la configuration ne peut pas être résolue. Lorsque la programmation normale reprend, Velair détermine à nouveau le préréglage du bloc en cours. Les attributs décrivent la cible ou l’action prévue par Velair. Ils ne confirment pas que l’équipement a accepté ou atteint la cible.
+
+Utilisez `preset_key` dans les conditions d’automatisation. Renommer un préréglage modifie `preset_name` et conserve sa clé. Remplacez les deux valeurs de l’exemple par l’identifiant d’entité et la clé du préréglage de votre installation :
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Ces deux attributs sont de courtes chaînes conservées dans l’historique de Recorder si le capteur est enregistré. Ils ne contiennent ni configuration du préréglage, ni relevé de température, ni horodatage actualisé périodiquement. Réévaluer le même contexte de contrôle ne change pas ces valeurs. Velair ne stocke pas le préréglage actif séparément.
+
+La Vue d’ensemble utilise cette même identité pour l’icône à côté de la cible actuelle. Les Prochains événements et la préparation du Retour prévu indiquent le préréglage de leur bloc à venir ou de destination. Cet affichage n’ajoute ni capteur, ni interrogation périodique, ni stockage du préréglage actif, ni attribut au capteur de Confort.
 
 L’état de contrôle et l’état d’exécution sont volontairement séparés. Par exemple :
 

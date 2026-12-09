@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { handleLibraryItemClick } from "../../src/velair/views/library-item-interactions";
+import { handleLibraryItemClick, revealLibraryEditor } from "../../src/velair/views/library-item-interactions";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -56,5 +56,71 @@ describe("library row selection", () => {
     const shadow = row.querySelector(".action-host")!.attachShadow({ mode: "open" });
     shadow.innerHTML = '<button><span>Action</span></button>';
     shadow.querySelector<HTMLElement>("span")!.click();expect(select).not.toHaveBeenCalled();
+  });
+});
+
+function renderLibrary(editorTop: number, layoutClass = "template-library-layout") {
+  const layout = document.createElement("div");
+  layout.className = layoutClass;
+  layout.innerHTML = `
+    <div class="template-list-wrap"><button type="button">Choose</button></div>
+    <div class="template-detail" tabindex="-1"><input></div>
+  `;
+  document.body.append(layout);
+
+  const list = layout.querySelector<HTMLElement>(".template-list-wrap")!;
+  const editor = layout.querySelector<HTMLElement>(".template-detail")!;
+  const button = list.querySelector("button")!;
+  Object.defineProperty(list, "offsetWidth", { value: 300 });
+  Object.defineProperty(editor, "offsetWidth", { value: 300 });
+  vi.spyOn(list, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 240));
+  vi.spyOn(editor, "getBoundingClientRect").mockReturnValue(new DOMRect(0, editorTop, 300, 500));
+  const scrollIntoView = vi.fn();
+  editor.scrollIntoView = scrollIntoView;
+
+  function choose(rendered: Promise<unknown>) {
+    let done: Promise<void> | undefined;
+    button.addEventListener("click", event => { done = revealLibraryEditor(event, rendered); }, { once: true });
+    button.focus();
+    button.click();
+    return done;
+  }
+
+  return { button, editor, layout, choose, scrollIntoView };
+}
+
+describe("revealing a library editor", () => {
+  it.each(["template-library-layout", "preset-library-layout"])("focuses the editor in a stacked %s after rendering", async layoutClass => {
+    const { button, editor, choose, scrollIntoView } = renderLibrary(252, layoutClass);
+    let finishRender!: () => void;
+    const rendered = new Promise<void>(resolve => { finishRender = resolve; });
+    const revealed = choose(rendered);
+    expect(document.activeElement).toBe(button);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    finishRender();
+    await revealed;
+
+    expect(document.activeElement).toBe(editor);
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", block: "start", inline: "nearest" });
+  });
+
+  it("keeps focus and scroll at the list in a side-by-side layout", async () => {
+    const { button, choose, scrollIntoView } = renderLibrary(0);
+
+    await choose(Promise.resolve());
+
+    expect(document.activeElement).toBe(button);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("does not move the page after the library has been removed", async () => {
+    const { layout, choose, scrollIntoView } = renderLibrary(252);
+    const revealed = choose(Promise.resolve());
+    layout.remove();
+
+    await revealed;
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

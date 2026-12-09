@@ -224,6 +224,9 @@ class PreconditioningData(TypedDict):
     room_sensor_assist_minimum_margin: float
     room_sensor_assist_withdrawal_margin: float | None
     room_sensor_assist_target_limit_enabled: bool
+    room_sensor_assist_shutdown_enabled: bool
+    room_sensor_assist_minimum_on_seconds: int
+    room_sensor_assist_minimum_off_seconds: int
     room_sensor_assist_max_delta: float
     room_sensor_assist_debounce_seconds: int
 
@@ -1956,6 +1959,37 @@ def _normalize_preconditioning_anchors(raw: Any, zone_count: int) -> dict[str, d
     return {key: value for key, value in result.items() if key in retained}
 
 
+def validate_equipment_shutdown_seconds(value: Any) -> int:
+    """Accept only whole seconds, without truncating or coercing public values."""
+    if type(value) is not int or not 0 <= value <= 86400:
+        raise ValueError("Equipment shutdown times must be integer seconds between 0 and 86400")
+    return value
+
+
+def validate_equipment_shutdown_settings(settings: dict[str, Any]) -> None:
+    """Validate the final merged Room Assist settings before any mutation."""
+    enabled = settings.get("room_sensor_assist_shutdown_enabled", False)
+    if type(enabled) is not bool:
+        raise ValueError("Equipment shutdown enabled must be a boolean")
+    for key in ("room_sensor_assist_minimum_on_seconds", "room_sensor_assist_minimum_off_seconds"):
+        validate_equipment_shutdown_seconds(settings.get(key, 0))
+    if enabled:
+        try:
+            deadband = float(settings.get("room_sensor_assist_deadband", DEFAULT_ROOM_SENSOR_ASSIST_DEADBAND))
+        except (TypeError, ValueError, OverflowError) as err:
+            raise ValueError("Equipment shutdown requires a positive Room Assist deadband") from err
+        if not isfinite(deadband) or deadband <= 0:
+            raise ValueError("Equipment shutdown requires a positive Room Assist deadband")
+
+
+def _normalize_equipment_shutdown_seconds(value: Any) -> int:
+    """Leave malformed storage on the disabled-timing default."""
+    try:
+        return validate_equipment_shutdown_seconds(value)
+    except ValueError:
+        return 0
+
+
 def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
     """Normalize stored preconditioning settings."""
     data = raw_data if isinstance(raw_data, dict) else {}
@@ -2052,6 +2086,13 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
             data.get("room_sensor_assist_withdrawal_margin")
         ),
         "room_sensor_assist_target_limit_enabled": data.get("room_sensor_assist_target_limit_enabled") is True,
+        "room_sensor_assist_shutdown_enabled": data.get("room_sensor_assist_shutdown_enabled") is True,
+        "room_sensor_assist_minimum_on_seconds": _normalize_equipment_shutdown_seconds(
+            data.get("room_sensor_assist_minimum_on_seconds", 0)
+        ),
+        "room_sensor_assist_minimum_off_seconds": _normalize_equipment_shutdown_seconds(
+            data.get("room_sensor_assist_minimum_off_seconds", 0)
+        ),
         "room_sensor_assist_max_delta": _normalize_float(
             data.get("room_sensor_assist_max_delta"),
             DEFAULT_ROOM_SENSOR_ASSIST_MAX_DELTA,

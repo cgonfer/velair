@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-03 |
+| Referenzversion | 1.9.3-beta.9 |
+| Letzte Synchronisierung | 2026-12-08 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -31,9 +31,9 @@ Gib den **Versorgungsnamen** ein, wähle einen vorhandenen **Versorgungsschalter
 
 Der Versorgungszweck beschreibt die gemeinsame Anlage und ändert keine HVAC-Modi der Thermostate. Eine Wärmeversorgung reagiert ausschließlich auf Heizbedarf, eine Kälteversorgung ausschließlich auf Kühlbedarf.
 
-Jeder Listeneintrag zeigt Zweck, Thermostatanzahl, Schalter und gespeicherten Automatikstatus. Name, Schalter und Zweck bearbeitest du direkt in der oberen Zusammenfassung neben Aktivierung und Speichersymbol. Jede Einstellung erscheint einmal; ein separater Abschnitt Versorgungseinstellungen entfällt. **Schaltzustand** ist der beobachtete Entitätszustand, die Steuerungsübersicht in der Liste beschreibt die gespeicherte Einrichtung. Der Aktivierungsschalter ändert zunächst den Entwurf: Ein noch nicht gespeichertes Einschalten kann deshalb neben einem gespeicherten deaktivierten Status stehen. Bei deaktivierter oder ausgesetzter Steuerung wird kein Bedarf ausgewertet. Infotasten erklären diese Unterschiede, die Schalterzuständigkeit, den Zweck und die Zeitoptionen, ohne das Formular zu verlängern.
+Jeder Listeneintrag zeigt Zweck, Thermostatanzahl, Schalter und gespeicherten Automatikstatus. Name, Schalter und Zweck bearbeitest du direkt in der oberen Zusammenfassung neben der Aktivierung. Jede Einstellung erscheint einmal; ein separater Abschnitt Versorgungseinstellungen entfällt. **Schaltzustand** ist der beobachtete Entitätszustand, die Steuerungsübersicht in der Liste beschreibt die gespeicherte Einrichtung. Der Aktivierungsschalter ändert zunächst den Entwurf: Ein noch nicht gespeichertes Einschalten kann deshalb neben einem gespeicherten deaktivierten Status stehen. Bei deaktivierter oder ausgesetzter Steuerung wird kein Bedarf ausgewertet. Infotasten erklären diese Unterschiede, die Schalterzuständigkeit, den Zweck und die Zeitoptionen, ohne das Formular zu verlängern.
 
-**Versorgung entfernen** ist die Papierkorbtaste im Listeneintrag. Auch das Entfernen bleibt bis zum Speichern ein Entwurf. Öffne **Zeitoptionen**, **Bedarf und Hysterese** oder **Zugeordnete Thermostate** für die jeweiligen Einstellungen. Das Hilfesymbol neben dem Funktionstitel öffnet eine Zusammenfassung und diesen Leitfaden. Beim Wechsel zwischen Versorgungen bleiben Entwürfe erhalten. **Versorgungen speichern**, das Speichersymbol im Detailkopf, übernimmt die gesamte bearbeitete Liste einschließlich Entfernungen und bleibt auch nach dem Entfernen der letzten Versorgung verfügbar. Wie bei Vorlagen und Presets gibt es keine eigene Verwerfen-Taste. Beim Verlassen mit ungespeicherten Änderungen wirst du nach dem Verwerfen gefragt; beim Zurückkehren wird dann die gespeicherte Liste geladen. Während Speichern oder Fortsetzen läuft, wartet die Navigation.
+**Versorgung entfernen** ist die Papierkorbtaste im Listeneintrag. Auch das Entfernen bleibt bis zum Speichern ein Entwurf. Öffne **Zeitoptionen**, **Bedarf und Hysterese** oder **Zugeordnete Thermostate** für die jeweiligen Einstellungen. Das Hilfesymbol neben dem Funktionstitel öffnet eine Zusammenfassung und diesen Leitfaden. Beim Wechsel zwischen Versorgungen bleiben Entwürfe erhalten. **Versorgungen speichern** am unteren Rand des Editors übernimmt die gesamte bearbeitete Liste einschließlich Entfernungen. Beim Bearbeiten eines Entwurfs bleibt die Aktion sichtbar, wenn der Fußbereich unterhalb des sichtbaren Bereichs liegt. Sie bleibt auch nach dem Entfernen der letzten Versorgung in der leeren Liste verfügbar. Wie bei Vorlagen und Presets gibt es keine eigene Verwerfen-Taste. Beim Verlassen mit ungespeicherten Änderungen wirst du nach dem Verwerfen gefragt; beim Zurückkehren wird dann die gespeicherte Liste geladen. Während Speichern oder Fortsetzen läuft, wartet die Navigation.
 
 Setzt du alle bearbeiteten Werte auf ihre gespeicherten Werte zurück, wird der Entwurf aufgehoben. Live-Konfigurationsaktualisierungen und **Automatische Steuerung fortsetzen** sind wieder verfügbar. Gespeicherte Änderungen erreichen andere verbundene Panels auch ohne Änderung des geschätzten Bedarfs.
 
@@ -43,7 +43,7 @@ Zahlenfelder melden ungültige Eingaben während der Bearbeitung. Hysteresewerte
 
 Speichere ausdrücklich, um die Konfiguration anzuwenden. Eine aktivierte Versorgung überlässt Velair die alleinige automatische Steuerung ihres Schalters. Vermeide eine weitere Automation, die denselben Ausgang fortlaufend steuert.
 
-Speicherfehler erscheinen im Detailkopf neben der Speicheraktion. Konfigurationsfehler nennen Versorgung, Feld und Korrektur. Velair wählt die Versorgung, öffnet den passenden Abschnitt, markiert das Feld und setzt den Fokus darauf. Home-Assistant- oder Verbindungsfehler behalten ihre ursprüngliche Erklärung und werden keinem fremden Feld zugeordnet. Entwürfe bleiben für Korrektur und Wiederholung erhalten, auch nach Entfernen der letzten Versorgung.
+Speicherfehler erscheinen neben der Speicheraktion. Konfigurationsfehler nennen Versorgung, Feld und Korrektur. Velair wählt die Versorgung, öffnet den passenden Abschnitt, markiert das Feld und setzt den Fokus darauf. Home-Assistant- oder Verbindungsfehler behalten ihre ursprüngliche Erklärung und werden keinem fremden Feld zugeordnet. Entwürfe bleiben für Korrektur und Wiederholung erhalten, auch nach Entfernen der letzten Versorgung.
 
 <a id="live-status"></a>
 ## Live-Status
@@ -83,7 +83,7 @@ Das Diagramm in **Bedarf und Hysterese** folgt Änderungen von Zweck, Verhalten 
 
 Halte die Grenzen getrennter Wärme- und Kälteversorgungen auseinander, wenn sie denselben Bereichsthermostat verwenden. Große Stoppabstände können Heizbedarf erhalten, während Kühlen beginnt, oder umgekehrt. Versorgungen werten unabhängig aus und verriegeln gegensätzliche Ausgänge nicht. Verwende bei Bedarf geeignete Anlagenverriegelungen.
 
-Mindestens ein zugeordneter Thermostat mit gültigem Bedarf fordert die Versorgung an. Ein ausgeschalteter Thermostat oder eine inkompatible HVAC-Richtung fordert nichts an. Fehlende oder nicht verfügbare Temperaturdaten ergeben unbekannten Bedarf und bewahren keine alte Anforderung unbegrenzt. Andere gültige Räume können weiter Bedarf melden. Ohne gültig anfordernden Raum wird nach der konfigurierten Verzögerung ausgeschaltet.
+Mindestens ein zugeordneter Thermostat mit gültigem Bedarf fordert die Versorgung an. Ein ausgeschalteter Thermostat oder eine inkompatible HVAC-Richtung fordert nichts an, außer einer gültigen ausstehenden [Geräteabschaltungsanforderung](#equipment-shutdown) unter der Kontrolle von Room Assist. Fehlende oder nicht verfügbare Temperaturdaten ergeben unbekannten Bedarf und bewahren keine alte Anforderung unbegrenzt. Andere gültige Räume können weiter Bedarf melden. Ohne gültig anfordernden Raum wird nach der konfigurierten Verzögerung ausgeschaltet.
 
 Aktuelle Thermostatsollwerte gelten einschließlich manueller Änderungen und Ziele von adaptiver Vorkonditionierung oder geplanter Rückkehr. Ein pausierter Zeitplan deaktiviert die Versorgungsautomatik nicht. Gültige Bereiche verwenden standardmäßig die untere Grenze zum Heizen und die obere zum Kühlen. Bei festem Heizen oder Kühlen mit **Referenzsollwert** unter **Einstellungen → Klimageräte und Gruppen** nutzt die Versorgung dieselbe Grenze und die feste Modusrichtung. Ein mehrdeutiges Ziel kann keinen Bedarf anfordern.
 
@@ -101,6 +101,24 @@ Es gilt nur bestätigte aktuelle Steuerungsabsicht. Ein ungültiges oder noch ni
 Der korrigierte Thermostatsollwert wird nicht mit einem separaten Raumsensor verglichen. Room Assist kann die Versorgungsanforderung beenden, obwohl der Thermostat weiterhin denselben angepassten Sollwert meldet.
 
 Ohne Room Assist verwendet die Versorgung weiterhin den gemeldeten Thermostatsollwert und ihre normale Versorgungshysterese. Ein Vorbereitungsversatz kann diesen gemeldeten Sollwert ändern; nach seinem Entfernen bewertet die Versorgung das resultierende Ziel normal. Dieser Ablauf erhält weder Vorbereitungsvorrang noch eine besondere Beibehaltung der Anforderung.
+
+<a id="equipment-shutdown"></a>
+
+### Geräteabschaltung
+
+Die optionale [Geräteabschaltung](room-assist.de.md#equipment-shutdown) von Room Assist kann ein Klimagerät bei unverändertem Raumziel und unveränderter Hysterese ausgeschaltet halten. Die Versorgungssteuerung folgt demselben thermischen Bedarf; sie wendet keine eigene Hysterese auf den korrigierten Sollwert an und behandelt keinen geschützten Start als neues Raumziel.
+
+Bei neuem Raumbedarf beginnt die **Einschaltverzögerung** der Versorgung sofort, auch während das Klimagerät auf seine **Mindeststillstandszeit** wartet. Diese Zeiten laufen parallel zum verbleibenden Mindest-Aus-Schutz der Versorgung. Die Quelle darf nur starten, solange der Bedarf gültig bleibt und mindestens ein zugeordneter Verbraucher einen verfügbaren, angenommenen kompatiblen Ein-Modus und Zielwert hat. Das Klimagerät wartet nicht auf die Quelle, bevor es seine eigene Startanforderung annimmt.
+
+Beispiel: Hat das Klimagerät noch `60` Sekunden Schutz und verlangt die Versorgung `20` Sekunden durchgehenden Bedarf, starten beide Zähler mit dem Bedarf. Die Quelle kann nach `60` Sekunden starten, vorbehaltlich Zustellung und eigenem Schutz; es kommen dann keine weiteren `20` Sekunden hinzu. Durchgehender Bedarf eines anderen Raums setzt diese gemeinsame Bestätigungszeit nicht zurück.
+
+Endet der gesamte thermische Bedarf, beginnt die **Ausschaltverzögerung**, während eine **Mindestlaufzeit** eines Klimageräts noch läuft. Eine bereits eingeschaltete Quelle bleibt bis zum späteren zulässigen Zeitpunkt an; nach dem Gerätehalten beginnt keine neue volle Ausschaltverzögerung. Eine Mindestlaufzeithaltung allein startet keine ausgeschaltete Quelle. Andere Räume dürfen die Quelle weiter anfordern; ein nicht verfügbarer Verbraucher oder fehlgeschlagener Aus-Befehl darf den Bedarf nicht unbegrenzt festhalten.
+
+Die Ausgänge schützen unterschiedliche Geräte. Ihre Mindest-Aus-Intervalle beginnen an ihren eigenen Modus- oder Schalterwechseln; koordinierte Wartezeiten sind daher nicht immer ein einziges universelles Maximum. Automatische Regelung verkürzt keinen gültigen Schutz eines physischen Ausgangs, nur weil ein anderer fertig gewartet hat.
+
+Bei Verlust des Raumsensors stellt Room Assist den aktuell geplanten Modus und Zielwert wieder her, sobald der Anlaufschutz es zulässt. Erst nach angenommener Wiederherstellung wechselt die Versorgung zu ihrer normalen nativen Schätzung. Sind auch native Messwerte unbrauchbar, bleibt der Bedarf unbekannt. Eine manuelle Aussetzung der Versorgung bleibt während des ganzen Vorgangs bestehen.
+
+Verwende den Schalter für eine **separate gemeinsame Quelle**, etwa ein Kesselanforderungsrelais. Ein Schalter, der dasselbe verwaltete Klimagerät indirekt ausschaltet, erzeugt zwei Befehlswege für ein Gerät und wird als zweiter Abschaltaktor nicht unterstützt. Velair kann keine beliebigen physischen Beziehungen zwischen Schalter und Klimagerät ableiten. Das Room-Assist-Diagramm trennt Klimaanforderungen und Zustände zugeordneter Quellen; ein angenommener Befehl oder gemeldetes Ein belegt weder Wärmefluss noch Ventilöffnung oder physischen Kompressorbetrieb.
 
 <a id="timing-and-manual-control"></a>
 ## Zeitverhalten und manuelle Steuerung
@@ -121,15 +139,20 @@ Umbenennen oder Ändern eines derzeit ungenutzten Stoppabstands startet weder Be
 
 Ausschalten einer aktivierten Versorgung außerhalb von Velair pausiert die Automatik. Eine dauerhafte Home-Assistant-Benachrichtigung und ein Aktivitätseintrag erklären Ursache und Fortsetzungsbedarf. Der Grund steht auch bei **Automatik fortsetzen** und im Live-Status. Verfügbare Raumtemperaturen bleiben sichtbar. Fortsetzen wertet aktuellen Bedarf neu aus und schaltet nicht zwingend ein. Bei bestätigtem Bedarf beginnt eine neue Einschaltverzögerung; die Mindestausschaltzeit gilt weiter. Die Pause überlebt Neustarts und anderes Speichern. Deaktivieren oder Entfernen fordert Aus am zuvor gesteuerten Ausgang an.
 
-Externes Einschalten überstimmt die Automatik nicht. Melden alle zugeordneten Thermostate keinen Bedarf, schaltet Velair nach der Ausschaltverzögerung wieder aus. Bestätigt Home Assistant diesen Ausschaltübergang als Velairs Korrektur, erstellt Velair eine dauerhafte Benachrichtigung und einen mit dem Schalter verknüpften Aktivitätseintrag. Der Text nennt die Versorgung, erklärt das Rückgängigmachen einer externen Aktivierung wegen fehlenden geschätzten Heiz- oder Kühlbedarfs und verlinkt **Versorgungssteuerung** zur Prüfung oder Deaktivierung. Er unterstellt keine menschliche Ursache.
-
-Wiederholte Korrekturen derselben Versorgung und desselben Schalters werden pro Integrationslauf höchstens alle 15 Minuten gemeldet. Eine Schalterneuzuordnung beginnt einen neuen Meldezeitraum. Jede Versorgung verwendet eine Benachrichtigung; ein später zulässiger Hinweis ersetzt den vorherigen. Fehler bei der Übermittlung oder die bloße Annahme eines Dienstaufrufs ohne zugehörigen gemeldeten Ausschaltübergang erzeugen keine Erfolgsmeldung. Unbekannter Thermostatbedarf gilt nicht als bestätigter Nullbedarf. Eine Schalterintegration ohne Erhalt des Befehlskontexts ermöglicht keine dafür nötige Zuordnung. Diese Regeln ändern die Steuerung nicht und benötigen kein Polling. Fehler bei Benachrichtigung oder Aktivität unterbrechen die Steuerung nicht; Aktivität benötigt Home Assistants Aktivitäts-/Logbuchintegration. Pausenhinweise haben eine eigene Benachrichtigung und ein eigenes 15-Minuten-Limit; eine kürzliche Korrektur unterdrückt keine spätere Pause.
-
 Ein neueres manuelles Ausschalten hat Vorrang vor bereits laufendem Speichern oder Fortsetzen. Setze anschließend bei Bedarf erneut ausdrücklich fort. Auch Temperatureinheitenmigration und Neustart erhalten die manuelle Aussetzung.
 
 Nicht verfügbare Schalter oder fehlgeschlagene Befehle werden in der Versorgung angezeigt. Übermittlungsversuche sind begrenzt und werden nicht bei jedem Sensorupdate wiederholt. Die Annahme eines Befehls durch Home Assistant beweist keinen tatsächlichen Anlagenbetrieb.
 
 Importierte Versorgungen sind deaktiviert und ausgesetzt. Prüfe Ausgang und Räume, aktiviere die Versorgung, speichere und setze die automatische Steuerung bei Bedarf ausdrücklich fort.
+
+<a id="supply-correction-notices"></a>
+## Hinweise auf Versorgungskorrekturen
+
+Meldet Home Assistant bei aktiver Versorgungssteuerung einen eingeschalteten Schalter und besteht kein geschätzter Bedarf, fordert Velair nach der eingestellten Ausschaltverzögerung das Abschalten an. Wenn zur Einschaltmeldung kein passender Velair-Befehl vorliegt und Home Assistant einen zur Anforderung passenden Wechsel auf Aus meldet, gibt Velair einen einzelnen Korrekturhinweis aus. Eine Korrektur zählt nur, wenn der Home-Assistant-Kontext die Aus-Meldung mit der Anforderung verknüpft und feststeht, dass kein Bedarf besteht.
+
+Drei Korrekturen derselben Versorgung und desselben Schalters innerhalb von zehn Minuten lösen einen Hinweis auf wiederholte Korrekturen aus. Einzelne Korrekturen, wiederholte Korrekturen und die Aussetzung der Steuerung haben jeweils eine eigene Benachrichtigung und ein eigenes 15-Minuten-Limit pro Versorgung und Schalter. Wird ein anderer Schalter zugewiesen, beginnt die Zählung wiederholter Korrekturen von vorn. Velair erstellt eine dauerhafte Home-Assistant-Benachrichtigung. Ist die Aktivitätsintegration verfügbar, fügt Velair außerdem einen Eintrag für den Schalter unter **Aktivität** hinzu.
+
+Öffne unter **Aktivität** das Ereignis, bei dem der Schalter als eingeschaltet gemeldet wurde, und prüfe, ob Home Assistant eine auslösende Aktion oder Automation anzeigt. Ist nur eine Zustandsänderung verzeichnet, suche in den Protokollen der Geräteintegration nach einem Befehl oder einer Zustandsaktualisierung. Eine Integration kann zum Beispiel direkt nach der Anforderung Aus und später erneut Ein melden, während das physische Relais durchgehend eingeschaltet blieb. Die Hinweise beschreiben die gemeldeten Zustände und Velairs Ausschaltanforderungen. Prüfe anhand der Geräterückmeldung, ob das Relais tatsächlich geschaltet hat.
 
 <a id="preconditioning-master-and-performance"></a>
 ## Vorkonditionierungs-Master und Leistung

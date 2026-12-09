@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](shared-climate-supply.md) · [Esp
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.7 |
-| Ostatnia synchronizacja | 2026-12-03 |
+| Wersja odniesienia | 1.9.3-beta.9 |
+| Ostatnia synchronizacja | 2026-12-08 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -31,9 +31,9 @@ Podaj **Nazwę zasilania**, wybierz istniejący **Przełącznik zasilania**, **P
 
 Przeznaczenie opisuje, co zapewnia wspólne urządzenie. Nie zmienia trybów HVAC termostatów: źródło ogrzewania reaguje wyłącznie na zapotrzebowanie na ciepło, a źródło chłodzenia wyłącznie na chłód.
 
-Wpis listy pokazuje przeznaczenie, liczbę termostatów, przełącznik i zapisany stan sterowania automatycznego. Nazwę, przełącznik i przeznaczenie edytujesz bezpośrednio w górnym podsumowaniu obok włączenia i ikony zapisu. Każde ustawienie występuje raz; nie ma osobnej sekcji Ustawienia zasilania. **Stan przełącznika** to obserwowany stan encji, a podsumowanie sterowania na liście opisuje zapisaną konfigurację. Przełącznik włączenia edytuje wersję roboczą do czasu zapisu, więc niezapisane włączenie może współistnieć z zapisanym stanem Wyłączone. Przy wyłączonym lub zawieszonym sterowaniu zapotrzebowanie nie jest oceniane. Przyciski informacji objaśniają te różnice, własność przełącznika, przeznaczenie i ustawienia czasowe bez rozbudowy głównego formularza.
+Wpis listy pokazuje przeznaczenie, liczbę termostatów, przełącznik i zapisany stan sterowania automatycznego. Nazwę, przełącznik i przeznaczenie edytujesz bezpośrednio w górnym podsumowaniu obok przełącznika włączania. Każde ustawienie występuje raz; nie ma osobnej sekcji Ustawienia zasilania. **Stan przełącznika** to obserwowany stan encji, a podsumowanie sterowania na liście opisuje zapisaną konfigurację. Przełącznik włączenia edytuje wersję roboczą do czasu zapisu, więc niezapisane włączenie może współistnieć z zapisanym stanem Wyłączone. Przy wyłączonym lub zawieszonym sterowaniu zapotrzebowanie nie jest oceniane. Przyciski informacji objaśniają te różnice, własność przełącznika, przeznaczenie i ustawienia czasowe bez rozbudowy głównego formularza.
 
-**Usuń zasilanie** to przycisk kosza we wpisie listy. Usunięcie również pozostaje robocze do zapisu. Otwórz **Ustawienia czasowe**, **Zapotrzebowanie i histereza** lub **Powiązane termostaty**, aby zmienić daną część. Ikona pomocy obok tytułu funkcji otwiera podsumowanie i ten poradnik. Przełączanie między zasilaniami zachowuje niezapisane zmiany. **Zapisz zasilania**, ikona zapisu w nagłówku szczegółów, stosuje całą edytowaną listę wraz z usunięciami i pozostaje dostępna po usunięciu ostatniego wpisu. Tak jak w Szablonach i Presetach, nie ma osobnego przycisku odrzucenia. Opuszczenie karty z niezapisanymi zmianami wymaga decyzji o ich odrzuceniu; powrót wczytuje wtedy zapisaną listę. Nawigacja czeka podczas zapisu lub wznowienia.
+**Usuń zasilanie** to przycisk kosza we wpisie listy. Usunięcie również pozostaje robocze do zapisu. Otwórz **Ustawienia czasowe**, **Zapotrzebowanie i histereza** lub **Powiązane termostaty**, aby zmienić daną część. Ikona pomocy obok tytułu funkcji otwiera podsumowanie i ten poradnik. Przełączanie między zasilaniami zachowuje niezapisane zmiany. Opcja **Zapisz zasilania** u dołu edytora stosuje całą edytowaną listę wraz z usunięciami. Podczas edycji wersji roboczej opcja pozostaje widoczna, gdy dolna część edytora znajduje się poza ekranem. Jest dostępna również na pustej liście po usunięciu ostatniego zasilania. Tak jak w Szablonach i Presetach, nie ma osobnego przycisku odrzucenia. Opuszczenie karty z niezapisanymi zmianami wymaga decyzji o ich odrzuceniu; powrót wczytuje wtedy zapisaną listę. Nawigacja czeka podczas zapisu lub wznowienia.
 
 Przywrócenie wszystkich edytowanych wartości do zapisanych usuwa wersję roboczą. Ponownie dostępne są aktualizacje konfiguracji na żywo i **Wznów sterowanie automatyczne**. Zapisane zmiany docierają do innych połączonych paneli także bez zmiany szacowanego zapotrzebowania.
 
@@ -43,7 +43,7 @@ Pola liczbowe zgłaszają błędy podczas edycji. Histereza musi być skończona
 
 Zapisz jawnie, aby zastosować konfigurację. Włączenie zasilania daje Velair wyłączne automatyczne sterowanie wybranym przełącznikiem. Unikaj innej automatyzacji stale sterującej tym samym wyjściem.
 
-Błędy zapisu pojawiają się w nagłówku szczegółów obok akcji zapisu. Błąd konfiguracji wskazuje zasilanie, pole i poprawkę. Velair wybiera zasilanie, otwiera odpowiednią sekcję, oznacza pole i przenosi do niego fokus. Błędy Home Assistant lub połączenia zachowują oryginalne wyjaśnienie bez przypisywania do przypadkowego pola. Wersje robocze pozostają do poprawy i ponowienia, także po usunięciu ostatniego zasilania.
+Błędy zapisu pojawiają się obok akcji zapisu. Błąd konfiguracji wskazuje zasilanie, pole i poprawkę. Velair wybiera zasilanie, otwiera odpowiednią sekcję, oznacza pole i przenosi do niego fokus. Błędy Home Assistant lub połączenia zachowują oryginalne wyjaśnienie bez przypisywania do przypadkowego pola. Wersje robocze pozostają do poprawy i ponowienia, także po usunięciu ostatniego zasilania.
 
 <a id="live-status"></a>
 ## Stan na żywo
@@ -83,7 +83,7 @@ Wykres w **Zapotrzebowaniu i histerezie** zmienia się wraz z przeznaczeniem, sp
 
 Rozdziel progi osobnych zasilań ogrzewania i chłodzenia współdzielących termostat zakresowy. Duże odległości zatrzymania mogą utrzymywać zapotrzebowanie na ciepło, gdy zaczyna się chłodzenie, lub odwrotnie. Zasilania agregują zapotrzebowanie niezależnie i nie blokują wzajemnie przeciwstawnych wyjść. W razie potrzeby zastosuj odpowiednie blokady urządzeń.
 
-Źródło jest wymagane, gdy choć jeden powiązany termostat ma prawidłowe zapotrzebowanie. Wyłączony termostat lub niezgodny kierunek HVAC nie zgłasza zapotrzebowania. Brakujące lub niedostępne dane temperatury oznaczają nieznane zapotrzebowanie i nie zachowują wcześniejszego bez końca. Inne poprawne pomieszczenia nadal mogą zgłaszać potrzebę. Bez pomieszczenia z prawidłowym zapotrzebowaniem zasilanie wyłącza się po ustawionym opóźnieniu.
+Źródło jest wymagane, gdy choć jeden powiązany termostat ma prawidłowe zapotrzebowanie. Wyłączony termostat lub niezgodny kierunek HVAC nie zgłasza zapotrzebowania, poza prawidłowym oczekującym żądaniem [Wyłączania urządzenia](#equipment-shutdown) należącym do Room Assist. Brakujące lub niedostępne dane temperatury oznaczają nieznane zapotrzebowanie i nie zachowują wcześniejszego bez końca. Inne poprawne pomieszczenia nadal mogą zgłaszać potrzebę. Bez pomieszczenia z prawidłowym zapotrzebowaniem zasilanie wyłącza się po ustawionym opóźnieniu.
 
 Obowiązują aktualne cele termostatów, także ręczne i zastosowane przez przygotowanie lub Planowany powrót. Pauza harmonogramu nie wyłącza automatyki zasilania. Prawidłowy zakres używa domyślnie dolnej granicy dla ogrzewania i górnej dla chłodzenia. Dla stałego trybu z **Wartością zadaną odniesienia** w **Ustawienia → Urządzenia klimatyczne i grupy** zasilanie używa tej samej granicy i kierunku trybu. Niejednoznaczny cel nie może zgłaszać zapotrzebowania.
 
@@ -101,6 +101,24 @@ Używany jest wyłącznie potwierdzony, bieżący zamiar sterowania. Nieprawidł
 Skorygowany cel termostatu nie jest porównywany z osobnym czujnikiem pokojowym. Room Assist może zakończyć zapotrzebowanie na zasilanie, mimo że termostat nadal zgłasza tę samą skorygowaną nastawę.
 
 Bez Room Assist zasilanie nadal używa celu zgłaszanego przez termostat i zwykłej histerezy zasilania. Przesunięcie przygotowania może zmienić zgłaszaną nastawę; po jego usunięciu zasilanie zwyczajnie ocenia wynikowy cel. Ta ścieżka nie otrzymuje priorytetu przygotowania ani specjalnego podtrzymania zapotrzebowania.
+
+<a id="equipment-shutdown"></a>
+
+### Wyłączanie urządzenia
+
+Opcjonalne [Wyłączanie urządzenia](room-assist.pl.md#equipment-shutdown) w Room Assist może utrzymywać urządzenie wyłączone, zachowując aktualny cel pomieszczenia i histerezę. Sterowanie zasilaniem podąża za tym samym zapotrzebowaniem termicznym; nie stosuje własnej histerezy do skorygowanej nastawy ani nie traktuje chronionego oczekującego rozruchu jako nowego celu.
+
+Gdy pojawia się zapotrzebowanie, **Opóźnienie włączenia** Zasilania zaczyna się natychmiast, także podczas **Minimalnego czasu postoju** urządzenia. Te oczekiwania biegną równolegle z pozostałą ochroną minimalnego postoju samego zasilania. Źródło może ruszyć tylko przy nadal prawidłowym zapotrzebowaniu i co najmniej jednym powiązanym odbiorniku z dostępnym, zaakceptowanym zgodnym trybem włączenia i celem. Urządzenie nie czeka na włączenie źródła, zanim zaakceptuje własne żądanie rozruchu.
+
+Na przykład jeśli pozostaje `60` sekund ochrony urządzenia, a Zasilanie wymaga `20` sekund ciągłego zapotrzebowania, oba odliczania zaczynają się z zapotrzebowaniem. Źródło może ruszyć po `60` sekundach, zależnie od dostarczenia poleceń i własnej ochrony; nie dodaje wtedy kolejnych `20` sekund. Ciągłe zapotrzebowanie innego pomieszczenia nie zeruje wspólnego zegara potwierdzenia.
+
+Gdy ustaje łączne zapotrzebowanie termiczne, **Opóźnienie wyłączenia** zaczyna się, gdy nadal trwa **Minimalny czas pracy** któregoś urządzenia. Już włączone źródło jest utrzymywane do późniejszego dopuszczalnego terminu, bez nowego pełnego opóźnienia po podtrzymaniu urządzenia. Samo podtrzymanie minimalnego czasu pracy nie uruchamia wyłączonego źródła. Inne pomieszczenia mogą nadal go żądać; niedostępny odbiornik lub nieudane wyłączenie nie może podtrzymywać zapotrzebowania bez końca.
+
+Wyjścia chronią różne urządzenia. Minimalne okresy postoju liczą od własnych zmian trybu lub przełącznika, więc skoordynowane oczekiwania nie zawsze są jednym uniwersalnym maksimum. Automatyczne sterowanie nie skraca prawidłowej ochrony fizycznego wyjścia tylko dlatego, że inne skończyło czekać.
+
+Przy utracie czujnika pomieszczenia Room Assist przywraca aktualnie zaplanowany tryb i cel, gdy pozwala ochrona rozruchu. Zasilanie przechodzi do zwykłego natywnego szacowania dopiero po zaakceptowaniu przywrócenia. Jeśli odczyty natywne też są nieużyteczne, zapotrzebowanie jest nieznane. Ręczne wstrzymanie Zasilania pozostaje aktywne przez cały ten proces.
+
+Używaj przełącznika dla **odrębnego wspólnego źródła**, np. przekaźnika żądania kotła. Przełącznik pośrednio wyłączający to samo zarządzane urządzenie tworzy dwie drogi poleceń do jednego urządzenia i nie jest obsługiwany jako drugi element wykonawczy wyłączenia. Velair nie może wywnioskować dowolnych fizycznych powiązań przełącznika i urządzenia. Wykres Room Assist oddziela żądania urządzeń od stanów powiązanych źródeł; zaakceptowane polecenie lub zgłoszony stan włączenia nie dowodzi przepływu ciepła, otwarcia zaworu ani fizycznej pracy sprężarki.
 
 <a id="timing-and-manual-control"></a>
 ## Czas i sterowanie ręczne
@@ -121,15 +139,20 @@ Zmiana nazwy lub aktualnie nieużywanej odległości zatrzymania nie uruchamia p
 
 Wyłączenie aktywnego zasilania poza Velair wstrzymuje automatykę. Trwałe powiadomienie Home Assistant i wpis Aktywności wyjaśniają przyczynę i potrzebę wznowienia. Powód jest też obok **Wznów automatyczne sterowanie** i w stanie na żywo. Dostępne temperatury pozostają widoczne. Wznowienie ponownie ocenia aktualne zapotrzebowanie, nie musi włączać źródła. Potwierdzone zapotrzebowanie rozpoczyna nowe opóźnienie włączenia; minimalny czas wyłączenia nadal obowiązuje. Pauza zachowuje się po restarcie i innych zapisach. Wyłączenie funkcji lub usunięcie żąda wyłączenia wcześniej sterowanego wyjścia.
 
-Zewnętrzne włączenie nie nadpisuje automatyki. Gdy wszystkie powiązane termostaty nie zgłaszają zapotrzebowania, Velair wyłącza przełącznik po ustawionym opóźnieniu. Jeśli Home Assistant potwierdzi, że to przejście należy do korekty Velair, powstaje trwałe powiadomienie i wpis Aktywności powiązany z przełącznikiem. Wiadomość nazywa zasilanie, wyjaśnia cofnięcie zewnętrznej aktywacji z powodu braku szacowanego zapotrzebowania na ogrzewanie lub chłodzenie i odsyła do **Sterowania zasilaniem**, aby sprawdzić lub wyłączyć automatykę. Nie zakłada, że zmiany dokonał człowiek.
-
-Powtarzane korekty tego samego zasilania i przełącznika są zgłaszane najwyżej raz na 15 minut w bieżącym uruchomieniu integracji. Zmiana przełącznika rozpoczyna nowy okres zgłaszania. Każde zasilanie używa jednego powiadomienia; późniejszy dozwolony komunikat zastępuje poprzedni. Błędy wysyłania lub samo przyjęcie usługi bez pasującego zgłoszonego wyłączenia nie tworzą komunikatu sukcesu. Nieznane zapotrzebowanie termostatu nie jest potwierdzonym zerowym zapotrzebowaniem. Integracja przełącznika, która nie zachowuje kontekstu polecenia, nie dostarcza powiązania wymaganego dla takiego komunikatu. Te reguły nie zmieniają sterowania i nie wymagają odpytywania. Błędy powiadomień i Aktywności nie przerywają sterowania; Aktywność wymaga integracji aktywności/logbook Home Assistant. Powiadomienia o pauzie mają osobne powiadomienie i limit 15 minut; niedawna korekta nie ukrywa późniejszej pauzy.
-
 Nowsze ręczne wyłączenie ma pierwszeństwo przed trwającym zapisem lub wznowieniem. Jeśli chcesz dalej używać automatyki, wznów ją ponownie jawnie. Ręczne zawieszenie pozostaje zapisane również podczas migracji jednostek i restartu.
 
 Niedostępny przełącznik lub nieudane polecenie są pokazane przy zasilaniu. Próby dostarczenia są ograniczone i nie powtarzają się po każdej aktualizacji czujnika. Przyjęcie polecenia przez Home Assistant nie dowodzi fizycznej pracy urządzenia.
 
 Importowane zasilania są wyłączone i zawieszone. Sprawdź wyjście i pomieszczenia, włącz zasilanie, zapisz i jawnie wznów sterowanie automatyczne, gdy będzie to właściwe.
+
+<a id="supply-correction-notices"></a>
+## Powiadomienia o korektach zasilania
+
+Gdy sterowanie automatyczne jest aktywne, Home Assistant zgłasza włączenie przełącznika i nie ma szacowanego zapotrzebowania, Velair żąda wyłączenia po uwzględnieniu ustawionego opóźnienia. Jeśli zgłoszeniu włączenia nie odpowiada polecenie Velair, a Home Assistant zgłosi przejście do stanu wyłączonego powiązane z żądaniem, Velair wysyła pojedyncze powiadomienie o korekcie. Korekta jest liczona tylko wtedy, gdy kontekst Home Assistant wiąże zgłoszenie wyłączenia z żądaniem i wiadomo, że nie ma zapotrzebowania.
+
+Trzy korekty dotyczące tego samego zasilania i przełącznika w ciągu dziesięciu minut wywołują powiadomienie o powtarzających się korektach. Korekty pojedyncze, powtarzające się korekty i wstrzymania mają osobne powiadomienia i osobne limity jednego powiadomienia na 15 minut dla danego zasilania i przełącznika. Przypisanie innego przełącznika zeruje licznik powtarzających się korekt. Velair tworzy trwałe powiadomienie Home Assistant. Gdy integracja Aktywność jest dostępna, Velair dodaje też wpis przełącznika w sekcji **Aktywność**.
+
+Otwórz zdarzenie włączenia przełącznika w sekcji **Aktywność**, aby sprawdzić, czy Home Assistant wskazuje działanie lub automatyzację, która je spowodowała. Jeśli zarejestrowano tylko zmianę stanu, poszukaj polecenia lub odświeżenia stanu w dziennikach integracji urządzenia. Integracja może na przykład natychmiast po żądaniu zgłosić stan wyłączony, a później ponownie zgłosić stan włączony, choć fizyczny przekaźnik cały czas pozostawał włączony. Powiadomienia opisują zgłoszone stany i żądania wyłączenia Velair. Aby potwierdzić fizyczne przełączenie, sprawdź odpowiedź urządzenia.
 
 <a id="preconditioning-master-and-performance"></a>
 ## Nadrzędny termostat przygotowania i wydajność

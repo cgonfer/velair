@@ -48,7 +48,7 @@ class SettingsStorageContractTest(unittest.TestCase):
     def test_portable_32_converts_deltas_and_keeps_null(self):
         for withdrawal in (None, 0, .5):
             payload = self.payload(withdrawal, True)
-            self.assertEqual(payload["model_version"], 32)
+            self.assertEqual(payload["model_version"], 33)
             config = self.imported(payload, api_module.FAHRENHEIT)
             self.assertEqual(config["room_sensor_assist_minimum_margin"], 1.8)
             self.assertEqual(config["room_sensor_assist_withdrawal_margin"], None if withdrawal is None else withdrawal * 1.8)

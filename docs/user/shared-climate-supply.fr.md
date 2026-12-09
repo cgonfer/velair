@@ -8,8 +8,8 @@ Traductions: [Original en anglais](shared-climate-supply.md) · [Español](share
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-03 |
+| Version de référence | 1.9.3-beta.9 |
+| Dernière synchronisation | 2026-12-08 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -31,9 +31,9 @@ Renseignez le **Nom de l’alimentation**, choisissez un interrupteur existant, 
 
 La fonction décrit ce que fournit l’équipement partagé. Elle ne modifie pas les modes HVAC des thermostats : une source de chauffage répond uniquement à la demande de chaleur, une source de refroidissement uniquement à celle de froid.
 
-Chaque entrée indique la fonction, le nombre de thermostats, l’interrupteur choisi et l’état enregistré de la commande automatique. Modifiez le nom, l’interrupteur et la fonction directement dans le résumé supérieur, à côté de la commande d’activation et de l’icône d’enregistrement. Chaque réglage n’apparaît qu’une fois ; il n’y a pas de section séparée de réglages de l’alimentation. **État de l’interrupteur** correspond à l’état observé de l’entité ; le résumé de commande dans la liste décrit les réglages enregistrés. Le bouton d’activation modifie un brouillon jusqu’à l’enregistrement : il peut donc être activé sans enregistrement alors que l’état enregistré indique Désactivé. La demande n’est pas évaluée lorsque la commande est désactivée ou suspendue. Les boutons d’information expliquent ces distinctions, le contrôle exclusif, la fonction et la temporisation sans développer le formulaire principal.
+Chaque entrée indique la fonction, le nombre de thermostats, l’interrupteur choisi et l’état enregistré de la commande automatique. Modifiez le nom, l’interrupteur et la fonction directement dans le résumé supérieur, à côté de la commande d’activation. Chaque réglage n’apparaît qu’une fois ; il n’y a pas de section séparée de réglages de l’alimentation. **État de l’interrupteur** correspond à l’état observé de l’entité ; le résumé de commande dans la liste décrit les réglages enregistrés. Le bouton d’activation modifie un brouillon jusqu’à l’enregistrement : il peut donc être activé sans enregistrement alors que l’état enregistré indique Désactivé. La demande n’est pas évaluée lorsque la commande est désactivée ou suspendue. Les boutons d’information expliquent ces distinctions, le contrôle exclusif, la fonction et la temporisation sans développer le formulaire principal.
 
-Utilisez **Supprimer l’alimentation** (la corbeille) dans son entrée ; la suppression reste un brouillon jusqu’à l’enregistrement des alimentations. Développez **Options de temporisation**, **Demande et hystérésis** ou **Thermostats associés** pour modifier cette partie. L’aide à côté du titre ouvre un résumé et ce guide. Passer d’une alimentation à une autre conserve les modifications non enregistrées. **Enregistrer les alimentations**, l’icône dans l’en-tête du détail, applique toute la liste modifiée, suppressions comprises. Elle reste disponible dans l’état vide après suppression de la dernière alimentation. Comme dans Modèles et Préréglages, aucun bouton distinct ne permet d’abandonner les modifications. Quitter l’onglet avec des modifications demande si vous souhaitez les abandonner ; revenir restaure ensuite la liste enregistrée. La navigation attend la fin d’un enregistrement ou d’une demande de reprise.
+Utilisez **Supprimer l’alimentation** (la corbeille) dans son entrée ; la suppression reste un brouillon jusqu’à l’enregistrement des alimentations. Développez **Options de temporisation**, **Demande et hystérésis** ou **Thermostats associés** pour modifier cette partie. L’aide à côté du titre ouvre un résumé et ce guide. Passer d’une alimentation à une autre conserve les modifications non enregistrées. **Enregistrer les alimentations**, en bas de l’éditeur, applique toute la liste modifiée, suppressions comprises. L’action reste visible pendant la modification d’un brouillon lorsque le bas de l’éditeur est hors écran. Elle reste disponible dans l’état vide après suppression de la dernière alimentation. Comme dans Modèles et Préréglages, aucun bouton distinct ne permet d’abandonner les modifications. Quitter l’onglet avec des modifications demande si vous souhaitez les abandonner ; revenir restaure ensuite la liste enregistrée. La navigation attend la fin d’un enregistrement ou d’une demande de reprise.
 
 Rétablir toutes les valeurs enregistrées efface le brouillon : les mises à jour de configuration en direct et **Reprendre la commande automatique** redeviennent disponibles. Les modifications enregistrées atteignent les autres panneaux connectés même si la demande estimée ne change pas.
 
@@ -43,7 +43,7 @@ Les champs numériques signalent les valeurs invalides pendant la saisie. L’hy
 
 Enregistrez explicitement pour appliquer la configuration. Activer une alimentation donne à Velair le contrôle automatique exclusif de son interrupteur. Évitez qu’une autre automatisation commande continuellement la même sortie.
 
-Les échecs d’enregistrement apparaissent dans l’en-tête du détail, à côté de l’action d’enregistrement. Les erreurs de configuration identifient l’alimentation, le champ et la correction ; Velair sélectionne l’alimentation, ouvre la section concernée, marque le champ et lui donne le focus. Les erreurs Home Assistant ou de connexion conservent leur explication d’origine sans être attribuées à un champ sans rapport. Les brouillons restent disponibles pour corriger et réessayer, même après suppression de la dernière alimentation.
+Les échecs d’enregistrement apparaissent à côté de l’action d’enregistrement. Les erreurs de configuration identifient l’alimentation, le champ et la correction ; Velair sélectionne l’alimentation, ouvre la section concernée, marque le champ et lui donne le focus. Les erreurs Home Assistant ou de connexion conservent leur explication d’origine sans être attribuées à un champ sans rapport. Les brouillons restent disponibles pour corriger et réessayer, même après suppression de la dernière alimentation.
 
 <a id="live-status"></a>
 ## État en direct
@@ -83,7 +83,7 @@ L’**Hystérésis d’activation** est l’écart à la cible avant de demander
 
 Gardez séparés les seuils des alimentations en chauffage et en refroidissement partageant un thermostat à plage. De grandes distances d’arrêt peuvent maintenir une demande de chauffage alors que le refroidissement commence, ou inversement. Les alimentations agrègent la demande indépendamment ; elles ne fournissent aucun interverrouillage entre sorties opposées. Utilisez des interverrouillages d’équipement appropriés si nécessaire.
 
-La source est demandée dès qu’au moins un thermostat associé présente une demande valide. Un thermostat éteint ou une direction HVAC incompatible ne demande aucune alimentation. Les températures absentes ou indisponibles produisent une demande inconnue ; elles ne conservent pas indéfiniment une ancienne demande. Les autres pièces valides peuvent toujours demander l’alimentation. Sans pièce ayant une demande valide, l’arrêt est demandé après le délai configuré.
+La source est demandée dès qu’au moins un thermostat associé présente une demande valide. Un thermostat éteint ou une direction HVAC incompatible ne demande aucune alimentation, sauf une demande valide en attente d’[Arrêt de l’équipement](#equipment-shutdown) appartenant à Room Assist. Les températures absentes ou indisponibles produisent une demande inconnue ; elles ne conservent pas indéfiniment une ancienne demande. Les autres pièces valides peuvent toujours demander l’alimentation. Sans pièce ayant une demande valide, l’arrêt est demandé après le délai configuré.
 
 Les cibles actuelles sont utilisées, y compris les changements manuels et celles du préconditionnement adaptatif ou de Retour prévu. Une pause de programmation ne désactive pas le contrôle d’alimentation. Une plage valide utilise par défaut sa limite basse pour chauffer et haute pour refroidir. Pour une plage fixe Chauffage ou Refroidissement avec **Consigne de référence** dans **Paramètres → Équipements et groupes**, le contrôle utilise cette limite et la direction du mode fixe. Une cible ambiguë ne peut demander l’alimentation.
 
@@ -101,6 +101,24 @@ Seule l'intention de contrôle actuelle et confirmée est utilisée. Une cible a
 La cible corrigée du thermostat n'est pas comparée à un capteur externe de la pièce. Room Assist peut cesser de demander l'alimentation alors que le thermostat affiche encore la même cible ajustée.
 
 Sans Room Assist, l'alimentation utilise toujours la cible rapportée par le thermostat et son hystérésis normale. Un décalage de préparation peut modifier cette cible rapportée ; son retrait permet d'évaluer normalement la cible résultante. Aucune priorité de préparation ni rétention spéciale de demande n'est ajoutée à cette voie.
+
+<a id="equipment-shutdown"></a>
+
+### Arrêt de l’équipement
+
+L’[Arrêt de l’équipement](room-assist.fr.md#equipment-shutdown) facultatif de Room Assist peut maintenir un équipement éteint en conservant la cible et l’hystérésis actuelles de la pièce. Le Contrôle de l’alimentation suit cette même demande thermique ; il n’applique pas sa propre hystérésis à la consigne corrigée et ne traite pas un démarrage protégé en attente comme une nouvelle cible.
+
+À l’apparition d’une demande, le **Délai d’allumage** de l’Alimentation commence immédiatement, même pendant la **Durée minimale d’arrêt** de l’équipement. Ces attentes s’écoulent en parallèle de la protection minimale d’arrêt restante de l’alimentation. La source ne peut démarrer que si la demande reste valide et qu’au moins un terminal associé dispose d’un mode de marche compatible et d’une cible disponibles et acceptés. L’équipement n’attend pas l’allumage de la source pour accepter sa propre demande de démarrage.
+
+Par exemple, si l’équipement garde `60` secondes de protection et que l’Alimentation exige `20` secondes de demande continue, les deux décomptes commencent avec la demande. La source peut démarrer après `60` secondes, sous réserve de la transmission et de sa propre protection ; on n’ajoute pas encore `20` secondes. La demande continue d’une autre pièce ne réinitialise pas cette horloge partagée de confirmation.
+
+À la fin de la demande thermique globale, le **Délai d’arrêt** commence pendant qu’une **Durée minimale de marche** d’équipement se termine encore. Une source déjà allumée est maintenue jusqu’à l’échéance la plus tardive, sans nouveau délai d’extinction complet après le maintien de l’équipement. Ce maintien seul ne peut pas démarrer une source éteinte. Les autres pièces peuvent encore demander la source ; un terminal indisponible ou un échec de commande Arrêt ne peut pas maintenir la demande indéfiniment.
+
+Les sorties protègent des équipements différents. Leurs intervalles minimaux d’arrêt commencent à leurs propres transitions de mode ou d’interrupteur : les attentes coordonnées ne forment donc pas toujours un maximum universel unique. Le contrôle automatique ne raccourcit pas une protection valide d’une sortie physique parce qu’une autre a fini d’attendre.
+
+En cas de perte du capteur de pièce, Room Assist rétablit le mode et la cible actuellement programmés dès que la protection au démarrage le permet. L’Alimentation ne revient à son estimation native habituelle qu’après acceptation du rétablissement. Si les mesures natives sont également inutilisables, la demande est inconnue. Une suspension manuelle de l’Alimentation reste suspendue pendant tout le processus.
+
+Utilisez l’interrupteur pour une **source partagée distincte**, par exemple un relais de demande de chaudière. Un interrupteur qui arrête indirectement le même équipement géré crée deux voies de commande pour un appareil et n’est pas pris en charge comme second actionneur d’arrêt. Velair ne peut pas déduire des relations physiques arbitraires entre interrupteur et équipement. Le graphique Room Assist sépare demandes des équipements et états des sources associées ; une commande acceptée ou un état de marche ne prouve ni flux thermique, ni ouverture de vanne, ni fonctionnement physique du compresseur.
 
 <a id="timing-and-manual-control"></a>
 ## Temporisation et commande manuelle
@@ -121,15 +139,20 @@ Renommer une alimentation ou modifier une distance d’arrêt actuellement inuti
 
 Éteindre en dehors de Velair l’interrupteur d’une alimentation activée suspend le contrôle automatique. Une notification persistante de Home Assistant et une entrée Activité expliquent cet arrêt externe et la pause jusqu’à reprise. Le motif apparaît aussi près de **Reprendre la commande automatique** et dans État en direct. Les températures disponibles restent visibles pendant la pause. Reprenez le contrôle pour réévaluer la demande ; cela n’allume pas nécessairement l’alimentation. Un nouveau délai d’allumage commence lorsque la demande est confirmée, et la durée minimale d’arrêt reste applicable. La suspension est enregistrée entre les redémarrages. Enregistrer d’autres modifications ne l’efface pas. Désactiver ou supprimer demande l’arrêt de l’ancienne sortie.
 
-Allumer l’interrupteur hors de Velair ne remplace pas la commande automatique. Si tous les thermostats associés ne signalent aucune demande, Velair l’éteint après le délai configuré. Si Home Assistant confirme que cette transition d’arrêt appartient à la correction de Velair, celui-ci crée une notification persistante et une entrée Activité associée à l’interrupteur. Le message nomme l’alimentation, explique qu’une activation externe a été corrigée parce que la commande automatique n’avait aucune demande estimée de chauffage ou de refroidissement et fournit un lien vers **Contrôle de l’alimentation** pour vérifier ou désactiver la commande. Il ne suppose pas qu’une personne a provoqué le changement.
-
-Les corrections répétées pour la même alimentation et le même interrupteur sont signalées au maximum une fois toutes les 15 minutes pendant l’exécution actuelle de l’intégration. Réaffecter l’interrupteur ouvre une nouvelle période. Les avis de pause ont une notification et une limite de 15 minutes séparées ; une correction récente ne masque pas une pause ultérieure. Un avis de correction ultérieur autorisé remplace seulement l’avis de correction précédent. Les échecs de transmission ou l’acceptation d’un service sans transition d’arrêt correspondante ne produisent pas d’avis de réussite. Une demande inconnue n’est pas présentée comme une absence confirmée de demande. Une intégration d’interrupteur qui ne conserve pas le contexte de commande ne permet pas l’attribution nécessaire à cet avis. Ces règles ne modifient pas la commande et ne nécessitent aucun sondage. Les échecs des notifications ou d’Activité n’interrompent pas la commande ; Activité nécessite l’intégration activité/logbook de Home Assistant.
-
 Un arrêt manuel plus récent prime sur un enregistrement ou une reprise déjà en cours. Reprenez explicitement de nouveau si vous souhaitez la commande automatique après cet arrêt. La suspension manuelle reste également enregistrée pendant une migration des unités et un redémarrage.
 
 Un interrupteur indisponible ou une commande échouée apparaît dans l’alimentation. Les tentatives de transmission sont limitées et ne se répètent pas à chaque mise à jour d’un capteur. L’acceptation d’une commande par Home Assistant ne prouve pas le fonctionnement physique de l’équipement.
 
 Les alimentations importées sont désactivées et suspendues. Vérifiez la sortie et les pièces, activez l’alimentation, enregistrez puis reprenez explicitement la commande automatique lorsque cela convient.
+
+<a id="supply-correction-notices"></a>
+## Avis de correction de l’alimentation
+
+Si le contrôle automatique est actif, que Home Assistant signale que l’interrupteur est en marche et qu’il n’y a aucune demande estimée, Velair demande l’arrêt après le délai configuré. Si la mise en marche signalée ne correspond à aucune commande de Velair et que Home Assistant signale un passage à l’arrêt correspondant à sa demande, Velair publie un avis de correction individuel. Une correction est comptabilisée uniquement si le contexte Home Assistant relie le passage à l’arrêt à la demande de Velair et si l’absence de demande est établie.
+
+Trois corrections pour la même alimentation et le même interrupteur en dix minutes déclenchent un avis de corrections répétées. Les corrections individuelles, les corrections répétées et les suspensions ont chacune leur propre notification et leur propre limite d’une fois toutes les 15 minutes par alimentation et par interrupteur. Réattribuer l’interrupteur remet à zéro le compteur de corrections répétées. Velair publie une notification persistante dans Home Assistant. Si l’intégration Activité est disponible, Velair ajoute également une entrée pour l’interrupteur dans **Activité**.
+
+Ouvrez l’événement de mise en marche de l’interrupteur dans **Activité** pour voir si Home Assistant indique l’action ou l’automatisation qui l’a déclenché. Si seul un changement d’état est enregistré, recherchez une commande ou une actualisation de l’état dans les journaux de l’intégration de l’appareil. Une intégration peut par exemple signaler un arrêt dès qu’elle reçoit la demande, puis signaler à nouveau l’état en marche alors que le relais physique est resté enclenché. Les avis décrivent les états signalés et les demandes d’arrêt de Velair. Consultez le retour d’état de l’appareil pour vérifier la commutation physique.
 
 <a id="preconditioning-master-and-performance"></a>
 ## Maître de préconditionnement et performances

@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](planned-return.md) · [Español](
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.7 |
-| Ostatnia synchronizacja | 2026-12-03 |
+| Wersja odniesienia | 1.9.3-beta.9 |
+| Ostatnia synchronizacja | 2026-12-08 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -57,7 +57,9 @@ Bez przyjętego przyszłego powrotu zwinięta lista podaje liczby zapisanych mo�
 
 Rozwiń **Przygotowanie pomieszczeń**, aby zobaczyć każdą zarządzaną encję.
 
-Każdy wiersz identyfikuje pomieszczenie, źródło harmonogramu docelowego i stan przygotowania. Encja nieobecna w bezpośrednio wybranym Profilu lub Profilach przypisanych do konfiguracji docelowej nadal używa harmonogramu **Domyślny**; jawnie wybrane zachowanie normalne również korzysta z harmonogramu domyślnego. Harmonogram Profilu pokazuje jego nazwę. Pauza Profilu docelowego, wyłączona strefa i wykonywanie zewnętrzne są osobno opisane, nie jako działanie przy przyjeździe. Bez adaptacyjnego przygotowania lokalne włączone pomieszczenie wykonuje efektywny harmonogram przy przyjeździe; nie jest automatycznie wykluczone ze zmian konfiguracji.
+Każdy wiersz identyfikuje pomieszczenie, źródło harmonogramu docelowego i stan przygotowania. Jeśli blok docelowy używa presetu Velair, obok celu lub działania na czas przyjazdu pojawia się ikona termometru. Najedź na nią, dotknij jej lub ustaw na niej fokus klawiaturą, aby otworzyć standardową pomoc kontekstową z treścią **Preset: pełna nazwa**. Ikona oznacza preset na czas przyjazdu, również gdy konfiguracja nieobecności nadal wstrzymuje działanie w pomieszczeniu. Jeśli ustawienia wpisano bezpośrednio w bloku docelowym, ikona się nie pojawia.
+
+Encja nieobecna w bezpośrednio wybranym Profilu lub Profilach przypisanych do konfiguracji docelowej nadal używa harmonogramu **Domyślny**; jawnie wybrane zachowanie normalne również korzysta z harmonogramu domyślnego. Harmonogram Profilu pokazuje jego nazwę. Pauza Profilu docelowego, wyłączona strefa i wykonywanie zewnętrzne są osobno opisane, nie jako działanie przy przyjeździe. Bez adaptacyjnego przygotowania lokalne włączone pomieszczenie wykonuje efektywny harmonogram przy przyjeździe; nie jest automatycznie wykluczone ze zmian konfiguracji.
 
 Gdy nie zaplanowano przyszłego powrotu, lista opisuje możliwości zapisanej konfiguracji, a nie prognozę wcześniejszego rozpoczęcia przygotowania. Po przyjęciu powrotu wyznacza cel każdej strefy na przyjazd i pokazuje oczekiwanie, przygotowywanie, osiągnięcie celu, zawieszenie lub niedostępność z powodem. Brak odczytu temperatury lub prawidłowego szacunku uniemożliwia wcześniejsze przygotowanie; Wzmocnienie, regulacja ręczna i jawne pauzy zachowują pierwszeństwo. Bez **Zastosuj konfigurację nieobecności teraz** wyjście, które nie zostało potwierdzone, nie może być pokazane jako trwające przygotowanie. **Przygotowanie** opisuje aktywny zamiar Velair, nie potwierdzenie odbioru polecenia lub pracy fizycznej. **Cel osiągnięty** oznacza bieżącą zmierzoną temperaturę w tolerancji przygotowania i może być prawdziwe przed wyjściem; nie rozpoczyna nieobecności ani nie omija potwierdzenia.
 

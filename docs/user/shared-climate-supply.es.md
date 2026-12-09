@@ -8,8 +8,8 @@ Traducciones: [Original en inglés](shared-climate-supply.md) · [Español](shar
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.7 |
-| Última sincronización | 2026-12-03 |
+| Versión de referencia | 1.9.3-beta.9 |
+| Última sincronización | 2026-12-08 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -31,9 +31,9 @@ Indica el **Nombre del suministro**, elige un interruptor existente, selecciona 
 
 La función describe qué proporciona el equipo compartido. No cambia los modos HVAC de los termostatos: una fuente de calor solo responde a demanda de calefacción y una fuente de frío solo a demanda de refrigeración.
 
-Cada entrada muestra la función, el número de termostatos, el interruptor elegido y el estado guardado del control automático. Edita el nombre, el interruptor y la función directamente en el resumen superior, junto al control de habilitación y el icono de guardar. Cada ajuste aparece una sola vez; no hay una sección separada de ajustes del suministro. **Estado del interruptor** es el estado observado de la entidad; el resumen del listado describe la configuración guardada. El interruptor de habilitación edita un borrador hasta guardar, por lo que puede estar habilitado sin guardar mientras el estado guardado indica Deshabilitado. La demanda no se evalúa con el control deshabilitado o suspendido. Los botones de información explican estas diferencias, el control exclusivo del interruptor, la función y la temporización sin ampliar el formulario principal.
+Cada entrada muestra la función, el número de termostatos, el interruptor elegido y el estado guardado del control automático. Edita el nombre, el interruptor y la función directamente en el resumen superior, junto al control de habilitación. Cada ajuste aparece una sola vez; no hay una sección separada de ajustes del suministro. **Estado del interruptor** es el estado observado de la entidad; el resumen del listado describe la configuración guardada. El interruptor de habilitación edita un borrador hasta guardar, por lo que puede estar habilitado sin guardar mientras el estado guardado indica Deshabilitado. La demanda no se evalúa con el control deshabilitado o suspendido. Los botones de información explican estas diferencias, el control exclusivo del interruptor, la función y la temporización sin ampliar el formulario principal.
 
-Usa **Eliminar suministro** (la papelera) en su entrada del listado; la eliminación es un borrador hasta guardar los suministros. Despliega **Opciones de temporización**, **Demanda e histéresis** o **Termostatos asociados** para editar esa parte. La ayuda junto al título abre un resumen y esta guía. Cambiar de suministro conserva los cambios sin guardar. **Guardar suministros**, el icono de la cabecera de detalle, aplica el listado editado completo, incluidas las eliminaciones. Sigue disponible en el estado vacío tras eliminar el último suministro. Como en Plantillas y Presets, no hay un botón separado para descartar. Salir de la pestaña con cambios solicita confirmación para descartarlos; al regresar se recupera el listado guardado. La navegación espera mientras se guarda o reanuda el control.
+Usa **Eliminar suministro** (la papelera) en su entrada del listado; la eliminación es un borrador hasta guardar los suministros. Despliega **Opciones de temporización**, **Demanda e histéresis** o **Termostatos asociados** para editar esa parte. La ayuda junto al título abre un resumen y esta guía. Cambiar de suministro conserva los cambios sin guardar. **Guardar suministros**, al pie del editor, aplica el listado editado completo, incluidas las eliminaciones. La acción permanece visible al editar un borrador si el pie queda fuera de la vista. Sigue disponible en el estado vacío tras eliminar el último suministro. Como en Plantillas y Presets, no hay un botón separado para descartar. Salir de la pestaña con cambios solicita confirmación para descartarlos; al regresar se recupera el listado guardado. La navegación espera mientras se guarda o reanuda el control.
 
 Devolver todos los valores editados a sus valores guardados elimina el borrador, permitiendo de nuevo las actualizaciones de configuración y **Reanudar control automático**. Los cambios guardados llegan a otros paneles conectados aunque no cambie la demanda estimada.
 
@@ -43,7 +43,7 @@ Los campos numéricos indican los valores no válidos mientras editas. La histé
 
 Guarda expresamente para aplicar la configuración. Habilitar el suministro da a Velair el control automático exclusivo del interruptor elegido. Evita que otra automatización controle continuamente la misma salida.
 
-Los fallos de guardado aparecen junto a la acción de guardar en la cabecera de detalle. Los errores de configuración identifican el suministro, el campo y la corrección; Velair selecciona ese suministro, abre su sección y marca y enfoca el campo. Los errores de Home Assistant o conexión conservan su explicación original sin atribuirlos a un campo ajeno. Los borradores se conservan para corregir y reintentar, incluso tras eliminar el último suministro.
+Los fallos de guardado aparecen junto a la acción de guardar. Los errores de configuración identifican el suministro, el campo y la corrección; Velair selecciona ese suministro, abre su sección y marca y enfoca el campo. Los errores de Home Assistant o conexión conservan su explicación original sin atribuirlos a un campo ajeno. Los borradores se conservan para corregir y reintentar, incluso tras eliminar el último suministro.
 
 <a id="live-status"></a>
 ## Estado en directo
@@ -83,7 +83,7 @@ La **Histéresis de activación** es la diferencia de temperatura respecto al ob
 
 Mantén separados los umbrales de suministros de calor y frío que compartan un termostato con intervalo. Una distancia de parada grande puede mantener la solicitud de calor mientras empieza la de frío o a la inversa. Los suministros agregan demanda de forma independiente; no proporcionan un interbloqueo entre salidas opuestas. Utiliza interbloqueos de equipo adecuados cuando sean necesarios.
 
-Se solicita la fuente cuando al menos un termostato asociado tiene demanda válida. Un termostato apagado o con dirección HVAC incompatible no solicita suministro. Los datos de temperatura ausentes o no disponibles producen demanda desconocida; no conservan indefinidamente una solicitud anterior. Otras habitaciones válidas pueden seguir solicitando suministro. Sin habitaciones con demanda válida, se solicita el apagado tras el retardo configurado.
+Se solicita la fuente cuando al menos un termostato asociado tiene demanda válida. Un termostato apagado o con dirección HVAC incompatible no solicita suministro, salvo una solicitud válida pendiente de [Apagado del equipo](#equipment-shutdown) que pertenezca a Room Assist. Los datos de temperatura ausentes o no disponibles producen demanda desconocida; no conservan indefinidamente una solicitud anterior. Otras habitaciones válidas pueden seguir solicitando suministro. Sin habitaciones con demanda válida, se solicita el apagado tras el retardo configurado.
 
 Se usan los objetivos actuales, incluidos los cambios manuales y los de Preacondicionamiento adaptativo o Regreso a casa. Pausar un horario no deshabilita el control del suministro. Un intervalo válido usa por defecto el límite inferior para calefacción y el superior para refrigeración. Para un intervalo fijo de Calor o Frío con **Consigna de referencia** en **Ajustes → Equipos y grupos**, se usa ese límite y la dirección del modo fijo. Un objetivo ambiguo no solicita suministro.
 
@@ -101,6 +101,24 @@ Solo se utiliza la intención de control actual confirmada. Un objetivo asistido
 El objetivo corregido del termostato no se compara con un sensor externo de habitación. Room Assist puede dejar de solicitar suministro aunque el termostato siga comunicando el mismo objetivo ajustado.
 
 Sin Room Assist, el suministro sigue usando el objetivo comunicado por el termostato y su histéresis normal. Una compensación de preparación puede cambiar ese objetivo comunicado; al retirarla, el suministro evalúa el objetivo resultante de forma normal. Esta vía no añade prioridad de preparación ni retención especial de demanda.
+
+<a id="equipment-shutdown"></a>
+
+### Apagado del equipo
+
+El [Apagado del equipo](room-assist.es.md#equipment-shutdown) opcional de Room Assist puede mantener un equipo apagado conservando el objetivo y la histéresis actuales de la habitación. El Control de suministro sigue esa misma demanda térmica; no aplica su propia histéresis a la consigna corregida ni interpreta un arranque protegido pendiente como un nuevo objetivo.
+
+Cuando aparece demanda, la **Retardo de encendido** del Suministro empieza inmediatamente, incluso mientras el equipo espera su **Tiempo mínimo apagado**. Ambas esperas transcurren junto con la protección mínima de apagado restante del propio suministro. La fuente solo puede arrancar si la demanda sigue siendo válida y al menos un terminal asociado dispone de un modo encendido compatible y un objetivo disponibles y aceptados. El equipo no espera a que se encienda la fuente para aceptar su propia solicitud de arranque.
+
+Por ejemplo, si quedan `60` segundos de protección del equipo y el Suministro exige `20` segundos de demanda continua, ambas cuentas empiezan con la demanda. La fuente puede arrancar tras `60` segundos, sujeta a la entrega y su propia protección; no se añaden entonces otros `20` segundos. La demanda continua de otra habitación no reinicia ese reloj compartido de confirmación.
+
+Cuando termina la demanda térmica conjunta, la **Retardo de apagado** empieza mientras aún termina el **Tiempo mínimo encendido** de algún equipo. Una fuente ya encendida se retiene hasta el último momento habilitado, sin iniciar otra demora completa tras la retención del equipo. Una retención mínima de encendido, por sí sola, no puede arrancar una fuente apagada. Otras habitaciones pueden mantener la fuente solicitada; un terminal no disponible o una orden de Apagado fallida no pueden retener la demanda indefinidamente.
+
+Las salidas protegen equipos distintos. Sus mínimos de apagado empiezan en sus propias transiciones de modo o interruptor, por lo que las esperas coordinadas no siempre son un único máximo universal. El control automático no acorta una protección válida de una salida física porque otra haya terminado de esperar.
+
+Si se pierde el sensor de habitación, Room Assist devuelve el equipo al modo y objetivo programados actuales cuando lo permite la protección de arranque. El Suministro solo vuelve a su estimación nativa normal tras aceptarse esa restauración. Si tampoco hay lecturas nativas utilizables, la demanda es desconocida. Una suspensión manual del Suministro permanece suspendida durante todo el proceso.
+
+Usa el interruptor para una **fuente compartida distinta**, como un relé de solicitud de caldera. Un interruptor que apaga indirectamente el mismo equipo gestionado crea dos vías de órdenes para un dispositivo y no se admite como segundo actuador de apagado. Velair no puede deducir relaciones físicas arbitrarias entre un interruptor y un equipo. El gráfico de Room Assist separa las solicitudes del equipo y los estados de las fuentes asociadas; una orden aceptada o un estado encendido no prueban flujo de calor, apertura de válvula ni funcionamiento físico del compresor.
 
 <a id="timing-and-manual-control"></a>
 ## Temporización y control manual
@@ -121,15 +139,20 @@ Renombrar un suministro o editar una distancia de parada que no se usa no reinic
 
 Apagar fuera de Velair el interruptor de un suministro habilitado suspende el control automático. Una notificación persistente de Home Assistant y una entrada de Actividad explican que se apagó fuera de Velair y seguirá en pausa hasta reanudar. El motivo también aparece junto a **Reanudar control automático** y en Estado en directo. Las temperaturas disponibles siguen visibles durante la pausa. Usa **Reanudar control automático** para evaluar de nuevo la demanda; reanudar no enciende necesariamente el suministro. Comienza un nuevo retardo de encendido cuando se confirma la demanda y sigue aplicándose el mínimo apagado. La suspensión se guarda entre reinicios. Guardar otros cambios no la elimina. Deshabilitar o eliminar solicita apagar la salida anterior.
 
-Encender el interruptor fuera de Velair no anula el control automático. Si todos los termostatos asociados informan de ausencia de demanda, Velair lo apaga tras el retardo configurado. Si Home Assistant confirma que esa transición pertenece a la corrección de Velair, este crea una notificación persistente y una entrada de Actividad asociada al interruptor. El mensaje identifica el suministro, explica que se corrigió una activación externa porque el control automático no tenía demanda estimada de calefacción o refrigeración y enlaza a **Control de suministro** para revisar o deshabilitar el control. No supone que el cambio lo hiciera una persona.
-
-Las correcciones repetidas del mismo suministro e interruptor se notifican como máximo una vez cada 15 minutos durante la ejecución actual de la integración. Reasignar el interruptor inicia un nuevo periodo. Los avisos de pausa usan una notificación y un límite de 15 minutos separados; una corrección reciente no oculta una pausa posterior. Un aviso de corrección posterior permitido sustituye solo al aviso de corrección anterior. Los fallos de entrega o la aceptación del servicio sin una transición de apagado correspondiente no generan un aviso de éxito. La demanda desconocida no se presenta como ausencia confirmada de demanda. Una integración de interruptor que no conserve el contexto de la orden no permite atribuir el cambio para este aviso. Estas reglas no cambian el control ni requieren sondeo. Los fallos de notificación y Actividad no interrumpen el control; Actividad requiere la integración de actividad/logbook de Home Assistant.
-
 Un apagado manual más reciente tiene prioridad frente a un guardado o reanudación ya en curso. Reanuda expresamente otra vez si quieres recuperar el control tras ese apagado. La suspensión manual también permanece guardada durante la migración de unidades de temperatura y el reinicio.
 
 Un interruptor no disponible o una orden fallida aparecen en el suministro. Los intentos de entrega están limitados y no se repiten con cada actualización de sensor. Que Home Assistant acepte una orden no demuestra que el equipo físico haya funcionado.
 
 Los suministros importados quedan deshabilitados y suspendidos. Revisa salida y habitaciones, habilita el suministro, guarda y reanuda expresamente el control cuando corresponda.
+
+<a id="supply-correction-notices"></a>
+## Avisos de corrección del suministro
+
+Si el control automático está activo, Home Assistant informa que el interruptor está encendido y no hay demanda estimada, Velair solicita el apagado tras aplicar el retardo configurado. Si el encendido comunicado no tiene una orden de Velair asociada y Home Assistant informa de una transición a apagado que corresponde a su solicitud, Velair emite un aviso individual. La corrección solo cuenta si el contexto de Home Assistant vincula el apagado comunicado con la solicitud y se sabe que no hay demanda.
+
+Tres correcciones del mismo suministro e interruptor en diez minutos generan un aviso de correcciones repetidas. Los avisos de corrección individual, correcciones repetidas y pausa tienen cada uno su propia notificación y un límite independiente de una cada 15 minutos por suministro e interruptor. Reasignar el interruptor reinicia el recuento de correcciones repetidas. Velair publica una notificación persistente de Home Assistant. Si la integración de Actividad está disponible, también añade una entrada del interruptor en **Actividad**.
+
+Abre el evento de encendido del interruptor en **Actividad** para ver si Home Assistant muestra qué acción o automatización lo inició. Si solo hay un cambio de estado, busca una orden o una actualización de estado en los registros de la integración del dispositivo. Por ejemplo, una integración puede informar que el interruptor se ha apagado nada más recibir la solicitud y volver a indicar que está encendido mientras el relé físico se ha mantenido encendido todo el tiempo. Los avisos describen los estados comunicados y las solicitudes de apagado de Velair. Consulta la respuesta del dispositivo para verificar si el relé llegó a conmutar.
 
 <a id="preconditioning-master-and-performance"></a>
 ## Maestro de preacondicionamiento y rendimiento

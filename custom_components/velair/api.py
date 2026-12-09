@@ -74,6 +74,8 @@ from .models import (
     normalize_panel_settings,
     normalize_preconditioning_data,
     validate_preconditioning_dependencies,
+    validate_equipment_shutdown_seconds,
+    validate_equipment_shutdown_settings,
     normalize_preconditioning_learning_data,
     normalize_sensor_entity_id,
     preconditioning_comfort_percentile,
@@ -88,6 +90,7 @@ from .models import (
     validate_planned_return,
 )
 from .room_sensor_schedule import normalize_room_sensor_schedule
+from .panel_navigation import valid_navigation_update
 from .planned_return_targets import target_from_mapping
 from .library_order import LIBRARIES, library_settings, ordered_library_items, project_library_order
 from .room_assist_braking import validate_high_braking_steps
@@ -109,7 +112,7 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 32
+EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
     "room_groups",
@@ -161,6 +164,21 @@ def _high_braking_steps(value: Any) -> int:
         return validate_high_braking_steps(value)
     except ValueError as err:
         raise vol.Invalid(str(err)) from err
+
+
+def _equipment_shutdown_seconds(value: Any) -> int:
+    """Validate shutdown timing without accepting booleans or fractional input."""
+    try:
+        return validate_equipment_shutdown_seconds(value)
+    except ValueError as err:
+        raise vol.Invalid(str(err)) from err
+
+
+def _equipment_shutdown_enabled(value: Any) -> bool:
+    """Do not coerce strings, numbers or null into an actuator option."""
+    if type(value) is not bool:
+        raise vol.Invalid("Equipment shutdown enabled must be a boolean")
+    return value
 
 
 def _sensor_entity_id(value: Any) -> str:
@@ -278,6 +296,9 @@ PRECONDITIONING_SCHEMA = vol.Schema(
             None, vol.All(vol.Coerce(float), vol.Range(min=0, max=18.0)),
         ),
         vol.Optional("room_sensor_assist_target_limit_enabled"): bool,
+        vol.Optional("room_sensor_assist_shutdown_enabled"): _equipment_shutdown_enabled,
+        vol.Optional("room_sensor_assist_minimum_on_seconds"): _equipment_shutdown_seconds,
+        vol.Optional("room_sensor_assist_minimum_off_seconds"): _equipment_shutdown_seconds,
         vol.Optional("room_sensor_assist_max_delta"): vol.All(
             vol.Coerce(float),
             vol.Range(min=0.1, max=18.0),
@@ -380,6 +401,8 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_apply_target_range_policy)
     websocket_api.async_register_command(hass, ws_update_zone_range_reference)
     websocket_api.async_register_command(hass, ws_get_schedule)
+    websocket_api.async_register_command(hass, ws_get_panel_navigation)
+    websocket_api.async_register_command(hass, ws_update_panel_navigation)
     websocket_api.async_register_command(hass, ws_preview_room_group)
     websocket_api.async_register_command(hass, ws_set_room_group)
     websocket_api.async_register_command(hass, ws_remove_room_group)
@@ -543,6 +566,84 @@ async def ws_get_schedule(
 
 
     connection.send_result(msg["id"], _build_schedule_response(runtime))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_panel_navigation"})
+@websocket_api.async_response
+async def ws_get_panel_navigation(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return the connected account's navigation preferences."""
+    if set(msg) - {"id", "type"}:
+        connection.send_error(msg["id"], "invalid_panel_navigation", "Unexpected navigation fields")
+        return
+    await _async_panel_navigation_request(hass, connection, msg)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/update_panel_navigation",
+        vol.Required("operation"): str,
+        vol.Optional("view"): str,
+        vol.Optional("pinned"): bool,
+        vol.Optional("group"): str,
+        vol.Optional("mode"): str,
+        vol.Optional("subsection"): str,
+        vol.Optional("action"): str,
+        vol.Optional("tab"): str,
+        vol.Optional("direction"): str,
+        vol.Optional("display"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_update_panel_navigation(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Persist one navigation choice for the connected account."""
+    if not valid_navigation_update(msg):
+        connection.send_error(msg["id"], "invalid_panel_navigation", "Invalid navigation operation")
+        return
+    await _async_panel_navigation_request(hass, connection, msg, msg)
+
+
+async def _async_panel_navigation_request(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    update: dict[str, Any] | None = None,
+) -> None:
+    account_id = getattr(getattr(connection, "user", None), "id", None)
+    if not isinstance(account_id, str) or not account_id:
+        connection.send_error(msg["id"], "unauthorized", "An authenticated account is required")
+        return
+    runtime = _get_runtime(hass, synchronize_blocking=False)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+
+    def configuration() -> dict[str, Any]:
+        scheduler = runtime.get("scheduler")
+        if scheduler is not None:
+            return scheduler.get_published_configuration()
+        return runtime["storage"].data
+
+    try:
+        preferences = await runtime["panel_navigation"].async_request(
+            account_id, configuration, update
+        )
+    except Exception:
+        _LOGGER.exception("Unable to persist or load Velair panel navigation")
+        connection.send_error(
+            msg["id"],
+            "panel_navigation_load_failed" if update is None else "panel_navigation_save_failed",
+            "Unable to load panel navigation" if update is None else "Unable to save panel navigation",
+        )
+        return
+    connection.send_result(msg["id"], preferences)
 
 
 @websocket_api.websocket_command(
@@ -2867,6 +2968,19 @@ def _build_import_data(
     selected_payload = {
         section: deepcopy(payload_sections[section]) for section in sections
     }
+    if "zones" in sections and payload["model_version"] < 33:
+        raw_zones = selected_payload["zones"]
+        if isinstance(raw_zones, dict):
+            for entity_id, zone in raw_zones.items():
+                if entity_id not in current_zones or not isinstance(zone, dict):
+                    continue
+                pre = zone.get("preconditioning")
+                if isinstance(pre, dict) and (
+                    pre.get("room_sensor_assist_shutdown_enabled") is True
+                    or pre.get("room_sensor_assist_minimum_on_seconds", 0) != 0
+                    or pre.get("room_sensor_assist_minimum_off_seconds", 0) != 0
+                ):
+                    raise ValueError("Room Assist equipment shutdown requires portable model 33")
     if "zones" in sections and payload["model_version"] < 32:
         raw_zones = selected_payload["zones"]
         if isinstance(raw_zones, dict):
@@ -3579,6 +3693,7 @@ def _validate_portable_zone_schedules(
                     raise ValueError(f"{key} for {entity_id} must be between 0 and {maximum:g}")
             from .room_assist_braking import validate_braking_settings
             validate_braking_settings(preconditioning)
+            validate_equipment_shutdown_settings(preconditioning)
             from .room_assist_margin import validate_minimum_margin
             validate_minimum_margin(preconditioning, 18.0 if temperature_unit == FAHRENHEIT else 10.0)
             if ("room_sensor_assist_target_limit_enabled" in preconditioning

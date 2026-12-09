@@ -23,6 +23,10 @@ Room Assist is local and event-driven. Velair does not poll continuously and doe
 
 Velair keeps the scheduled target as the real user target, but temporarily adjusts the target sent to the climate entity from the external room sensor and the climate's own reading.
 
+Optional [Equipment shutdown](#equipment-shutdown) also lets that same demand
+decision switch a compatible climate off and restore its scheduled mode when
+demand returns. It is disabled by default.
+
 For a single target in fixed `heat` or `cool`, a non-zero deadband creates two switching limits. With **Default** braking, Room Assist remembers which limit it is moving toward and changes direction only when the external room sensor reaches the opposite limit. This creates a real external-sensor hysteresis cycle instead of allowing the climate's internal sensor to start a new cycle near the central target. Maximum assist delta caps the signed correction calculated from the active limit. Optional braking levels can withdraw demand more firmly; **High** begins that withdrawal at the scheduled target instead of the far switching limit.
 
 Scalar `auto` and `heat_cool` targets, and native `heat_cool` ranges, retain their neutral or range-margin behavior. Velair does not force those modes to alternate between active heating and cooling across a scalar hysteresis cycle.
@@ -64,6 +68,7 @@ an old corrected target over the new intent.
 8. Optionally set **Minimum request margin** if small corrections do not make the thermostat respond. **Minimum withdrawal margin** initially follows it; enter a separate value or choose **Use request margin** to restore inheritance. Both margins must fit within Maximum assist delta. Leave request at `0` and withdrawal inherited to preserve the existing behavior.
 9. Optionally enable **Limit setpoint to scheduled target** for fixed heating or cooling. This prevents the final assisted setpoint from going below the scheduled heating target or above the scheduled cooling target. It is off by default.
 10. Adjust Refresh delay if sensor updates feel too slow or too chatty.
+11. Optionally expand **Equipment shutdown** and enable **Turn equipment off when demand ends**. Configure **Minimum time on** and **Minimum time off** for commanded mode changes; both default to `0` seconds.
 
 Only the selected option is shown. When **Fixed sensor** is already the saved mode, changing its sensor saves immediately. Switching between **Fixed sensor** and **By schedule** changes a draft: **Save** applies the mode and its settings, and **Cancel** restores the saved configuration. Switching options retains the fixed sensor and the saved schedule; it does not activate both at once.
 
@@ -73,7 +78,8 @@ The settings are grouped by purpose and all groups start collapsed; expand the
 ones you need. **When to request and withdraw** contains the band and braking.
 **Thermostat response** contains both
 minimum margins and Maximum assist delta. **Protection and updates** contains
-the scheduled-target limit and Refresh delay. Closed groups summarize their
+the scheduled-target limit and Refresh delay. **Equipment shutdown** contains
+the optional Off action and its minimum mode times. Closed groups summarize their
 saved values, including withdrawal inheritance and an enabled target limit.
 The normal controls still save when changed. Longer explanations are available
 from their help buttons instead of occupying the configuration permanently.
@@ -230,7 +236,7 @@ The live status shows the effective withdrawal and reactivation temperatures.
 The graph keeps the nominal deadband visible and distinguishes the effective
 braking thresholds. Shared supply demand follows the same committed phase.
 
-Choose **Default** before setting the deadband to zero. A saved braking level
+Disable **Equipment shutdown** and choose **Default** before setting the deadband to zero. A saved braking level
 is retained when the current mode or temperature reference cannot use it, and
 the live status explains why additional braking is inactive. Invalid stored
 combinations suspend additional braking rather than silently changing your
@@ -247,12 +253,70 @@ and thermal inertia can still cause overshoot. This setting does not learn
 cycles or withdraw demand before the scheduled target. Validate it with real
 heating and cooling cycles before relying on a level for a particular room.
 
-Portable exports use model **32** to preserve separate request and withdrawal
-margins, the optional scheduled-target limit, High braking step count,
-braking level and preparation offsets. Older
+### Equipment shutdown
+
+**Turn equipment off when demand ends** changes the action taken at the existing
+Room Assist switching limits. It does not create another hysteresis or change
+Default, Moderate or High thresholds. Without the option, withdrawal changes the
+equipment setpoint as before. With it, Room Assist can send `off` and later
+restore the current scheduled **Heat** or **Cool** mode and target.
+
+This option requires a valid external room sensor, a positive Room Assist
+deadband, an explicit Heat or Cool block and a climate that advertises `off`.
+Fixed-mode ranges use their configured **Reference setpoint**. **Temperature
+only**, **Keep current mode**, automatic modes and native bidirectional ranges
+keep their existing behavior. Saved settings are retained while a block or
+device cannot use them; live status explains the inactive reason.
+
+For example, with Heat at `21 °C`, a `1 °C` deadband and High braking, Room Assist
+withdraws demand at `21 °C` and requests heat again at `20 °C`. Equipment shutdown
+uses those same limits to request Off and Heat. The room objective remains
+`21 °C` while the climate is off. Cooling reverses the temperature direction.
+
+**Minimum time on** and **Minimum time off** accept whole seconds from `0` to
+`86400`. Both default to `0`, which disables that wait. Minimum time on postpones
+only a temperature-driven shutdown. Until it ends, the existing setpoint
+withdrawal remains in effect. An explicit Off block or manual takeover still
+takes priority. Minimum time off protects a new automatic start, including
+native restoration, Boost and later schedule blocks. Changing a setting
+recalculates the remaining protection from the original mode transition; it
+does not restart a full countdown on every sensor update.
+
+If the room sensor becomes unavailable, Velair suspends this regulation and
+restores the current scheduled mode and target when start protection allows.
+After that restoration is accepted, [Supply control](shared-climate-supply.md#equipment-shutdown)
+can use the equipment's native target and temperature again. When a climate
+hides its internal temperature while off, the external room sensor can still
+determine when demand returns; the scheduled target is restored before ordinary
+setpoint correction resumes with valid device readings.
+
+Turning this option off retains its saved times and any already pending start
+protection. Restarting Home Assistant respects the existing setting for applying
+the active schedule at startup. Velair does not persist an old target or a
+hysteresis phase to replay. It reconstructs mode protection from available state
+and waits the full configured interval if the transition age is uncertain.
+
+The graph keeps the existing stop and resume limits and adds the requested
+shutdown/reactivation action, mode, waiting reason and eligible time. A setpoint
+retained while off is context, not a request to operate. Associated Supply
+statuses appear separately because another room can keep a shared source on.
+**Understand and try** shows the same action and a separate illustrative timing
+sequence: the temperature-path samples do not imply elapsed time. Neither the
+graph, accepted service calls nor reported modes establish physical compressor
+or valve operation; minimum times protect commanded mode transitions.
+
+Room Assist switches the managed `climate`, not a separate switch. A Supply
+switch must operate a distinct shared source, not provide a second route to
+turn the same climate off. See [Equipment shutdown and shared supply](shared-climate-supply.md#equipment-shutdown)
+for the coordinated timing rules.
+
+Portable exports use model **33** to preserve Equipment shutdown and its times,
+separate request and withdrawal margins, the optional scheduled-target limit,
+High braking step count, braking level and preparation offsets. Older
 supported imports without a High step count use `2`. Keep a backup
 from the earlier version if you need to downgrade; older Velair versions cannot
-import model 32 exports.
+import model 33 exports. Older supported imports without Equipment shutdown
+settings leave it disabled with both minimum times at `0`.
 
 ### Minimum control margin
 
@@ -712,8 +776,9 @@ device-specific stop margin or inspect `hvac_action` to change its phase.
 Scheduled protection prevents Velair from walking the target across the user
 schedule as the internal sensor drifts; it does not promise an immediate HVAC
 stop. Device-native external sensor binding or calibration remains the best
-option when available. Use an `Off` block when the required behavior is an
-explicit stop rather than thermostat-controlled holding.
+option when available. Use an `Off` block for a scheduled stop, or enable
+[Equipment shutdown](#equipment-shutdown) when compatible fixed Heat/Cool
+regulation must send an explicit Off request at its withdrawal limit.
 
 Maximum assist delta must be large enough to permit the inverse correction the
 device may need. The Room Assist editor keeps this guidance visible below the

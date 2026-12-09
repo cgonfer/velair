@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](shared-climate-supply.md) · [Español](shared-c
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.7 |
-| Laatst gesynchroniseerd | 2026-12-03 |
+| Referentieversie | 1.9.3-beta.9 |
+| Laatst gesynchroniseerd | 2026-12-08 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -31,9 +31,9 @@ Vul de **Toevoernaam** in, kies een bestaande **Toevoerschakelaar**, het **Doel 
 
 Het doel beschrijft wat de gedeelde apparatuur levert; het wijzigt geen HVAC-modi van thermostaten. Warmtetoevoer reageert alleen op warmtevraag, koeltoevoer alleen op koelvraag.
 
-Elk lijstitem toont het doel, het aantal thermostaten, de schakelaar en de opgeslagen automatische regeling. Naam, schakelaar en doel bewerk je rechtstreeks in het bovenste overzicht, naast de inschakelknop en het opslagpictogram. Elke instelling staat er één keer; er is geen afzonderlijke sectie Toevoerinstellingen. **Schakelaarstatus** is de waargenomen entiteitsstatus; de regeling in de lijst beschrijft de opgeslagen instelling. Inschakelen wijzigt een concept totdat je opslaat: een niet-opgeslagen ingeschakelde knop kan daarom naast een opgeslagen Uitgeschakeld-status staan. Vraag wordt niet beoordeeld terwijl de regeling uitgeschakeld of onderbroken is. Infoknoppen verklaren deze verschillen, schakelaarbeheer, doel en timing zonder het formulier uit te breiden.
+Elk lijstitem toont het doel, het aantal thermostaten, de schakelaar en de opgeslagen automatische regeling. Naam, schakelaar en doel bewerk je rechtstreeks in het bovenste overzicht, naast de inschakelknop. Elke instelling staat er één keer; er is geen afzonderlijke sectie Toevoerinstellingen. **Schakelaarstatus** is de waargenomen entiteitsstatus; de regeling in de lijst beschrijft de opgeslagen instelling. Inschakelen wijzigt een concept totdat je opslaat: een niet-opgeslagen ingeschakelde knop kan daarom naast een opgeslagen Uitgeschakeld-status staan. Vraag wordt niet beoordeeld terwijl de regeling uitgeschakeld of onderbroken is. Infoknoppen verklaren deze verschillen, schakelaarbeheer, doel en timing zonder het formulier uit te breiden.
 
-**Toevoer verwijderen** is de prullenbak in het lijstitem. Ook verwijderen blijft een concept totdat je opslaat. Open **Tijdinstellingen**, **Vraag en hysterese** of **Gekoppelde thermostaten** voor de betreffende instellingen. Het hulppictogram naast de functietitel opent een samenvatting en deze gids. Wisselen tussen toevoeren bewaart concepten. **Toevoeren opslaan**, het pictogram in de detailkop, past de volledige bewerkte lijst inclusief verwijderingen toe en blijft beschikbaar nadat je de laatste toevoer verwijdert. Net als bij Sjablonen en Presets is er geen afzonderlijke verwerpknop. Bij het verlaten met wijzigingen vraagt Velair of je die wilt verwerpen; terugkeren herstelt dan de opgeslagen lijst. Navigatie wacht tijdens opslaan of hervatten.
+**Toevoer verwijderen** is de prullenbak in het lijstitem. Ook verwijderen blijft een concept totdat je opslaat. Open **Tijdinstellingen**, **Vraag en hysterese** of **Gekoppelde thermostaten** voor de betreffende instellingen. Het hulppictogram naast de functietitel opent een samenvatting en deze gids. Wisselen tussen toevoeren bewaart concepten. **Toevoeren opslaan** onderaan de editor past de volledige bewerkte lijst inclusief verwijderingen toe. Tijdens het bewerken van een concept blijft de actie zichtbaar als de onderkant buiten beeld is. De actie blijft ook in de lege lijst beschikbaar nadat je de laatste toevoer verwijdert. Net als bij Sjablonen en Presets is er geen afzonderlijke verwerpknop. Bij het verlaten met wijzigingen vraagt Velair of je die wilt verwerpen; terugkeren herstelt dan de opgeslagen lijst. Navigatie wacht tijdens opslaan of hervatten.
 
 Alle waarden terugzetten op hun opgeslagen waarde wist het concept. Live configuratie-updates en **Automatische regeling hervatten** zijn dan weer beschikbaar. Opgeslagen wijzigingen bereiken andere verbonden panelen, ook als de geschatte vraag gelijk blijft.
 
@@ -43,7 +43,7 @@ Numerieke velden melden fouten tijdens het typen. Hysteresewaarden moeten eindig
 
 Sla uitdrukkelijk op om de configuratie toe te passen. Een ingeschakelde toevoer geeft Velair exclusieve automatische controle over de schakelaar. Vermijd een andere automatisering die dezelfde uitgang voortdurend regelt.
 
-Opslagfouten staan in de detailkop naast de opslagactie. Configuratiefouten noemen toevoer, veld en correctie. Velair selecteert de toevoer, opent de juiste sectie, markeert het veld en geeft het focus. Home Assistant- en verbindingsfouten behouden hun oorspronkelijke uitleg zonder verwijzing naar een ongerelateerd veld. Concepten blijven bewaard voor correctie en opnieuw proberen, ook na het verwijderen van de laatste toevoer.
+Opslagfouten staan naast de opslagactie. Configuratiefouten noemen toevoer, veld en correctie. Velair selecteert de toevoer, opent de juiste sectie, markeert het veld en geeft het focus. Home Assistant- en verbindingsfouten behouden hun oorspronkelijke uitleg zonder verwijzing naar een ongerelateerd veld. Concepten blijven bewaard voor correctie en opnieuw proberen, ook na het verwijderen van de laatste toevoer.
 
 <a id="live-status"></a>
 ## Live status
@@ -83,7 +83,7 @@ Het diagram in **Vraag en hysterese** volgt wijzigingen in doel, gedrag en afsta
 
 Houd grenzen van afzonderlijke warmte- en koeltoevoeren uit elkaar wanneer ze een bereikthermostaat delen. Grote stopafstanden kunnen warmtevraag vasthouden terwijl koeling start, of andersom. Toevoeren combineren vraag onafhankelijk en vergrendelen tegengestelde uitgangen niet. Gebruik waar nodig geschikte apparatuurvergrendelingen.
 
-De bron wordt gevraagd zodra minstens één gekoppelde thermostaat geldige vraag heeft. Een uitgeschakelde thermostaat of onverenigbare HVAC-richting vraagt niets. Ontbrekende of niet-beschikbare temperatuurgegevens geven onbekende vraag en behouden een eerdere vraag niet onbeperkt. Andere geldige kamers kunnen nog vraag leveren. Zonder geldig vragende kamer schakelt de toevoer na de ingestelde vertraging uit.
+De bron wordt gevraagd zodra minstens één gekoppelde thermostaat geldige vraag heeft. Een uitgeschakelde thermostaat of onverenigbare HVAC-richting vraagt niets, behalve een geldige wachtende aanvraag van [Apparaat uitschakelen](#equipment-shutdown) die Room Assist beheert. Ontbrekende of niet-beschikbare temperatuurgegevens geven onbekende vraag en behouden een eerdere vraag niet onbeperkt. Andere geldige kamers kunnen nog vraag leveren. Zonder geldig vragende kamer schakelt de toevoer na de ingestelde vertraging uit.
 
 Actuele thermostaatdoelen gelden, inclusief handmatige wijzigingen en doelen van voorconditionering of Geplande terugkeer. Een schema pauzeren schakelt automatische toevoer niet uit. Geldige bereiken gebruiken standaard de ondergrens bij verwarmen en bovengrens bij koelen. Met een **Referentie-instelpunt** voor vaste Verwarmen of Koelen bij **Instellingen → Klimaatapparaten en groepen** gebruikt de toevoer dezelfde grens en de vaste modusrichting. Een dubbelzinnig doel kan geen vraag leveren.
 
@@ -101,6 +101,24 @@ Alleen bevestigde actuele regelintentie wordt gebruikt. Een ongeldig of nog niet
 Het gecorrigeerde thermostaatdoel wordt niet vergeleken met een externe kamersensor. Room Assist kan stoppen toevoer te vragen terwijl de thermostaat nog hetzelfde aangepaste doel meldt.
 
 Zonder Room Assist blijft de toevoer het gemelde thermostaatdoel en de gewone toevoerhysterese gebruiken. Een voorbereidingsverschuiving kan dat gemelde doel veranderen; na verwijderen beoordeelt de toevoer het resulterende doel normaal. Dit pad krijgt geen voorbereidingsvoorrang of bijzonder vasthouden van de vraag.
+
+<a id="equipment-shutdown"></a>
+
+### Apparaat uitschakelen
+
+De optionele functie [Apparaat uitschakelen](room-assist.nl.md#equipment-shutdown) van Room Assist kan een klimaatapparaat uit houden met behoud van het huidige kamerdoel en de hysteresis. De Toevoerregeling volgt dezelfde thermische vraag; ze past geen eigen hysteresis op het gecorrigeerde instelpunt toe en behandelt een beveiligde wachtende start niet als een nieuw kamerdoel.
+
+Bij nieuwe kamervraag begint de **Inschakelvertraging** van de Toevoer meteen, ook tijdens de **Minimale uitschakelduur** van het klimaatapparaat. Deze wachttijden lopen samen met de resterende minimale uitschakelbeveiliging van de toevoer zelf. De bron mag alleen starten zolang de vraag geldig blijft en minstens één gekoppeld eindapparaat een beschikbare, geaccepteerde geschikte Aan-modus en doel heeft. Het klimaatapparaat wacht niet op het inschakelen van de bron voordat het zijn eigen startaanvraag accepteert.
+
+Bijvoorbeeld: met `60` seconden resterende apparaatbeveiliging en `20` seconden vereiste doorlopende toevoervraag beginnen beide aftellingen bij de vraag. De bron kan na `60` seconden starten, afhankelijk van opdrachtaflevering en eigen beveiliging; er volgen dan geen extra `20` seconden. Doorlopende vraag van een andere kamer zet de gedeelde bevestigingsklok niet terug.
+
+Als de gezamenlijke thermische vraag stopt, begint de **Uitschakelvertraging** terwijl een **Minimale inschakelduur** van een klimaatapparaat nog loopt. Een al ingeschakelde bron blijft aan tot het laatste toegestane tijdstip, zonder daarna een volledige nieuwe uitschakelvertraging te starten. Een minimale inschakelduur alleen kan een uitgeschakelde bron niet starten. Andere kamers kunnen de bron blijven aanvragen; een niet-beschikbaar eindapparaat of mislukte Uit-opdracht houdt bronvraag niet onbeperkt vast.
+
+De uitgangen beschermen verschillende apparaten. Hun minimale uitschakelintervallen beginnen bij hun eigen modus- of schakelovergangen; gecoördineerde wachttijden zijn dus niet altijd één universeel maximum. Automatische regeling verkort geen geldige beveiliging van een fysieke uitgang omdat een andere al klaar is met wachten.
+
+Bij verlies van de kamersensor herstelt Room Assist de momenteel geplande modus en het doel zodra startbeveiliging dit toestaat. De Toevoer keert pas na geaccepteerd herstel terug naar de gewone eigen apparaatschatting. Zijn ook de eigen metingen onbruikbaar, dan is de vraag onbekend. Een handmatig onderbroken Toevoer blijft gedurende het hele proces onderbroken.
+
+Gebruik de schakelaar voor een **afzonderlijke gedeelde bron**, zoals een ketelvraagrelais. Een schakelaar die hetzelfde beheerde klimaatapparaat indirect uitschakelt, maakt twee opdrachtpaden voor één apparaat en wordt niet ondersteund als tweede uitschakelactuator. Velair kan geen willekeurige fysieke relaties tussen schakelaar en apparaat afleiden. De Room Assist-grafiek scheidt klimaataanvragen van toestanden van gekoppelde bronnen; een geaccepteerde opdracht of gemeld Aan bewijst geen warmtestroom, klepopening of fysieke compressorwerking.
 
 <a id="timing-and-manual-control"></a>
 ## Timing en handmatige regeling
@@ -121,15 +139,20 @@ Een toevoer hernoemen of een ongebruikte stopafstand wijzigen herstart de vraagc
 
 De schakelaar van een ingeschakelde toevoer buiten Velair uitzetten pauzeert de automatiek. Een blijvende Home Assistant-melding en Activiteit-item verklaren de oorzaak en dat hervatten nodig is. De reden staat ook bij **Automatisch hervatten** en Live status. Beschikbare kamertemperaturen blijven zichtbaar. Hervatten beoordeelt actuele vraag opnieuw en schakelt niet noodzakelijk in. Bij bevestigde vraag begint een nieuwe inschakelvertraging; minimale uittijd blijft gelden. De pauze blijft na herstarts en andere opgeslagen wijzigingen bestaan. Uitschakelen of verwijderen vraagt Uit aan voor de eerder bestuurde uitgang.
 
-Extern inschakelen overschrijft de automatische regeling niet. Wanneer alle gekoppelde thermostaten geen vraag melden, schakelt Velair na de uitschakelvertraging weer uit. Bevestigt Home Assistant dat deze overgang bij Velairs correctie hoort, dan maakt Velair een blijvende melding en een Activiteit-item bij de schakelaar. De tekst noemt de toevoer, verklaart dat een externe activering is gecorrigeerd omdat de automatische regeling geen geschatte warmte- of koelvraag had en verwijst naar **Toevoerregeling** om die regeling te bekijken of uit te schakelen. Het bericht neemt niet aan dat een persoon de wijziging veroorzaakte.
-
-Herhaalde correcties voor dezelfde toevoer en schakelaar worden tijdens de huidige integratierun hoogstens eenmaal per 15 minuten gemeld. Een andere schakelaar toewijzen begint een nieuwe meldperiode. Elke toevoer gebruikt één melding; een latere toegestane melding vervangt de vorige. Mislukte opdrachten of acceptatie van een serviceaanroep zonder bijbehorende gemelde uitschakelovergang geven geen succesmelding. Onbekende thermostaatvraag geldt niet als bevestigde nulvraag. Een schakelaarintegratie die de opdrachtcontext niet behoudt, kan niet de benodigde toeschrijving leveren. Deze meldregels wijzigen de regeling niet en vereisen geen polling. Fouten in meldingen of Activiteit onderbreken de regeling niet; Activiteit vereist Home Assistants activiteit-/logboekintegratie. Pauzemeldingen hebben een aparte melding en eigen limiet van 15 minuten; een recente correctie verbergt geen latere pauze.
-
 Een nieuwere handmatige uitschakeling gaat vóór een reeds lopend opslag- of hervatverzoek. Hervat daarna opnieuw uitdrukkelijk als je automatische regeling wilt. Handmatige onderbreking blijft ook tijdens eenheidsmigratie en herstart opgeslagen.
 
 Een niet-beschikbare schakelaar of mislukte opdracht staat bij de toevoer. Afleverpogingen zijn begrensd en worden niet bij elke sensorupdate herhaald. Home Assistants acceptatie van een opdracht bewijst geen fysieke werking.
 
 Geïmporteerde toevoeren zijn uitgeschakeld en onderbroken. Controleer uitgang en kamers, schakel de toevoer in, sla op en hervat de automatische regeling uitdrukkelijk wanneer passend.
+
+<a id="supply-correction-notices"></a>
+## Meldingen over toevoercorrecties
+
+Als de automatische regeling actief is, Home Assistant meldt dat de schakelaar aan staat en er geen geschatte vraag is, vraagt Velair na de ingestelde uitschakelvertraging om de schakelaar uit te zetten. Als bij de melding dat de schakelaar aan staat geen bijbehorende Velair-opdracht is gevonden en Home Assistant een passende overgang naar uit meldt, stuurt Velair een individuele correctiemelding. Een correctie telt alleen als de context van Home Assistant de uitmelding aan de opdracht koppelt en vaststaat dat er geen vraag is.
+
+Drie correcties voor dezelfde toevoer en schakelaar binnen tien minuten leveren een melding over herhaalde correcties op. Individuele correcties, herhaalde correcties en pauzes hebben elk een eigen melding en een eigen limiet van één per 15 minuten per toevoer en schakelaar. Bij het toewijzen van een andere schakelaar begint de telling van herhaalde correcties opnieuw. Velair plaatst een blijvende Home Assistant-melding. Als de Activiteit-integratie beschikbaar is, voegt Velair ook een vermelding voor de schakelaar toe aan **Activiteit**.
+
+Open in **Activiteit** de inschakelgebeurtenis om te zien of Home Assistant een actie of automatisering als aanleiding toont. Als alleen een statuswijziging is geregistreerd, zoek dan in de logboeken van de apparaatintegratie naar een opdracht of statusverversing. Een integratie kan bijvoorbeeld meteen na de opdracht uit melden en later weer aan, terwijl het fysieke relais aan is gebleven. De meldingen beschrijven de gemelde statussen en de uitschakelverzoeken van Velair. Gebruik de terugmelding van het apparaat om te controleren of het relais echt heeft geschakeld.
 
 <a id="preconditioning-master-and-performance"></a>
 ## Master voor voorconditionering en prestaties

@@ -222,6 +222,25 @@ describe("schedule state controller", () => {
     expect(state._templateDraftBlocks).toEqual([]);
   });
 
+  it("keeps an unpersisted template when a new schedule snapshot arrives", () => {
+    const state = host();
+    applyScheduleData(state, scheduleResponse());
+    const draft = { key: "new", name: "New template", blocks: [] };
+    const blocks = [{ action: ACTION_SET_TEMPERATURE, hvac_mode: "heat", start: "09:00", temperature: 22 }];
+    Object.assign(state, {
+      _newTemplateDraft: draft, _templateDraftKey: draft.key, _selectedTemplateKey: "",
+      _templateDirty: true, _templateDraftBlocks: blocks,
+    });
+
+    applyScheduleData(state, { ...scheduleResponse(), configuration_revision: 10 });
+
+    expect(state._newTemplateDraft).toBe(draft);
+    expect(state._templateDraftBlocks).toBe(blocks);
+    expect(state._templateDirty).toBe(true);
+    expect(state._selectedTemplateKey).toBe("");
+    expect(state._scheduleTemplates().map(template => template.key)).toEqual(["comfort"]);
+  });
+
   it("moves selection to a visible thermostat when a Lovelace card filters entities", () => {
     const state = host();
     state._config = { entities: ["climate.bedroom"] };

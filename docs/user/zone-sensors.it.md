@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](zone-sensors.md) · [Español](zone-sensors.e
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.7 |
-| Ultima sincronizzazione | 2026-12-03 |
+| Versione di riferimento | 1.9.3-beta.9 |
+| Ultima sincronizzazione | 2026-12-08 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -207,12 +207,29 @@ Il sensore resta disponibile durante una migrazione obbligatoria dell’unità d
 | `schedule_source` | `default` per la programmazione Default della zona, `profile` per quella effettiva del profilo, oppure `profile_pause` quando il profilo effettivo mette in pausa la zona. |
 | `profile_id` / `profile_name` | ID stabile e nome visualizzato del profilo responsabile della zona, quando applicabile. |
 | `mode_id` / `mode_name` | ID stabile e nome visualizzato della modalità selezionata, quando si applica una modalità personalizzata. |
+| `preset_key` / `preset_name` | Chiave stabile e nome visualizzato del preset climatico Velair che determina l’obiettivo programmato locale corrente, quando si applica un preset. Sono indipendenti dal `preset_mode` nativo del termostato. |
 | `manual_source` | Presente solo in `manual`: `explicit` per una regolazione manuale scelta direttamente, `external_change` quando Velair ha ceduto il controllo a una modifica rilevata, oppure valore alternativo difensivo `other`. |
 | `manual_started_at` | Data e ora di avvio della regolazione manuale attuale. |
 | `manual_until` | Scadenza prevista quando il criterio manuale ne ha una. Può mancare per una regolazione senza termine. |
 | `manual_policy` | Presente solo in `manual`: `until_next_block`, `for_duration`, `until_resumed` o valore alternativo difensivo `unknown`. |
 
 Gli attributi facoltativi sono omessi se non applicabili. Per esempio, un’entità `automatic` non ha `manual_source` o `manual_until`.
+
+Gli attributi del preset sono facoltativi per stanza e per blocco. Un blocco con impostazioni proprie non ha questi attributi, anche se la sua temperatura coincide con quella di un preset salvato. Durante il precondizionamento adattivo identificano il blocco futuro in preparazione, anche se l’obiettivo viene raggiunto in anticipo e quel contesto di preparazione rimane attivo. Le correzioni di Room Assist non cambiano l’identità del preset. Anche un preset con azione `Off` mantiene la propria identità.
+
+Durante la preparazione del ritorno programmato, il preset proviene dalla programmazione predefinita o di Profilo prevista all’arrivo, anche se la configurazione di destinazione è stata scelta tramite una Modalità. La programmazione di assenza attualmente selezionata non determina il preset. Un blocco di destinazione con impostazioni proprie non ha attributi del preset.
+
+Gli attributi sono assenti durante Incremento, Regolazione manuale, pause, pianificazione ferma o disattivata, esecuzione esterna o quando non è possibile determinare la configurazione. Quando la pianificazione normale riprende, Velair ricava nuovamente l’identità del preset dal blocco corrente. Gli attributi descrivono l’obiettivo corrente di Velair. L’accettazione da parte del dispositivo e il raggiungimento effettivo dell’obiettivo si verificano separatamente.
+
+Usa `preset_key` nelle condizioni delle automazioni. Rinominare un preset aggiorna `preset_name` e conserva la chiave. Sostituisci entrambi i valori dell’esempio con l’ID di entità e la chiave del preset della tua installazione:
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Entrambi gli attributi sono stringhe brevi conservate nella cronologia di Recorder quando il sensore è registrato. Non includono la configurazione del preset, la telemetria di temperatura o date e orari che variano periodicamente. Se Velair valuta di nuovo lo stesso contesto di controllo, i valori restano uguali. Velair non salva un record separato del preset attivo.
+
+**Panoramica** usa la stessa identità del preset corrente per l’icona accanto all’obiettivo. **Prossimi eventi** e la preparazione del **Ritorno programmato** mostrano invece il preset del rispettivo blocco futuro o di destinazione. Queste informazioni vengono mostrate senza aggiungere sensori, interrogazioni periodiche, dati persistenti sul preset o attributi ai sensori di Comfort.
 
 Stato di controllo e stato di esecuzione sono intenzionalmente separati. Per esempio:
 

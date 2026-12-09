@@ -9,8 +9,8 @@ Traductions: [Original en anglais](planned-return.md) · [Español](planned-retu
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-03 |
+| Version de référence | 1.9.3-beta.9 |
+| Dernière synchronisation | 2026-12-08 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -98,7 +98,14 @@ pas nécessairement que personne n’est à la maison.
 Développez **Préparation des pièces** sous la routine pour voir tous les équipements gérés. La liste commence repliée. Sans futur retour accepté, les nombres décrivent les capacités enregistrées : préparation anticipée, action à l’arrivée uniquement ou aucune préparation. Pour un retour accepté, le résumé partagé compte les pièces en attente, en préparation, à la cible, suspendues, indisponibles ou à l’arrivée uniquement. Il montre l’arrivée enregistrée et le premier début estimé éligible disponible ; les pièces peuvent démarrer séparément. Développer ne modifie rien et n’envoie aucune commande. La même vue s’applique aux retours hebdomadaires et ponctuels.
 
 Chaque ligne identifie la pièce, la source de sa programmation de destination et l’état de
-préparation. Un appareil absent du Profil ou des Profils associés de la configuration de destination utilise encore sa programmation
+préparation. Si le bloc de destination utilise un préréglage Velair, une icône de
+thermomètre apparaît à côté de la cible ou de l’action à l’arrivée. Survolez cette
+icône, touchez-la ou placez-y le focus au clavier pour afficher **Préréglage : nom complet**
+dans l’aide contextuelle. L’icône désigne le préréglage de destination, y compris
+lorsque le mode Absence met la pièce en pause. Les réglages directs du bloc de
+destination n’affichent pas cette icône.
+
+Un appareil absent du Profil ou des Profils associés de la configuration de destination utilise encore sa programmation
 **Par défaut** ; un comportement normal explicite utilise aussi Par défaut. Une programmation de
 profil utilise le nom de ce profil. Une pause du profil de destination, une zone désactivée ou une
 exécution externe est identifiée séparément au lieu d’être marquée arrivée uniquement. Sans

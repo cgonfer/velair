@@ -4,9 +4,10 @@ import { VelairApiClient } from "../api/client";
 import { controlUnitId, controlUnitName, controlUnitState } from "../domain/control-units";
 import { climateRequiresRangeTarget, climateSupportedModes, configurationTargetFormatPolicy } from "../domain/climate";
 import { preconditioningSettings } from "../domain/preconditioning";
-import { convertAbsoluteTemperature, convertTemperatureDelta } from "../domain/temperature-units";
+import { equipmentShutdownSecondsValid, equipmentShutdownStatusKey, isEquipmentShutdownTime } from "../domain/equipment-shutdown";
+import { convertAbsoluteTemperature } from "../domain/temperature-units";
 import { roomAssistScheduledProtection, type RoomAssistScheduledProtection } from "../domain/room-assist";
-import { ROOM_ASSIST_PREVIEW_FIELDS, ROOM_ASSIST_PREVIEW_LABELS, roomAssistPreviewDomain, roomAssistPreviewHasEffect, roomAssistPreviewPatch, roomAssistPreviewSameOutput, roomAssistPreviewSignature, roomAssistPreviewStageKey } from "../domain/room-assist-preview";
+import { ROOM_ASSIST_PREVIEW_FIELDS, ROOM_ASSIST_PREVIEW_LABELS, roomAssistPreviewConvertPatch, roomAssistPreviewDomain, roomAssistPreviewHasEffect, roomAssistPreviewPatch, roomAssistPreviewSameOutput, roomAssistPreviewSignature, roomAssistPreviewStageKey } from "../domain/room-assist-preview";
 import type { VelairViewHost } from "../host-types";
 import type { TranslationKey } from "../translations";
 import type { HomeAssistant, PreconditioningSettings, RoomAssistPreviewCursor, RoomAssistPreviewExample, RoomAssistPreviewField, RoomAssistPreviewFrame, RoomAssistPreviewResponse, ScheduleResponse } from "../types";
@@ -17,6 +18,7 @@ import type { VelairRoomAssistGraph } from "./room-assist-graph-element";
 
 const QUESTIONS = [
   { id:"timing", icon:"mdi:thermometer-lines", title:"roomAssistPreviewNeedTiming", help:"roomAssistPreviewTimingHelp", fields:["room_sensor_assist_deadband","room_sensor_assist_braking_level"] },
+  { id:"shutdown", icon:"mdi:power", title:"equipmentShutdownPreviewQuestion", help:"equipmentShutdownPreviewHelp", fields:["room_sensor_assist_shutdown_enabled","room_sensor_assist_minimum_on_seconds","room_sensor_assist_minimum_off_seconds"] },
   { id:"response", icon:"mdi:tune", title:"roomAssistPreviewNeedResponse", help:"roomAssistPreviewResponseHelp", fields:["room_sensor_assist_minimum_margin","room_sensor_assist_max_delta"] },
   { id:"withdrawal", icon:"mdi:hand-back-right-outline", title:"roomAssistPreviewNeedWithdrawal", help:"roomAssistPreviewWithdrawalHelp", fields:["room_sensor_assist_withdrawal_margin"] },
   { id:"limit", icon:"mdi:shield-outline", title:"roomAssistPreviewNeedLimit", help:"roomAssistPreviewLimitHelp", fields:["room_sensor_assist_target_limit_enabled"] },
@@ -28,6 +30,9 @@ const FIELD_HELP: Record<RoomAssistPreviewField,TranslationKey> = {
   room_sensor_assist_minimum_margin:"roomAssistPreviewRequestFieldHelp", room_sensor_assist_withdrawal_margin:"roomAssistPreviewWithdrawalFieldHelp",
   room_sensor_assist_max_delta:"roomAssistPreviewMaximumFieldHelp", room_sensor_assist_target_limit_enabled:"roomAssistPreviewLimitFieldHelp",
   room_sensor_assist_debounce_seconds:"roomAssistPreviewDelayFieldHelp",
+  room_sensor_assist_shutdown_enabled:"equipmentShutdownHelp",
+  room_sensor_assist_minimum_on_seconds:"equipmentShutdownMinimumOnHelp",
+  room_sensor_assist_minimum_off_seconds:"equipmentShutdownMinimumOffHelp",
 };
 
 /** Local trial only. Playback displays backend-computed frames; Apply is the only write. */
@@ -217,7 +222,7 @@ export class VelairRoomAssistExplorer extends LitElement {
     const value = settings[field];
     return value === null ? this.t("roomAssistPreviewInherited") : typeof value === "boolean" ? this.t(value ? "enabled" : "roomSensorStatusDisabled")
       : field === "room_sensor_assist_braking_level" ? this.t(value === "high" ? "roomSensorAssistBrakingHigh" : value === "moderate" ? "roomSensorAssistBrakingModerate" : "roomSensorAssistBrakingDefault")
-      : field === "room_sensor_assist_debounce_seconds" ? `${value} s` : this.temperature(value as number);
+      : (field === "room_sensor_assist_debounce_seconds" || isEquipmentShutdownTime(field)) ? `${value} s` : this.temperature(value as number);
   }
 
   public async open(field?: RoomAssistPreviewField) {
@@ -335,12 +340,7 @@ export class VelairRoomAssistExplorer extends LitElement {
     const sourceUnit=this._unit, targetUnit=this._data?.temperature_unit ?? this.host?._temperatureUnit(this.entityId) ?? sourceUnit;
     const preservePreview=!this._stale && sourceUnit === targetUnit
       && this._signature === roomAssistPreviewSignature(this._data,this._hass,this.entityId);
-    for (const field of Object.keys(patch) as RoomAssistPreviewField[]) {
-      const value=patch[field];
-      if (typeof value === "number" && field !== "room_sensor_assist_debounce_seconds") {
-        (patch as Record<string,unknown>)[field]=Math.round(convertTemperatureDelta(value,sourceUnit,targetUnit)*1e6)/1e6;
-      }
-    }
+    Object.assign(patch, roomAssistPreviewConvertPatch(patch, sourceUnit, targetUnit));
     this._example=Object.fromEntries(Object.entries(this._example).map(([field,value])=>[field,Math.round(convertAbsoluteTemperature(value,sourceUnit,targetUnit)*1e6)/1e6]));
     if (cursor) cursor={...cursor,room_temperature:convertAbsoluteTemperature(cursor.room_temperature,sourceUnit,targetUnit)};
     if (this._cyclePosition) this._cyclePosition.cursor=cursor;
@@ -356,11 +356,13 @@ export class VelairRoomAssistExplorer extends LitElement {
     for (const field of this._fields) {
       const value = this._draft[field];
       if (typeof value !== "number") continue;
-      const max = field === "room_sensor_assist_debounce_seconds" ? 300 : field === "room_sensor_assist_deadband" ? this._unit === "°F" ? 9 : 5 : maximum;
+      const max = isEquipmentShutdownTime(field) ? 86400 : field === "room_sensor_assist_debounce_seconds" ? 300 : field === "room_sensor_assist_deadband" ? this._unit === "°F" ? 9 : 5 : maximum;
       const min = field === "room_sensor_assist_max_delta" ? .1 : 0;
+      if (isEquipmentShutdownTime(field) && !equipmentShutdownSecondsValid(value)) return this.t("equipmentShutdownTimeValidation");
       if (!Number.isFinite(value) || value < min || value > max) return this.t("roomAssistPreviewInvalidNumber");
     }
     if (Math.max(this._draft.room_sensor_assist_minimum_margin ?? 0, this._draft.room_sensor_assist_withdrawal_margin ?? this._draft.room_sensor_assist_minimum_margin ?? 0) > this._draft.room_sensor_assist_max_delta) return this.t("roomSensorAssistMinimumMarginValidation");
+    if (this._draft.room_sensor_assist_shutdown_enabled && this._draft.room_sensor_assist_deadband <= 0) return this.t("equipmentShutdownRequiresBand");
     if (this._draft.room_sensor_assist_braking_level !== "default" && this._draft.room_sensor_assist_deadband <= 0) return this.t("roomSensorAssistBrakingRequiresBand");
     return "";
   }
@@ -524,22 +526,24 @@ export class VelairRoomAssistExplorer extends LitElement {
     const disabled = this._saving || this._stale;
     const number = draft[field] ?? draft.room_sensor_assist_minimum_margin ?? 0;
     const maximum = this._unit === "°F" ? 18 : 10;
-    const max = field === "room_sensor_assist_debounce_seconds" ? 300 : field === "room_sensor_assist_deadband" ? this._unit === "°F" ? 9 : 5 : maximum;
+    const max = isEquipmentShutdownTime(field) ? 86400 : field === "room_sensor_assist_debounce_seconds" ? 300 : field === "room_sensor_assist_deadband" ? this._unit === "°F" ? 9 : 5 : maximum;
     const id = `trial-${field}`;
     return html`<div class="field" data-field-editor=${field}><div class="field-row"><label for=${id}><span>${this.t(label)}</span>
       <small id=${`${id}-description`}>${this.t(field === "room_sensor_assist_withdrawal_margin" && draft[field] == null ? "roomAssistPreviewInheritedFieldHelp" : FIELD_HELP[field])}</small></label><span class="field-control">
       ${field === "room_sensor_assist_braking_level" ? html`<span class="select-wrap"><select id=${id} aria-describedby=${`${id}-description`} .value=${draft.room_sensor_assist_braking_level ?? "default"} ?disabled=${disabled} @change=${(event: Event) => this._edit(field,(event.target as HTMLSelectElement).value)}>
         ${(["default","moderate","high"] as const).map(level => html`<option value=${level} .selected=${(draft.room_sensor_assist_braking_level ?? "default") === level}>${this.t(level === "high" ? "roomSensorAssistBrakingHigh" : level === "moderate" ? "roomSensorAssistBrakingModerate" : "roomSensorAssistBrakingDefault")}</option>`)}
-      </select></span>` : field === "room_sensor_assist_target_limit_enabled" ? html`<ha-switch id=${id} aria-describedby=${`${id}-description`} .checked=${Boolean(draft[field])} .disabled=${disabled}
+      </select></span>` : (field === "room_sensor_assist_target_limit_enabled" || field === "room_sensor_assist_shutdown_enabled") ? html`<ha-switch id=${id} aria-describedby=${`${id}-description`} .checked=${Boolean(draft[field])} .disabled=${disabled}
         aria-label=${this.t(label)} .accessibleLabel=${this.t(label)} @change=${(event: Event) => this._edit(field,Boolean((event.target as HTMLInputElement).checked))}></ha-switch>`
-        : html`<span class="number"><input id=${id} aria-describedby=${`${id}-description`} type="number" .value=${String(number)} min=${field === "room_sensor_assist_max_delta" ? ".1" : "0"} max=${String(max)} step=${field === "room_sensor_assist_debounce_seconds" ? "1" : field === "room_sensor_assist_deadband" || field === "room_sensor_assist_max_delta" ? ".1" : String(this._preview?.context.step ?? .1)} ?disabled=${disabled}
-          @change=${(event: Event) => { const raw=(event.target as HTMLInputElement).value.trim(); this._edit(field,raw === "" ? Number.NaN : Number(raw)); }} /><span>${field === "room_sensor_assist_debounce_seconds" ? "s" : this._unit}</span></span>`}
+        : html`<span class="number"><input id=${id} aria-describedby=${`${id}-description`} type="number" .value=${String(number)} min=${field === "room_sensor_assist_max_delta" ? ".1" : "0"} max=${String(max)} step=${field === "room_sensor_assist_debounce_seconds" || isEquipmentShutdownTime(field) ? "1" : field === "room_sensor_assist_deadband" || field === "room_sensor_assist_max_delta" ? ".1" : String(this._preview?.context.step ?? .1)} ?disabled=${disabled}
+          @change=${(event: Event) => { const raw=(event.target as HTMLInputElement).value.trim(); this._edit(field,raw === "" ? Number.NaN : Number(raw)); }} /><span>${field === "room_sensor_assist_debounce_seconds" || isEquipmentShutdownTime(field) ? "s" : this._unit}</span></span>`}
     </span></div>
     ${field === "room_sensor_assist_withdrawal_margin" ? html`
       <button class="link" type="button" ?disabled=${disabled || draft[field] == null} @click=${()=>this._edit(field,null)}>${this.t("roomSensorAssistWithdrawalReset")}</button>` : nothing}
     ${field === "room_sensor_assist_braking_level" ? html`<small>${this.t("roomAssistPreviewHighSteps",{steps:draft.room_sensor_assist_high_braking_steps ?? 2})}</small>` : nothing}</div>`;
   }
-  private _output(frame?: RoomAssistPreviewFrame) { return frame?.applied_temperature !== undefined && frame.applied_temperature !== null ? this.temperature(frame.applied_temperature)
+  private _output(frame?: RoomAssistPreviewFrame) {
+    if (frame?.equipment_shutdown?.enabled && frame.equipment_shutdown.applicable && frame.equipment_shutdown.requested_hvac_mode === "off") return this.host!._modeLabel("off");
+    return frame?.applied_temperature !== undefined && frame.applied_temperature !== null ? this.temperature(frame.applied_temperature)
     : frame?.applied_target_temp_low !== undefined && frame.applied_target_temp_low !== null && frame?.applied_target_temp_high !== undefined && frame.applied_target_temp_high !== null
       ? `${this.temperature(frame.applied_target_temp_low)} – ${this.temperature(frame.applied_target_temp_high)}` : "—"; }
   private _sameReason(current:RoomAssistPreviewFrame,trial:RoomAssistPreviewFrame):string {
@@ -575,6 +579,24 @@ export class VelairRoomAssistExplorer extends LitElement {
   }
   private get _roleNames() { return {room:this.t("raGraphRoom"),equipment:this.t("raGraphEquipment"),setpoint:this.t("raGraphSetpoint")}; }
   private _demandLabel(frame:RoomAssistPreviewFrame) { return this.t(frame.demand ? frame.direction === "heat" ? "raGraphHeat" : "raGraphCool" : "raGraphNoDemand"); }
+  private _renderShutdownTiming() {
+    const example = this._preview?.shutdown_timing_examples?.[this._variant];
+    const settings = this._preview?.settings[this._variant];
+    if (!settings?.room_sensor_assist_shutdown_enabled) return html`<p class="muted">${this.t("equipmentShutdownPreviewNoChange")}</p>`;
+    if (!example) return nothing;
+    return html`<section class="delay" data-shutdown-timing-example>
+      <h3>${this.t("equipmentShutdownPreviewTimeline")}</h3>
+      <p class="muted">${this.t("equipmentShutdownPreviewTimingHelp")}</p>
+      <dl><dt>${this.t("equipmentShutdownMinimumOn")}</dt><dd>${example.minimum_on_seconds} s</dd>
+        <dt>${this.t("equipmentShutdownMinimumOff")}</dt><dd>${example.minimum_off_seconds} s</dd></dl>
+      <ul>${example.events.map(event=>html`<li class="elapsed"><span>${this.t(equipmentShutdownStatusKey({
+        enabled:true, applicable:true, reason:null, status:event.status, thermal_demand:event.thermal_demand,
+        requested_hvac_mode:event.requested_hvac_mode, observed_hvac_mode:null, pending_until:null,
+      }))}<br><small>${this.t("equipmentShutdownRequestedMode")}: ${this.host!._modeLabel(event.requested_hvac_mode)}</small></span>
+        <strong>${this.t("equipmentShutdownPreviewElapsed",{seconds:event.time})}</strong></li>`)}</ul>
+    </section>`;
+  }
+
   private _renderDelay() {
     const delay = this._preview!.delay[this._variant], time = this._delayTimes[this._index] ?? 0;
     return html`<section class="delay" data-delay-example><h3>${this.t("roomAssistPreviewDelay")}</h3>
@@ -657,6 +679,7 @@ export class VelairRoomAssistExplorer extends LitElement {
       ${this._delayView ? this._renderDelay() : frame ? html`<velair-room-assist-graph .host=${this.host} .entityId=${this.entityId} .example=${{frame,context:this._preview.context}} .exampleDomain=${this._domain} .protection=${this._protections?.[this._variant][this._index] ?? null}
         @room-assist-example-motion-released=${()=>{this._pausedCursor=undefined;this._remaining=0;this._transitionMs=0;}}
         .exampleTransitionMs=${this._transitionMs} .highlight=${this._question ? this._field : undefined} .settings=${this._preview.settings[this._variant]} .language=${this.host?._language?.() ?? ""}></velair-room-assist-graph>` : nothing}
+      ${this._question === "shutdown" || isEquipmentShutdownTime(this._field) ? this._renderShutdownTiming() : nothing}
       <div class="transport"><button class="icon-button" type="button" ?disabled=${this._index<=0 || this._loading || this._stale} aria-label=${this.t("roomAssistPreviewPrevious")} @click=${()=>this._seek(this._index-1)}><ha-icon icon="mdi:skip-previous"></ha-icon></button>
         <button class="icon-button" type="button" ?disabled=${this._reducedMotion || this._loading || this._stale || Boolean(this._error)} aria-label=${this.t(this._playing ? "roomAssistPreviewPause" : "roomAssistPreviewPlay")} @click=${()=>this._play()}><ha-icon icon=${this._playing ? "mdi:pause" : "mdi:play"}></ha-icon></button>
         <input aria-label=${this.t("roomAssistPreviewStep")} aria-valuetext=${this._delayView ? `${this._delayTimes[this._index] ?? 0} s` : frame ? this.t("roomAssistPreviewSliderReading",{room:this.t("raGraphRoom"),temperature:this.temperature(this._pausedCursor?.room_temperature ?? frame.room_temperature),stage:this.t(roomAssistPreviewStageKey(frame.stage))}) : ""} type="range" min="0" max=${String(Math.max(0,this._length-1))} .value=${String(this._index)} ?disabled=${this._loading || this._stale} @input=${(event: Event)=>this._seek(Number((event.target as HTMLInputElement).value))}/>

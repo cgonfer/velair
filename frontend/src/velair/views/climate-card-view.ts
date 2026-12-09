@@ -162,14 +162,15 @@ function renderThermostatControls(
   entityId: string,
   owner: "automatic" | "manual" | "external",
   available: boolean,
-  runtime?: Pick<ZoneRuntimeStatus, "state" | "pause_count" | "pause_ids" | "manual_pause" | "manual_adjustment_allowed" | "manual_adjustment_unavailable_reason">,
+  runtime?: ZoneRuntimeStatus,
 ) {
   const showTarget = host._config.climate_show_target_control !== false && owner !== "external";
   const showMode = host._config.climate_show_hvac_mode_control !== false && owner !== "external";
   const showNative = host._config.climate_show_native_climate_link !== false;
   const showControlMode = host._config.climate_show_control_mode !== false;
   const state = host.hass?.states?.[entityId];
-  const target = showTarget && state?.state !== "off" ? climateCardTarget(state, controlUnitZone(host._data, entityId)?.target_format_policy) : undefined;
+  const nonthermalGoal = Boolean(runtime?.target_action && runtime.target_action !== "set_temperature");
+  const target = showTarget && !nonthermalGoal && state?.state !== "off" ? climateCardTarget(state, controlUnitZone(host._data, entityId)?.target_format_policy) : undefined;
   const modes = showMode ? climateCardPublishedHvacModes(controlUnitState(host._data, host.hass, controlUnitId(host._data, entityId)) ?? state) : [];
   const showAuthority = owner !== "external" && showControlMode;
   const showControlSurface = Boolean(target || modes.length || showNative);

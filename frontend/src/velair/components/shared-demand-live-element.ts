@@ -271,11 +271,11 @@ export class VelairSharedDemandLive extends LitElement {
   private _groupLabel() {
     if (this._status?.status === "suspended") return this._t(this._status.suspension_reason === "external_off"
       ? "sharedDemandExternalOffPaused" : "sharedDemandPaused");
-    const keys: Record<string, TranslationKey> = { disabled: "sharedDemandDisabled", suspended: "sharedDemandExternalOffPaused", invalid_output: "sharedDemandInvalidOutput", suspension_persistence_failed: "sharedDemandSuspensionSaveFailed", temperature_migration_blocked: "sharedDemandMigrationBlocked", unavailable: "sharedDemandOutputUnavailable", on_delay: "sharedDemandWaitingOnDelay", minimum_off: "sharedDemandWaitingMinimumOff", off_delay: "sharedDemandWaitingOffDelay", delivery_failed: "sharedDemandDeliveryFailed", demand: "sharedDemandDemand", idle: "sharedDemandNoDemand" };
+    const keys: Record<string, TranslationKey> = { waiting_for_room: "equipmentShutdownSupplyWaitingRoom", minimum_on: "equipmentShutdownSupplyMinimumOn", disabled: "sharedDemandDisabled", suspended: "sharedDemandExternalOffPaused", invalid_output: "sharedDemandInvalidOutput", suspension_persistence_failed: "sharedDemandSuspensionSaveFailed", temperature_migration_blocked: "sharedDemandMigrationBlocked", unavailable: "sharedDemandOutputUnavailable", on_delay: "sharedDemandWaitingOnDelay", minimum_off: "sharedDemandWaitingMinimumOff", off_delay: "sharedDemandWaitingOffDelay", delivery_failed: "sharedDemandDeliveryFailed", demand: "sharedDemandDemand", idle: "sharedDemandNoDemand" };
     return this._t(keys[this._status?.status ?? ""] ?? "sharedDemandUnknown");
   }
   private _waitingDeadline() {
-    if (!["on_delay", "minimum_off", "off_delay"].includes(this._status?.status ?? "")) return undefined;
+    if (!["on_delay", "minimum_off", "off_delay", "minimum_on"].includes(this._status?.status ?? "")) return undefined;
     const deadline = this._status?.pending_until ? Date.parse(this._status.pending_until) : NaN;
     return Number.isFinite(deadline) ? deadline : undefined;
   }
@@ -293,7 +293,7 @@ export class VelairSharedDemandLive extends LitElement {
     const deadline = this._waitingDeadline();
     if (deadline === undefined) return nothing;
     const seconds = Math.ceil((deadline - this._now) / 1000);
-    const key = this._status?.status === "on_delay" ? "sharedDemandLiveOnDelay"
+    const key = this._status?.status === "minimum_on" ? "equipmentShutdownSupplyMinimumOnUntil" : this._status?.status === "on_delay" ? "sharedDemandLiveOnDelay"
       : this._status?.status === "minimum_off" ? "sharedDemandLiveMinimumOff" : "sharedDemandLiveOffDelay";
     return html`<span class="live-countdown">${seconds > 0 ? this._t(key, { seconds }) : this._t("sharedDemandLiveAwaitingUpdate")}</span>`;
   }

@@ -1,3 +1,4 @@
+import { renderPresetReference } from "./preset-reference";
 import { renderPreconditioningOffset } from "./preconditioning-offset";
 import { html, nothing } from "lit";
 import { renderCommandSettlingMismatch } from "./diagnostics-command-settling";
@@ -46,7 +47,7 @@ const HISTORY_CATEGORIES: DiagnosticHistoryCategory[] = [
 type DetailRow = {
   label: TranslationKey;
   value: unknown;
-  presentation?: "mode" | "modes" | "delivery-status" | "confirmation-status";
+  presentation?: "mode" | "modes" | "delivery-status" | "confirmation-status" | "preset";
 };
 
 export function renderDiagnosticsView(host: VelairViewHost) {
@@ -176,6 +177,7 @@ function renderUnitDetail(host: VelairViewHost, entityId: string, unit: UnitDiag
     );
   }
   const setupRows: DetailRow[] = [
+    { label: "velairPreset", value: unit.intent ?? {}, presentation: "preset" },
     { label: "diagnosticsScheduleSource", value: scheduleSourceLabel(host, unit.effective_setup.schedule_source) },
     { label: "diagnosticsMode", value: unit.effective_setup.mode_name ?? unit.effective_setup.mode_id },
     { label: "diagnosticsProfile", value: unit.effective_setup.profile_owner_name ?? unit.effective_setup.profile_owner_id },
@@ -290,6 +292,10 @@ function renderRows(host: VelairViewHost, rows: DetailRow[]) {
 }
 
 function renderDetailValue(host: VelairViewHost, row: DetailRow) {
+  if (row.presentation === "preset") {
+    const reference = renderPresetReference(host._t.bind(host), row.value, { variant: "detail" });
+    return reference === nothing ? host._t("noVelairPreset") : reference;
+  }
   if (row.presentation === "mode") {
     if (["missing", "unknown", "unavailable"].includes(String(row.value))) {
       const severity = row.value === "missing" ? "error" : "warning";

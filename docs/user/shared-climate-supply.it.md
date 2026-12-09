@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](shared-climate-supply.md) · [Español](share
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.7 |
-| Ultima sincronizzazione | 2026-12-03 |
+| Versione di riferimento | 1.9.3-beta.9 |
+| Ultima sincronizzazione | 2026-12-08 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -31,9 +31,9 @@ Imposta il **Nome dell’alimentazione**, scegli un interruttore esistente, sele
 
 La funzione descrive cosa fornisce l’apparecchio condiviso. Non cambia le modalità HVAC dei termostati: una fonte di riscaldamento risponde solo alla richiesta di calore, una di raffrescamento solo alla richiesta di freddo.
 
-Ogni voce mostra funzione, numero di termostati, interruttore selezionato e stato salvato del controllo automatico. Modifica nome, interruttore e funzione direttamente nel riepilogo superiore, accanto all’abilitazione e all’icona di salvataggio. Ogni impostazione compare una sola volta; non esiste una sezione separata delle impostazioni dell’alimentazione. **Stato dell’interruttore** è lo stato osservato dell’entità; il riepilogo del controllo nell’elenco descrive la configurazione salvata. L’abilitazione modifica una bozza fino al salvataggio: può quindi essere attiva senza salvataggio mentre lo stato salvato indica Disabilitato. La richiesta non viene valutata quando il controllo è disabilitato o sospeso. I pulsanti informativi spiegano queste differenze, il controllo esclusivo, la funzione e la temporizzazione senza ampliare il modulo principale.
+Ogni voce mostra funzione, numero di termostati, interruttore selezionato e stato salvato del controllo automatico. Modifica nome, interruttore e funzione direttamente nel riepilogo superiore, accanto al controllo di abilitazione. Ogni impostazione compare una sola volta; non esiste una sezione separata delle impostazioni dell’alimentazione. **Stato dell’interruttore** è lo stato osservato dell’entità; il riepilogo del controllo nell’elenco descrive la configurazione salvata. L’abilitazione modifica una bozza fino al salvataggio: può quindi essere attiva senza salvataggio mentre lo stato salvato indica Disabilitato. La richiesta non viene valutata quando il controllo è disabilitato o sospeso. I pulsanti informativi spiegano queste differenze, il controllo esclusivo, la funzione e la temporizzazione senza ampliare il modulo principale.
 
-Usa **Elimina alimentazione** (il cestino) nella sua voce dell’elenco; la rimozione resta una bozza finché non salvi le alimentazioni. Espandi **Opzioni di temporizzazione**, **Richiesta e isteresi** o **Termostati associati** per modificare quella parte. L’aiuto accanto al titolo apre un riepilogo e questa guida. Passare tra alimentazioni conserva le modifiche non salvate. **Salva alimentazioni**, l’icona nell’intestazione dei dettagli, applica l’intero elenco modificato, incluse le rimozioni. Resta disponibile nello stato vuoto dopo aver rimosso l’ultima alimentazione. Come in Modelli e Preimpostazioni, non c’è un pulsante separato per scartare le modifiche. Uscire dalla scheda con modifiche richiede se scartarle; tornando si ripristina l’elenco salvato. La navigazione attende la conclusione di salvataggi o richieste di ripresa.
+Usa **Elimina alimentazione** (il cestino) nella sua voce dell’elenco; la rimozione resta una bozza finché non salvi le alimentazioni. Espandi **Opzioni di temporizzazione**, **Richiesta e isteresi** o **Termostati associati** per modificare quella parte. L’aiuto accanto al titolo apre un riepilogo e questa guida. Passare tra alimentazioni conserva le modifiche non salvate. **Salva alimentazioni**, nella parte inferiore dell’editor, applica l’intero elenco modificato, incluse le rimozioni. Durante la modifica di una bozza l’azione resta visibile quando il fondo dell’editor è fuori dallo schermo. Resta disponibile nello stato vuoto dopo aver rimosso l’ultima alimentazione. Come in Modelli e Preimpostazioni, non c’è un pulsante separato per scartare le modifiche. Uscire dalla scheda con modifiche richiede se scartarle; tornando si ripristina l’elenco salvato. La navigazione attende la conclusione di salvataggi o richieste di ripresa.
 
 Riportare tutti i valori modificati ai valori salvati elimina la bozza, rendendo nuovamente disponibili gli aggiornamenti di configurazione in tempo reale e **Riprendi controllo automatico**. Le modifiche salvate raggiungono gli altri pannelli connessi anche se la richiesta stimata non cambia.
 
@@ -43,7 +43,7 @@ I campi numerici segnalano i valori non validi durante la modifica. L’isteresi
 
 Salva esplicitamente per applicare la configurazione. Abilitare l’alimentazione dà a Velair il controllo automatico esclusivo dell’interruttore scelto. Evita che un’altra automazione controlli continuamente la stessa uscita.
 
-Gli errori di salvataggio compaiono nell’intestazione dei dettagli, accanto all’azione di salvataggio. Gli errori di configurazione identificano alimentazione, campo e correzione; Velair seleziona l’alimentazione, apre la sezione interessata, evidenzia il campo e gli assegna il focus. Gli errori di Home Assistant o connessione mantengono la spiegazione originale senza attribuirla a un campo estraneo. Le bozze restano disponibili per correggere e riprovare, anche dopo la rimozione dell’ultima alimentazione.
+Gli errori di salvataggio compaiono accanto all’azione di salvataggio. Gli errori di configurazione identificano alimentazione, campo e correzione; Velair seleziona l’alimentazione, apre la sezione interessata, evidenzia il campo e gli assegna il focus. Gli errori di Home Assistant o connessione mantengono la spiegazione originale senza attribuirla a un campo estraneo. Le bozze restano disponibili per correggere e riprovare, anche dopo la rimozione dell’ultima alimentazione.
 
 <a id="live-status"></a>
 ## Stato in tempo reale
@@ -83,7 +83,7 @@ L’**Isteresi di attivazione** è la differenza dall’obiettivo prima di richi
 
 Mantieni separate le soglie di alimentazioni di riscaldamento e raffrescamento che condividono un termostato a intervallo. Distanze di arresto grandi possono mantenere la richiesta di calore mentre inizia quella di freddo, o viceversa. Le alimentazioni aggregano le richieste indipendentemente; non offrono un interblocco tra uscite opposte. Usa interblocchi dell’apparecchio adeguati quando necessario.
 
-La fonte viene richiesta quando almeno un termostato associato ha una richiesta valida. Un termostato spento o una direzione HVAC incompatibile non richiede alimentazione. Dati di temperatura assenti o non disponibili generano richiesta sconosciuta; non mantengono una vecchia richiesta indefinitamente. Le altre stanze valide possono ancora richiedere alimentazione. Senza stanze con richiesta valida, viene richiesto lo spegnimento dopo il ritardo configurato.
+La fonte viene richiesta quando almeno un termostato associato ha una richiesta valida. Un termostato spento o una direzione HVAC incompatibile non richiede alimentazione, tranne una richiesta valida in attesa di [Spegnimento dell’apparecchio](#equipment-shutdown) controllata da Room Assist. Dati di temperatura assenti o non disponibili generano richiesta sconosciuta; non mantengono una vecchia richiesta indefinitamente. Le altre stanze valide possono ancora richiedere alimentazione. Senza stanze con richiesta valida, viene richiesto lo spegnimento dopo il ritardo configurato.
 
 Si usano gli obiettivi attuali, incluse modifiche manuali e obiettivi di Precondizionamento adattivo o Ritorno programmato. Mettere in pausa una programmazione non disabilita il controllo alimentazione. Un intervallo valido usa per impostazione predefinita il limite inferiore per riscaldare e superiore per raffrescare. Per un intervallo fisso Caldo o Freddo con **Setpoint di riferimento** in **Impostazioni → Dispositivi e gruppi**, il controllo usa quel limite e la direzione della modalità fissa. Un obiettivo ambiguo non richiede alimentazione.
 
@@ -101,6 +101,24 @@ Si usa solo l'intento di controllo attuale e confermato. Un obiettivo assistito 
 L'obiettivo corretto del termostato non viene confrontato con un sensore ambiente esterno. Room Assist può smettere di richiedere alimentazione mentre il termostato segnala ancora lo stesso obiettivo corretto.
 
 Senza Room Assist, l'alimentazione continua a usare l'obiettivo riportato dal termostato e la propria isteresi normale. Uno scostamento di preparazione può cambiare l'obiettivo riportato; rimuoverlo consente di valutare normalmente l'obiettivo risultante. Non si aggiungono priorità di preparazione o mantenimenti speciali della richiesta a questo percorso.
+
+<a id="equipment-shutdown"></a>
+
+### Spegnimento dell’apparecchio
+
+Lo [Spegnimento dell’apparecchio](room-assist.it.md#equipment-shutdown) facoltativo di Room Assist può mantenere spento un apparecchio conservando obiettivo e isteresi attuali della stanza. Il Controllo alimentazione segue la stessa richiesta termica; non applica una propria isteresi alla temperatura impostata corretta né considera un avvio protetto in attesa come un nuovo obiettivo della stanza.
+
+Quando appare la richiesta, il **Ritardo di accensione** dell’Alimentazione parte subito, anche mentre l’apparecchio attende il **Tempo minimo di spegnimento**. Le attese scorrono insieme alla protezione minima di spegnimento residua dell’alimentazione. La sorgente può avviarsi solo se la richiesta resta valida e almeno un terminale associato ha modo acceso compatibile e obiettivo disponibili e accettati. L’apparecchio non aspetta la sorgente accesa per accettare la propria richiesta di avvio.
+
+Per esempio, con `60` secondi di protezione residua dell’apparecchio e `20` secondi di richiesta continua necessari per l’Alimentazione, i due conteggi partono con la richiesta. La sorgente può partire dopo `60` secondi, salvo esito dei comandi e propria protezione; non si aggiungono altri `20` secondi. La richiesta continua di un’altra stanza non azzera questo orologio condiviso di conferma.
+
+Quando termina la richiesta termica aggregata, il **Ritardo di spegnimento** parte mentre è ancora in corso il **Tempo minimo di accensione** di un apparecchio. Una sorgente già accesa viene mantenuta fino alla scadenza più tarda, senza iniziare un nuovo ritardo completo dopo il mantenimento dell’apparecchio. Il solo mantenimento minimo di accensione non può avviare una sorgente spenta. Altre stanze possono continuare a richiederla; un terminale indisponibile o un comando Spento fallito non mantengono la richiesta indefinitamente.
+
+Le uscite proteggono apparecchi diversi. I loro intervalli minimi di spegnimento iniziano dalle rispettive transizioni di modo o interruttore: le attese coordinate non sono quindi sempre un unico massimo universale. Il controllo automatico non accorcia la protezione valida di un’uscita fisica perché un’altra ha finito di aspettare.
+
+Se si perde il sensore della stanza, Room Assist ripristina modo e obiettivo attualmente programmati quando la protezione all’avvio lo consente. L’Alimentazione torna alla stima nativa ordinaria solo dopo l’accettazione del ripristino. Se anche le letture native sono inutilizzabili, la richiesta è sconosciuta. Una sospensione manuale dell’Alimentazione resta sospesa durante tutto il processo.
+
+Usa l’interruttore per una **sorgente condivisa distinta**, come un relè di richiesta della caldaia. Un interruttore che spegne indirettamente lo stesso apparecchio gestito crea due vie di comando per un solo dispositivo e non è supportato come secondo attuatore di spegnimento. Velair non può dedurre relazioni fisiche arbitrarie fra interruttore e apparecchio. Il grafico Room Assist separa richieste degli apparecchi e stati delle sorgenti associate; un comando accettato o uno stato acceso non prova flusso termico, apertura della valvola o funzionamento fisico del compressore.
 
 <a id="timing-and-manual-control"></a>
 ## Temporizzazione e controllo manuale
@@ -121,15 +139,20 @@ Rinominare un’alimentazione o modificare una distanza di arresto attualmente i
 
 Spegnere fuori da Velair l’interruttore di un’alimentazione abilitata sospende il controllo automatico. Una notifica persistente di Home Assistant e una voce Attività spiegano lo spegnimento esterno e la pausa fino alla ripresa. Il motivo compare anche accanto a **Riprendi controllo automatico** e in Stato in tempo reale. Le temperature disponibili restano visibili durante la pausa. Riprendi per rivalutare la richiesta; riprendere non accende necessariamente l’alimentazione. Parte un nuovo ritardo di accensione quando la richiesta è confermata e resta valido il tempo minimo di spegnimento. La sospensione viene salvata tra i riavvii. Salvare altre modifiche non la elimina. Disabilitare o rimuovere richiede lo spegnimento della precedente uscita.
 
-Accendere l’interruttore fuori da Velair non sostituisce il controllo automatico. Quando tutti i termostati associati segnalano assenza di richiesta, Velair lo spegne dopo il ritardo configurato. Se Home Assistant conferma che la transizione di spegnimento appartiene alla correzione di Velair, viene creata una notifica persistente e una voce Attività associata all’interruttore. Il messaggio identifica l’alimentazione, spiega che un’attivazione esterna è stata corretta perché il controllo automatico non aveva richiesta stimata di riscaldamento o raffrescamento e collega a **Controllo alimentazione** per verificare o disabilitare il controllo. Non presume che il cambiamento sia stato causato da una persona.
-
-Le correzioni ripetute per la stessa alimentazione e interruttore vengono segnalate al massimo una volta ogni 15 minuti durante l’esecuzione attuale dell’integrazione. Riassegnare l’interruttore avvia un nuovo periodo. Un avviso di correzione successivo consentito sostituisce solo il precedente avviso di correzione. Gli avvisi di pausa hanno una notifica e un limite di 15 minuti separati; una correzione recente non nasconde una pausa successiva. Gli errori di invio o l’accettazione del servizio senza una corrispondente transizione di spegnimento non producono un avviso di successo. La richiesta sconosciuta non viene segnalata come assenza confermata di richiesta. Un’integrazione dell’interruttore che non conserva il contesto del comando non consente l’attribuzione necessaria per l’avviso. Queste regole non cambiano il controllo né richiedono polling. Gli errori di notifica o Attività non interrompono il controllo; Attività richiede l’integrazione attività/logbook di Home Assistant.
-
 Uno spegnimento manuale più recente ha la precedenza su un salvataggio o una ripresa già in corso. Riprendi di nuovo esplicitamente se vuoi il controllo automatico dopo quello spegnimento. La sospensione manuale resta salvata anche durante la migrazione delle unità di temperatura e il riavvio.
 
 Un interruttore non disponibile o un comando fallito viene mostrato nell’alimentazione. I tentativi di invio sono limitati e non si ripetono a ogni aggiornamento del sensore. L’accettazione di un comando da parte di Home Assistant non dimostra il funzionamento fisico dell’apparecchio.
 
 Le alimentazioni importate sono disabilitate e sospese. Verifica uscita e stanze, abilita l’alimentazione, salva e riprendi esplicitamente il controllo automatico quando opportuno.
+
+<a id="supply-correction-notices"></a>
+## Avvisi di correzione dell’alimentazione
+
+Se il controllo automatico è attivo, Home Assistant segnala che l’interruttore è acceso e non c’è una richiesta stimata, Velair richiede lo spegnimento dopo aver applicato il ritardo configurato. Se all’accensione segnalata non corrisponde un comando di Velair e Home Assistant segnala un passaggio a spento che corrisponde alla richiesta, Velair pubblica un avviso di correzione individuale. Una correzione conta solo se il contesto di Home Assistant collega lo spegnimento segnalato alla richiesta e l’assenza di domanda è accertata.
+
+Tre correzioni per la stessa alimentazione e lo stesso interruttore in dieci minuti generano un avviso di correzioni ripetute. Le correzioni individuali, le correzioni ripetute e le sospensioni hanno ciascuna una notifica distinta e un limite di una ogni 15 minuti per alimentazione e interruttore. L’assegnazione di un altro interruttore azzera il conteggio delle correzioni ripetute. Velair pubblica una notifica persistente in Home Assistant. Se è disponibile l’integrazione Attività, Velair aggiunge anche una voce per l’interruttore in **Attività**.
+
+Apri l’evento di accensione dell’interruttore in **Attività** per vedere se Home Assistant indica l’azione o l’automazione che lo ha causato. Se è registrato solo un cambio di stato, cerca un comando o un aggiornamento di stato nei registri dell’integrazione del dispositivo. Ad esempio, un’integrazione può segnalare lo spegnimento appena riceve la richiesta e in seguito riportare lo stato acceso, mentre il relè fisico è rimasto sempre acceso. Gli avvisi descrivono gli stati segnalati e le richieste di spegnimento di Velair. Consulta il riscontro del dispositivo per verificare la commutazione fisica.
 
 <a id="preconditioning-master-and-performance"></a>
 ## Master del precondizionamento e prestazioni

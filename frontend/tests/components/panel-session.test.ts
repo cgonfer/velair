@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VelairPanel } from "../../src/velair/views/panel";
 import { VelairCard } from "../../src/velair/components/velair-card-element";
+import type { PanelNavigationPreferences } from "../../src/velair/domain/panel-navigation";
 import type { DiagnosticsSnapshot, HomeAssistant, ScheduleResponse, ScheduleUpdateMessage } from "../../src/velair/types";
 
 class TestPanel extends VelairPanel {}
@@ -29,7 +30,7 @@ const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve()
 function backend() {
   let current = schedule(); const streams: ((message: ScheduleUpdateMessage) => void)[] = [];
   const unsubscribe = vi.fn();
-  const send = vi.fn(async () => current);
+  const send = vi.fn(async (_message: { type: string }) => current);
   const subscribe = vi.fn(async (callback: (message: ScheduleUpdateMessage) => void, message: { type: string }) => {
     if (message.type === "velair/subscribe_updates") { streams.push(callback); callback({ loaded: true, schedule: current }); }
     return unsubscribe;
@@ -48,7 +49,7 @@ async function navigate(panel: VelairPanel, view: string, subsection?: string) {
   (panel as unknown as { _selectView(view: string, source?: Event, subsection?: string): void })._selectView(view, undefined, subsection);
   await panel.updateComplete; await activeCard(panel).updateComplete; await flush();
 }
-afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks(); window.history.replaceState(null, "", "/"); });
+afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.history.replaceState(null, "", "/"); });
 
 describe("panel-only shared schedule lifecycle", () => {
   it.each([
@@ -148,9 +149,123 @@ describe("panel-only shared schedule lifecycle", () => {
       expect(activeCard(element).shadowRoot!.querySelector(".initial-loading")).toBeNull();
     }
     expect(activeCard(element)).not.toBe(first);
-    expect(mock.send).toHaveBeenCalledTimes(1);
+    expect(mock.send.mock.calls.filter(([message]) => message.type === "velair/get_schedule")).toHaveLength(1);
     expect(mock.subscribe.mock.calls.filter(([, message]) => message.type === "velair/subscribe_updates")).toHaveLength(1);
     expect(mock.unsubscribe).not.toHaveBeenCalled(); element.remove(); await flush(); expect(mock.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the editor mounted and publishes pin changes only after confirmation", async () => {
+    const mock = backend();
+    const preferences: PanelNavigationPreferences = {
+      pinned_views: [],
+      groups: {
+        schedules: { mode: "first", default_subsection: "default" },
+        templates: { mode: "none", default_subsection: "templates" },
+      },
+      introduction: "ineligible",
+      show_intro: false,
+    };
+    let settle!: (result?: PanelNavigationPreferences) => void;
+    mock.hass.connection.sendMessagePromise = async <T>(message: Record<string, unknown>) => {
+      if (message.type === "velair/get_panel_navigation") return preferences as T;
+      if (message.type === "velair/update_panel_navigation") {
+        return new Promise<T>((resolve, reject) => {
+          settle = (result) => result ? resolve(result as T) : reject(new Error("Disk unavailable"));
+        });
+      }
+      return await mock.send({ type: String(message.type) }) as unknown as T;
+    };
+    const element = await panel(mock, "/velair/schedules/profiles");
+    const card = activeCard(element);
+    const more = element.shadowRoot!.querySelector<HTMLAnchorElement>(".navigation-edit-menu")!;
+    more.click();
+    await element.updateComplete; await flush();
+    const catalog = element.shadowRoot!.querySelector("velair-navigation-catalog")!;
+    const comfort = catalog.shadowRoot!.querySelector<HTMLButtonElement>('[data-pin-view="comfort"]')!;
+    const comfortTab = () => element.shadowRoot!.querySelector('ha-tab-group-tab[panel="comfort"]');
+    comfort.click();
+    await flush();
+    expect(comfort.disabled).toBe(true);
+    expect(comfortTab()).toBeNull();
+    settle();
+    await flush();
+    expect(comfort.getAttribute("aria-pressed")).toBe("false");
+    expect(catalog.shadowRoot!.querySelector('[role="status"]')?.textContent).toContain("Could not save your navigation preference.");
+    comfort.click();
+    settle({ ...preferences, pinned_views: ["comfort"] });
+    await flush();
+    expect(comfortTab()).not.toBeNull();
+    expect(activeCard(element)).toBe(card);
+    expect(window.location.pathname).toBe("/velair/more");
+    more.click();
+    await element.updateComplete;
+    expect(activeCard(element)).toBe(card);
+    expect(card.parentElement?.hidden).toBe(true);
+    catalog.shadowRoot!.querySelector<HTMLButtonElement>('[data-destination="schedules/profiles"]')!.click();
+    await element.updateComplete;
+    expect(window.location.pathname).toBe("/velair/schedules/profiles");
+    expect(activeCard(element)).toBe(card);
+    expect(card.parentElement?.hidden).toBe(false);
+  });
+
+  it.each([true, false])("claims the pin hint only once for a mobile catalog visit: %s", async (mobile) => {
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: mobile && query === "(max-width: 600px)",
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), })));
+    const mock = backend();
+    const initial: PanelNavigationPreferences = {
+      pinned_views: [], groups: {
+        schedules: { mode: "first", default_subsection: "default" },
+        templates: { mode: "none", default_subsection: "templates" },
+      }, introduction: "ineligible", show_intro: false, pin_hint_seen: false,
+    };
+    let confirmed = initial;
+    const offer = vi.fn(() => {
+      confirmed = { ...initial, pin_hint_seen: true };
+      return { ...confirmed, show_pin_hint: true };
+    });
+    mock.hass.connection.sendMessagePromise = async <T>(message: Record<string, unknown>) => {
+      if (message.type === "velair/get_panel_navigation") return confirmed as T;
+      if (message.operation === "offer_pin_hint") return offer() as T;
+      return await mock.send({ type: String(message.type) }) as unknown as T;
+    };
+    const element = await panel(mock, "/velair/more");
+    const catalog = () => element.shadowRoot!.querySelector<HTMLElement & { showPinHint: boolean }>("velair-navigation-catalog");
+    expect(offer).toHaveBeenCalledTimes(mobile ? 1 : 0);
+    expect(catalog()?.showPinHint).toBe(mobile);
+    await navigate(element, "overview");
+    element.shadowRoot!.querySelector<HTMLAnchorElement>(".navigation-edit-menu")!.click();
+    await element.updateComplete; await flush();
+    expect(offer).toHaveBeenCalledTimes(mobile ? 1 : 0);
+    expect(catalog()?.showPinHint).toBe(false);
+  });
+
+  it("keeps the catalog usable when a mobile hint offer fails and retries on a later visit", async () => {
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query === "(max-width: 600px)",
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), })));
+    const mock = backend();
+    const preferences: PanelNavigationPreferences = {
+      pinned_views: [], groups: {
+        schedules: { mode: "first", default_subsection: "default" },
+        templates: { mode: "none", default_subsection: "templates" },
+      }, introduction: "ineligible", show_intro: false, pin_hint_seen: false,
+    };
+    const offer = vi.fn(async () => ({ ...preferences, pin_hint_seen: true, show_pin_hint: true }))
+      .mockRejectedValueOnce(new Error("Disk unavailable"));
+    mock.hass.connection.sendMessagePromise = async <T>(message: Record<string, unknown>) => {
+      if (message.type === "velair/get_panel_navigation") return preferences as T;
+      if (message.operation === "offer_pin_hint") return await offer() as T;
+      return await mock.send({ type: String(message.type) }) as unknown as T;
+    };
+    const element = await panel(mock, "/velair/more");
+    const catalog = () => element.shadowRoot!.querySelector<HTMLElement & { showPinHint: boolean }>("velair-navigation-catalog");
+    expect(offer).toHaveBeenCalledTimes(1);
+    expect(catalog()?.shadowRoot!.querySelector(".notice")).toBeNull();
+    expect(catalog()?.shadowRoot!.querySelector<HTMLButtonElement>('[data-pin-view="comfort"]')?.disabled).toBe(false);
+    await navigate(element, "overview");
+    element.shadowRoot!.querySelector<HTMLAnchorElement>(".navigation-edit-menu")!.click();
+    await element.updateComplete; await flush();
+    expect(offer).toHaveBeenCalledTimes(2);
+    expect(catalog()?.showPinHint).toBe(true);
   });
 
   it("mounts room groups in its own tab and leaves Settings free of the group editor", async () => {
@@ -332,7 +447,8 @@ describe("panel-only shared schedule lifecycle", () => {
   it("leaves independently mounted Lovelace cards with their own load and subscription", async () => {
     const mock = backend(); const element = await panel(mock);
     const card = document.createElement("session-test-card") as VelairCard; card.hass = mock.hass; document.body.append(card);
-    await card.updateComplete; await flush(); expect(mock.send).toHaveBeenCalledTimes(2);
+    await card.updateComplete; await flush();
+    expect(mock.send.mock.calls.filter(([message]) => message.type === "velair/get_schedule")).toHaveLength(2);
     expect(mock.subscribe.mock.calls.filter(([, message]) => message.type === "velair/subscribe_updates")).toHaveLength(2);
     element.remove(); await flush(); expect(mock.unsubscribe).toHaveBeenCalledTimes(1);
     mock.push(schedule(5)); await card.updateComplete; expect(internals(card)._data?.configuration_revision).toBe(5);

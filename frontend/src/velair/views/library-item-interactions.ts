@@ -16,3 +16,22 @@ export function handleLibraryItemClick(event: Event): void {
     child instanceof HTMLButtonElement && child.classList.contains("template-item-main"));
   if (main && !main.disabled) main.click();
 }
+
+/** Move focus to the selected editor when its library and detail are stacked. */
+export async function revealLibraryEditor(event: Event, rendered: Promise<unknown>): Promise<void> {
+  const control = event.currentTarget;
+  if (!(control instanceof HTMLElement)) return;
+  const layout = control.closest(".template-library-layout, .preset-library-layout");
+  if (!layout) return;
+
+  await rendered;
+  if (!layout.isConnected) return;
+
+  const list = layout.querySelector<HTMLElement>(":scope > .template-list-wrap");
+  const editor = layout.querySelector<HTMLElement>(":scope > .template-detail");
+  if (!list?.offsetWidth || !editor?.offsetWidth) return;
+  if (editor.getBoundingClientRect().top < list.getBoundingClientRect().bottom) return;
+
+  editor.focus({ preventScroll: true });
+  editor.scrollIntoView({ behavior: "instant", block: "start", inline: "nearest" });
+}

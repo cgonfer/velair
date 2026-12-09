@@ -13,12 +13,14 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.storage import Store
 
 from .const import CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP, CONF_CLIMATE_ENTITIES, DOMAIN
+from .panel_navigation import PANEL_NAVIGATION_MINOR_VERSION
 
 
 class VelairConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Velair."""
 
     VERSION = 1
+    MINOR_VERSION = PANEL_NAVIGATION_MINOR_VERSION
 
     @staticmethod
     @callback

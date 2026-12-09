@@ -112,14 +112,14 @@ export const climateCardStyles = css`
   .climate-card-target-value { align-content: center; display: grid; line-height: 1.05; min-width: 0; row-gap: 4px; text-align: center; }
   .climate-card-target-value small { color: var(--secondary-text-color); font-size: 8px; font-weight: 500; line-height: 1; }
   .climate-card-target-control strong { font-size: 15px; text-align: center; white-space: nowrap; }
-  .climate-card-target-control button, .climate-card-native-link { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; font: inherit; justify-content: center; min-height: 44px; padding: 0; }
-  .climate-card-target-control button { border-radius: 8px; min-height: 44px; width: 44px; }
-  .climate-card-target-control button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color) 14%, var(--secondary-background-color)); }
-  .climate-card-target-control button:active:not(:disabled) { filter: brightness(.94); transform: scale(.96); }
+  .climate-card-target-stepper button, .climate-card-native-link { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; font: inherit; justify-content: center; min-height: 44px; padding: 0; }
+  .climate-card-target-stepper button { border-radius: 8px; min-height: 44px; width: 44px; }
+  .climate-card-target-stepper button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color) 14%, var(--secondary-background-color)); }
+  .climate-card-target-stepper button:active:not(:disabled) { filter: brightness(.94); transform: scale(.96); }
   .climate-card-native-link:hover { background: color-mix(in srgb, var(--primary-color) 9%, var(--card-background-color)); }
-  .climate-card-target-control button:focus-visible, .climate-card-native-link:focus-visible, .climate-card-mode-control summary:focus-visible, .climate-card-mode-options button:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); outline: none; }
-  .climate-card-target-control button:disabled { cursor: default; opacity: .5; }
-  .climate-card-target-control button:disabled { background: transparent; }
+  .climate-card-target-stepper button:focus-visible, .climate-card-native-link:focus-visible, .climate-card-mode-control summary:focus-visible, .climate-card-mode-options button:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); outline: none; }
+  .climate-card-target-stepper button:disabled { cursor: default; opacity: .5; }
+  .climate-card-target-stepper button:disabled { background: transparent; }
   .climate-card-target-control ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); }
   .climate-card-range-controls { display: grid; grid-column: 2; grid-row: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; position: relative; }
   .climate-card-range-controls > .climate-card-target-control { grid-column: auto; grid-row: auto; }
@@ -136,7 +136,7 @@ export const climateCardStyles = css`
   .climate-card-mode-control .select-indicator { --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform 120ms ease; }
   .climate-card-mode-control[open] .select-indicator { transform: rotate(180deg); }
   .climate-card-mode-control[data-disabled] summary { cursor: default; opacity: .5; }
-  .climate-card-mode-control[data-pending] summary, .climate-card-target-control[data-pending] button { cursor: progress; }
+  .climate-card-mode-control[data-pending] summary, .climate-card-target-control[data-pending] .climate-card-target-stepper button { cursor: progress; }
   .climate-card-mode-control[data-disabled] .climate-card-mode-options { display: none; }
   .climate-card-mode-options { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 9px; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); display: grid; left: 0; max-height: var(--climate-card-mode-menu-max-height, 240px); max-width: calc(100vw - 32px); min-width: min(max(100%, 160px), calc(100vw - 32px)); overflow: auto; padding: 4px; position: absolute; top: calc(100% + 5px); z-index: 20; }
   .climate-card-mode-control[data-placement="up"] .climate-card-mode-options { bottom: calc(100% + 5px); top: auto; }

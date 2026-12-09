@@ -7,6 +7,7 @@ import { plannedReturnDelay, plannedReturnTimeline, plannedReturnTimelineLabels,
 import { languageFromHass } from "../i18n";
 import { settingsStyles } from "../styles/settings-styles";
 import { renderInlineHelp, dismissInlineHelpWithin, dismissDisconnectedInlineHelp } from "../views/inline-help";
+import { renderDraftActionFooter } from "../views/draft-action-footer";
 import { inlineHelpStyles } from "../styles/inline-help-styles";
 import { baseStyles } from "../styles/base-styles";
 import { orderedWeekdays } from "../domain/settings";
@@ -56,6 +57,7 @@ export class PlannedReturnElement extends LitElement {
   @state() private dirty = false;
   @state() private busy = false;
   @state() private error?: string;
+  @state() private settingsError?: string;
   @state() private arrival = "";
   @state() private sourceToAdd = "";
   @state() private sourcesExpanded = false;
@@ -109,7 +111,6 @@ export class PlannedReturnElement extends LitElement {
     .select-wrap::after { border: solid var(--secondary-text-color); border-radius: 1px; border-width: 0 2px 2px 0; content: ""; height: 7px; pointer-events: none; position: absolute; right: 11px; top: 50%; transform: translateY(-62%) rotate(45deg); transition: transform 120ms ease; width: 7px; }
     .select-wrap:has(select:open)::after { transform: translateY(-28%) rotate(225deg); }
     .select-wrap:has(select:disabled) { opacity: .65; }
-    .footer-actions { justify-content: flex-end; }
     .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; }
     label { display: flex; flex-direction: column; gap: 6px; }
     input, select, button { box-sizing: border-box; min-height: 44px; font: inherit; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 12px; max-width: 100%; }
@@ -408,7 +409,7 @@ export class PlannedReturnElement extends LitElement {
   private patch(patch: Partial<PlannedReturnDraft>): void { if (this.busy) return; this.draft = { ...this.draft, ...patch }; this.dirty = true; }
   private async run(action: (api: VelairApiClient) => Promise<ScheduleResponse>, savesConfiguration = false, closesArrivalEditor = false): Promise<void> {
     if (!this.hass || this.busy) return;
-    this.busy = true; this.error = undefined;
+    this.busy = true; this.error = undefined; this.settingsError = undefined;
     let restoreArrivalFocus = false;
     try {
       const data = await action(new VelairApiClient(this.hass));
@@ -417,7 +418,11 @@ export class PlannedReturnElement extends LitElement {
       if (closesArrivalEditor) { this.arrivalEditorOpen = false; restoreArrivalFocus = true; }
       this.data = data;
       this.dispatchEvent(new CustomEvent("planned-return-updated", { detail: data, bubbles: true, composed: true }));
-    } catch (error) { this.error = backendErrorMessage(error, this.t("plannedReturnError")); }
+    } catch (error) {
+      const message = backendErrorMessage(error, this.t("plannedReturnError"));
+      if (savesConfiguration) this.settingsError = message;
+      else this.error = message;
+    }
     finally { this.busy = false; }
     if (restoreArrivalFocus && this.isConnected) {
       await this.updateComplete;
@@ -492,7 +497,16 @@ export class PlannedReturnElement extends LitElement {
           <div class="days">${orderedWeekdays(this.data?.settings?.first_weekday ?? "monday").map((day) => html`<div class="day" data-weekday=${day}><label>${this.weekdayName(day)}<input type="time" ?disabled=${this.busy} .value=${this.draft.weekly[day] ?? ""} @input=${(e: Event) => this.patch({ weekly: { ...this.draft.weekly, [day]: (e.target as HTMLInputElement).value || null } })}></label></div>`)}</div>
           <p class="help timezone-help">${this.t("plannedReturnTimezone", { zone: this.timeZone })}</p>
         </section>
-        <div class="actions footer-actions"><button type="button" ?disabled=${this.busy || !this.dirty} @click=${() => { this.draft = plannedReturnDraft(this.data?.planned_return); this.syncDelayValue(); this.dirty = false; this.error = undefined; }}>${this.t("cancel")}</button><button class="primary" type="submit" ?disabled=${this.busy || invalid || !this.delayValid || !this.dirty}>${this.t("save")}</button></div>
+        ${renderDraftActionFooter({
+          className: "footer-actions",
+          pending: this.dirty,
+          content: html`
+            ${this.settingsError ? html`<p class="error draft-action-feedback" role="alert">${this.settingsError}</p>` : nothing}
+            <button type="button" ?disabled=${this.busy || !this.dirty}
+              @click=${() => { this.draft = plannedReturnDraft(this.data?.planned_return); this.syncDelayValue(); this.dirty = false; this.error = undefined; this.settingsError = undefined; }}>${this.t("cancel")}</button>
+            <button class="command-button primary draft-action-primary" type="submit"
+              ?disabled=${this.busy || invalid || !this.delayValid || !this.dirty}>${this.t("save")}</button>`,
+        })}
       </fieldset></form></section>`;
   }
   private get displayHour12(): boolean | undefined { return this.hass?.locale?.time_format === "12" ? true : this.hass?.locale?.time_format === "24" ? false : undefined; }

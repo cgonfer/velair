@@ -9,8 +9,8 @@ Traductions: [Original en anglais](room-assist.md) · [Español](room-assist.es.
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-05 |
+| Version de référence | 1.9.3-beta.9 |
+| Dernière synchronisation | 2026-12-06 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -33,6 +33,8 @@ Room Assist fonctionne localement et par événements. Velair n’interroge pas 
 ## Ce que fait Room Assist
 
 Velair conserve la consigne programmée comme véritable objectif de l’utilisateur, mais ajuste temporairement la consigne envoyée à l’entité à partir du capteur ambiant externe et de la mesure propre de l’appareil.
+
+L’[Arrêt de l’équipement](#equipment-shutdown) facultatif permet à cette même décision de demande d’arrêter un équipement compatible et de rétablir son mode programmé au retour de la demande. Il est désactivé par défaut.
 
 Pour une consigne unique en `heat` ou `cool` fixe, une bande morte non nulle crée deux limites de commutation. Avec le freinage **Par défaut**, Room Assist mémorise la limite visée et change de direction seulement lorsque le capteur externe atteint la limite opposée. Cela crée un véritable cycle d’hystérésis avec le capteur externe, plutôt que de laisser le capteur interne relancer un cycle près de la consigne centrale. Le décalage maximal d’assistance limite la correction signée calculée depuis la limite active. Les niveaux facultatifs de freinage retirent la demande plus fermement ; **Élevé** commence ce retrait à la cible programmée plutôt qu’à la limite de commutation éloignée.
 
@@ -59,6 +61,7 @@ Avec **Non configurée**, les paires en mode fixe sont envoyées sans modificati
 8. Configurez éventuellement **Marge minimale de demande** si les petites corrections ne font pas réagir le thermostat. **Marge minimale de retrait** la suit initialement ; saisissez une valeur distincte ou choisissez **Utiliser la marge de demande** pour rétablir l’héritage. Les deux marges doivent respecter l’Écart d’assistance maximal. Laissez la demande à `0` et le retrait hérité pour conserver le comportement existant.
 9. Activez éventuellement **Limiter la consigne à la cible programmée** en chauffage ou refroidissement fixe. Cela empêche la consigne assistée finale de descendre sous la cible de chauffage programmée ou de dépasser la cible de refroidissement. L’option est désactivée par défaut.
 10. Ajustez **Délai d’actualisation** si les mises à jour semblent trop lentes ou trop fréquentes.
+11. Développez éventuellement **Arrêt de l’équipement** et activez **Arrêter l’équipement à la fin de la demande**. Réglez **Durée minimale de marche** et **Durée minimale d’arrêt** pour les changements de mode commandés ; les deux valent `0` seconde par défaut.
 
 Seule l’option sélectionnée est affichée. Lorsque **Capteur fixe** est déjà le mode enregistré, changer son capteur est enregistré immédiatement. Passer de **Capteur fixe** à **Selon les horaires**, ou inversement, modifie un brouillon : **Enregistrer** applique le mode et ses réglages, et **Annuler** rétablit la configuration enregistrée. Le capteur fixe et la programmation enregistrée sont conservés lors du changement ; les deux ne sont pas activés en même temps.
 
@@ -66,7 +69,7 @@ Seule l’option sélectionnée est affichée. Lorsque **Capteur fixe** est déj
 <a id="understand-and-try"></a>
 ### Comprendre et essayer
 
-Les réglages sont regroupés par fonction et tous les groupes sont initialement repliés ; développez ceux dont vous avez besoin. **Quand demander et retirer** contient la bande et le freinage. **Réponse du thermostat** contient les deux marges minimales et l’Écart d’assistance maximal. **Protection et mises à jour** contient la limite de cible programmée et le délai d’actualisation. Les groupes fermés résument les valeurs enregistrées, notamment l’héritage du retrait et une limite de cible activée. Les commandes normales continuent d’enregistrer dès modification. Les explications longues restent accessibles par les boutons d’aide sans occuper constamment la configuration.
+Les réglages sont regroupés par fonction et tous les groupes sont initialement repliés ; développez ceux dont vous avez besoin. **Quand demander et retirer** contient la bande et le freinage. **Réponse du thermostat** contient les deux marges minimales et l’Écart d’assistance maximal. **Protection et mises à jour** contient la limite de cible programmée et le délai d’actualisation. Les groupes fermés résument les valeurs enregistrées, notamment l’héritage du retrait et une limite de cible activée. Les commandes normales continuent d’enregistrer dès modification. Les explications longues restent accessibles par les boutons d’aide sans occuper constamment la configuration. **Arrêt de l’équipement** contient la commande Arrêt facultative et ses durées minimales de mode.
 
 Choisissez **Comprendre et essayer**, ou **Voir l’effet** dans l’aide d’un champ, pour ouvrir un essai indépendant. Le graphique vient en premier. Les questions dessous expliquent les réglages et révèlent leurs commandes ; ouvrir une question ne choisit aucune valeur. L’entrée générale laisse les questions fermées ; **Voir l’effet** ouvre celle du champ concerné. Chaque question propose une manière de comparer les changements et ses descriptions expliquent les commandes. Un message au-dessus du graphique suit l’étape sélectionnée sans la masquer. L’avis visible précise qu’aucune commande n’est envoyée et que la préparation temporaire est exclue. **Pièce**, **Cible**, **Appareil** et **Consigne** gardent les noms du graphique en direct. Ici, Consigne est une demande calculée d’exemple, jamais une preuve de transmission. Le message distingue cette consigne d’équipement de la mesure de pièce à laquelle la demande s’arrête ou reprend.
 
@@ -117,13 +120,33 @@ Avant le retrait, le calcul d’assistance existant reste inchangé. Le freinage
 
 L’état en direct indique les températures effectives de retrait et de réactivation. Le graphique conserve la bande morte nominale et distingue les seuils effectifs de freinage. La demande de l’alimentation partagée suit la même phase confirmée.
 
-Choisissez **Par défaut** avant de régler la bande morte à zéro. Le niveau enregistré est conservé lorsque le mode ou la référence de température ne permet pas de l’utiliser ; l’état explique pourquoi le freinage supplémentaire est inactif. Une combinaison enregistrée invalide suspend ce freinage sans modifier discrètement la bande morte.
+Désactivez **Arrêt de l’équipement** avant de régler la zone morte à zéro. Choisissez **Par défaut** avant de régler la bande morte à zéro. Le niveau enregistré est conservé lorsque le mode ou la référence de température ne permet pas de l’utiliser ; l’état explique pourquoi le freinage supplémentaire est inactif. Une combinaison enregistrée invalide suspend ce freinage sans modifier discrètement la bande morte.
 
 Les consignes physiques minimale et maximale peuvent limiter le freinage disponible. Avec deux consignes, toute la paire se déplace ensemble et chaque limite peut restreindre le décalage. **Données techniques** distingue le résultat demandé du résultat appliqué et le graphique identifie la limite atteinte.
 
 Le freinage réduit la demande de chauffage ou refroidissement ; il ne confirme pas l’arrêt de la vanne, du compresseur ou du thermostat. Le contrôle de l’équipement, ses durées minimales de fonctionnement et l’inertie thermique peuvent toujours provoquer un dépassement. Ce réglage n’apprend pas les cycles et ne retire pas la demande avant la cible programmée. Validez-le avec des cycles réels avant de vous fier à un niveau pour une pièce donnée.
 
-Les exports portables utilisent le modèle **32** pour conserver les marges distinctes de demande et de retrait, la limite facultative de cible programmée, le nombre de pas du freinage Élevé, le niveau de freinage et les décalages de préparation. Les imports anciens compatibles sans nombre de pas Élevé utilisent `2`. Gardez une sauvegarde de la version précédente pour un retour en arrière ; les anciennes versions de Velair ne peuvent pas importer les exports du modèle 32.
+<a id="equipment-shutdown"></a>
+
+### Arrêt de l’équipement
+
+**Arrêter l’équipement à la fin de la demande** modifie l’action aux seuils de commutation existants de Room Assist. Cela ne crée pas une autre hystérésis et ne change pas les seuils Par défaut, Modéré ou Élevé. Sans cette option, le retrait modifie la consigne comme auparavant. Avec elle, Room Assist peut envoyer `off`, puis rétablir le mode **Chauffage** ou **Refroidissement** et la cible actuellement programmés.
+
+Il faut un capteur de pièce externe valide, une zone morte positive, un bloc explicite Chauffage ou Refroidissement et un équipement déclarant `off`. Les plages à mode fixe utilisent leur **Consigne de référence** configurée. **Température uniquement**, **Conserver le mode actuel**, modes automatiques et plages bidirectionnelles natives gardent leur fonctionnement. Les réglages sont conservés lorsqu’un bloc ou appareil ne peut pas les utiliser ; l’état explique le motif d’inactivité.
+
+Par exemple, en Chauffage à `21 °C`, avec une zone morte de `1 °C` et un freinage Élevé, Room Assist retire la demande à `21 °C` et redemande du chauffage à `20 °C`. L’Arrêt de l’équipement utilise ces mêmes seuils pour demander Arrêt et Chauffage. La cible de la pièce reste `21 °C` lorsque l’équipement est éteint. Le refroidissement inverse le sens des températures.
+
+**Durée minimale de marche** et **Durée minimale d’arrêt** acceptent des secondes entières de `0` à `86400`. Les deux valent `0` par défaut, ce qui désactive l’attente correspondante. La durée de marche ne reporte que l’arrêt lié à la température ; le retrait par la consigne reste actif jusque-là. Un bloc explicite Arrêt ou une reprise manuelle reste prioritaire. La durée d’arrêt protège un nouveau démarrage automatique, y compris le rétablissement natif, le Forçage et les blocs suivants. Modifier un réglage recalcule la protection restante depuis la transition de mode initiale ; chaque mesure ne relance pas un compte à rebours complet.
+
+Si le capteur de pièce devient indisponible, Velair suspend cette régulation et rétablit le mode et la cible actuellement programmés dès que la protection au démarrage le permet. Après acceptation du rétablissement, le [Contrôle de l’alimentation](shared-climate-supply.fr.md#equipment-shutdown) peut reprendre la consigne et la température natives. Si l’équipement masque sa température interne à l’arrêt, le capteur externe peut toujours détecter le retour de la demande ; la cible programmée est rétablie avant de reprendre la correction habituelle avec des mesures valides.
+
+Désactiver l’option conserve ses durées enregistrées et toute protection de démarrage en cours. Redémarrer Home Assistant respecte le réglage existant d’application de la programmation active au démarrage. Velair ne conserve pas une ancienne cible ou phase d’hystérésis à rejouer. Il reconstruit la protection de mode à partir de l’état disponible et attend l’intervalle complet si l’ancienneté de la transition est incertaine.
+
+Le graphique conserve les seuils d’arrêt et de reprise et ajoute l’action d’arrêt/réactivation demandée, le mode, la raison d’attente et l’heure d’éligibilité. Une consigne conservée à l’arrêt est un contexte, pas une demande de fonctionnement. Les états d’Alimentation sont séparés, car une autre pièce peut maintenir la source partagée en marche. **Comprendre et essayer** présente la même action et une chronologie illustrative distincte : les échantillons de température ne représentent pas du temps écoulé. Ni le graphique, ni les appels acceptés, ni les modes signalés ne prouvent le fonctionnement physique du compresseur ou d’une vanne ; les durées minimales protègent les transitions de mode commandées.
+
+Room Assist commute le `climate` géré, pas un interrupteur distinct. L’interrupteur d’Alimentation doit commander une source partagée distincte, pas une seconde voie d’arrêt du même équipement. Voir [Arrêt de l’équipement et alimentation partagée](shared-climate-supply.fr.md#equipment-shutdown) pour la coordination.
+
+Les exports portables utilisent le modèle **33** pour conserver les marges distinctes de demande et de retrait, la limite facultative de cible programmée, le nombre de pas du freinage Élevé, le niveau de freinage et les décalages de préparation. Les imports anciens compatibles sans nombre de pas Élevé utilisent `2`. Gardez une sauvegarde de la version précédente pour un retour en arrière ; les anciennes versions de Velair ne peuvent pas importer les exports du modèle 33. Ils conservent aussi l’Arrêt de l’équipement et ses durées. Les imports anciens compatibles sans ces réglages le laissent désactivé avec les deux durées minimales à `0`.
 
 <a id="minimum-control-margin"></a>
 
@@ -384,7 +407,7 @@ Room Assist contrôle la consigne envoyée via Home Assistant. Il ne remplace pa
 
 Un cycle de chauffage fixe allant vers sa limite basse envoie, par exemple, une consigne visant à réduire la demande jusqu’à ce que le capteur externe atteigne ce bord. Un appareil avec une large hystérésis interne ou une durée minimale peut encore démarrer ou continuer temporairement à chauffer. Velair ne déduit pas de marge d’arrêt non documentée propre à l’appareil et n’inspecte pas `hvac_action` pour changer de phase.
 
-La protection évite de faire passer la consigne de l’autre côté de la programmation lorsque le capteur interne dérive ; elle ne promet pas un arrêt HVAC immédiat. L’association native d’un capteur externe ou l’étalonnage reste préférable lorsqu’il est disponible. Utilisez un bloc `Off` pour un arrêt explicite plutôt qu’un maintien décidé par le thermostat.
+La protection évite de faire passer la consigne de l’autre côté de la programmation lorsque le capteur interne dérive ; elle ne promet pas un arrêt HVAC immédiat. L’association native d’un capteur externe ou l’étalonnage reste préférable lorsqu’il est disponible. Utilisez un bloc `Off` pour un arrêt programmé, ou activez [Arrêt de l’équipement](#equipment-shutdown) si une régulation compatible en Chauffage/Refroidissement fixe doit envoyer un Arrêt explicite à son seuil de retrait.
 
 Le décalage maximal d’assistance doit permettre la correction inverse dont l’appareil peut avoir besoin. L’éditeur garde cette indication visible sous le nom du réglage pour qu’elle soit prise en compte. Par exemple :
 

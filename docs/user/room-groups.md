@@ -43,9 +43,10 @@ resolves the group to its real command destinations.
 5. Choose which existing member configuration to adopt with **Use configuration
    from**. Export your current configuration first if you need a recovery copy;
    include **Preconditioning learning** if you also want to back up calibration.
-6. Use the header save button to open **Review group changes**. No changes have
-   been applied yet. Read the configuration differences and learning-reset notice,
-   then choose **Confirm and save** or **Back to editing**. Validation and save
+6. Choose **Review group changes** at the bottom of the editor. The action stays
+   visible while you edit a draft and the footer is below the screen. Read the
+   configuration differences and learning-reset notice, then choose
+   **Confirm and save** or **Back to editing**. Validation and save
    errors stay in the review flow so you can correct the draft and retry.
 
 ### Configuration fields
@@ -130,7 +131,7 @@ all its members.
 Select a group in the list to edit it in the adjacent detail panel, using the
 same list/detail layout as Templates and Supply control. Its summary identifies
 members, temperature source and command destinations, together with shared
-control and preparation status. The header action reviews and saves changes;
+control and preparation status. The action at the bottom of the editor reviews and saves changes;
 removal is available from the group list and requires confirmation.
 Field help explains the reference, delivery and configuration choices. If required
 information is missing, reviewing changes identifies the fields to complete.

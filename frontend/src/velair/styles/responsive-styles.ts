@@ -277,19 +277,6 @@ export const responsiveStyles = css`
   }
 
   @media (max-width: 600px) {
-    ha-card {
-      --ha-card-background: transparent;
-      --ha-card-border-width: 0;
-      --ha-card-box-shadow: none;
-      background: transparent;
-      border: 0;
-      box-shadow: none;
-    }
-
-    .card {
-      padding: 0;
-    }
-
     .diagnostics-export-section,
     .portability-export-card {
       display: none;

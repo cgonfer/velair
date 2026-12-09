@@ -1,3 +1,4 @@
+import { presetActionLabel, renderPresetReference, type PresetIdentity } from "./preset-reference";
 import { renderPreconditioningOffset } from "./preconditioning-offset";
 import { controlUnitId, controlUnitZone, controlUnitNameContext } from "../domain/control-units";
 import { renderEntityNameContext } from "./entity-name";
@@ -307,7 +308,18 @@ function renderOverviewRuntimeZone(host: OverviewViewHost, entityId: string) {
     : displayStatus;
   const assistIsActive = Boolean(assist && (assist.status === "assisting" || assist.status === "holding")
     && hasRoomAssistThermalData(assist));
-  const hasStandardDetails = roomTemperature !== undefined
+  const presetAction = presetActionLabel(host._t.bind(host), status.target_action, status.target_hvac_mode, host._modeLabel.bind(host));
+  const nominalTemperature = numericTemperature(status.target_temperature);
+  const nominalLow = numericTemperature(status.target_temp_low);
+  const nominalHigh = numericTemperature(status.target_temp_high);
+  const nominal = groupedMember && !memberUnavailable && status.preset_key && status.preset_name && !presetAction
+    ? nominalTemperature !== undefined && nominalTemperature !== targetTemperature
+      ? `${host._t("overviewZoneTarget")}: ${host._formatTemperature(nominalTemperature, entityId)}`
+      : nominalLow !== undefined && nominalHigh !== undefined && (nominalLow !== targetLow || nominalHigh !== targetHigh)
+        ? `${host._t("overviewZoneTarget")}: ${formatOverviewRange(host, nominalLow, nominalHigh, entityId)}` : undefined
+    : undefined;
+  const presetReference = renderPresetReference(host._t.bind(host), status, { nominal });
+  const hasStandardDetails = presetAction !== undefined || roomTemperature !== undefined
     || targetTemperature !== undefined
     || targetRange !== undefined
     || appliedRange !== undefined
@@ -350,14 +362,16 @@ function renderOverviewRuntimeZone(host: OverviewViewHost, entityId: string) {
         </div>
       </div>
       ${assistIsActive || hasStandardDetails ? html`<div class="overview-zone-details">
-        ${assistIsActive && !groupedMember ? renderRoomAssistThermalFlow(host, entityId, assist!) : html`<div class="overview-zone-metrics">
+        ${assistIsActive && !groupedMember && !presetAction ? renderRoomAssistThermalFlow(host, entityId, assist!, status) : html`<div class="overview-zone-metrics">
           ${roomTemperature !== undefined
             ? renderOverviewMetric(host._t("overviewZoneRoom"), roomTemperature, host, entityId)
             : nothing}
-          ${targetTemperature !== undefined
-            ? renderOverviewMetric(host._t("overviewZoneTarget"), targetTemperature, host, entityId)
+          ${presetAction !== undefined
+            ? renderOverviewTextMetric(host._t("overviewZoneTarget"), presetAction, presetReference)
+            : targetTemperature !== undefined
+            ? renderOverviewMetric(host._t("overviewZoneTarget"), targetTemperature, host, entityId, presetReference)
             : targetRange !== undefined
-              ? renderOverviewTextMetric(host._t("overviewZoneTarget"), targetRange)
+              ? renderOverviewTextMetric(host._t("overviewZoneTarget"), targetRange, presetReference)
             : nothing}
           ${appliedRange ? renderOverviewTextMetric(host._t("overviewZoneApplied"), appliedRange) : nothing}
           ${appliedTemperature !== undefined && targetTemperature !== undefined
@@ -609,7 +623,8 @@ function hasRoomAssistThermalData(assist: RoomSensorAssistStatus): boolean {
   ].some((value) => numericTemperature(value) !== undefined);
 }
 
-function renderRoomAssistThermalFlow(host: OverviewViewHost, entityId: string, assist: RoomSensorAssistStatus) {
+function renderRoomAssistThermalFlow(host: OverviewViewHost, entityId: string, assist: RoomSensorAssistStatus, runtime: ZoneRuntimeStatus) {
+  const reference = renderPresetReference(host._t.bind(host), runtime);
   const scheduledRange = scheduledAssistRange(assist);
   const appliedRange = appliedAssistRange(assist);
   const applied = assist.status === "assisting" || assist.status === "holding"
@@ -627,8 +642,8 @@ function renderRoomAssistThermalFlow(host: OverviewViewHost, entityId: string, a
         ? renderAssistRangeMetric(host, entityId, "overviewZoneAppliedRange", appliedRange.low, appliedRange.high)
         : renderOptionalAssistMetric(host, entityId, "overviewZoneClimate", applied),
       scheduledRange
-        ? renderAssistRangeMetric(host, entityId, "overviewZoneScheduledRange", scheduledRange.low, scheduledRange.high)
-        : renderOptionalAssistMetric(host, entityId, "overviewZoneScheduledSetpoint", assist.target_temperature),
+        ? renderAssistRangeMetric(host, entityId, "overviewZoneScheduledRange", scheduledRange.low, scheduledRange.high, reference)
+        : renderOptionalAssistMetric(host, entityId, "overviewZoneScheduledSetpoint", assist.target_temperature, reference),
     ])}
     ${delta !== undefined ? html`<span class="overview-assist-offset"><small>${host._t(rangeShift !== undefined ? "overviewZoneRangeShift" : "overviewZoneOffset")}</small><strong>${formatSignedAssistDelta(host, entityId, delta)}</strong></span>` : nothing}
   </div>`;
@@ -639,9 +654,9 @@ function renderAssistGroup(label: string, metrics: unknown[]) {
   return available.length ? html`<section class="overview-assist-group"><small>${label}</small><div>${available}</div></section>` : nothing;
 }
 
-function renderOptionalAssistMetric(host: OverviewViewHost, entityId: string, key: string, value: unknown) {
+function renderOptionalAssistMetric(host: OverviewViewHost, entityId: string, key: string, value: unknown, reference: unknown = nothing) {
   const numeric = numericTemperature(value);
-  return numeric === undefined ? nothing : html`<span class="overview-assist-metric"><small>${host._t(key as never)}</small><strong>${host._formatTemperature(numeric, entityId)}</strong></span>`;
+  return numeric === undefined ? nothing : html`<span class="overview-assist-metric"><small>${host._t(key as never)}</small><span class="preset-goal"><strong>${host._formatTemperature(numeric, entityId)}</strong>${reference}</span></span>`;
 }
 
 function formatSignedAssistDelta(host: OverviewViewHost, entityId: string, value: number): string {
@@ -680,8 +695,8 @@ function numericTemperature(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-function renderOverviewMetric(label: string, value: number, host: OverviewViewHost, entityId: string) {
-  return html`<span class="overview-zone-metric"><small>${label}</small><strong>${host._formatTemperature(value, entityId)}</strong></span>`;
+function renderOverviewMetric(label: string, value: number, host: OverviewViewHost, entityId: string, reference: unknown = nothing) {
+  return html`<span class="overview-zone-metric"><small>${label}</small><span class="preset-goal"><strong>${host._formatTemperature(value, entityId)}</strong>${reference}</span></span>`;
 }
 
 function renderOverviewComfortSignals(host: OverviewViewHost, comfort: ComfortAssessment | undefined, entityId: string) {
@@ -1305,12 +1320,13 @@ function renderAssistRangeMetric(
   key: string,
   low: number,
   high: number,
+  reference: unknown = nothing,
 ) {
-  return html`<span class="overview-assist-metric"><small>${host._t(key as never)}</small><strong>${formatOverviewRange(host, low, high, entityId)}</strong></span>`;
+  return html`<span class="overview-assist-metric"><small>${host._t(key as never)}</small><span class="preset-goal"><strong>${formatOverviewRange(host, low, high, entityId)}</strong>${reference}</span></span>`;
 }
 
-function renderOverviewTextMetric(label: string, value: string) {
-  return html`<span class="overview-zone-metric"><small>${label}</small><strong>${value}</strong></span>`;
+function renderOverviewTextMetric(label: string, value: string, reference: unknown = nothing) {
+  return html`<span class="overview-zone-metric"><small>${label}</small><span class="preset-goal"><strong>${value}</strong>${reference}</span></span>`;
 }
 
 function formatOverviewRange(host: OverviewViewHost, low: number, high: number, entityId?: string): string {
@@ -1379,9 +1395,9 @@ function renderEffectiveEvent(host: OverviewViewHost, row: EffectiveNextEvent, e
       </span>` : nothing}</div>
     <span class="effective-event-origin">${host._t(row.source === "planned_return" ? "nextEffectiveCompactReturn" : "nextEffectiveCompactSchedule")}</span>
     <div class="effective-event-body">
-      ${row.phase === "suspended" ? html`<div class="event-details"><span class="event-time">${host._t("nextEffectiveCompactSuspended")}</span><strong class="event-target">—</strong><span class="event-mode">—</span></div>`
-        : event ? renderEventDetails(host, event, false)
-          : html`<div class="event-details"><span class="event-time">${row.when ? host._formatDateTime(row.when) : "—"}</span><strong class="event-target">${host._t("plannedReturnApplySetup")}</strong><span class="event-mode">—</span></div>`}
+      ${row.phase === "suspended" ? html`<div class="event-details"><span class="event-time">${host._t("nextEffectiveCompactSuspended")}</span><strong class="event-target preset-goal"><span>—</span>${renderPresetReference(host._t.bind(host), row)}</strong><span class="event-mode">—</span></div>`
+        : event ? renderEventDetails(host, event, false, row)
+          : html`<div class="event-details"><span class="event-time">${row.when ? host._formatDateTime(row.when) : "—"}</span><strong class="event-target preset-goal"><span>${host._t("plannedReturnApplySetup")}</span>${renderPresetReference(host._t.bind(host), row)}</strong><span class="event-mode">—</span></div>`}
     </div>
     <span class="effective-event-help">${renderInlineHelp(`next-event-${entityId}`, host._t("nextEffectiveDetails", { name }), help)}</span>
   </div>`;
@@ -1407,7 +1423,7 @@ export function renderEvent(host: OverviewViewHost, event: ScheduleEvent) {
   `;
 }
 
-export function renderEventDetails(host: OverviewViewHost, event: ScheduleEvent, showDependency = true) {
+export function renderEventDetails(host: OverviewViewHost, event: ScheduleEvent, showDependency = true, preset?: PresetIdentity) {
   const hasPreconditioningTarget = Boolean(event.target_when && event.target_when !== event.when);
   const changed = Boolean(host._changedNextEventIds?.has(event.entity_id));
   const changeClass = changed
@@ -1440,7 +1456,7 @@ export function renderEventDetails(host: OverviewViewHost, event: ScheduleEvent,
               <span class=${`event-time-flow event-time-single ${changeClass}`}><span class="target-time">${host._formatDateTime(event.when)}</span></span>
             </span>
           `}
-      <strong class="event-target">${host._formatEventAction(event)}</strong>
+      <strong class="event-target preset-goal"><span>${host._formatEventAction(event)}</span>${renderPresetReference(host._t.bind(host), preset)}</strong>
       <span class="event-mode">${host._formatEventMode(event)}</span>
       ${showDependency ? renderPreconditioningDependency(event.preconditioning_dependency, host._t.bind(host), host._formatDateTime.bind(host), event.preconditioning_dependency ? host._friendlyEntityName(event.preconditioning_dependency.master_entity_id) : undefined) : nothing}
     </div>

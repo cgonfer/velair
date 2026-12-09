@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](planned-return.md) · [Español](planned-ret
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.7 |
-| Última sincronización | 2026-12-03 |
+| Versión de referencia | 1.9.3-beta.9 |
+| Última sincronización | 2026-12-08 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -62,7 +62,9 @@ Selecciona señales que representen ocupación: que un sensor de movimiento est�
 
 Expande **Preparación de estancias** debajo del flujo de la rutina para ver todos los equipos gestionados. La lista comienza contraída. Sin un regreso futuro aceptado, sus recuentos describen la capacidad guardada: preparación anticipada, funcionamiento solo a la llegada y sin preparación. Para un regreso aceptado, el resumen compartido cuenta las estancias que esperan preparación, se preparan, han alcanzado el objetivo, están suspendidas, no están disponibles o solo actuarán a la llegada. Muestra la llegada guardada y el inicio estimado más temprano compatible cuando existe; cada estancia puede empezar en un momento distinto. Desplegar la lista no modifica ajustes ni envía órdenes climáticas. El mismo resumen se aplica a regresos semanales y puntuales.
 
-Cada fila identifica la habitación, la fuente de su horario de destino y el estado de preparación. Un equipo que no aparezca en los Perfil o los Perfiles asociados de la configuración de destino sigue utilizando su horario **Predeterminado**; un comportamiento normal explícito también utiliza Predeterminado. Un horario de Perfil utiliza el nombre de ese Perfil. Una pausa del Perfil de destino, zona desactivada o ejecución externa se identifica por separado, en lugar de etiquetarse como solo a la llegada. Sin Preacondicionamiento adaptativo, una habitación local activada sigue su horario efectivo a la llegada; no se excluye automáticamente de los cambios de configuración.
+Cada fila identifica la habitación, la fuente de su horario de destino y el estado de preparación. Si el bloque de destino usa un preset de Velair, aparece un icono de termómetro junto al objetivo o la acción de llegada. Al pasar el ratón, tocar el icono o enfocarlo con el teclado se abre la ayuda habitual con **Preset: nombre completo**. El icono identifica el preset de destino, incluso si la configuración de ausencia mantiene la habitación en pausa. Los bloques de destino con ajustes directos no muestran el icono.
+
+Un equipo que no aparezca en el Perfil o en los Perfiles asociados de la configuración de destino sigue utilizando su horario **Predeterminado**; un comportamiento normal explícito también utiliza Predeterminado. Un horario de Perfil utiliza el nombre de ese Perfil. Una pausa del Perfil de destino, zona desactivada o ejecución externa se identifica por separado, en lugar de etiquetarse como solo a la llegada. Sin Preacondicionamiento adaptativo, una habitación local activada sigue su horario efectivo a la llegada; no se excluye automáticamente de los cambios de configuración.
 
 Sin un retorno futuro, esta lista describe las capacidades de la configuración guardada, no una predicción de que la habitación vaya a comenzar antes. Una vez aceptado un retorno, resuelve cada objetivo de destino a esa hora de llegada y muestra los estados pendiente, preparando, objetivo alcanzado, suspendido o no disponible con el motivo correspondiente. La falta de datos de temperatura o de una estimación válida impide la preparación anticipada; Refuerzo, ajuste Manual y pausas explícitas mantienen su prioridad habitual. Sin **Aplicar configuración de ausencia ahora**, una salida sin confirmar no puede mostrarse como preparando.
 **Preparando** describe la intención activa de preparación de Velair, no confirma que el dispositivo haya recibido una orden o esté funcionando físicamente. **Objetivo alcanzado** es una temperatura actual medida dentro de la tolerancia de preparación y puede ser cierto antes de salir; no inicia una ausencia ni omite la confirmación.

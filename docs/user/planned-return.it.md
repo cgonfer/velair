@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](planned-return.md) · [Español](planned-retu
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.7 |
-| Ultima sincronizzazione | 2026-12-03 |
+| Versione di riferimento | 1.9.3-beta.9 |
+| Ultima sincronizzazione | 2026-12-08 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -59,7 +59,9 @@ Seleziona segnali che rappresentino la presenza: un sensore di movimento spento 
 
 Espandi **Preparazione delle stanze** sotto la routine per vedere tutti i dispositivi gestiti. L’elenco parte chiuso. Senza un ritorno futuro accettato, i conteggi descrivono le capacità salvate: preparazione anticipata, azione solo all’arrivo o nessuna preparazione. Per un ritorno accettato, il riepilogo condiviso conta stanze in attesa, in preparazione, all’obiettivo, sospese, non disponibili o solo all’arrivo. Mostra l’arrivo salvato e il primo inizio stimato idoneo disponibile; le stanze possono iniziare in momenti diversi. Espandere non modifica nulla e non invia comandi. La stessa vista vale per ritorni settimanali e singoli.
 
-Ogni riga identifica stanza, origine della programmazione di destinazione e stato della preparazione. Un dispositivo assente dal Profilo o dai Profili associati della configurazione di destinazione usa comunque la programmazione predefinita (**Predefinito**); anche un comportamento normale esplicito usa Default. Una programmazione di Profilo mostra il nome di quel Profilo. Una pausa di Profilo nella destinazione, una zona disabilitata o un’esecuzione esterna sono identificate separatamente, anziché come funzionamento soltanto all’arrivo. Senza precondizionamento adattivo, una stanza locale abilitata segue la propria programmazione effettiva all’arrivo: non viene esclusa automaticamente dai cambi di configurazione.
+Ogni riga identifica stanza, origine della programmazione di destinazione e stato della preparazione. Se il blocco all’arrivo usa un preset Velair, accanto all’obiettivo o all’azione di arrivo compare un’icona a forma di termometro. Passa con il puntatore sull’icona, toccala o selezionala con la tastiera per aprire la guida contestuale standard con **Preset: nome completo**. L’icona indica il preset all’arrivo anche se la configurazione di assenza mantiene ancora in pausa la stanza. Le impostazioni definite direttamente nel blocco di destinazione non hanno l’icona.
+
+Un dispositivo assente dal Profilo o dai Profili associati della configurazione di destinazione usa comunque la programmazione predefinita (**Predefinito**); anche un comportamento normale esplicito usa Default. Una programmazione di Profilo mostra il nome di quel Profilo. Una pausa di Profilo nella destinazione, una zona disabilitata o un’esecuzione esterna sono identificate separatamente, anziché come funzionamento soltanto all’arrivo. Senza precondizionamento adattivo, una stanza locale abilitata segue la propria programmazione effettiva all’arrivo: non viene esclusa automaticamente dai cambi di configurazione.
 
 Senza un rientro futuro, l’elenco descrive le capacità della configurazione salvata, non prevede che la stanza partirà in anticipo. Dopo l’accettazione di un rientro, determina ogni obiettivo di destinazione per quell’orario e mostra stato in attesa, preparazione, obiettivo raggiunto, sospensione o indisponibilità con il motivo pertinente. L’assenza di dati di temperatura o di una stima valida impedisce la preparazione anticipata; Incremento, regolazione manuale e pause esplicite conservano la normale priorità. Senza **Applica configurazione assenza ora**, una partenza non confermata non può apparire in preparazione. **Preparazione in corso** descrive l’intenzione attiva di Velair, non conferma la ricezione di un comando o il funzionamento fisico del dispositivo. **Obiettivo raggiunto** indica una temperatura attualmente misurata entro la tolleranza di preparazione; può essere vero già prima della partenza e non avvia un’assenza né evita la conferma.
 

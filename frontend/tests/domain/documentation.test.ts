@@ -100,6 +100,7 @@ describe("complete documentation availability used by the build", () => {
     ["manualControl", "docs/user/manual-control.md"],
     ["externalSystems", "docs/user/external-systems.md"],
     ["sharedSupply", "docs/user/shared-climate-supply.md"],
+    ["sharedSupplyEquipmentShutdown", "docs/user/shared-climate-supply.md#equipment-shutdown"],
     ["roomGroups", "docs/user/room-groups.md"],
   ];
   it.each([

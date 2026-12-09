@@ -1,9 +1,10 @@
 import { renderLibraryOrderControls } from "./library-order-controls";
-import { handleLibraryItemClick } from "./library-item-interactions";
+import { handleLibraryItemClick, revealLibraryEditor } from "./library-item-interactions";
 import { renderTemplateApplication as renderTemplateApplyPanel } from "./template-application-view";
 import { html, nothing } from "lit";
 import { renderDocumentationHelp } from "./documentation-links";
 import { renderEmptyLibrary } from "./empty-library";
+import { renderDraftActionFooter } from "./draft-action-footer";
 import { keyed } from "lit/directives/keyed.js";
 import { editableBlockRowKey, renderAddBlockButton, renderDraftListHeader, renderEditableBlock, renderTimeline } from "./schedule-view";
 import type { VelairViewHost } from "../host-types";
@@ -13,22 +14,21 @@ import { assignmentKey, destinationKey, normalizeTemplateBlocks, updateImpactBlo
 
 import { groupResourceUsages } from "../domain/resource-usages";
 import { renderResourceSectionSummary, renderResourceUsageGroups } from "./resource-usages";
+import { renderTemplateLibrarySelector } from "./template-library-selector";
 
 type TemplatesViewHost = VelairViewHost;
 
 export function renderTemplatesView(host: TemplatesViewHost, selectedEntity?: string) {
+  const source = host._templateLibrarySource === "presets" ? "presets" : "templates";
   return html`<div class="templates-view">
-    <div class="schedule-source-selector" role="group" aria-label=${host._t("templates")}>
-      <div class=${host._templateLibrarySource !== "presets" ? "schedule-source-option active" : "schedule-source-option"}>
-      <button class=${host._templateLibrarySource !== "presets" ? "active" : ""} type="button" ?disabled=${Boolean(host._templateAction) || host._presetLibraryBusy} @click=${() => host._selectTemplateLibrarySource("templates")}><ha-icon icon="mdi:content-copy"></ha-icon><span><strong>${host._t("templates")}</strong><small>${host._t("templatesPanelIntro")}</small></span></button>
-      ${renderDocumentationHelp(host, "linkedSchedules", { title: "templates", summary: "linkedHoursHelp" })}
-      </div>
-      <div class=${host._templateLibrarySource === "presets" ? "schedule-source-option active" : "schedule-source-option"}>
-      <button class=${host._templateLibrarySource === "presets" ? "active" : ""} type="button" ?disabled=${Boolean(host._templateAction) || host._presetLibraryBusy} @click=${() => host._selectTemplateLibrarySource("presets")}><ha-icon icon="mdi:thermometer-lines"></ha-icon><span><strong>${host._t("blockPresets")}</strong><small>${host._t("presetLibraryHelp")}</small></span></button>
-      ${renderDocumentationHelp(host, "blockPresets", { title: "blockPresets", summary: "presetSharedEditHelp" })}
-      </div>
-    </div>
-    ${host._templateLibrarySource === "presets" ? renderPresetLibrary(host) : renderDailyTemplatesView(host, selectedEntity)}
+    ${renderTemplateLibrarySelector({
+      source, t: key => host._t(key), disabled: Boolean(host._templateAction) || host._presetLibraryBusy,
+      select: next => host._selectTemplateLibrarySource(next),
+      help: option => option === "presets"
+        ? renderDocumentationHelp(host, "blockPresets", { title: "blockPresets", summary: "presetSharedEditHelp" })
+        : renderDocumentationHelp(host, "linkedSchedules", { title: "templates", summary: "linkedHoursHelp" }),
+    })}
+    ${source === "presets" ? renderPresetLibrary(host) : renderDailyTemplatesView(host, selectedEntity)}
   </div>`;
 }
 
@@ -39,10 +39,12 @@ export function renderPresetLibrary(host: TemplatesViewHost) {
 
 function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: string) {
   const templates = host._scheduleTemplates();
-  const selectedTemplate = templates.find((template: ScheduleTemplate) => template.key === host._selectedTemplateKey);
+  const savedTemplate = templates.find((template: ScheduleTemplate) => template.key === host._selectedTemplateKey);
+  const selectedTemplate = host._newTemplateDraft ?? savedTemplate;
   const hasValidationError = !normalizeTemplateBlocks(host, host._templateDraftBlocks).ok;
   const templateName = selectedTemplate ? host._templateNameInputValue(selectedTemplate) : "";
   const templateDraftBlocks = selectedTemplate ? host._templateDraftBlocks : [];
+  const saving = host._templateAction === "save";
   const templateEditorHost = Object.create(host) as VelairViewHost;
   templateEditorHost._unboundedTemperatureTargets = true;
   templateEditorHost._allowBlockPresets = true;
@@ -63,7 +65,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
     const result = normalizeTemplateBlocks(host, [block]);
     return result.ok ? undefined : result.error;
   };
-  if (!templates.length) {
+  if (!templates.length && !selectedTemplate) {
     return html`
       <section class="templates-view">
         <div class="template-library">
@@ -87,7 +89,9 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
               class="icon-button primary"
               type="button"
               ?disabled=${Boolean(host._templateAction)}
-              @click=${() => host._createTemplate()}
+              @click=${(event: Event) => {
+                if (host._createTemplate()) void revealLibraryEditor(event, host.updateComplete);
+              }}
               title=${host._t("createTemplate")}
             >
               <ha-icon icon="mdi:plus"></ha-icon>
@@ -104,8 +108,12 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                   <button
                     class="template-item-main"
                     type="button"
+                    aria-pressed=${String(template.key === savedTemplate?.key)}
                     ?disabled=${Boolean(host._templateAction)}
-                    @click=${() => host._selectTemplate(template.key)}
+                    @click=${(event: Event) => {
+                      host._selectTemplate(template.key);
+                      if (host._selectedTemplateKey === template.key) void revealLibraryEditor(event, host.updateComplete);
+                    }}
                   >
                     <span class="resource-item-heading">
                       <strong title=${host._templateLabel(template)}>${host._templateLabel(template)}</strong>
@@ -140,7 +148,7 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
             )}
           </div>
         </div>
-        <div class="template-detail">
+        <div class="template-detail" tabindex="-1" role="group" aria-label=${templateName || host._t("templates")}>
           ${selectedTemplate
             ? html`
                 <div class="template-detail-heading">
@@ -157,13 +165,13 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                       />
                     </div>
                   </label>
-                  <div class="template-detail-actions">
+                  ${savedTemplate ? html`<div class="template-detail-actions">
                     <button
                       class="command-button success template-apply-button"
                       type="button"
-                      ?disabled=${!selectedTemplate || hasValidationError}
+                      ?disabled=${hasValidationError}
                       @click=${() => {
-                        host._selectTemplate(selectedTemplate.key);
+                        host._selectTemplate(savedTemplate.key);
                         host._toggleTemplateApplyPanel();
                       }}
                       title=${host._t("applyToAction")}
@@ -171,21 +179,9 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                       <ha-icon icon="mdi:calendar-check"></ha-icon>
                       <span>${host._t("applyToAction")}</span>
                     </button>
-                    <button
-                      class="icon-button primary"
-                      type="button"
-                      ?disabled=${Boolean(host._templateAction) || !templateName.trim() || hasValidationError}
-                      @click=${() => {
-                        void host._saveSelectedTemplateFromLibrary(selectedTemplate);
-                      }}
-                      title=${host._t("save")}
-                    >
-                      <ha-icon icon="mdi:content-save"></ha-icon>
-                    </button>
-                  </div>
+                  </div>` : nothing}
                 </div>
-                ${renderTemplateUsages(host, selectedTemplate.key)}
-                ${renderTemplateApplyPanel(host, selectedTemplate)}
+                ${savedTemplate ? html`${renderTemplateUsages(host, savedTemplate.key)}${renderTemplateApplyPanel(host, savedTemplate)}` : nothing}
                 <fieldset class="editor template-editor" ?disabled=${Boolean(host._templateAction)}>
                   ${renderTimeline(host, selectedEntity, "template")}
                   <div class="draft-list template-block-list">
@@ -203,6 +199,15 @@ function renderDailyTemplatesView(host: TemplatesViewHost, selectedEntity?: stri
                       : renderAddBlockButton(host, "template")}
                   </div>
                 </fieldset>
+                ${renderDraftActionFooter({ pending: host._templateDirty || saving, content: html`
+                  ${host._newTemplateSaveError ? html`<div class="notice error draft-action-feedback" role="alert">${host._newTemplateSaveError}</div>` : nothing}
+                  <button class="command-button primary draft-action-primary" type="button"
+                    ?disabled=${Boolean(host._templateAction) || host._applyingTemplateTargets || !host._templateDirty || !templateName.trim() || hasValidationError}
+                    @click=${() => void host._saveSelectedTemplateFromLibrary(selectedTemplate)}>
+                    <ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon>
+                    <span>${host._t(saving ? "saving" : "saveDailyTemplate")}</span>
+                  </button>
+                ` })}
               `
             : html`
                 <div class="template-placeholder compact">

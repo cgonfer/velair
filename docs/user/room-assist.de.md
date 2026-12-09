@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-05 |
+| Referenzversion | 1.9.3-beta.9 |
+| Letzte Synchronisierung | 2026-12-06 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -32,6 +32,8 @@ Bei einem Block mit **Nur Temperatur** wird Room Assist ausgesetzt, solange das 
 ## Was die Funktion bewirkt
 
 Velair behält das Zeitplanziel als tatsächliches Benutzerziel bei, passt aber das an die Klimaentität gesendete Ziel vorübergehend anhand des separaten Raumsensors und des geräteeigenen Messwerts an.
+
+Die optionale [Geräteabschaltung](#equipment-shutdown) kann mit derselben Bedarfsentscheidung ein kompatibles Klimagerät ausschalten und bei erneutem Bedarf den geplanten Modus wiederherstellen. Sie ist standardmäßig deaktiviert.
 
 Bei einem Einzelziel in festem `heat` oder `cool` erzeugt ein Totband ungleich null zwei Schaltgrenzen. Mit der Bremsung **Standard** merkt sich Room Assist die angesteuerte Grenze und wechselt die Richtung erst, wenn der separate Raumsensor die gegenüberliegende Grenze erreicht. Damit entsteht ein echter Hysteresezyklus mit separatem Raumsensor, statt den internen Gerätesensor nahe dem zentralen Ziel einen neuen Zyklus beginnen zu lassen. Die maximale Unterstützungsdifferenz begrenzt die vorzeichenbehaftete, aus der aktiven Grenze berechnete Korrektur. Optionale Bremsstufen nehmen die Anforderung stärker zurück; **Stark** beginnt damit am geplanten Ziel statt an der weiter entfernten Schaltgrenze.
 
@@ -58,6 +60,7 @@ Bei **Nicht konfiguriert** werden Festmoduspaare ohne Room-Assist-Korrektur gese
 8. Stelle optional **Mindestanforderungsabstand** ein, wenn kleine Korrekturen das Thermostat nicht reagieren lassen. **Mindestrücknahmeabstand** folgt zunächst diesem Wert; gib einen eigenen Wert ein oder stelle mit **Anforderungsabstand verwenden** die Vererbung wieder her. Beide müssen innerhalb **Maximale Korrektur** liegen. Mit Anforderung `0` und vererbter Rücknahme bleibt das bisherige Verhalten erhalten.
 9. Aktiviere optional **Sollwert auf Zeitplanziel begrenzen** für festes Heizen oder Kühlen. Dies verhindert einen endgültigen unterstützten Sollwert unter dem geplanten Heiz- oder über dem geplanten Kühlziel. Die Option ist standardmäßig aus.
 10. Passe die Aktualisierungsverzögerung an, wenn Sensoraktualisierungen zu langsam oder zu häufig erscheinen.
+11. Öffne optional **Geräteabschaltung** und aktiviere **Gerät bei Ende des Bedarfs ausschalten**. Konfiguriere **Mindestlaufzeit** und **Mindeststillstandszeit** für angeforderte Moduswechsel; beide betragen standardmäßig `0` Sekunden.
 
 Die Auswahl eines Raumsensors allein speichert nur den Sensor. Velair verwendet ihn erst bei aktivierter Raumsensorunterstützung als wirksame Raumtemperatur.
 
@@ -77,7 +80,7 @@ Es wird nur die gewählte Option angezeigt. Wenn **Fester Sensor** bereits die g
 <a id="understand-and-try"></a>
 ### Verstehen und ausprobieren
 
-Die Einstellungen sind nach Zweck gruppiert und zunächst alle eingeklappt. Öffne die benötigten Gruppen. **Wann anfordern und zurücknehmen** enthält Totband und Bremsung, **Thermostatreaktion** beide Mindestabstände und **Maximale Korrektur**, **Schutz und Aktualisierungen** die Zeitplanzielbegrenzung und Aktualisierungsverzögerung. Geschlossene Gruppen fassen gespeicherte Werte zusammen, einschließlich vererbtem Rücknahmeabstand und aktivierter Zielbegrenzung. Normale Regler speichern weiterhin bei Änderung. Längere Erklärungen erreichst du über ihre Hilfetasten, statt sie ständig im Formular anzuzeigen.
+Die Einstellungen sind nach Zweck gruppiert und zunächst alle eingeklappt. Öffne die benötigten Gruppen. **Wann anfordern und zurücknehmen** enthält Totband und Bremsung, **Thermostatreaktion** beide Mindestabstände und **Maximale Korrektur**, **Schutz und Aktualisierungen** die Zeitplanzielbegrenzung und Aktualisierungsverzögerung. Geschlossene Gruppen fassen gespeicherte Werte zusammen, einschließlich vererbtem Rücknahmeabstand und aktivierter Zielbegrenzung. Normale Regler speichern weiterhin bei Änderung. Längere Erklärungen erreichst du über ihre Hilfetasten, statt sie ständig im Formular anzuzeigen. **Geräteabschaltung** enthält die optionale Aus-Aktion und ihre Mindestzeiten für die Modi.
 
 **Verstehen und ausprobieren** oder **Wirkung ansehen** in einer Feldhilfe öffnet einen unabhängigen Test. Zuerst erscheint die Grafik. Fragen darunter erklären die Anpassungen und zeigen ihre Regler; das Öffnen wählt keine Werte. Beim allgemeinen Einstieg sind die Fragen geschlossen. **Wirkung ansehen** öffnet die zum Feld passende Frage. Jede bietet einen Vergleichsweg; Feldbeschreibungen erklären die Wirkung. Ein Hinweis über der Grafik folgt dem gewählten Schritt, ohne ihren Inhalt zu verdecken. Er erklärt, dass keine Befehle gesendet werden und temporäre Vorbereitung fehlt. **Raum**, **Ziel**, **Gerät** und **Sollwert** heißen wie in der Livegrafik. Der Sollwert ist hier eine berechnete Beispielanforderung, kein Übertragungsnachweis. Der Hinweis unterscheidet den Gerätesollwert von der Raumtemperatur, bei der Bedarf endet oder wieder beginnt.
 
@@ -128,13 +131,33 @@ Vor der Rücknahme bleibt die bestehende Unterstützungsberechnung unverändert.
 
 Der aktuelle Status zeigt die effektiven Rücknahme- und Wiedereinschalttemperaturen. Die Grafik behält das nominale Totband bei und kennzeichnet die effektiven Bremsschwellen getrennt. Die Anforderung der gemeinsamen Versorgung folgt derselben bestätigten Phase.
 
-Wähle **Standard**, bevor du das Totband auf null setzt. Kann der aktuelle Modus oder die Temperaturreferenz die gespeicherte Bremsstufe nicht verwenden, bleibt sie gespeichert und der Status erklärt die Inaktivität. Ungültige gespeicherte Kombinationen setzen die zusätzliche Bremsung aus, statt das Totband unbemerkt zu ändern.
+Deaktiviere **Geräteabschaltung**, bevor du das Totband auf null setzt. Wähle **Standard**, bevor du das Totband auf null setzt. Kann der aktuelle Modus oder die Temperaturreferenz die gespeicherte Bremsstufe nicht verwenden, bleibt sie gespeichert und der Status erklärt die Inaktivität. Ungültige gespeicherte Kombinationen setzen die zusätzliche Bremsung aus, statt das Totband unbemerkt zu ändern.
 
 Physische Mindest- und Höchstsollwerte können die Bremsung begrenzen. Bei zwei Sollwerten wird das vollständige Paar gemeinsam verschoben; beide Grenzen können die Verschiebung einschränken. **Technische Daten** unterscheiden angefordertes und angewendetes Ergebnis; die Grafik kennzeichnet die erreichte Grenze.
 
 Die Bremsung reduziert die Heiz- oder Kühlanforderung; sie bestätigt keinen Stillstand von Ventil, Kompressor oder Thermostat. Gerätesteuerung, Mindestlaufzeiten und thermische Trägheit können weiterhin ein Überschwingen verursachen. Diese Einstellung lernt keine Zyklen und nimmt die Anforderung nicht vor dem geplanten Ziel zurück. Prüfe sie mit echten Heiz- und Kühlzyklen, bevor du dich für einen bestimmten Raum auf eine Stufe verlässt.
 
-Portable Exporte verwenden Modell **32**, um separate Anforderungs- und Rücknahmeabstände, die optionale Zeitplanzielbegrenzung, die Schrittzahl für Stark, Bremsstufe und Vorbereitungsversätze zu erhalten. Ältere unterstützte Importe ohne Schrittzahl für Stark verwenden `2`. Bewahre für ein mögliches Downgrade eine Sicherung der früheren Version auf; ältere Velair-Versionen können Modell 32 nicht importieren.
+<a id="equipment-shutdown"></a>
+
+### Geräteabschaltung
+
+**Gerät bei Ende des Bedarfs ausschalten** ändert die Aktion an den bestehenden Room-Assist-Schaltschwellen. Es entsteht keine weitere Hysterese; die Schwellen für Standard, Moderat und Stark bleiben unverändert. Ohne diese Option verändert die Rücknahme wie bisher den Gerätesollwert. Mit ihr kann Room Assist `off` senden und später den aktuell geplanten **Heiz-** oder **Kühlmodus** samt Ziel wiederherstellen.
+
+Erforderlich sind ein gültiger externer Raumsensor, ein positives Room-Assist-Totband, ein expliziter Heiz- oder Kühlblock und ein Klimagerät mit gemeldeter `off`-Unterstützung. Bereiche mit festem Modus verwenden ihren konfigurierten **Referenzsollwert**. **Nur Temperatur**, **Aktuellen Modus beibehalten**, automatische Modi und native bidirektionale Bereiche behalten ihr Verhalten. Gespeicherte Einstellungen bleiben erhalten, wenn Block oder Gerät sie nicht verwenden können; der Status erklärt den Grund.
+
+Beispiel: Beim Heizen auf `21 °C`, mit `1 °C` Totband und starker Bremsung nimmt Room Assist bei `21 °C` den Bedarf zurück und fordert bei `20 °C` erneut Wärme an. Die Geräteabschaltung verwendet dieselben Grenzen für Aus und Heizen. Das Raumziel bleibt bei ausgeschaltetem Klimagerät `21 °C`. Beim Kühlen kehrt sich die Temperaturrichtung um.
+
+**Mindestlaufzeit** und **Mindeststillstandszeit** akzeptieren ganze Sekunden von `0` bis `86400`. Beide stehen standardmäßig auf `0`, was die jeweilige Wartezeit deaktiviert. Die Mindestlaufzeit verschiebt nur temperaturbedingtes Ausschalten; bis dahin bleibt die bisherige Sollwertrücknahme wirksam. Ein expliziter Aus-Block oder manuelle Übernahme hat weiterhin Vorrang. Die Mindeststillstandszeit schützt einen neuen automatischen Start einschließlich nativer Wiederherstellung, Boost und späterer Zeitplanblöcke. Einstellungsänderungen berechnen den Restschutz ab dem ursprünglichen Moduswechsel neu; nicht jede Sensormessung startet einen vollständigen Countdown.
+
+Wird der Raumsensor nicht verfügbar, unterbricht Velair diese Regelung und stellt den aktuell geplanten Modus und Zielwert wieder her, sobald der Anlaufschutz es zulässt. Nach angenommener Wiederherstellung darf die [Versorgungssteuerung](shared-climate-supply.de.md#equipment-shutdown) wieder den nativen Sollwert und die Gerätetemperatur verwenden. Verbirgt das Gerät seine interne Temperatur im Aus-Zustand, kann der externe Sensor weiterhin die Bedarfsrückkehr bestimmen; das geplante Ziel wird wiederhergestellt, bevor die normale Korrektur mit gültigen Gerätewerten fortgesetzt wird.
+
+Deaktivieren der Option behält gespeicherte Zeiten und bereits ausstehenden Anlaufschutz bei. Ein Home-Assistant-Neustart respektiert die vorhandene Einstellung zum Anwenden des aktiven Zeitplans beim Start. Velair speichert weder ein altes Ziel noch eine Hysteresephase zur Wiedergabe. Es rekonstruiert den Modusschutz aus verfügbaren Zuständen und wartet bei ungewissem Übergangsalter das volle konfigurierte Intervall.
+
+Das Diagramm behält Stopp- und Wiederanlaufschwellen bei und ergänzt angeforderte Abschaltung/Reaktivierung, Modus, Wartegrund und frühestmöglichen Zeitpunkt. Ein im Aus-Zustand erhaltener Sollwert dient dem Kontext, nicht als Betriebsanforderung. Versorgungszustände erscheinen getrennt, da ein anderer Raum die gemeinsame Quelle eingeschaltet halten kann. **Verstehen und ausprobieren** zeigt dieselbe Aktion mit einem getrennten beispielhaften Zeitablauf: Temperaturpfadpunkte bedeuten keine verstrichene Zeit. Weder Diagramm noch angenommene Dienstaufrufe oder gemeldete Modi belegen den physischen Kompressor- oder Ventilbetrieb; Mindestzeiten schützen angeforderte Moduswechsel.
+
+Room Assist schaltet das verwaltete `climate`, keinen separaten Schalter. Ein Versorgungsschalter muss eine eigenständige gemeinsame Quelle steuern und darf keinen zweiten Abschaltweg für dasselbe Klimagerät bilden. Siehe [Geräteabschaltung und gemeinsame Versorgung](shared-climate-supply.de.md#equipment-shutdown) für die Zeitkoordination.
+
+Portable Exporte verwenden Modell **33**, um separate Anforderungs- und Rücknahmeabstände, die optionale Zeitplanzielbegrenzung, die Schrittzahl für Stark, Bremsstufe und Vorbereitungsversätze zu erhalten. Ältere unterstützte Importe ohne Schrittzahl für Stark verwenden `2`. Bewahre für ein mögliches Downgrade eine Sicherung der früheren Version auf; ältere Velair-Versionen können Modell 33 nicht importieren. Auch Geräteabschaltung und ihre Zeiten bleiben erhalten. Ältere unterstützte Importe ohne diese Einstellungen lassen sie deaktiviert und beide Mindestzeiten bei `0`.
 
 <a id="minimum-control-margin"></a>
 ### Mindestregelabstand
@@ -380,7 +403,7 @@ Room Assist steuert das durch Home Assistant gesendete Ziel. Es ersetzt weder Fi
 
 Ein fester Heizzyklus zur unteren Grenze sendet beispielsweise ein Ziel, das Heizen verhindern soll, bis der separate Raumsensor diese Grenze erreicht. Ein Gerät mit breiter interner Hysterese oder Mindestlaufzeit kann trotzdem vorübergehend starten oder weiterheizen. Velair leitet keine undokumentierte gerätespezifische Abschaltmarge ab und verwendet `hvac_action` nicht zum Phasenwechsel.
 
-Zeitplanzielschutz verhindert, dass Velair bei driftendem internem Sensor das Ziel über den Benutzerzeitplan hinweg verschiebt. Er verspricht keinen sofortigen HVAC-Stopp. Native externe Sensoreinbindung oder Kalibrierung bleibt die beste verfügbare Option. Verwende einen `Off`-Block, wenn ausdrücklich gestoppt werden soll statt thermostatgesteuert zu halten.
+Zeitplanzielschutz verhindert, dass Velair bei driftendem internem Sensor das Ziel über den Benutzerzeitplan hinweg verschiebt. Er verspricht keinen sofortigen HVAC-Stopp. Native externe Sensoreinbindung oder Kalibrierung bleibt die beste verfügbare Option. Verwende einen `Off`-Block für einen geplanten Stopp oder aktiviere [Geräteabschaltung](#equipment-shutdown), wenn eine kompatible feste Heiz-/Kühlregelung an ihrer Rücknahmeschwelle explizit Aus anfordern soll.
 
 Die maximale Unterstützungsdifferenz muss die gegebenenfalls benötigte umgekehrte Gerätekorrektur zulassen. Der Editor zeigt diesen Hinweis unter dem Einstellungsnamen dauerhaft, damit er bei der Einrichtung nicht übersehen wird. Beispiel:
 

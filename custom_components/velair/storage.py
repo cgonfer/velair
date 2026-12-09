@@ -14,8 +14,11 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN
 from .models import (
     DEFAULT_ROOM_SENSOR_ASSIST_DEADBAND,
+    DEFAULT_SCHEDULE_TEMPLATES,
+    ScheduleTemplateData,
     SchedulerData,
     normalize_schedule_data,
+    normalize_schedule_templates,
     serialize_schedule_data,
 )
 from .temperature import (
@@ -417,6 +420,16 @@ def _round_fahrenheit_defaults(data: dict[str, Any]) -> None:
             preconditioning["room_sensor_assist_deadband"] = 1.0
             preconditioning["room_sensor_assist_max_delta"] = 4.0
             preconditioning["fallback_minutes_per_degree"] = 14.0
+
+
+def sample_template_variants() -> list[ScheduleTemplateData]:
+    """Return original, converted, and rounded versions of the sample templates."""
+    celsius = normalize_schedule_templates(DEFAULT_SCHEDULE_TEMPLATES)
+    fahrenheit = {"templates": deepcopy(celsius)}
+    _convert_scheduler_temperatures(fahrenheit, CELSIUS, FAHRENHEIT)
+    converted = deepcopy(fahrenheit["templates"])
+    _round_fahrenheit_defaults(fahrenheit)
+    return [*celsius, *converted, *fahrenheit["templates"]]
 
 
 def _nearest_step(value: float, step: float, anchor: float = 0.0) -> float:

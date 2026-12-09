@@ -235,12 +235,12 @@ export const sensorsStyles = css`
 
 /* Keep the help hit target without letting its 44px box separate the copy. */
 .sensor-field-copy .sensor-config-label { line-height: 20px; }
-.sensor-field-copy .documentation-help {
+.sensor-field-copy .sensor-config-label > .documentation-help {
   position: relative;
   height: 20px;
   width: 32px;
 }
-.sensor-field-copy .documentation-help-button {
+.sensor-field-copy .sensor-config-label > .documentation-help > .documentation-help-button {
   position: absolute;
   top: 50%;
   left: 50%;

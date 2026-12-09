@@ -30,13 +30,14 @@ describe("climate profile API contract", () => {
         description: "  Lower energy  ",
         zones: { "climate.office": { behavior: "pause", action: "none" } },
       },
+      8,
     );
 
     expect(setClimateProfile).toHaveBeenCalledWith({
       name: "Away",
       description: "Lower energy",
       zones: { "climate.office": { behavior: "pause", action: "none" } },
-    });
+    }, 8);
   });
 });
 

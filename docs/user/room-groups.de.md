@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-03 |
+| Referenzversion | 1.9.3-beta.9 |
+| Letzte Synchronisierung | 2026-12-08 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -40,7 +40,7 @@ Die Gruppe ist eine Steuereinheit innerhalb von Velair, keine neue Home-Assistan
 3. Wähle ein Mitglied, dessen gemeldete Raumtemperatur die eigene Temperatur der Gruppe repräsentiert. Diese Referenz macht das Gerät nicht zum Besitzer der Gruppe. Einen optionalen externen Temperatursensor richtest du wie bei einem unabhängigen Gerät unter **Room Assist** ein.
 4. Entscheide, ob Velair Befehle an alle Mitglieder oder nur an ein Mitglied sendet, dessen Anlage sie bereits an die anderen Geräte weitergibt.
 5. Wähle unter **Konfiguration übernehmen von** die bestehende Mitgliedskonfiguration. Exportiere vorher deine Konfiguration, wenn du eine Sicherung benötigst; schließe **Vorkonditionierungslernen** ein, um auch die Kalibrierung zu sichern.
-6. Die Speicherschaltfläche im Kopf öffnet **Gruppenänderungen prüfen**. Noch wurde nichts angewendet. Lies die Unterschiede und den Hinweis zum Lernneustart. Wähle **Bestätigen und speichern** oder **Zurück zur Bearbeitung**. Validierungs- und Speicherfehler bleiben in diesem Ablauf sichtbar, damit du den Entwurf korrigieren und erneut versuchen kannst.
+6. Wähle unten im Editor **Gruppenänderungen prüfen**. Während du einen Entwurf bearbeitest, bleibt die Schaltfläche sichtbar, auch wenn der untere Bereich des Editors außerhalb des Bildschirms liegt. Lies die Konfigurationsunterschiede und den Hinweis zum Zurücksetzen des Lernverlaufs. Wähle dann **Bestätigen und speichern** oder **Zurück zur Bearbeitung**. Validierungs- und Speicherfehler bleiben in diesem Ablauf sichtbar, damit du den Entwurf korrigieren und erneut versuchen kannst.
 
 <a id="configuration-fields"></a>
 ### Konfigurationsfelder
@@ -83,7 +83,7 @@ Die **Übersicht** zeigt weiterhin jedes physische Gerät. Die Gruppe kennzeichn
 
 **Nächste Ereignisse** zeigt jedes Gerät mit der Gruppe unter dem Namen, passend zu den Einzelzeilen im **Heutigen Zeitplan**. Mitglieder zeigen dasselbe maßgebliche Gruppenereignis; Velair erzeugt dafür keine getrennten Backend-Ereignisse oder Zeitpläne. Wähle einen Gerätenamen, um den gemeinsamen Zeitplan am Wochentag des Ereignisses zu öffnen, einschließlich eines eigenen Profilzeitplans als Ereignisquelle. Die geplante Rückkehr verwendet die Programmierung des Zielmodus. Das funktioniert auch über eine Dashboard-Karte für nächste Ereignisse. Ein Filter auf ein Mitglied zeigt nur dieses, ein Gruppenfilter alle Mitglieder.
 
-Wähle die Gruppe in der Liste, um sie im angrenzenden Detailpanel zu bearbeiten, wie bei Vorlagen und Versorgungssteuerung. Die Zusammenfassung nennt Mitglieder, Temperaturquelle, Empfänger sowie Steuerungs- und Vorbereitungsstatus. Die Kopfaktion prüft und speichert Änderungen. Entfernen erfolgt mit Bestätigung über die Gruppenliste. Feldhilfen erklären die Auswahlmöglichkeiten; fehlende Pflichtangaben werden bei der Prüfung benannt. Während der Bearbeitung beschreibt die Statuszusammenfassung weiterhin die gespeicherte Gruppe bis zum geprüften Speichern.
+Wähle die Gruppe in der Liste, um sie im angrenzenden Detailpanel zu bearbeiten, wie bei Vorlagen und Versorgungssteuerung. Die Zusammenfassung nennt Mitglieder, Temperaturquelle, Empfänger sowie Steuerungs- und Vorbereitungsstatus. Über die Schaltfläche unten im Editor prüfst und speicherst du Änderungen. Entfernen erfolgt mit Bestätigung über die Gruppenliste. Feldhilfen erklären die Auswahlmöglichkeiten; fehlende Pflichtangaben werden bei der Prüfung benannt. Während der Bearbeitung beschreibt die Statuszusammenfassung weiterhin die gespeicherte Gruppe bis zum geprüften Speichern.
 
 Die Diagnose trennt gerätebezogene Nachweise von der gemeinsamen Raumabsicht. Erfolgreiche Home-Assistant-Dienstaufrufe beweisen weder Ventilbewegung noch Wärmefluss. Beim Senden an ein ausgewähltes Mitglied behauptet Velair nicht, auch die anderen direkt angesteuert zu haben.
 

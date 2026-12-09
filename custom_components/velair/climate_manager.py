@@ -35,7 +35,7 @@ from .const import (
 )
 from .temperature import absolute_temperature, snap_temperature_to_step, temperature_delta
 from .execution import ExecutionAuthority
-from .delivery_guard import check_delivery, delivery_guard_active, record_delivery_receipt
+from .delivery_guard import check_delivery, delivery_guard_active, record_delivery_receipt, resumed_hvac_mode
 
 CLIMATE_DOMAIN = "climate"
 CLIMATE_SERVICE_SET_HVAC_MODE = "set_hvac_mode"
@@ -87,6 +87,7 @@ class ClimateManager:
         self._target_policy_provider = lambda _entity: {}
         self._hass = hass
         self._execution_authority = execution_authority
+        self._mode_transition_observer = None
         self._contexts: dict[str, float] = {}
         self._expected: dict[str, list[dict[str, Any]]] = {}
         self._settling: dict[str, dict[str, dict[str, Any]]] = {}
@@ -184,6 +185,9 @@ class ClimateManager:
             self._mark_expected_action_delivered(entity_id, context.id)
         if isinstance(entity_id, str):
             record_delivery_receipt(entity_id, self._expected_for_service(service, data))
+            mode = self._expected_for_service(service, data).get(ATTR_HVAC_MODE)
+            if isinstance(mode, str) and self._mode_transition_observer is not None:
+                self._mode_transition_observer(entity_id, mode)
 
     def compare_receipt(self, receipt: dict[str, dict[str, Any]]) -> dict[str, Any]:
         """Compare accepted physical targets using the ownership echo criterion."""
@@ -1496,14 +1500,19 @@ class ClimateManager:
     ) -> None:
         """Deliver one logical mode-and-target intent with shared ownership."""
         mode_service: str | None = None
+        mode_to_confirm: str | None = None
         mode_data: dict[str, Any] = {ATTR_ENTITY_ID: entity_id}
         expected = dict(target)
+        current_mode = self._current_hvac_mode(entity_id)
+        accepted_mode = resumed_hvac_mode(entity_id)
         if hvac_mode is not None:
-            if not preserve_matching_mode or self._current_hvac_mode(entity_id) != hvac_mode:
+            if preserve_matching_mode or accepted_mode == hvac_mode:
+                mode_to_confirm = hvac_mode
+            if mode_to_confirm is None or current_mode != hvac_mode:
                 mode_service = CLIMATE_SERVICE_SET_HVAC_MODE
             mode_data[ATTR_HVAC_MODE] = hvac_mode
             expected[ATTR_HVAC_MODE] = hvac_mode
-        elif ensure_on and self._current_hvac_mode(entity_id) == HVAC_MODE_OFF:
+        elif ensure_on and current_mode == HVAC_MODE_OFF:
             target_mode = self._resolve_first_non_off_hvac_mode(
                 entity_id, range_target=range_target
             )
@@ -1514,6 +1523,8 @@ class ClimateManager:
                 mode_service = CLIMATE_SERVICE_SET_HVAC_MODE
                 mode_data[ATTR_HVAC_MODE] = target_mode
                 expected[ATTR_HVAC_MODE] = target_mode
+        elif ensure_on and accepted_mode is not None and current_mode == accepted_mode:
+            mode_to_confirm = accepted_mode
 
         context = self._new_owned_context()
         self._prune_owned_actions()
@@ -1570,10 +1581,9 @@ class ClimateManager:
                 context=context,
                 register_expected=False,
             )
-            if preserve_matching_mode and hvac_mode is not None:
-                # A return must confirm the saved mode even when no mode
-                # command was needed; resending it can reset native presets.
-                record_delivery_receipt(entity_id, {ATTR_HVAC_MODE: hvac_mode})
+            if mode_to_confirm is not None:
+                # Confirm the mode even when no mode command was needed.
+                record_delivery_receipt(entity_id, {ATTR_HVAC_MODE: mode_to_confirm})
             self._mark_expected_action_delivered(entity_id, context.id)
         except (asyncio.CancelledError, Exception):
             if mode_service is None:

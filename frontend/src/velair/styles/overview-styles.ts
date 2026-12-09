@@ -855,7 +855,7 @@ ${plannedReturnDepartureStatusStyles}
 .overview-zone-metric { border-right: 1px solid var(--divider-color); display: grid; gap: 2px; min-width: 66px; padding: 1px 12px 1px 2px; }
 .overview-zone-metric:last-child { border-right: 0; padding-right: 2px; }
 .overview-zone-metric small { color: var(--secondary-text-color); font-size: 11px; text-transform: uppercase; }
-.overview-zone-metric strong { font-size: 18px; }
+.overview-zone-metric strong, .overview-zone-metric .preset-goal { font-size: 18px; }
 .overview-assist-flow { align-items: stretch; display: flex; flex-wrap: wrap; gap: 6px; }
 .overview-assist-group { border-right: 1px solid var(--divider-color); display: grid; gap: 5px; padding: 1px 14px 1px 2px; }
 .overview-assist-group > small, .overview-assist-offset small { color: var(--secondary-text-color); font-size: 10px; text-transform: uppercase; }
@@ -864,7 +864,7 @@ ${plannedReturnDepartureStatusStyles}
 .overview-assist-offset { align-content: end; border-right: 1px solid var(--divider-color); padding: 1px 14px 1px 2px; }
 .overview-assist-flow > :last-child { border-right: 0; padding-right: 2px; }
 .overview-assist-metric small { color: var(--secondary-text-color); font-size: 10px; text-transform: uppercase; }
-.overview-assist-metric strong { font-size: 15px; }
+.overview-assist-metric strong, .overview-assist-metric .preset-goal { font-size: 15px; }
 .overview-assist-offset strong { font-size: 15px; }
 .overview-zone-signals { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; grid-row: 2; min-width: 0; overflow: visible; white-space: normal; }
 .overview-zone-signals:empty { display: none; }

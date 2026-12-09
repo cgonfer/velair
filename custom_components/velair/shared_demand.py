@@ -46,6 +46,17 @@ def _finite(value: object) -> float | None:
     return converted if math.isfinite(converted) else None
 
 
+def _deadline(value: object) -> datetime | None:
+    """Read an optional committed UTC deadline, never a caller's naive time."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed.astimezone(timezone.utc) if parsed.tzinfo is not None else None
+
+
 def _control_settings(group: dict | None) -> dict | None:
     """Exclude metadata and dormant values from runtime invalidation."""
     if group is None:
@@ -76,6 +87,7 @@ class SharedDemandController:
         self._phases: dict[tuple[str, str], tuple[tuple, bool]] = {}
         self._off_since: dict[str, datetime] = {}
         self._no_demand_since: dict[str, datetime] = {}
+        self._no_usable_since: dict[str, datetime] = {}
         self._demand_since: dict[str, datetime] = {}
         self._timers: dict[str, tuple[datetime, Any]] = {}
         self._commands: dict[str, tuple[bool, int]] = {}
@@ -169,6 +181,7 @@ class SharedDemandController:
         self._commands.clear()
         self._demand_since.clear()
         self._no_demand_since.clear()
+        self._no_usable_since.clear()
 
     @callback
     def reconfigure(self, *_args) -> None:
@@ -215,6 +228,7 @@ class SharedDemandController:
                 self._external_ons.pop(group_id, None)
                 self._cancel_timer(group_id)
                 self._no_demand_since.pop(group_id, None)
+                self._no_usable_since.pop(group_id, None)
                 self._demand_since.pop(group_id, None)
                 self._commands.pop(old["switch_entity_id"], None)
                 for key in [key for key in self._phases if key[0] == group_id]:
@@ -414,8 +428,10 @@ class SharedDemandController:
         if group_id not in self._demand_since:
             return
         output_state = self._hass.states.get(group["switch_entity_id"])
-        if (getattr(output_state, "state", None) != "off"
-                or not any(value is True for value in self._preview_demands(group))):
+        zones = self._preview_zone_demands(group)
+        coordinated = any(zone.get("shutdown_controlled") for zone in zones)
+        if ((getattr(output_state, "state", None) != "off" and not coordinated)
+                or not any(zone["demand"] is True for zone in zones)):
             self._demand_since.pop(group_id, None)
 
     @callback
@@ -430,10 +446,14 @@ class SharedDemandController:
 
     def _preview_demands(self, group: dict) -> list[bool | None]:
         """Observe aggregate demand without committing retained phases."""
+        return [zone["demand"] for zone in self._preview_zone_demands(group)]
+
+    def _preview_zone_demands(self, group: dict) -> list[dict]:
+        """Read readiness and demand together without advancing legacy phases."""
         previous = {key: self._phases.get(key) for key in
                     ((group["id"], entity) for entity in group["zones"])}
         try:
-            return [self._zone_demand(group, entity, options)["demand"]
+            return [self._zone_demand(group, entity, options)
                     for entity, options in group["zones"].items()]
         finally:
             for key, value in previous.items():
@@ -641,12 +661,35 @@ class SharedDemandController:
             return {"demand": None, "source": "estimated", "reason": reason}
         if entity_id not in self._data.get("zones", {}):
             return unknown("unmanaged")
+        assist = self._scheduler.get_shared_demand_room_assist(entity_id)
+        if assist.get("active") and assist.get("shutdown_controlled"):
+            # An owned Off is a regulation action, not an end of scheduling
+            # authority. Keep its thermal request visible before the terminal
+            # becomes usable so supply and terminal waits run concurrently.
+            self._phases.pop(key, None)
+            if not assist.get("valid"):
+                return {"demand": None, "source": "room_assist", "reason": "unavailable",
+                        "shutdown_controlled": True, "ready": False}
+            compatible = assist.get("direction") == direction
+            thermal = assist.get("thermal_demand", assist.get("demand"))
+            if type(thermal) is not bool:
+                return {"demand": None, "source": "room_assist", "reason": "unavailable"}
+            reference = {field: assist[field] for field in
+                         ("temperature", "temperature_unit", "sensor_entity_id") if field in assist}
+            thresholds = assist.get("thresholds", {}).get(direction, {})
+            return {"demand": thermal if compatible else False,
+                    "source": "room_assist", "reason": None if compatible else "incompatible_mode",
+                    "shutdown_controlled": True,
+                    "ready": bool(compatible and thermal and assist.get("ready")),
+                    "ready_at": assist.get("ready_at") if compatible and thermal else None,
+                    "hold_until": assist.get("hold_until") if compatible and not thermal else None,
+                    "equipment_state": assist.get("equipment_state"),
+                    **reference, **thresholds}
         if state is None or state.state in ("unknown", "unavailable"):
             return unknown("unavailable")
         if state.state == "off":
             self._phases.pop(key, None)
             return {"demand": False, "source": "estimated", "reason": "off"}
-        assist = self._scheduler.get_shared_demand_room_assist(entity_id)
         if assist.get("active"):
             self._phases.pop(key, None)
             reference = {
@@ -744,6 +787,70 @@ class SharedDemandController:
                 "hysteresis_mode": hysteresis_mode, "hysteresis_stop": stop_offset,
                 "start_temperature": start_temperature, "stop_temperature": stop_temperature}
 
+    def _coordinated_timing(self, group: dict, zones: dict, actual: str,
+                            now: datetime) -> tuple[bool, datetime | None, str]:
+        """Share thermal clocks without treating an unready terminal as usable.
+
+        A retained minimum-On can keep a running source, but never start one.
+        The source's physical minimum-Off still belongs to that source alone.
+        """
+        group_id = group["id"]
+        demand = any(zone["demand"] is True for zone in zones.values())
+        usable = any(zone["demand"] is True and
+                     (not zone.get("shutdown_controlled") or zone.get("ready"))
+                     for zone in zones.values())
+        if actual == "on" and not usable:
+            self._no_usable_since.setdefault(group_id, now)
+        else:
+            self._no_usable_since.pop(group_id, None)
+        holds = [deadline for zone in zones.values()
+                 if zone.get("shutdown_controlled") and zone["demand"] is False
+                 and (deadline := _deadline(zone.get("hold_until"))) is not None
+                 and deadline > now]
+        hold_until = max(holds, default=now)
+        if demand:
+            self._no_demand_since.pop(group_id, None)
+            since = self._demand_since.setdefault(group_id, now)
+            start_at = since + timedelta(seconds=group["on_delay_seconds"])
+            protected_at = self._off_since.get(group["switch_entity_id"], now) + timedelta(
+                seconds=group["minimum_off_seconds"])
+            start_deadline = max(start_at, protected_at)
+            start_reason = "on_delay" if start_at >= protected_at else "minimum_off"
+            if usable:
+                self._no_usable_since.pop(group_id, None)
+                if actual == "on" or start_deadline <= now:
+                    return True, None, "demand"
+                return False, start_deadline, start_reason
+            if actual == "off":
+                self._no_usable_since.pop(group_id, None)
+                ready_times = [deadline for zone in zones.values()
+                               if zone["demand"] is True
+                               and (deadline := _deadline(zone.get("ready_at"))) is not None
+                               and deadline > now]
+                ready_at = min(ready_times, default=None)
+                # Readiness is still checked after this deadline. A timer does
+                # not establish successful terminal delivery.
+                deadline = max(start_deadline, ready_at) if ready_at else start_deadline
+                if deadline > now:
+                    reason = start_reason if start_deadline > (ready_at or now) else "waiting_for_room"
+                    return False, deadline, reason
+                return False, None, "waiting_for_room"
+            # Raw demand with no usable terminal cannot retain an already-On
+            # source indefinitely. Keep its confirmation clock independent so
+            # terminal recovery does not introduce another full start delay.
+            since_unusable = self._no_usable_since.setdefault(group_id, now)
+            stop_at = since_unusable + timedelta(seconds=group["off_delay_seconds"])
+        else:
+            self._demand_since.pop(group_id, None)
+            since_idle = self._no_demand_since.setdefault(group_id, now)
+            stop_at = since_idle + timedelta(seconds=group["off_delay_seconds"])
+        if actual == "off":
+            return False, None, "idle"
+        stop_deadline = max(stop_at, hold_until)
+        if stop_deadline <= now:
+            return False, None, "idle"
+        return True, stop_deadline, "minimum_on" if hold_until > stop_at else "off_delay"
+
     async def _evaluate(self, group: dict) -> dict:
         group_id, output = group["id"], group["switch_entity_id"]
         now = _utc_now()
@@ -761,6 +868,7 @@ class SharedDemandController:
                 status["suspension_reason"] = reason
         if unsafe_output:
             self._demand_since.pop(group_id, None)
+            self._no_usable_since.pop(group_id, None)
             self._cancel_timer(group_id)
             status["status"] = "invalid_output"
             return status
@@ -768,6 +876,7 @@ class SharedDemandController:
             self._demand_since.pop(group_id, None)
             self._cancel_timer(group_id)
             self._no_demand_since.pop(group_id, None)
+            self._no_usable_since.pop(group_id, None)
             status["status"] = "suspended" if status["suspended"] else "disabled"
             retries = []
             if status["suspended"] and actual == "on":
@@ -795,6 +904,7 @@ class SharedDemandController:
             self._demand_since.pop(group_id, None)
             self._cancel_timer(group_id)
             self._no_demand_since.pop(group_id, None)
+            self._no_usable_since.pop(group_id, None)
             for key in [key for key in self._phases if key[0] == group_id]:
                 del self._phases[key]
             status["status"] = "temperature_migration_blocked"
@@ -810,6 +920,7 @@ class SharedDemandController:
         status.update(zones=zones, demand=demand)
         if actual not in ("on", "off"):
             self._demand_since.pop(group_id, None)
+            self._no_usable_since.pop(group_id, None)
             self._cancel_timer(group_id)
             status["status"] = "unavailable"
             return status
@@ -818,7 +929,10 @@ class SharedDemandController:
             self._off_since[output] = changed.astimezone(timezone.utc) if isinstance(changed, datetime) and changed.tzinfo else now
         deadline = None
         desired = demand
-        if demand:
+        if any(zone.get("shutdown_controlled") for zone in zones.values()):
+            desired, deadline, status["status"] = self._coordinated_timing(group, zones, actual, now)
+        elif demand:
+            self._no_usable_since.pop(group_id, None)
             self._no_demand_since.pop(group_id, None)
             if actual == "off":
                 since = self._demand_since.setdefault(group_id, now)
@@ -833,6 +947,7 @@ class SharedDemandController:
             else:
                 self._demand_since.pop(group_id, None)
         else:
+            self._no_usable_since.pop(group_id, None)
             self._demand_since.pop(group_id, None)
             if actual == "on" and group["off_delay_seconds"]:
                 since = self._no_demand_since.setdefault(group_id, now)

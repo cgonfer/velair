@@ -88,13 +88,15 @@ describe("planned return UI", () => {
     await input(element, destination, "profile:home", "change");
     send.mockRejectedValueOnce(new Error("Save rejected"));
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
-    await vi.waitFor(() => expect(root.querySelector(".error")?.textContent).toContain("Save rejected"));
+    await vi.waitFor(() => expect(root.querySelector(".draft-action-footer [role=alert]")?.textContent).toContain("Save rejected"));
+    expect(root.querySelector(".planned-return-status [role=alert]")).toBeNull();
     expect(away.value).toBe("profile:home");
     expect(destination.value).toBe("profile:home");
     root.querySelector<HTMLButtonElement>(".footer-actions button")!.click();
     await element.updateComplete;
     expect(away.value).toBe("default");
     expect(destination.value).toBe("default");
+    expect(root.querySelector(".draft-action-footer [role=alert]")).toBeNull();
   });
   it.each(["panel", "compact", "embedded"])("offers immediate Away as an unchecked one-off option in %s", async (layout) => {
     const { element, root, send } = await setup();
@@ -473,13 +475,13 @@ describe("planned return UI", () => {
     expect(root.querySelector(".quick-return-unavailable")?.textContent).toBe(en.plannedReturnQuickSetupUnavailable);
     expect(root.querySelector<HTMLButtonElement>(".start-return")?.disabled).toBe(true);
   });
-  it("renders operation errors once within return controls", async () => {
+  it("renders a settings save error once in the footer", async () => {
     const { element, root, send } = await setup();
     send.mockRejectedValue({ message: "Unable to save" });
     await input(element, root.querySelector("#absence-delay")!, "15");
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
     await vi.waitFor(() => expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1));
-    expect(root.querySelector('[role="alert"]')?.closest(".quick-return-panel")).not.toBeNull();
+    expect(root.querySelector('[role="alert"]')?.closest(".draft-action-footer")).not.toBeNull();
   });
   it("edits the automatic routine from the status bar as a draft and cancels without saving", async () => {
     const { element, root, send } = await setup();
@@ -667,6 +669,7 @@ describe("planned return UI", () => {
     send.mockImplementation(() => new Promise<ScheduleResponse>((resolve) => { finish = resolve; }));
     await input(element, root.querySelector("input[type=number]")!, "12");
     expect(Array.from(root.querySelectorAll(".footer-actions button")).map((button) => button.textContent)).toEqual([en.cancel, en.save]);
+    expect(root.querySelectorAll(".draft-action-footer button[type=submit]")).toHaveLength(1);
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true })); await element.updateComplete;
     expect(Array.from(root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("form input, form select, form button")).every((control) => control.disabled)).toBe(true);
     await input(element, root.querySelector("select[data-field=away_target]")!, "mode:mode-123", "change");

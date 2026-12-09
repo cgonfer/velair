@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-03 |
+| Referenzversion | 1.9.3-beta.9 |
+| Letzte Synchronisierung | 2026-12-08 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -208,12 +208,29 @@ Der Sensor bleibt während einer erforderlichen Migration der Temperatureinheit 
 | `schedule_source` | `default` für den Standardzeitplan der Zone, `profile` für einen wirksamen Profilzeitplan oder `profile_pause`, wenn das wirksame Profil die Zone pausiert. |
 | `profile_id` / `profile_name` | Stabile ID und Anzeigename des Profils, das die Zone steuert, sofern eines gilt. |
 | `mode_id` / `mode_name` | Stabile ID und Anzeigename des ausgewählten Modus, sofern ein benutzerdefinierter Modus gilt. |
+| `preset_key` / `preset_name` | Stabiler Schlüssel und Anzeigename des Velair-Klima-Presets, das den aktuell lokal geplanten Zielwert vorgibt, sofern ein Preset gilt. Diese Attribute sind unabhängig vom geräteeigenen `preset_mode`. |
 | `manual_source` | Nur bei `manual` vorhanden: `explicit` bei direkt gewählter manueller Anpassung, `external_change` bei Abgabe der Steuerung nach einer erkannten Änderung an der Klimaentität oder der vorsorgliche Fallback `other`. |
 | `manual_started_at` | Zeitpunkt, zu dem die aktuelle manuelle Anpassung begann. |
 | `manual_until` | Geplanter Ablaufzeitpunkt, sofern die gewählte Regel für manuelle Anpassungen einen vorsieht. Bei einer unbefristeten Anpassung kann er fehlen. |
 | `manual_policy` | Nur bei `manual` vorhanden: `until_next_block`, `for_duration`, `until_resumed` oder der vorsorgliche Fallback `unknown`. |
 
 Optionale Attribute entfallen, wenn sie nicht zutreffen. Eine Entität mit `automatic` besitzt beispielsweise weder `manual_source` noch `manual_until`.
+
+Preset-Attribute sind je Raum und Block optional. Bei direkten Blockeinstellungen fehlen sie auch dann, wenn die Temperatur einem gespeicherten Preset entspricht. Während der adaptiven Vorkonditionierung kennzeichnen sie den künftigen Block, auf den Velair vorbereitet. Das gilt auch, wenn der Zielwert vorzeitig erreicht wird und die Vorbereitung weiter gilt. Anpassungen durch Room Assist ändern diese Zuordnung nicht. Ein Preset mit der Aktion `Off` behält seine Kennung.
+
+Während der Vorbereitung einer geplanten Rückkehr stammt das Preset aus dem Standard- oder Profilzeitplan der Rückkehrkonfiguration, auch wenn ein Modus den Zielzeitplan auswählt. Der zu diesem Zeitpunkt aktive Abwesenheitszeitplan ist dafür unerheblich. Bei direkten Einstellungen im Zielblock fehlen die Preset-Attribute.
+
+Die Attribute fehlen bei temporärer Anpassung, manueller Anpassung, Pausen, gestoppter oder deaktivierter Zeitplanung, externer Ausführung oder wenn die Konfiguration nicht aufgelöst werden kann. Sobald die normale Zeitplanung wieder läuft, ermittelt Velair die Kennung aus dem aktuellen Block neu. Sie beschreibt, was Velair derzeit vorgibt. Ob das Gerät den Zielwert annimmt oder physisch erreicht, lässt sich daraus nicht ableiten.
+
+Verwende `preset_key` in Automatisierungsbedingungen. Beim Umbenennen eines Presets ändert sich `preset_name`, der Schlüssel bleibt gleich. Ersetze beide Beispielwerte durch die Entitäts-ID und den Preset-Schlüssel deiner Installation:
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Wird der Sensor vom Recorder erfasst, bleiben beide Attribute als kurze Zeichenfolgen im Verlauf erhalten. Sie enthalten keine Preset-Konfiguration, Temperaturmessdaten oder regelmäßig wechselnden Zeitstempel. Eine erneute Auswertung desselben Steuerungskontexts ändert die Werte nicht. Velair speichert das aktive Preset nicht gesondert.
+
+Die Übersicht verwendet dieselbe Preset-Kennung für das Symbol am aktuellen Zielwert. Nächste Ereignisse und die Vorbereitung einer geplanten Rückkehr zeigen jeweils das Preset des künftigen Blocks beziehungsweise des Zielblocks an. Dafür gibt es keinen zusätzlichen Sensor, keine regelmäßige Abfrage, keinen gespeicherten Preset-Status und keine zusätzlichen Komfortsensor-Attribute.
 
 Steuerungszustand und Laufzeitzustand sind bewusst getrennt. Beispiele:
 

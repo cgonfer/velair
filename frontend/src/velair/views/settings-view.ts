@@ -823,7 +823,7 @@ export function renderSensorEntityIdsReview(host: SettingsViewHost) {
         </div>` : nothing}
       </div>
       <footer class="documentation-dialog-footer">
-        <button class="command-button compact" type="button" ?disabled=${busy} @click=${() => host._previewSensorEntityIds()}>${host._t("sensorIdsRefresh")}</button>
+        <button class="command-button secondary compact" type="button" ?disabled=${busy} @click=${() => host._previewSensorEntityIds()}>${host._t("sensorIdsRefresh")}</button>
         <button class="command-button primary compact" type="button" ?disabled=${busy || !host._sensorIdsPreview || !host._sensorIdsSelected.size}
           @click=${() => host._applySensorEntityIds()}>${host._t(host._sensorIdsAction === "apply" ? "applying" : "sensorIdsApply")}</button>
       </footer>

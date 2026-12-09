@@ -32,6 +32,9 @@ class Delivery:
     is_current: CurrentGuard | None = None
     commit_key: Any = None
     confirmed: Callable[[], None] | None = None
+    # Continue only when this attempt progressed a newly accepted physical mode.
+    retry_interrupted_mode: Callable[[dict[str, dict[str, Any]]], bool] | None = None
+    resumed_modes: dict[str, str] | None = None
 
 
 DeliveryResolver = Callable[[], Delivery | None]
@@ -335,30 +338,54 @@ class ClimateDeliveryCoordinator:
             current = asyncio.current_task()
             self._owners[entity_id] = current
             try:
-                delivery = resolver()
-                if delivery is None:
-                    return "cancelled"
-                def is_current() -> bool:
-                    return (
-                        self._is_current(entity_id, generation)
-                        and self._target_valid(entity_id)
-                        and (delivery.is_current is None or delivery.is_current())
-                    )
+                while self._is_current(entity_id, generation):
+                    delivery = resolver()
+                    if delivery is None:
+                        return "cancelled"
+                    def is_current() -> bool:
+                        return (
+                            self._is_current(entity_id, generation)
+                            and self._target_valid(entity_id)
+                            and (delivery.is_current is None or delivery.is_current())
+                        )
 
-                try:
-                    with delivery_guard(lambda: is_current() and self._is_available(entity_id)):
-                        check_delivery()
-                        with capture_delivery_receipt() as receipt:
-                            await delivery.apply()
-                except DeliverySuperseded:
-                    if self._is_current(entity_id, generation) and not self._is_available(entity_id):
-                        self._observe(entity_id, "unavailable", {"retry_count": retry_count})
-                        return "unavailable"
-                    return "cancelled"
-                except asyncio.CancelledError:
-                    raise
-                except HomeAssistantError:
-                    if not catch_recoverable:
+                    receipt: dict[str, dict[str, Any]] = {}
+                    try:
+                        with delivery_guard(lambda: is_current() and self._is_available(entity_id)):
+                            check_delivery()
+                            with capture_delivery_receipt(resumed_modes=delivery.resumed_modes) as receipt:
+                                await delivery.apply()
+                    except DeliverySuperseded:
+                        if not self._is_current(entity_id, generation):
+                            return "cancelled"
+                        if not self._is_available(entity_id):
+                            self._observe(entity_id, "unavailable", {"retry_count": retry_count})
+                            return "unavailable"
+                        if (
+                            catch_recoverable
+                            and delivery.retry_interrupted_mode is not None
+                            and delivery.retry_interrupted_mode(receipt)
+                        ):
+                            continue
+                        return "cancelled"
+                    except asyncio.CancelledError:
+                        raise
+                    except HomeAssistantError:
+                        if not catch_recoverable:
+                            self._observe(
+                                entity_id,
+                                "failed",
+                                {
+                                    "message": "Home Assistant service call failed",
+                                    "retry_count": retry_count,
+                                },
+                            )
+                            raise
+                        _LOGGER.warning(
+                            "Climate delivery failed for %s; recovery will re-resolve current intent",
+                            entity_id,
+                            exc_info=True,
+                        )
                         self._observe(
                             entity_id,
                             "failed",
@@ -367,27 +394,18 @@ class ClimateDeliveryCoordinator:
                                 "retry_count": retry_count,
                             },
                         )
-                        raise
-                    _LOGGER.warning(
-                        "Climate delivery failed for %s; recovery will re-resolve current intent",
-                        entity_id,
-                        exc_info=True,
-                    )
-                    self._observe(
-                        entity_id,
-                        "failed",
-                        {
-                            "message": "Home Assistant service call failed",
-                            "retry_count": retry_count,
-                        },
-                    )
-                    return "failed"
+                        return "failed"
+                    break
+                else:
+                    return "cancelled"
                 if not is_current():
                     return "cancelled"
                 acceptance_key = (generation, delivery.commit_key)
                 already_accepted = self._accepted.get(entity_id) == acceptance_key
                 self._accepted[entity_id] = acceptance_key
                 self._set_receipt(entity_id, receipt)
+                if delivery.resumed_modes is not None:
+                    delivery.resumed_modes.clear()
                 if delivery.commit is not None and not already_accepted:
                     try:
                         await delivery.commit(is_current)

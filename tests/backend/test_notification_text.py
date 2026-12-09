@@ -131,6 +131,16 @@ class NotificationTextTests(unittest.IsolatedAsyncioTestCase):
 
 
 class NotificationCatalogueTests(unittest.TestCase):
+    def test_supply_correction_notices_are_available_in_every_locale(self):
+        root = Path(helpers.ROOT) / "custom_components/velair/translations"
+        notices = ("supply_correction_heat", "supply_correction_cool", "supply_repeated_correction")
+        for path in root.glob("*.json"):
+            common = json.loads(path.read_text(encoding="utf-8"))["common"]
+            for notice in notices:
+                for part in ("title", "message"):
+                    with self.subTest(language=path.stem, notice=notice, part=part):
+                        self.assertTrue(common[f"notification_{notice}_{part}"].strip())
+
     def test_all_present_notification_translations_preserve_placeholders_and_links(self):
         root = Path(helpers.ROOT) / "custom_components/velair/translations"
         english = json.loads((root / "en.json").read_text(encoding="utf-8"))["common"]

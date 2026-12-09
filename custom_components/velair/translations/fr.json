@@ -209,20 +209,24 @@
           "description": "Omettre pour conserver le mode. Pour éteindre, utiliser replace avec turn_off."
         },
         "fan_mode": {
-          "name": "Mode du ventilateur"
+          "name": "Mode du ventilateur",
+          "description": "Mode de ventilation enregistré dans le preset partagé de Velair. Omettre pour conserver le réglage enregistré."
         },
         "preset_mode": {
           "name": "Preset de l’appareil",
           "description": "Mode preset de l’appareil, distinct du preset partagé de Velair."
         },
         "swing_mode": {
-          "name": "Mode d’oscillation"
+          "name": "Mode d’oscillation",
+          "description": "Mode d’oscillation enregistré dans le preset partagé de Velair. Omettre pour conserver le réglage enregistré."
         },
         "swing_horizontal_mode": {
-          "name": "Mode d’oscillation horizontale"
+          "name": "Mode d’oscillation horizontale",
+          "description": "Mode d’oscillation horizontale enregistré dans le preset partagé de Velair. Omettre pour conserver le réglage enregistré."
         },
         "humidity": {
-          "name": "Humidité cible"
+          "name": "Humidité cible",
+          "description": "Humidité cible enregistrée dans le preset partagé de Velair. Omettre pour conserver le réglage enregistré."
         },
         "operation": {
           "name": "Opération",
@@ -320,6 +324,10 @@
         "profile_id": {
           "name": "ID du profil",
           "description": "ID stable du Profil, ou null en YAML pour utiliser explicitement l’horaire Par défaut de la zone."
+        },
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
         }
       }
     },
@@ -340,6 +348,22 @@
         "until_next_block": {
           "name": "Jusqu’au prochain bloc",
           "description": "Termine cette pause au début du prochain bloc programmé. L’échéance est fixée à la demande et ne suit pas les modifications ultérieures de la programmation. Ne peut pas être combiné avec duration_minutes. Échoue si aucun bloc futur n’existe ; les autres motifs de pause restent actifs."
+        },
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "duration_minutes": {
+          "name": "Durée",
+          "description": "Durée de ce motif de pause en minutes. Omettre pour une pause sans limite de durée. Ne peut pas être combinée avec until_next_block."
+        },
+        "action": {
+          "name": "Action pendant la pause",
+          "description": "Action facultative à appliquer immédiatement lors de la mise en pause de la zone."
+        },
+        "pause_id": {
+          "name": "ID de pause",
+          "description": "Identifiant stable facultatif du motif pour une automatisation. Le réutiliser met à jour uniquement ce motif ; l’omettre remplace tous les motifs par une seule pause manuelle."
         }
       }
     },
@@ -360,8 +384,274 @@
         "temperature_offset": {
           "name": "Décalage de température",
           "description": "Différence signée dans l’unité de température configurée dans Home Assistant, calculée une seule fois à partir de la consigne signalée par l’appareil avant le début du forçage. Décale une plage entière. Ne peut pas être combinée avec des consignes absolues. Les limites de l’appareil réduisent l’ajustement et créent une notification persistante ; l’arrondi habituel au pas de température n’en crée pas."
+        },
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "temperature": {
+          "name": "Température cible",
+          "description": "Consigne absolue unique du forçage. Laisser vide si une plage de températures cibles ou un décalage de température est utilisé."
+        },
+        "target_temp_low": {
+          "name": "Température cible minimale",
+          "description": "Consigne inférieure du forçage pour une plage de températures. À utiliser avec la consigne supérieure, en laissant la consigne unique vide."
+        },
+        "target_temp_high": {
+          "name": "Température cible maximale",
+          "description": "Consigne supérieure du forçage pour une plage de températures. À utiliser avec la consigne inférieure, en laissant la consigne unique vide."
+        },
+        "duration_minutes": {
+          "name": "Durée",
+          "description": "Durée du forçage en minutes."
+        },
+        "hvac_mode": {
+          "name": "Mode HVAC",
+          "description": "Mode facultatif à appliquer avant le forçage. S’il est omis, le mode actuel est conservé lorsque l’entité climatique est déjà allumée."
+        },
+        "fan_mode": {
+          "name": "Mode du ventilateur",
+          "description": "Mode de ventilation facultatif à appliquer pendant le forçage si l’appareil le prend en charge."
+        },
+        "preset_mode": {
+          "name": "Preset de l’appareil",
+          "description": "Preset facultatif de l’appareil à appliquer pendant le forçage s’il est pris en charge."
+        },
+        "swing_mode": {
+          "name": "Mode d’oscillation",
+          "description": "Mode d’oscillation facultatif à appliquer pendant le forçage si l’appareil le prend en charge."
+        },
+        "swing_horizontal_mode": {
+          "name": "Mode d’oscillation horizontale",
+          "description": "Mode d’oscillation horizontale facultatif à appliquer pendant le forçage si l’appareil le prend en charge."
+        },
+        "humidity": {
+          "name": "Humidité cible",
+          "description": "Humidité cible facultative à appliquer pendant le forçage si l’appareil la prend en charge."
         }
       }
+    },
+    "set_temperature": {
+      "name": "Régler la température",
+      "description": "Définir une consigne unique ou une plage de températures cibles avec des limites inférieure et supérieure pour une entité climatique via Home Assistant.",
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "temperature": {
+          "name": "Température cible",
+          "description": "Température cible unique. Laisser vide si une plage de températures cibles avec des limites inférieure et supérieure est utilisée."
+        },
+        "target_temp_low": {
+          "name": "Température cible minimale",
+          "description": "Consigne inférieure d’une plage de températures. À utiliser avec la consigne supérieure, en laissant la consigne unique vide."
+        },
+        "target_temp_high": {
+          "name": "Température cible maximale",
+          "description": "Consigne supérieure d’une plage de températures. À utiliser avec la consigne inférieure, en laissant la consigne unique vide."
+        },
+        "hvac_mode": {
+          "name": "Mode HVAC",
+          "description": "Mode facultatif à appliquer avant de régler la température. S’il est omis, le mode actuel est conservé lorsque l’entité climatique est déjà allumée."
+        },
+        "fan_mode": {
+          "name": "Mode du ventilateur",
+          "description": "Mode de ventilation facultatif à appliquer si l’entité climatique le prend en charge."
+        },
+        "preset_mode": {
+          "name": "Preset de l’appareil",
+          "description": "Preset facultatif de l’appareil à appliquer si l’entité climatique le prend en charge."
+        },
+        "swing_mode": {
+          "name": "Mode d’oscillation",
+          "description": "Mode d’oscillation facultatif à appliquer si l’entité climatique le prend en charge."
+        },
+        "swing_horizontal_mode": {
+          "name": "Mode d’oscillation horizontale",
+          "description": "Mode d’oscillation horizontale facultatif à appliquer si l’entité climatique le prend en charge."
+        },
+        "humidity": {
+          "name": "Humidité cible",
+          "description": "Humidité cible facultative à appliquer si l’entité climatique la prend en charge."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "Définir le mode HVAC",
+      "description": "Définir un mode HVAC autre que off pour un équipement climatique contrôlé localement par Velair, sans envoyer de température cible.",
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "hvac_mode": {
+          "name": "Mode HVAC",
+          "description": "Mode autre que off déclaré comme pris en charge par l’entité climatique sélectionnée."
+        }
+      }
+    },
+    "apply_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Équipement climatique géré dont la programmation actuelle sera appliquée. Omettre pour appliquer les programmations actuelles à tous les équipements climatiques gérés."
+        },
+        "hvac_mode": {
+          "name": "Mode HVAC",
+          "description": "Mode de remplacement facultatif utilisé lors de l’application de la programmation actuelle."
+        }
+      },
+      "name": "Appliquer la programmation",
+      "description": "Appliquer maintenant le bloc actuellement actif de la programmation."
+    },
+    "cancel_boost": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        }
+      },
+      "name": "Annuler le forçage",
+      "description": "Annuler un forçage actif et rétablir immédiatement la consigne explicite de la programmation actuelle ou l’état de l’équipement climatique avant le forçage."
+    },
+    "pause": {
+      "fields": {
+        "duration_minutes": {
+          "name": "Durée",
+          "description": "Durée de la pause en minutes. Omettre pour suspendre la programmation automatique sans limite de durée."
+        }
+      },
+      "name": "Mettre en pause",
+      "description": "Suspendre temporairement l’exécution automatique des programmations."
+    },
+    "resume": {
+      "name": "Reprendre",
+      "description": "Reprendre l’exécution automatique des programmations et appliquer la programmation actuelle."
+    },
+    "resume_zone": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "apply_current_schedule": {
+          "name": "Appliquer la programmation actuelle",
+          "description": "Appliquer le bloc actuellement actif de la programmation de cet équipement climatique après la reprise, s’il en existe un."
+        },
+        "pause_id": {
+          "name": "ID de pause",
+          "description": "Identifiant stable facultatif du motif. S’il est fourni, seul ce motif est supprimé."
+        },
+        "resume_all": {
+          "name": "Tout reprendre",
+          "description": "Supprimer explicitement tous les motifs de pause. Ne peut pas être combiné avec ID de pause ; omettre les deux champs conserve le comportement antérieur de reprise complète."
+        }
+      },
+      "name": "Reprendre la zone",
+      "description": "Supprimer un motif de pause identifié, ou tous les motifs lorsque pause_id est omis pour préserver la compatibilité avec le comportement antérieur."
+    },
+    "set_daily_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "weekday": {
+          "name": "Jour de la semaine",
+          "description": "Jour de la semaine dont la programmation sera remplacée. Utiliser son identifiant anglais, par exemple monday."
+        },
+        "blocks": {
+          "name": "Blocs de programmation",
+          "description": "Fournir exactement un des champs blocks ou template_link. Les blocs utilisent start et preset_key pour un preset Velair lié, ou des réglages définis directement dans le bloc. Les blocs de température nécessitent une consigne ; temperature_only true conserve le mode HVAC, y compris off, et ne peut pas inclure de mode ni d’options d’appareil. Les blocs de mode uniquement nécessitent action set_hvac_mode et un hvac_mode autre que off. Les blocs d’arrêt nécessitent start et action turn_off."
+        },
+        "template_link": {
+          "name": "Lien vers un modèle",
+          "description": "Lier ce jour à un modèle. Utiliser mode hours avec template_key et des bindings indexés par slot_id, ou mode full avec template_key et sans bindings. Si mode est omis, hours est utilisé. À utiliser à la place de blocks."
+        },
+        "unlink_template": {
+          "name": "Dissocier le modèle",
+          "description": "Remplacer explicitement un lien vers un modèle par des blocs indépendants."
+        },
+        "expected_revision": {
+          "name": "Révision de la configuration",
+          "description": "Révision de la configuration renvoyée par Velair, obligatoire pour modifier des références partagées."
+        }
+      },
+      "name": "Définir la programmation quotidienne",
+      "description": "Remplacer la programmation d’un jour de la semaine pour une entité climatique gérée."
+    },
+    "clear_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "weekday": {
+          "name": "Jour de la semaine",
+          "description": "Jour de la semaine à effacer. Omettre pour effacer tous les jours. Utiliser son identifiant anglais, par exemple monday."
+        }
+      },
+      "name": "Effacer la programmation",
+      "description": "Effacer la programmation d’un jour de la semaine, ou de tous les jours si weekday est omis, pour une entité climatique gérée."
+    },
+    "enable_room_sensor_assist": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        }
+      },
+      "name": "Activer l’assistance du capteur ambiant",
+      "description": "Activer l’assistance du capteur ambiant pour une entité climatique gérée disposant d’un capteur de température ambiante configuré ou d’une programmation des capteurs activée."
+    },
+    "disable_room_sensor_assist": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        }
+      },
+      "name": "Désactiver l’assistance du capteur ambiant",
+      "description": "Désactiver l’assistance du capteur ambiant pour une entité climatique gérée et rétablir sa consigne programmée actuelle si nécessaire."
+    },
+    "set_external_change_policy": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        },
+        "policy": {
+          "name": "Règle des réglages externes",
+          "description": "Utiliser keep_automatic pour réappliquer le contrôle automatique, until_next_block pour maintenir le réglage jusqu’au prochain bloc, for_duration pour le maintenir pendant une durée définie, ou until_resumed pour le maintenir jusqu’à la reprise du contrôle automatique."
+        },
+        "duration_minutes": {
+          "name": "Durée",
+          "description": "Durée du Réglage manuel en minutes lorsque policy vaut for_duration."
+        }
+      },
+      "name": "Définir la règle des réglages externes",
+      "description": "Choisir si Velair réapplique la commande en vigueur ou démarre un Réglage manuel lorsqu’un équipement climatique géré est modifié en dehors de Velair."
+    },
+    "resume_automatic_control": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        }
+      },
+      "name": "Reprendre le contrôle automatique",
+      "description": "Quitter le Réglage manuel, déterminer la commande actuelle prévue par Velair et la transmettre uniquement lorsque l’état du planificateur et les autres dérogations le permettent."
+    },
+    "enter_manual_adjustment": {
+      "fields": {
+        "entity_id": {
+          "name": "Entité climatique",
+          "description": "Entité climatique gérée à contrôler."
+        }
+      },
+      "name": "Démarrer un Réglage manuel",
+      "description": "Démarrer un Réglage manuel avec le mode HVAC et la consigne actuels de l’équipement climatique. La règle enregistrée pour les réglages externes est utilisée ; si Maintenir automatique est enregistré, ce maintien explicite dure jusqu’à la reprise du contrôle automatique."
     }
   },
   "selector": {
@@ -389,10 +679,12 @@
     "notification_temperature_reset_message": "Cette version de Velair a trouvé des données publiées dans un ancien format en Celsius alors que Home Assistant utilise les Fahrenheit. La planification est arrêtée. [Ouvrez Velair](/velair) et utilisez Réinitialiser Velair pour créer des valeurs par défaut sûres en Fahrenheit.",
     "notification_temperature_unit_changed_title": "Velair : unité de température modifiée",
     "notification_temperature_unit_changed_message": "Home Assistant utilise désormais une unité de température différente de celle des données enregistrées dans Velair. La planification est arrêtée pour éviter d’appliquer des consignes incorrectes. [Ouvrez Velair](/velair), vérifiez le changement et convertissez toutes les températures enregistrées dans l’unité actuelle.",
-    "notification_supply_correction_heat_title": "Velair : alimentation partagée arrêtée",
-    "notification_supply_correction_heat_message": "Velair a éteint {name} ({output}) pour l’alimentation partagée \"{supply_name}\" après avoir détecté une mise en marche externe. Le contrôle automatique de l’alimentation était activé et les thermostats associés n’avaient aucune demande estimée de chauffage. Vérifiez ou désactivez le contrôle automatique dans Contrôle de l’alimentation. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
-    "notification_supply_correction_cool_title": "Velair : alimentation partagée arrêtée",
-    "notification_supply_correction_cool_message": "Velair a éteint {name} ({output}) pour l’alimentation partagée \"{supply_name}\" après avoir détecté une mise en marche externe. Le contrôle automatique de l’alimentation était activé et les thermostats associés n’avaient aucune demande estimée de refroidissement. Vérifiez ou désactivez le contrôle automatique dans Contrôle de l’alimentation. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
+    "notification_supply_correction_heat_title": "Velair a demandé l’arrêt d’une alimentation partagée",
+    "notification_supply_correction_heat_message": "Home Assistant a signalé que {name} ({output}), associé à l’alimentation partagée « {supply_name} », était en marche sans commande correspondante de Velair. Velair a demandé l’arrêt en l’absence de demande estimée de chauffage. Consultez l’Activité de l’interrupteur et les journaux de l’appareil pour comprendre l’état signalé. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair a demandé l’arrêt d’une alimentation partagée",
+    "notification_supply_correction_cool_message": "Home Assistant a signalé que {name} ({output}), associé à l’alimentation partagée « {supply_name} », était en marche sans commande correspondante de Velair. Velair a demandé l’arrêt en l’absence de demande estimée de refroidissement. Consultez l’Activité de l’interrupteur et les journaux de l’appareil pour comprendre l’état signalé. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
+    "notification_supply_repeated_correction_title": "Velair a détecté des corrections répétées de l’alimentation",
+    "notification_supply_repeated_correction_message": "Home Assistant a signalé au moins {count} fois en {minutes} minutes que {name} ({output}), associé à l’alimentation partagée « {supply_name} », était en marche sans commande correspondante de Velair. Velair a demandé l’arrêt à chaque fois en l’absence de demande estimée. Consultez l’Activité de l’interrupteur et les journaux de l’appareil pour comprendre l’état signalé. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
     "notification_supply_paused_title": "Velair : contrôle automatique de l’alimentation suspendu",
     "notification_supply_paused_message": "{name} ({output}) pour l’alimentation partagée \"{supply_name}\" a été éteint en dehors de Velair. Le contrôle automatique de l’alimentation reste suspendu jusqu’à sa reprise. Ouvrez Contrôle de l’alimentation et sélectionnez Reprendre la commande automatique. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
     "notification_window_unavailable_title": "Velair ne peut pas reprendre les thermostats sélectionnés en toute sécurité",

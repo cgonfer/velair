@@ -23,7 +23,8 @@ export const settingsStyles = css`
   .sensor-ids-map { grid-template-columns: minmax(0, 1fr); }
   .sensor-ids-arrow { transform: rotate(90deg); }
 }
-.sensor-ids-dialog .documentation-dialog-footer { padding-top: 12px; }
+.sensor-ids-dialog .documentation-dialog-footer { justify-content: flex-end; padding-top: 12px; }
+.sensor-ids-dialog .documentation-dialog-footer > .command-button { width: auto; }
 
 .settings-view {
   display: grid;
@@ -627,7 +628,6 @@ export const settingsStyles = css`
 .target-review-other-climates ul { margin: 0 0 8px; padding-inline-start: 18px; }
 .target-review-actions { border-top: 1px solid var(--divider-color); padding-top: 12px; }
 .target-review-actions .command-button { flex: 1 1 150px; white-space: normal; }
-.target-review-actions .command-button.secondary { background: var(--secondary-background-color); border-color: var(--divider-color); color: var(--primary-text-color); }
 
 @media (max-width: 600px) {
   .target-review-heading { grid-template-columns: 20px minmax(0, 1fr) auto; }

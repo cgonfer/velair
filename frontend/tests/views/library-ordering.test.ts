@@ -261,7 +261,7 @@ describe("library ordering", () => {
     const restored = new VelairPresetLibrary(); restored.host = card as any; restored.hass = card.hass;
     restored.data = response; restored.draft = published.draft; document.body.append(restored); await restored.updateComplete;
     expect((restored as any)._name).toBe("Unsaved preset");
-    restored.shadowRoot!.querySelector<HTMLButtonElement>(".template-detail-actions button")!.click();
+    restored.shadowRoot!.querySelector<HTMLButtonElement>(".draft-action-footer button")!.click();
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "velair/set_block_preset", key: "a", name: "Unsaved preset", expected_revision: 8 })));
   });
   it("keeps a dirty group and its preview revision while reordering saved groups", async () => {

@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-03 |
+| Referenzversion | 1.9.3-beta.9 |
+| Letzte Synchronisierung | 2026-12-08 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -57,7 +57,9 @@ Wähle Signale, die tatsächliche Anwesenheit repräsentieren: Ein ausgeschaltet
 
 Klappe **Raumvorbereitung** unter dem Routineablauf auf, um jedes verwaltete Gerät zu sehen. Die Liste beginnt eingeklappt. Ohne angenommene zukünftige Rückkehr zählen ihre Werte gespeicherte Möglichkeiten: Frühvorbereitung, nur Ankunft oder keine Vorbereitung. Bei angenommener Rückkehr zählt die gemeinsame Zusammenfassung wartende, vorbereitende, am Ziel befindliche, ausgesetzte, nicht verfügbare und nur bei Ankunft aktive Räume. Sie zeigt gespeicherte Ankunft und frühesten geeigneten geschätzten Beginn; Räume können unterschiedlich früh starten. Aufklappen verändert keine Einstellungen und sendet keine Klimabefehle. Die Übersicht gilt für wöchentliche und einmalige Rückkehr.
 
-Jede Zeile nennt Raum, Zielzeitplanquelle und Vorbereitungsstatus. Geräte außerhalb die Zielkonfigurationprofile verwenden weiterhin **Standard**; ausdrücklich normales Verhalten ebenfalls. Ein Profilzeitplan zeigt dessen Namen. Zielprofilpause, deaktivierte Zone und externe Ausführung werden separat genannt statt als „nur bei Ankunft“. Ohne adaptive Vorkonditionierung folgt ein aktivierter lokaler Raum bei Ankunft seinem wirksamen Zeitplan und ist nicht automatisch von Konfigurationswechseln ausgeschlossen.
+Jede Zeile nennt den Raum, die Quelle des Zielzeitplans und den Vorbereitungsstatus. Verwendet der Zielblock ein Velair-Preset, erscheint neben dem Zielwert oder der Aktion für die Ankunft ein Thermometersymbol. Zeige mit der Maus darauf, tippe es an oder fokussiere es per Tastatur, um in der Kontexthilfe **Preset: vollständiger Name** anzuzeigen. Das Symbol bezieht sich auf das Preset am Ziel der Rückkehr, auch wenn „Abwesend“ den Raum pausiert. Bei direkten Einstellungen im Zielblock entfällt das Symbol.
+
+Gehört ein Gerät weder zum Profil der Rückkehrkonfiguration noch zu einem der zugeordneten Profile, gilt weiterhin sein **Standard**-Zeitplan. Bei ausdrücklich gewähltem Normalbetrieb gilt ebenfalls **Standard**. Ein Profilzeitplan zeigt den Namen des Profils. Eine Pause durch das Zielprofil, eine deaktivierte Zone und eine externe Ausführung werden jeweils separat angezeigt. Ohne adaptive Vorkonditionierung folgt ein aktivierter lokaler Raum bei Ankunft seinem wirksamen Zeitplan und ist nicht automatisch von Konfigurationswechseln ausgeschlossen.
 
 Ohne zukünftige Rückkehr beschreibt die Liste gespeicherte Konfigurationsmöglichkeiten, keine Frühstartvorhersage. Nach Annahme einer Rückkehr ermittelt sie je Raum das Ankunftsziel und zeigt ausstehend, vorbereitend, Ziel erreicht, ausgesetzt oder nicht verfügbar mit Grund. Fehlende Temperaturen oder gültige Schätzungen verhindern Frühvorbereitung. Temporäre Anpassung, manuelle Anpassung und ausdrückliche Pausen behalten Vorrang. Ohne **Abwesenheitskonfiguration jetzt anwenden** kann unbestätigte Abreise nicht als vorbereitend erscheinen. **Vorbereitung** bezeichnet Velairs aktive Vorbereitungsabsicht, nicht bestätigte Befehlsannahme oder physischen Betrieb. **Sollwert erreicht** bedeutet aktuelle Temperatur innerhalb der Vorbereitungstoleranz und kann schon vor Abreise zutreffen; es beginnt keine Abwesenheit und umgeht keine Bestätigung.
 

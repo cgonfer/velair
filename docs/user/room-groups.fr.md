@@ -8,8 +8,8 @@ Traductions: [Original en anglais](room-groups.md) · [Español](room-groups.es.
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-03 |
+| Version de référence | 1.9.3-beta.9 |
+| Dernière synchronisation | 2026-12-08 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -40,7 +40,7 @@ Le groupe est une unité de contrôle interne à Velair, pas une nouvelle entit�
 3. Choisissez un membre dont la température ambiante rapportée représente la température propre au groupe. Cette référence n’en fait pas le propriétaire du groupe. Configurez une sonde externe facultative dans **Room Assist**, comme pour un équipement indépendant.
 4. Choisissez si Velair envoie les commandes à chaque membre ou à un membre dont l’installation les transmet déjà aux autres appareils.
 5. Choisissez la configuration à adopter avec **Utiliser la configuration de**. Exportez d’abord votre configuration si vous avez besoin d’une copie de récupération ; incluez **Apprentissage de l’anticipation** pour sauvegarder aussi l’étalonnage.
-6. Utilisez le bouton d’enregistrement de l’en-tête pour ouvrir **Vérifier les modifications du groupe**. Rien n’est encore appliqué. Lisez les différences et l’avertissement de remise à zéro de l’apprentissage, puis choisissez **Confirmer et enregistrer** ou **Revenir à la modification**. Les erreurs de validation et d’enregistrement restent dans ce parcours pour permettre la correction du brouillon et un nouvel essai.
+6. Choisissez **Vérifier les modifications du groupe** en bas de l’éditeur. Pendant la modification d’un brouillon, le bouton reste visible même lorsque le bas de l’éditeur est hors écran. Lisez les différences de configuration et l’avertissement de remise à zéro de l’apprentissage, puis choisissez **Confirmer et enregistrer** ou **Revenir à la modification**. Les erreurs de validation et d’enregistrement restent visibles dans cet écran afin que vous puissiez corriger le brouillon et réessayer.
 
 <a id="configuration-fields"></a>
 ### Champs de configuration
@@ -83,7 +83,7 @@ La **Vue d’ensemble** continue d’afficher chaque équipement physique. Son g
 
 Les **Prochains événements** affichent chaque équipement, avec son groupe sous le nom, comme les lignes individuelles du **Programme du jour**. Les membres affichent le même événement du groupe ; Velair ne crée pas de programmations ni d’événements backend distincts. Sélectionnez un nom pour ouvrir la programmation partagée au jour de l’événement, y compris la programmation propre d’un Profil s’il fournit cet événement. Retour prévu utilise la programmation du Mode de destination. Cela fonctionne aussi depuis une carte Prochains événements du tableau de bord. Un filtre sur un membre ne montre que lui ; un filtre sur un groupe montre tous ses membres.
 
-Sélectionnez un groupe pour le modifier dans le panneau adjacent, selon la même disposition liste/détail que Modèles et Contrôle de l’alimentation. Le résumé identifie membres, source de température et destinataires, ainsi que le contrôle commun et l’état de préparation. L’action d’en-tête vérifie et enregistre ; la suppression est dans la liste et demande confirmation. L’aide explique les choix de référence, d’envoi et de configuration. La vérification indique les champs obligatoires manquants. Pendant la modification, le résumé continue de décrire le groupe enregistré jusqu’à la vérification et à l’enregistrement du brouillon.
+Sélectionnez un groupe pour le modifier dans le panneau adjacent, selon la même disposition liste/détail que Modèles et Contrôle de l’alimentation. Le résumé identifie membres, source de température et destinataires, ainsi que le contrôle commun et l’état de préparation. Le bouton en bas de l’éditeur permet de vérifier et d’enregistrer les modifications. La suppression se fait depuis la liste et demande confirmation. L’aide explique les choix de référence, d’envoi et de configuration. La vérification indique les champs obligatoires manquants. Pendant la modification, le résumé continue de décrire le groupe enregistré jusqu’à la vérification et à l’enregistrement du brouillon.
 
 Diagnostic distingue les preuves individuelles de l’intention commune de la pièce. Un appel de service accepté ne prouve ni mouvement de vanne ni transfert de chaleur. Avec un destinataire sélectionné, Velair ne prétend pas avoir commandé directement les autres membres.
 

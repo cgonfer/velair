@@ -61,7 +61,7 @@ export type SensorEntityIdsResult = {
 };
 
 export type HomeAssistant = {
-  user?: { is_admin?: boolean };
+  user?: { id?: string; is_admin?: boolean };
   callService(domain: string, service: string, serviceData?: Record<string, unknown>): Promise<void>;
   connection: HassConnection;
   formatEntityName?(state: HassState, name?: string | HassEntityNameItem | HassEntityNameItem[], options?: { separator?: string }): string;
@@ -396,6 +396,9 @@ export type PreconditioningSettings = {
   room_sensor_assist_minimum_margin?: number;
   room_sensor_assist_withdrawal_margin?: number | null;
   room_sensor_assist_target_limit_enabled?: boolean;
+  room_sensor_assist_shutdown_enabled?: boolean;
+  room_sensor_assist_minimum_on_seconds?: number;
+  room_sensor_assist_minimum_off_seconds?: number;
   room_sensor_assist_debounce_seconds: number;
 };
 
@@ -668,7 +671,8 @@ export type PreconditioningOffsetStatus = {
 export type RoomAssistPreviewField = "room_sensor_assist_deadband" | "room_sensor_assist_braking_level"
   | "room_sensor_assist_minimum_margin" | "room_sensor_assist_withdrawal_margin"
   | "room_sensor_assist_max_delta" | "room_sensor_assist_target_limit_enabled"
-  | "room_sensor_assist_debounce_seconds";
+  | "room_sensor_assist_debounce_seconds" | "room_sensor_assist_shutdown_enabled"
+  | "room_sensor_assist_minimum_on_seconds" | "room_sensor_assist_minimum_off_seconds";
 export type RoomAssistPreviewPatch = Pick<Partial<PreconditioningSettings>, RoomAssistPreviewField>;
 export type RoomAssistPreviewExample = {
   temperature?: number; target_temp_low?: number; target_temp_high?: number; climate_temperature?: number;
@@ -681,6 +685,7 @@ export type RoomAssistPreviewContext = RoomAssistPreviewExample & {
   temperature_unit: string; minimum: number; maximum: number; step: number | null;
   reference: "low" | "high" | null; climate_temperature: number;
   illustrative_temperature: boolean; illustrative_climate: boolean;
+  shutdown_supported?: boolean;
 };
 /** Computed example readings, never a delivered/confirmed runtime status. */
 export type RoomAssistPreviewFrame = Omit<Partial<RoomSensorAssistStatus>, "status" | "enabled" | "configured" | "control_intent" | "preconditioning_offset"> & {
@@ -699,7 +704,13 @@ export type RoomAssistPreviewResponse = {
   settings: { current: PreconditioningSettings; trial: PreconditioningSettings };
   frames: { current: RoomAssistPreviewFrame[]; trial: RoomAssistPreviewFrame[] };
   delay: { current: RoomAssistPreviewDelay; trial: RoomAssistPreviewDelay };
+  shutdown_timing_examples?: { current: EquipmentShutdownTimingExample; trial: EquipmentShutdownTimingExample };
   cursor?: RoomAssistPreviewCursor & { index: number };
+};
+export type EquipmentShutdownTimingExample = {
+  minimum_on_seconds: number;
+  minimum_off_seconds: number;
+  events: { time: number; status: string; thermal_demand: boolean; requested_hvac_mode: string; pending_seconds?: number }[];
 };
 export type RoomAssistPreviewRequest = {
   entity_id: string; hvac_mode?: "heat" | "cool"; preconditioning?: RoomAssistPreviewPatch;
@@ -707,7 +718,23 @@ export type RoomAssistPreviewRequest = {
   cursor?: RoomAssistPreviewCursor;
 };
 
+export type EquipmentShutdownStatus = {
+  enabled: boolean;
+  applicable: boolean;
+  reason: string | null;
+  status: string;
+  thermal_demand: boolean | null;
+  requested_hvac_mode: string | null;
+  observed_hvac_mode: string | null;
+  pending_until: string | null;
+  /** Deterministic preview time; live status uses pending_until. */
+  pending_seconds?: number;
+  illustrative?: boolean;
+  supplies?: { id: string; name: string; status: string; output_state: string; pending_until: string | null }[];
+};
+
 export type RoomSensorAssistStatus = {
+  equipment_shutdown?: EquipmentShutdownStatus;
   minimum_margin?: {
     configured: number;
     active: boolean;
@@ -932,6 +959,10 @@ export type PlannedReturnControl = {
 };
 
 export type ZoneRuntimeStatus = {
+  preset_key?: string;
+  preset_name?: string;
+  target_action?: "set_temperature" | "turn_off" | "set_hvac_mode" | "set_climate_options";
+  target_hvac_mode?: string;
   preconditioning_offset?: PreconditioningOffsetStatus;
   applied_target_temp_low?: number | null;
   applied_target_temp_high?: number | null;
@@ -1026,6 +1057,8 @@ export type ScheduleEvent = {
 };
 
 export type EffectiveNextEvent = {
+  preset_key?: string;
+  preset_name?: string;
   entity_id: string;
   source: "weekly_schedule" | "planned_return";
   phase: "scheduled" | "preparation" | "arrival" | "suspended";
@@ -1201,6 +1234,9 @@ export type PlannedReturnConfig = {
   weekly: Record<string, string | null>;
 };
 export type PlannedReturnPreparationZone = {
+  preset_key?: string;
+  preset_name?: string;
+  target_action?: "set_temperature" | "turn_off" | "set_hvac_mode" | "set_climate_options";
   preconditioning_dependency?: PreconditioningDependency | null;
   entity_id: string;
   profile_id: string | null;

@@ -169,6 +169,50 @@
         "temperature_offset": {
           "name": "Temperature offset",
           "description": "Signed difference in Home Assistant's configured temperature unit, calculated once from the reported equipment setpoint before Boost starts. Shifts a range as a whole. Cannot be combined with absolute targets. Device limits reduce the adjustment and create a persistent notification; ordinary step rounding does not."
+        },
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "temperature": {
+          "name": "Target temperature",
+          "description": "Single absolute boost target. Leave empty when using a target range or temperature offset."
+        },
+        "target_temp_low": {
+          "name": "Lower target temperature",
+          "description": "Lower boost target for a temperature range. Use together with the upper target and leave the single target empty."
+        },
+        "target_temp_high": {
+          "name": "Upper target temperature",
+          "description": "Upper boost target for a temperature range. Use together with the lower target and leave the single target empty."
+        },
+        "duration_minutes": {
+          "name": "Duration",
+          "description": "Boost duration in minutes."
+        },
+        "hvac_mode": {
+          "name": "HVAC mode",
+          "description": "Optional mode to apply before boost. If omitted, the current mode is kept when the climate entity is already on."
+        },
+        "fan_mode": {
+          "name": "Fan mode",
+          "description": "Optional fan mode to apply for the boost when supported."
+        },
+        "preset_mode": {
+          "name": "Preset mode",
+          "description": "Optional preset to apply for the boost when supported."
+        },
+        "swing_mode": {
+          "name": "Swing mode",
+          "description": "Optional swing mode to apply for the boost when supported."
+        },
+        "swing_horizontal_mode": {
+          "name": "Horizontal swing mode",
+          "description": "Optional horizontal swing mode to apply for the boost when supported."
+        },
+        "humidity": {
+          "name": "Target humidity",
+          "description": "Optional target humidity to apply for the boost when supported."
         }
       }
     },
@@ -189,6 +233,22 @@
         "until_next_block": {
           "name": "Until next block",
           "description": "End this pause at the next scheduled block start. Expiry is fixed when requested and does not follow later schedule edits. Cannot be combined with duration_minutes. Fails if no future block exists; other pause reasons remain active."
+        },
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "duration_minutes": {
+          "name": "Duration",
+          "description": "Duration of this pause reason in minutes. Omit for an indefinite pause. Cannot be combined with until_next_block."
+        },
+        "action": {
+          "name": "Pause action",
+          "description": "Optional action to apply immediately when the zone is paused."
+        },
+        "pause_id": {
+          "name": "Pause ID",
+          "description": "Optional stable reason identifier for an automation. Reusing it updates only that reason; omitting it replaces all reasons with one manual pause."
         }
       }
     },
@@ -243,20 +303,24 @@
           "description": "Omit to preserve the mode. For an Off-only action, use replace with action turn_off."
         },
         "fan_mode": {
-          "name": "Fan mode"
+          "name": "Fan mode",
+          "description": "Fan mode saved in the shared Velair preset. Omit to preserve the saved setting."
         },
         "preset_mode": {
           "name": "Device preset",
           "description": "Device preset mode, distinct from the shared Velair preset."
         },
         "swing_mode": {
-          "name": "Swing mode"
+          "name": "Swing mode",
+          "description": "Swing mode saved in the shared Velair preset. Omit to preserve the saved setting."
         },
         "swing_horizontal_mode": {
-          "name": "Horizontal swing mode"
+          "name": "Horizontal swing mode",
+          "description": "Horizontal swing mode saved in the shared Velair preset. Omit to preserve the saved setting."
         },
         "humidity": {
-          "name": "Target humidity"
+          "name": "Target humidity",
+          "description": "Target humidity saved in the shared Velair preset. Omit to preserve the saved setting."
         },
         "operation": {
           "name": "Operation",
@@ -350,6 +414,10 @@
         "profile_id": {
           "name": "Profile ID",
           "description": "Stable Profile ID, or YAML null to explicitly use the zone's Default schedule."
+        },
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
         }
       }
     },
@@ -360,6 +428,228 @@
         "entity_id": {
           "name": "Climate entities",
           "description": "One managed climate entity or a list. All targets must be valid before any exception is removed."
+        }
+      }
+    },
+    "set_temperature": {
+      "name": "Set temperature",
+      "description": "Set a single target or a lower and upper target range for one climate entity through Home Assistant.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "temperature": {
+          "name": "Target temperature",
+          "description": "Single target temperature. Leave empty when using a lower and upper target range."
+        },
+        "target_temp_low": {
+          "name": "Lower target temperature",
+          "description": "Lower target for a temperature range. Use together with the upper target and leave the single target empty."
+        },
+        "target_temp_high": {
+          "name": "Upper target temperature",
+          "description": "Upper target for a temperature range. Use together with the lower target and leave the single target empty."
+        },
+        "hvac_mode": {
+          "name": "HVAC mode",
+          "description": "Optional mode to apply before setting the temperature. If omitted, the current mode is kept when the climate entity is already on."
+        },
+        "fan_mode": {
+          "name": "Fan mode",
+          "description": "Optional fan mode to apply when the climate entity supports it."
+        },
+        "preset_mode": {
+          "name": "Preset mode",
+          "description": "Optional preset to apply when the climate entity supports it."
+        },
+        "swing_mode": {
+          "name": "Swing mode",
+          "description": "Optional swing mode to apply when the climate entity supports it."
+        },
+        "swing_horizontal_mode": {
+          "name": "Horizontal swing mode",
+          "description": "Optional horizontal swing mode to apply when the climate entity supports it."
+        },
+        "humidity": {
+          "name": "Target humidity",
+          "description": "Optional target humidity to apply when the climate entity supports it."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "Set HVAC mode",
+      "description": "Set a non-off HVAC mode for one locally controlled Velair climate without sending a target temperature.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "hvac_mode": {
+          "name": "HVAC mode",
+          "description": "Non-off mode advertised by the selected climate entity."
+        }
+      }
+    },
+    "apply_schedule": {
+      "name": "Apply schedule",
+      "description": "Apply the currently active schedule block now.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate whose current schedule will be applied. Omit to apply the current schedules to all managed climates."
+        },
+        "hvac_mode": {
+          "name": "HVAC mode",
+          "description": "Optional mode override used while applying the current schedule."
+        }
+      }
+    },
+    "cancel_boost": {
+      "name": "Cancel boost",
+      "description": "Cancel one active boost and immediately return the climate to its current explicit schedule target or its state before the boost.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pause",
+      "description": "Temporarily pause automatic schedule execution.",
+      "fields": {
+        "duration_minutes": {
+          "name": "Duration",
+          "description": "Pause duration in minutes. Omit to pause automatic scheduling indefinitely."
+        }
+      }
+    },
+    "resume": {
+      "name": "Resume",
+      "description": "Resume automatic schedule execution and apply the current schedule."
+    },
+    "resume_zone": {
+      "name": "Resume zone",
+      "description": "Remove one identified pause reason, or remove all reasons when pause_id is omitted for legacy compatibility.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "apply_current_schedule": {
+          "name": "Apply current schedule",
+          "description": "Apply the currently active schedule block for this climate after resuming, when one exists."
+        },
+        "pause_id": {
+          "name": "Pause ID",
+          "description": "Optional stable reason identifier. When provided, only that reason is removed."
+        },
+        "resume_all": {
+          "name": "Resume all",
+          "description": "Explicitly remove every pause reason. Cannot be combined with Pause ID; omitting both retains legacy resume-all behavior."
+        }
+      }
+    },
+    "set_daily_schedule": {
+      "name": "Set daily schedule",
+      "description": "Replace one weekday schedule for one managed climate entity.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "weekday": {
+          "name": "Weekday",
+          "description": "Weekday whose schedule will be replaced. Use its English identifier, such as monday."
+        },
+        "blocks": {
+          "name": "Schedule blocks",
+          "description": "Provide exactly one of blocks or template_link. Blocks use start and preset_key for a linked Velair preset, or inline settings. Temperature blocks need a target; temperature_only true preserves HVAC mode including off and cannot include mode or device options. Mode-only blocks need action set_hvac_mode and a non-off hvac_mode. Turn-off blocks need start and action turn_off."
+        },
+        "template_link": {
+          "name": "Template link",
+          "description": "Link this day to a template. Use mode hours with template_key and bindings keyed by slot_id, or mode full with template_key and no bindings. Omitted mode means hours. Use instead of blocks."
+        },
+        "unlink_template": {
+          "name": "Unlink template",
+          "description": "Explicitly replace a template link with independent blocks."
+        },
+        "expected_revision": {
+          "name": "Configuration revision",
+          "description": "Configuration revision returned by Velair, required when changing shared references."
+        }
+      }
+    },
+    "clear_schedule": {
+      "name": "Clear schedule",
+      "description": "Clear one weekday schedule, or all weekdays if weekday is omitted, for one managed climate entity.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "weekday": {
+          "name": "Weekday",
+          "description": "Weekday to clear. Omit to clear every weekday. Use its English identifier, such as monday."
+        }
+      }
+    },
+    "enable_room_sensor_assist": {
+      "name": "Enable Room Sensor Assist",
+      "description": "Enable Room Sensor Assist for one managed climate entity with a configured room temperature sensor or an enabled sensor schedule.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        }
+      }
+    },
+    "disable_room_sensor_assist": {
+      "name": "Disable Room Sensor Assist",
+      "description": "Disable Room Sensor Assist for one managed climate entity and restore its current scheduled target when needed.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        }
+      }
+    },
+    "set_external_change_policy": {
+      "name": "Set external change policy",
+      "description": "Choose whether Velair reapplies its current authority or starts Manual control when a managed climate changes outside Velair.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        },
+        "policy": {
+          "name": "External change policy",
+          "description": "Use keep_automatic to reapply automatic control, until_next_block to hold until the next block, for_duration for a timed hold, or until_resumed to hold until automatic control is resumed."
+        },
+        "duration_minutes": {
+          "name": "Duration",
+          "description": "Manual adjustment duration in minutes when policy is for_duration."
+        }
+      }
+    },
+    "resume_automatic_control": {
+      "name": "Resume automatic control",
+      "description": "Leave Manual adjustment, resolve the current Velair intent, and deliver it only when scheduler state and other overrides allow.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
+        }
+      }
+    },
+    "enter_manual_adjustment": {
+      "name": "Enter Manual adjustment",
+      "description": "Enter Manual adjustment with the climate's live HVAC mode and setpoint. It uses the saved external-adjustment policy; when Keep automatic is saved, the explicit hold lasts until automatic control is resumed.",
+      "fields": {
+        "entity_id": {
+          "name": "Climate entity",
+          "description": "Managed climate entity to control."
         }
       }
     }
@@ -393,10 +683,12 @@
     "notification_temperature_reset_message": "This Velair version found published legacy Celsius data while Home Assistant uses Fahrenheit. The scheduler has stopped. [Open Velair](/velair) and use Reset Velair to create safe Fahrenheit defaults.",
     "notification_temperature_unit_changed_title": "Velair temperature unit changed",
     "notification_temperature_unit_changed_message": "Home Assistant now uses a different temperature unit from Velair's stored data. The scheduler has stopped to avoid applying incorrect targets. [Open Velair](/velair), review the change, and migrate all stored temperatures to the current unit.",
-    "notification_supply_correction_heat_title": "Velair: shared supply turned off",
-    "notification_supply_correction_heat_message": "Velair turned off {name} ({output}) for shared supply \"{supply_name}\" after an external turn-on was detected. Automatic Supply control was enabled and the associated thermostats had no estimated heating demand. Review or disable automatic control in Supply control. [Open Supply control](/velair/supply-control).",
-    "notification_supply_correction_cool_title": "Velair: shared supply turned off",
-    "notification_supply_correction_cool_message": "Velair turned off {name} ({output}) for shared supply \"{supply_name}\" after an external turn-on was detected. Automatic Supply control was enabled and the associated thermostats had no estimated cooling demand. Review or disable automatic control in Supply control. [Open Supply control](/velair/supply-control).",
+    "notification_supply_correction_heat_title": "Velair requested switch-off for a shared supply",
+    "notification_supply_correction_heat_message": "Home Assistant reported {name} ({output}) on for shared supply \"{supply_name}\" without a matching Velair command. Velair requested switch-off because there was no estimated heating demand. Check the switch’s Activity and device logs to investigate the reported state. [Open Supply control](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair requested switch-off for a shared supply",
+    "notification_supply_correction_cool_message": "Home Assistant reported {name} ({output}) on for shared supply \"{supply_name}\" without a matching Velair command. Velair requested switch-off because there was no estimated cooling demand. Check the switch’s Activity and device logs to investigate the reported state. [Open Supply control](/velair/supply-control).",
+    "notification_supply_repeated_correction_title": "Velair detected repeated supply corrections",
+    "notification_supply_repeated_correction_message": "Home Assistant reported {name} ({output}) on for shared supply \"{supply_name}\" at least {count} times within {minutes} minutes without a matching Velair command. Velair requested switch-off each time because there was no estimated demand. Check the switch’s Activity and device logs to investigate the reported state. [Open Supply control](/velair/supply-control).",
     "notification_supply_paused_title": "Velair: automatic Supply control paused",
     "notification_supply_paused_message": "{name} ({output}) for shared supply \"{supply_name}\" was turned off outside Velair. Automatic Supply control is paused until you resume it. Open Supply control and select Resume automatic control. [Open Supply control](/velair/supply-control).",
     "notification_window_unavailable_title": "Velair cannot safely resume the selected thermostats",

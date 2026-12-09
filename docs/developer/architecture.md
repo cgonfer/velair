@@ -757,7 +757,7 @@ untagged learning belongs to offset zero. Changing a configured offset atomicall
 clears only that direction's retained history; combined imports install compatible
 supplied learning after clearing incompatible retained history.
 This does not change the internal storage version. Earlier supported portable
-models remain importable; older Velair versions cannot import model 32 exports.
+models remain importable; older Velair versions cannot import model 33 exports.
 
 Model 32 adds a nullable withdrawal margin and optional directional target limit.
 An absent/null withdrawal remains inherited through storage and portable data;
@@ -767,12 +767,23 @@ the delivered base-plus-extra identity without repeating the controller. These
 settings reuse existing control-tuning listeners and do not clear learning,
 restart completed preparation or change Shared Climate Supply demand.
 
+Model 33 adds opt-in Room Assist equipment shutdown and minimum commanded On/Off
+times. The current external room reference and fixed-direction hysteresis remain
+authoritative while the climate is owned-Off. A separate actuator projection
+describes the requested mode, delivery evidence and pending protection. Shared
+Supply consumes that thermal decision and starts its confirmation/stop clocks
+alongside climate protection, while requiring a usable accepted-On terminal for
+a fresh source start. Sensor fallback releases Room Assist demand ownership only
+after the current native mode/target restoration is accepted. Defaults remain
+disabled/zero, durations are not thermal values, and no hysteresis phase or old
+target is added to persisted runtime state.
+
 The current export format is:
 
 ```json
 {
   "format": "velair_portable_data",
-  "model_version": 32,
+  "model_version": 33,
   "temperature_unit": "°F",
   "exported_at": "2026-05-25T00:00:00+00:00",
   "sections": {

@@ -8,8 +8,8 @@ Traduções: [Original em inglês](room-assist.md) · [Español](room-assist.es.
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-05 |
+| Versão de referência | 1.9.3-beta.9 |
+| Última sincronização | 2026-12-06 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -32,6 +32,8 @@ O Room Assist é local e acionado por eventos. O Velair não consulta continuame
 ## O que faz
 
 O Velair mantém o alvo programado como o verdadeiro alvo do usuário, mas ajusta temporariamente o valor enviado à entidade de climatização usando o sensor ambiente separado e a leitura do próprio dispositivo.
+
+O [Desligamento do equipamento](#equipment-shutdown) opcional permite que a mesma decisão de demanda desligue um equipamento compatível e restaure seu modo programado quando a demanda voltar. Vem desativado por padrão.
 
 Para um alvo único em `heat` ou `cool` fixo, uma zona morta diferente de zero cria dois limites de comutação. Com a frenagem **Padrão**, o Room Assist lembra qual limite está buscando e só muda de direção quando o sensor ambiente separado atinge o limite oposto. Isso cria um ciclo real de histerese baseado no sensor separado, em vez de permitir que o sensor interno inicie outro ciclo perto do alvo central. O delta máximo de assistência limita a correção com sinal calculada a partir do limite ativo. Os níveis opcionais de frenagem retiram a demanda com mais firmeza; **Alta** inicia essa retirada no alvo programado, em vez de esperar pelo limite de comutação mais distante.
 
@@ -58,6 +60,7 @@ Com **Não configurado**, pares em modo fixo são entregues sem alteração nem 
 8. Opcionalmente, ajuste **Margem mínima de solicitação** se pequenas correções não fizerem o termostato responder. **Margem mínima de retirada** inicialmente a segue; informe outro valor ou escolha **Usar margem de solicitação** para restaurar a herança. Ambas devem caber no Delta de assistência máxima. Deixe a solicitação em `0` e a retirada herdada para preservar o comportamento existente.
 9. Opcionalmente, ative **Limitar temperatura solicitada à temperatura-alvo programada** em aquecimento ou resfriamento fixo. Isso impede a temperatura final assistida de ficar abaixo do alvo de aquecimento ou acima do alvo de resfriamento programado. Está desativado por padrão.
 10. Ajuste o atraso de atualização se as atualizações do sensor parecerem lentas ou frequentes demais.
+11. Opcionalmente, expanda **Desligamento do equipamento** e ative **Desligar o equipamento quando a demanda terminar**. Configure **Tempo mínimo ligado** e **Tempo mínimo desligado** para mudanças de modo comandadas; ambos valem `0` segundos por padrão.
 
 Apenas a opção selecionada é mostrada. Quando **Sensor fixo** já é a modalidade salva, a alteração do seu sensor é salva imediatamente. Alternar entre **Sensor fixo** e **Por horário** muda um rascunho: **Salvar** aplica a modalidade e suas configurações, e **Cancelar** restaura a configuração salva. O sensor fixo e a programação salva são mantidos ao alternar; os dois não são ativados ao mesmo tempo.
 
@@ -65,7 +68,7 @@ Apenas a opção selecionada é mostrada. Quando **Sensor fixo** já é a modali
 <a id="understand-and-try"></a>
 ### Entender e experimentar
 
-Os ajustes são agrupados por finalidade e começam recolhidos; expanda os necessários. **Quando solicitar e retirar** contém a faixa e a frenagem. **Resposta do termostato** contém as duas margens mínimas e o Delta de assistência máxima. **Proteção e atualizações** contém o limite da temperatura-alvo programada e o Atraso de atualização. Grupos fechados resumem os valores salvos, incluindo a herança da retirada e um limite da temperatura-alvo ativado. Os controles normais continuam salvando ao mudar. Explicações longas ficam nos botões de ajuda.
+Os ajustes são agrupados por finalidade e começam recolhidos; expanda os necessários. **Quando solicitar e retirar** contém a faixa e a frenagem. **Resposta do termostato** contém as duas margens mínimas e o Delta de assistência máxima. **Proteção e atualizações** contém o limite da temperatura-alvo programada e o Atraso de atualização. Grupos fechados resumem os valores salvos, incluindo a herança da retirada e um limite da temperatura-alvo ativado. Os controles normais continuam salvando ao mudar. Explicações longas ficam nos botões de ajuda. **Desligamento do equipamento** contém a ação opcional Desligado e os tempos mínimos dos modos.
 
 Escolha **Entender e experimentar**, ou **Ver efeito** na ajuda de um campo, para abrir um teste independente. O gráfico vem primeiro. Perguntas abaixo explicam os ajustes e revelam seus controles; abrir uma pergunta não escolhe valores. Na entrada geral, as perguntas começam fechadas. **Ver efeito** abre a pergunta do campo correspondente. Cada pergunta oferece uma comparação e as descrições explicam os controles. Uma mensagem acima do gráfico acompanha a etapa selecionada sem cobrir seu conteúdo. O aviso visível informa que nenhum comando é enviado e a preparação temporária não está incluída. **Cômodo**, **Alvo**, **Equipamento** e **Alvo enviado** usam os mesmos nomes do gráfico ao vivo. Aqui, Alvo enviado é uma solicitação calculada do exemplo, nunca uma comprovação de entrega. A mensagem distingue essa temperatura do equipamento da leitura do cômodo na qual a demanda para ou retorna.
 
@@ -116,13 +119,33 @@ Antes da retirada, o cálculo de assistência existente permanece inalterado. A 
 
 O estado em tempo real mostra as temperaturas efetivas de retirada e reativação. O gráfico mantém a zona morta nominal visível e diferencia os limites efetivos de frenagem. A demanda do fornecimento compartilhado segue a mesma fase confirmada.
 
-Escolha **Padrão** antes de definir a zona morta como zero. O nível salvo é mantido quando o modo ou a referência de temperatura atual não permite usá-lo, e o estado explica por que a frenagem adicional está inativa. Combinações salvas inválidas suspendem a frenagem adicional em vez de alterar silenciosamente a zona morta.
+Desative **Desligamento do equipamento** antes de definir a zona morta como zero. Escolha **Padrão** antes de definir a zona morta como zero. O nível salvo é mantido quando o modo ou a referência de temperatura atual não permite usá-lo, e o estado explica por que a frenagem adicional está inativa. Combinações salvas inválidas suspendem a frenagem adicional em vez de alterar silenciosamente a zona morta.
 
 Os alvos físicos mínimo e máximo podem limitar a frenagem disponível. Com dois alvos, o par completo se move junto e qualquer limite pode restringir o deslocamento. **Dados técnicos** distingue o resultado solicitado do aplicado e o gráfico identifica o limite atingido.
 
 A frenagem reduz a solicitação de aquecimento ou refrigeração; não confirma que válvula, compressor ou termostato pararam. O controle do equipamento, os tempos mínimos de funcionamento e a inércia térmica ainda podem causar ultrapassagem. Este ajuste não aprende ciclos nem retira demanda antes do alvo programado. Valide-o com ciclos reais antes de confiar em um nível para um cômodo específico.
 
-As exportações portáveis usam o modelo **32** para preservar margens separadas de solicitação e retirada, o limite opcional da temperatura-alvo programada, a quantidade de passos da frenagem Alta, o nível de frenagem e os deslocamentos de preparação. Importações antigas compatíveis sem quantidade de passos de Alta usam `2`. Mantenha um backup da versão anterior se precisar voltar a ela; versões antigas do Velair não importam exportações do modelo 32.
+<a id="equipment-shutdown"></a>
+
+### Desligamento do equipamento
+
+**Desligar o equipamento quando a demanda terminar** altera a ação nos limites existentes do Room Assist. Não cria outra histerese nem muda os limites de Padrão, Moderada ou Alta. Sem a opção, a retirada muda a temperatura solicitada como antes. Com ela, o Room Assist pode enviar `off` e depois restaurar o modo **Aquecimento** ou **Refrigeração** e a temperatura-alvo atualmente programados.
+
+Requer sensor externo do cômodo válido, zona morta positiva do Room Assist, bloco explícito Aquecimento ou Refrigeração e equipamento que informe suporte a `off`. Faixas de modo fixo usam a **Alvo de referência** configurada. **Somente temperatura**, **Manter o modo atual**, modos automáticos e faixas bidirecionais nativas mantêm seu comportamento. Os valores salvos permanecem quando o bloco ou dispositivo não puder usá-los; o estado explica o motivo da inatividade.
+
+Por exemplo, com Aquecimento a `21 °C`, zona morta de `1 °C` e frenagem Alta, o Room Assist retira a demanda a `21 °C` e volta a pedir calor a `20 °C`. O Desligamento do equipamento usa os mesmos limites para solicitar Desligado e Aquecimento. A temperatura-alvo do cômodo continua em `21 °C` com o equipamento desligado. A refrigeração inverte a direção da temperatura.
+
+**Tempo mínimo ligado** e **Tempo mínimo desligado** aceitam segundos inteiros de `0` a `86400`. Ambos valem `0` por padrão, desativando a espera correspondente. O mínimo ligado adia apenas desligamentos por temperatura; até terminar, a retirada existente pela temperatura solicitada continua em vigor. Um bloco explícito Desligado ou a tomada de controle manual mantêm prioridade. O mínimo desligado protege uma nova partida automática, incluindo restauração nativa, Reforço e blocos seguintes. Alterar um valor recalcula a proteção restante desde a transição original do modo; cada leitura não reinicia uma contagem completa.
+
+Se o sensor do cômodo ficar indisponível, o Velair suspende esta regulação e restaura o modo e a temperatura-alvo atualmente programados quando a proteção de partida permitir. Após a restauração ser aceita, o [Controle do fornecimento](shared-climate-supply.pt-br.md#equipment-shutdown) pode voltar a usar a temperatura solicitada e a leitura nativas. Se o equipamento ocultar a temperatura interna enquanto desligado, o sensor externo ainda pode determinar quando a demanda volta; a temperatura-alvo programada é restaurada antes da correção normal com leituras válidas.
+
+Desativar a opção preserva seus tempos salvos e qualquer proteção de partida já pendente. Reiniciar o Home Assistant respeita o ajuste existente para aplicar a programação ativa na inicialização. O Velair não persiste uma temperatura-alvo antiga ou fase de histerese para repetir. Reconstrói a proteção do modo a partir do estado disponível e espera o intervalo completo configurado se a idade da transição for incerta.
+
+O gráfico mantém os limites de parada e retomada e acrescenta ação de desligamento/reativação solicitada, modo, motivo da espera e horário permitido. Uma temperatura solicitada mantida enquanto desligado é contexto, não pedido de funcionamento. Os estados do Fornecimento aparecem separados porque outro cômodo pode manter a fonte compartilhada ligada. **Entender e experimentar** mostra a mesma ação e uma sequência de tempos ilustrativa separada: as amostras do caminho de temperatura não significam tempo decorrido. Nem o gráfico, nem chamadas aceitas, nem modos informados comprovam operação física do compressor ou válvula; os tempos mínimos protegem transições de modo comandadas.
+
+O Room Assist comuta o `climate` gerenciado, não um interruptor separado. O interruptor de Fornecimento deve operar uma fonte compartilhada distinta, não uma segunda via de desligamento do mesmo equipamento. Consulte [Desligamento do equipamento e fornecimento compartilhado](shared-climate-supply.pt-br.md#equipment-shutdown) para as regras de coordenação dos tempos.
+
+As exportações portáveis usam o modelo **33** para preservar margens separadas de solicitação e retirada, o limite opcional da temperatura-alvo programada, a quantidade de passos da frenagem Alta, o nível de frenagem e os deslocamentos de preparação. Importações antigas compatíveis sem quantidade de passos de Alta usam `2`. Mantenha um backup da versão anterior se precisar voltar a ela; versões antigas do Velair não importam exportações do modelo 33. Também preservam o Desligamento do equipamento e seus tempos. Importações antigas compatíveis sem esses ajustes deixam a opção desativada com ambos os tempos mínimos em `0`.
 
 <a id="minimum-control-margin"></a>
 ### Margem mínima de controle
@@ -412,7 +435,7 @@ O Room Assist controla o alvo enviado pelo Home Assistant. Não substitui a hist
 
 Por exemplo, um ciclo de aquecimento fixo em direção ao limite inferior envia um alvo que pretende desestimular aquecimento até o sensor separado chegar à borda. Um dispositivo com histerese interna ampla ou tempo mínimo pode ainda iniciar ou continuar aquecendo temporariamente. O Velair não deduz uma margem de parada não documentada específica do dispositivo nem consulta `hvac_action` para mudar a fase.
 
-A proteção programada impede que o Velair mova o alvo para além da programação enquanto a leitura do sensor interno se desloca; não promete parada imediata do HVAC. Vinculação nativa de sensor separado ou calibração continua sendo a melhor opção quando disponível. Use um bloco `Off` quando precisar de parada explícita em vez de manutenção controlada pelo termostato.
+A proteção programada impede que o Velair mova o alvo para além da programação enquanto a leitura do sensor interno se desloca; não promete parada imediata do HVAC. Vinculação nativa de sensor separado ou calibração continua sendo a melhor opção quando disponível. Use um bloco `Off` para uma parada programada ou ative [Desligamento do equipamento](#equipment-shutdown) quando uma regulação compatível de Aquecimento/Refrigeração fixos precisar enviar Desligado explicitamente no limite de retirada.
 
 O delta máximo deve permitir a correção inversa de que o dispositivo pode precisar. O editor mantém essa orientação visível abaixo do nome da configuração. Por exemplo:
 

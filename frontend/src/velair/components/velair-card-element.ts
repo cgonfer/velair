@@ -112,7 +112,7 @@ import {
   clearSuccessNoticeTimer,
   dismissNotice,
   showSuccess,
-  successNoticeProgress,
+  type SuccessNoticeCountdown,
 } from "../controllers/notice-actions";
 import { NoticeTransitions } from "../controllers/notice-transitions";
 import {
@@ -193,7 +193,6 @@ import {
   blocksForSource,
   loadSchedule,
   receiveScheduleUpdate,
-  markBlocksDirty,
   resetDraftBlocks,
   selectEntity,
   selectWeekday,
@@ -253,6 +252,7 @@ import {
   toggleTemplateApplyPanel,
   toggleTemplateApplyTargetForHost,
   uniqueTemplateNameForHost,
+  updateTemplateDirty,
   updateTemplateNameDraft,
 } from "../controllers/template-actions";
 import { asVelairViewHost } from "../host-types";
@@ -527,7 +527,8 @@ export class VelairCard extends LitElement {
   private _selectTemplateLibrarySource(source: "templates" | "presets"): void {
     if (source === this._templateLibrarySource) return;
     if (this._applyingTemplateTargets || this._templateAction || this._presetLibraryBusy) return;
-    if (this._templateApplication?.dirty && !this._confirmDiscardChanges()) return;
+    if ((this._newTemplateDraft || this._templateApplication?.dirty) && !this._confirmDiscardChanges()) return;
+    if (this._newTemplateDraft) this._resetTemplateDraft();
     this._templateApplication = undefined;
     this._templateApplyOpen = false;
     this._templateLibrarySource = source;
@@ -783,6 +784,8 @@ export class VelairCard extends LitElement {
   @state() private _zoneTargets = new Set<string>();
   @state() private _applyingZones = false;
   @state() private _selectedTemplateKey = "";
+  @state() private _newTemplateDraft?: ScheduleTemplate;
+  @state() private _newTemplateSaveError?: string;
   @state() private _templateNameDraft = "";
   @state() private _templateNameDraftKey = "";
   @state() private _templateDraftBlocks: DraftScheduleBlock[] = [];
@@ -829,7 +832,7 @@ export class VelairCard extends LitElement {
   @state() private _overviewTimelineDetail?: string;
   @state() private _overviewTimelineDetailAnchor?: number;
   @state() private _overviewTimelineDetailEntityId?: string;
-  @state() private _successNoticeStartedAt?: number;
+  @state() private _successNoticeCountdown?: SuccessNoticeCountdown;
   @state() private _timelineNow = new Date();
   private _scheduleSubscriptionGeneration = 0;
   private _unsubscribeUpdates?: () => Promise<void> | void;
@@ -843,7 +846,6 @@ export class VelairCard extends LitElement {
   private _climateCardActionsResizeObserver?: ResizeObserver;
   private _climateCardActionsObservedElement?: HTMLElement;
   private _subscribing = false;
-  private _successNoticeTick?: number;
   private _successNoticeTimeout?: number;
   private _operationStatusTimeout?: number;
   private _pauseTick?: number;
@@ -990,7 +992,7 @@ export class VelairCard extends LitElement {
       void this._unsubscribeDiagnostics();
       this._unsubscribeDiagnostics = undefined;
     }
-    this._clearSuccessNoticeTimer();
+    this._dismissNotice("success");
     this._clearClimateCardScriptFeedback();
     this._operationalNotices.dispose();
     this._clearOperationStatusTimer();
@@ -1323,8 +1325,8 @@ export class VelairCard extends LitElement {
     queueTemplatePreview(asTemplateActionsHost(this));
   }
 
-  private async _createTemplate(): Promise<void> {
-    await createTemplate(asTemplateActionsHost(this));
+  private _createTemplate(): boolean {
+    return createTemplate(asTemplateActionsHost(this));
   }
 
   private async _saveSelectedTemplateFromLibrary(template: ScheduleTemplate): Promise<void> {
@@ -1677,9 +1679,14 @@ export class VelairCard extends LitElement {
   }
 
   private _markBlocksDirty(source: BlockDraftSource): void {
-    markBlocksDirty(asScheduleStateHost(this), source);
-    if (source === "schedule") this._refreshPresetPreviews();
-    else queueTemplatePreview(asTemplateActionsHost(this));
+    if (source === "template") {
+      const host = asTemplateActionsHost(this);
+      updateTemplateDirty(host);
+      queueTemplatePreview(host);
+      return;
+    }
+    this._markDirty();
+    this._refreshPresetPreviews();
   }
 
   private _addBlock = (source: BlockDraftSource = "schedule"): void => {
@@ -1825,12 +1832,8 @@ export class VelairCard extends LitElement {
     this._error = message ?? undefined;
   }
 
-  private _successNoticeProgress(): number {
-    return successNoticeProgress(asNoticeHost(this));
-  }
-
-  private _clearSuccessNoticeTimer(clearStartedAt = true): void {
-    clearSuccessNoticeTimer(asNoticeHost(this), clearStartedAt);
+  private _clearSuccessNoticeTimer(): void {
+    clearSuccessNoticeTimer(asNoticeHost(this));
   }
 
   private _hasDraftValidationError(source: BlockDraftSource = "schedule"): boolean {

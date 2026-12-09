@@ -1,3 +1,10 @@
+/** Native dialogs also receive clicks on the backdrop as their own events. */
+export function isDialogBackdropEvent(event: MouseEvent): boolean {
+  if (event.target !== event.currentTarget) return false;
+  const { left, right, top, bottom } = (event.currentTarget as HTMLDialogElement).getBoundingClientRect();
+  return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+}
+
 /** Keep native dialogs aligned to the Velair panel, including HA sidebar changes. */
 export function observePanelDialogAlignment(dialog: HTMLDialogElement, element: HTMLElement, prefix: string): () => void {
   const root = element.getRootNode();

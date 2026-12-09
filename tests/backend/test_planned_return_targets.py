@@ -151,7 +151,7 @@ class PlannedReturnTargetModelTest(unittest.TestCase):
     def test_new_export_and_old_portable_input_keep_endpoint_meaning(self):
         runtime = self.runtime({"destination_target": {"kind": "profile", "id": "same"}})
         payload = api._build_export_payload(runtime, ["profiles", "planned_return"])
-        self.assertEqual(payload["model_version"], 32)
+        self.assertEqual(payload["model_version"], 33)
         self.assertEqual(payload["sections"]["planned_return"]["destination_target"], {"kind": "profile", "id": "same"})
         self.assertIsNone(payload["sections"]["planned_return"]["destination_mode_id"])
         legacy = {"format": api.EXPORT_FORMAT, "model_version": 30,

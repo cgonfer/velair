@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.8 |
-| Dernière synchronisation | 2026-12-05 |
+| Version de référence | 1.9.3-beta.9 |
+| Dernière synchronisation | 2026-12-08 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -59,14 +59,58 @@ Modifier un identifiant d’entité peut nécessiter la mise à jour des automat
 <a id="panel-navigation-and-direct-links"></a>
 ## Navigation du panneau et liens directs
 
+**Vue d’ensemble** est toujours disponible sous forme d’onglet. Si tous les
+onglets ne tiennent pas à l’écran, faites défiler la barre d’onglets
+horizontalement. Sélectionnez **Modifier le menu** dans l’en-tête de Velair
+pour ouvrir une section. La punaise permet d’**Afficher sous forme d’onglet**
+ou de **Masquer l’onglet**. Une punaise pleine indique que la section dispose
+d’un onglet. Lors de la première visite sur un téléphone, une courte indication
+explique le rôle des punaises. Si le nouvel onglet se trouve en dehors de la
+partie visible de la barre, Velair confirme son ajout.
+
+Pour **Programmes et Profils** et **Modèles et préréglages**, la punaise avec
+une flèche ouvre un menu qui permet d’afficher l’une des sections, les deux
+ensemble ou aucune. Une coche indique chaque section accessible depuis les
+onglets. Lorsque les deux sections partagent un onglet, choisissez celle qui
+s’ouvre en premier sous **À l’ouverture de l’onglet**. Vous pouvez aussi ouvrir
+directement chaque section depuis **Modifier le menu**.
+
+Vos préférences d’onglets sont enregistrées pour votre compte Home Assistant
+sur cette installation. Lors d’une mise à jour, Velair affiche **Programmes**
+et ajoute des onglets pour les fonctions déjà configurées. Pour les nouveaux
+comptes, **Programmes** est le seul onglet facultatif affiché au départ. Vous
+pouvez masquer tous les onglets facultatifs.
+
+Sélectionnez **Personnaliser les onglets…** dans **Modifier le menu**.
+Choisissez **Icône et texte**, **Icône uniquement** ou **Texte uniquement**
+pour chaque onglet visible, y compris **Vue d’ensemble**. Utilisez **Monter**
+ou **Descendre** pour modifier l’ordre des onglets. Chaque modification est
+enregistrée immédiatement. Un onglet ajouté se place à la fin. Masquer un
+onglet conserve l’ordre des autres. La position reste la même lorsqu’un
+onglet passe d’une section aux deux sections d’un groupe, ou inversement.
+
+Dans la même boîte de dialogue, **Réinitialiser les onglets** permet de
+prévisualiser et de rétablir les onglets par défaut de votre compte. Cette
+action rétablit **Vue d’ensemble** et **Programmes**, ainsi que l’ordre,
+l’affichage et la section ouverte en premier dans chaque groupe. Vous pouvez
+ensuite revenir à un éditeur ouvert et reprendre votre brouillon.
+
+Si Velair affiche une courte présentation après la mise à jour, vous pouvez
+la fermer et la rouvrir ultérieurement via **Modifications du menu**.
+**Voir les onglets** ouvre **Modifier le menu** et termine la présentation.
+Cochez **Ne plus afficher** avant de sélectionner **Passer** pour la masquer
+sur votre compte.
+
 Le panneau latéral met à jour son URL lorsque vous changez d’onglet ou passez
 d’une sous-section à l’autre dans Programmes et Modèles.
 Actualiser la page ou ouvrir une URL copiée rétablit cette section. Les boutons
-Précédent et Suivant du navigateur suivent également cette navigation.
+Précédent et Suivant du navigateur suivent également cette navigation, y compris
+lorsque vous ouvrez **Modifier le menu**.
 
 | Section | Chemin |
 | --- | --- |
 | Vue d’ensemble | `/velair` |
+| Modifier le menu | `/velair/more` |
 | Programmes : Par défaut | `/velair/schedules/default` |
 | Programmes : Profils | `/velair/schedules/profiles` |
 | Modes | `/velair/modes` |
@@ -405,6 +449,33 @@ regroupés en Température (Appareil, puis Capteur), Consigne (Appareil, puis
 Programmée) et Décalage tenant compte de la direction. Les valeurs manquantes
 sont omises. Les signaux neutres restent discrets ; la couleur d’avertissement
 est réservée aux conditions qui nécessitent de l’attention.
+
+Lorsqu’un préréglage Velair enregistré détermine la cible actuelle, la
+Vue d’ensemble affiche une icône de thermomètre discrète à côté de la cible.
+Cette icône signale un préréglage de la bibliothèque, indépendamment du mode
+préréglé natif de l’appareil. Dans Diagnostic, **Configuration active**
+regroupe le nom et la clé d’automatisation sélectionnable sous
+**Préréglage Velair**. Les réglages directs d’un bloc n’affichent pas
+l’icône, même si leur température correspond à un préréglage enregistré.
+Le Forçage, le réglage manuel, les pauses et l’exécution externe ne conservent
+pas le préréglage précédemment programmé.
+
+Les **Prochains événements** et le **Retour prévu** affichent la même icône
+à côté de chaque cible ou action à venir. Leur préréglage peut différer du
+préréglage actuellement actif. Une seule icône représente les deux bornes
+d’une plage. La carte climatique n’affiche pas d’icône de préréglage Velair.
+
+Survolez l’icône, touchez-la ou placez-y le focus au clavier pour afficher
+**Préréglage : nom complet** dans l’aide contextuelle. L’icône s’adapte à la
+taille de la cible adjacente. Le nom apparaît dans l’aide et le survol
+n’affiche aucun soulignement. Appuyez sur Échap ou en dehors de l’aide pour
+la fermer. Si la consigne ajustée d’une pièce groupée diffère de la cible
+nominale du préréglage, l’aide indique aussi cette cible nominale. Pour un
+arrêt, un changement de mode uniquement ou des options uniquement, l’icône
+accompagne l’action. Dans Diagnostic, le nom est limité à 24 caractères
+visibles, points de suspension compris. La clé d’automatisation complète
+reste sélectionnable en dessous. L’aide affiche le nom complet. La
+présentation ne modifie ni le nom enregistré ni la clé d’automatisation.
 
 La carte Lovelace accepte les valeurs `view` suivantes :
 
@@ -1148,12 +1219,11 @@ inchangée et l’alignement sur le pas de température, la protection de la
 programmation et les limites physiques continuent à s’appliquer. La phase est
 limitée à l’exécution et repart de zéro après un changement de bloc, de
 consigne ou de mode, l’effacement de Room Assist ou le rechargement de
-l’intégration. Velair agit sur l’appareil via sa consigne ; il ne peut pas
-contourner l’hystérésis de l’appareil, la protection du compresseur ou la durée
-minimale de fonctionnement. Utilisez donc un bloc `Arrêt` lorsqu’un arrêt
-explicite est nécessaire.
+l’intégration. Room Assist habituel agit par la consigne et ne peut pas contourner le micrologiciel de l’appareil. Utilisez un bloc `Off` pour un arrêt programmé, ou activez l’Arrêt de l’équipement pour demander explicitement Arrêt au seuil de retrait existant.
 
-Les réglages Room Assist sont regroupés dans **Quand demander et retirer**, **Réponse du thermostat** et **Protection et mises à jour**, avec un résumé des valeurs enregistrées. Les commandes normales conservent leur enregistrement immédiat. **Comprendre et essayer** ouvre un brouillon distinct et un cycle illustré borné Chauffage/Refroidissement avec les mêmes calculs de commande. Rien n’est envoyé ni enregistré avant **Appliquer les changements** ; l’exemple ne prédit pas la durée physique de chauffage ou de refroidissement. Consultez [l’exemple guidé](room-assist.fr.md#understand-and-try) pour la comparaison, l’héritage, le délai effectif et les références de plages fixes prises en charge.
+Les réglages Room Assist sont regroupés dans **Quand demander et retirer**, **Réponse du thermostat**, **Protection et mises à jour** et **Arrêt de l’équipement**, avec des résumés des valeurs enregistrées. Les contrôles habituels enregistrent immédiatement. **Comprendre et essayer** ouvre un brouillon distinct et un cycle Chauffage/Refroidissement illustratif borné utilisant les mêmes calculs. Rien n’est envoyé ni enregistré avant **Appliquer les modifications** ; l’exemple ne prédit pas la durée physique du chauffage/refroidissement. Voir [l’exemple guidé](room-assist.fr.md#understand-and-try) pour comparaison, héritage, délai effectif et références des plages fixes prises en charge.
+
+L’[Arrêt de l’équipement](room-assist.fr.md#equipment-shutdown) facultatif réutilise les mêmes seuils d’hystérésis pour envoyer `off` à la fin de la demande et rétablir le mode Chauffage/Refroidissement et la cible actuellement programmés à son retour. Il est désactivé par défaut ; ses durées minimales de marche et d’arrêt valent zéro seconde. Une zone morte positive, une référence externe valide, un bloc explicite Chauffage/Refroidissement et la prise en charge déclarée d’Arrêt sont requis. Le graphique sépare l’action demandée et la protection en attente du [Contrôle de l’alimentation](shared-climate-supply.fr.md#equipment-shutdown), dont les attentes s’écoulent en parallèle sans ajouter un second cycle thermique.
 
 Velair suit l’unité de température configurée dans Home Assistant. Il n’existe
 pas de paramètre Celsius ou Fahrenheit séparé. Paramètres affiche l’unité
@@ -1184,9 +1254,9 @@ et crée atomiquement de nouvelles valeurs Fahrenheit par défaut. Après cette
 mise à niveau, les changements ultérieurs d’unité Home Assistant utilisent
 la conversion explicite complète décrite ci-dessus et conservent les données.
 
-Les exports actuels du format portable v32 conservent les valeurs brutes et
+Les exports actuels du format portable v33 conservent les valeurs brutes et
 déclarent leur unité. Les anciennes versions de Velair ne peuvent pas importer
-les exports v32 ; utilisez une version prenant en charge v32 pour les
+les exports v33 ; utilisez une version prenant en charge v33 pour les
 restaurer. Les anciens fichiers pris en charge, notamment v4, v5, v8 et v9,
 restent importables. Les imports convertissent les données thermiques
 sélectionnées lorsque l’unité du fichier diffère de celle de Home Assistant.
@@ -1601,7 +1671,7 @@ Le fichier peut contenir :
 - les définitions de profils climatiques ;
 - les définitions de modes.
 
-Les exports actuels du modèle 32 conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les anciennes sauvegardes restent importables ; les anciennes versions ne peuvent importer le modèle 32. Conservez une sauvegarde de la version précédente si vous pourriez avoir besoin d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
+Les exports actuels du modèle 33 conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les anciennes sauvegardes restent importables ; les anciennes versions ne peuvent importer le modèle 33. Conservez une sauvegarde de la version précédente si vous pourriez avoir besoin d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup). Les réglages de zone conservent aussi l’Arrêt de l’équipement et ses durées minimales de marche/d’arrêt, indépendamment des programmations thermiques et Profils. Les imports anciens compatibles sans ces réglages le laissent désactivé avec les deux durées à zéro.
 
 À l’import, Velair permet de choisir les sections à écraser. L’import
 remplace les données sélectionnées : exportez d’abord si vous avez besoin
@@ -1631,23 +1701,25 @@ préconditionnement** contient l’historique précieux d’étalonnage local.
 <a id="maintenance"></a>
 ## Maintenance
 
-L’onglet Paramètres affiche les informations techniques de version :
+L’onglet Réglages affiche les informations techniques de version :
 
 - compilation du frontend ;
 - version du format d’export portable ;
 - version du stockage/modèle ;
 - version de l’intégration.
 
-Il contient aussi une action de réinitialisation. Celle-ci supprime toutes
-les données enregistrées de programmation Velair, y compris programmations,
-modèles, préférences du panneau, forçages et pauses actifs, politiques
-d’ajustements externes par appareil et réglages manuels actifs, paramètres
-Confort et Room Assist, paramètres et apprentissage du Préconditionnement
-adaptatif, et comportement au démarrage. Elle recrée ensuite des valeurs
-par défaut adaptées à l’unité pour les appareils actuellement gérés. La
-sélection distincte des catégories Diagnostic et son journal actuel ne
-font pas partie de cette réinitialisation des données de programmation.
-Velair demande une confirmation avant cette opération.
+Il contient aussi une action de réinitialisation. Elle supprime les données
+de programmation enregistrées par Velair, dont les programmes, les modèles,
+les réglages d’affichage des zones, les forçages et pauses actifs, les règles
+d’ajustement externe par appareil et les réglages manuels actifs, les réglages
+de Confort et de Room Assist, les réglages et l’apprentissage de l’Anticipation
+adaptative ainsi que le comportement au démarrage. Velair recrée ensuite des
+valeurs par défaut adaptées à l’unité pour les appareils actuellement gérés.
+La sélection des catégories Diagnostic et le journal en cours restent
+disponibles. Vos préférences d’onglets restent associées à votre compte Home
+Assistant. Utilisez **Réinitialiser les onglets** dans **Modifier le menu**
+pour rétablir les onglets par défaut. Velair demande une confirmation avant
+de réinitialiser les données de programmation.
 
 <a id="services"></a>
 ## Services

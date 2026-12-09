@@ -242,7 +242,8 @@ describe("templates view", () => {
     expect(assignmentGrid.querySelector(".editable-block")).not.toBeNull();
     expect(assignmentGrid.parentElement?.querySelector(":scope > .template-assignment-status")).not.toBeNull();
     expect(container.querySelector(".template-apply-panel")).toBeNull();
-    expect(container.querySelectorAll('button[title="save"]')).toHaveLength(1);
+    expect(container.querySelectorAll(".template-detail .draft-action-primary")).toHaveLength(1);
+    expect(container.querySelector(".draft-action-footer .draft-action-primary")?.textContent).toContain("saveDailyTemplate");
     let mode = container.querySelector<HTMLSelectElement>(".template-assignment-slot select")!;
     mode.value = "heat_cool"; mode.dispatchEvent(new Event("change"));
     expect(state._templateImpact.assignments[0].drafts[0]).toMatchObject({ hvac_mode: "heat_cool", target_temp_low: "", target_temp_high: "" });

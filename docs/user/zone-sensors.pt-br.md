@@ -8,8 +8,8 @@ Traduções: [Original em inglês](zone-sensors.md) · [Español](zone-sensors.e
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-03 |
+| Versão de referência | 1.9.3-beta.9 |
+| Última sincronização | 2026-12-08 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -207,12 +207,54 @@ O sensor permanece disponível durante uma migração necessária de unidade por
 | `schedule_source` | `default` para Padrão, `profile` para programação efetiva de Perfil ou `profile_pause` quando o Perfil pausa a zona. |
 | `profile_id` / `profile_name` | ID estável e nome do Perfil responsável, quando aplicável. |
 | `mode_id` / `mode_name` | ID estável e nome do Modo selecionado, quando personalizado. |
+| `preset_key` / `preset_name` | Chave estável e nome exibido da predefinição climática do Velair que determina o objetivo programado local atual, quando aplicável. São independentes do `preset_mode` nativo do termostato. |
 | `manual_source` | Só em `manual`: `explicit` para seleção direta, `external_change` para mudança externa detectada no dispositivo ou alternativa defensiva `other`. |
 | `manual_started_at` | Horário de início do Ajuste manual atual. |
 | `manual_until` | Expiração planejada, se prevista pela política; pode estar ausente em ajuste sem prazo. |
 | `manual_policy` | Só em `manual`: `until_next_block`, `for_duration`, `until_resumed` ou alternativa defensiva `unknown`. |
 
 Atributos opcionais são omitidos quando não se aplicam. Por exemplo, uma entidade `automatic` não tem `manual_source` ou `manual_until`.
+
+Os atributos da predefinição são opcionais por cômodo e por bloco. Um bloco
+com configurações diretas não tem esses atributos, mesmo que sua temperatura
+coincida com a de uma predefinição salva. Durante o Pré-condicionamento
+adaptativo, eles identificam o bloco futuro em preparação, inclusive quando a
+temperatura-alvo é atingida mais cedo e o contexto da preparação é mantido.
+Os ajustes do Room Assist não mudam essa identificação. Predefinições com
+a ação `Off` também mantêm sua identificação.
+
+Durante a preparação do Retorno planejado, a predefinição vem da programação
+de destino, seja a Padrão ou a de um Perfil, inclusive quando o destino é
+selecionado por meio de um Modo. A programação de ausência selecionada no
+momento é independente dessa escolha. Se o bloco de destino tiver configurações
+diretas, os atributos da predefinição ficam ausentes.
+
+Os atributos ficam ausentes durante o Reforço, o Ajuste manual, pausas, parada
+ou desativação da programação, execução externa ou quando não é possível
+determinar a configuração. Quando a programação normal é retomada, o Velair
+volta a determinar a predefinição do bloco atual. A identificação descreve a
+intenção de controle do Velair. A aceitação do objetivo pelo dispositivo e o
+cumprimento físico desse objetivo são independentes.
+
+Use `preset_key` nas condições de automação. Renomear uma predefinição atualiza
+`preset_name` sem alterar a chave. Substitua ambos os valores do exemplo
+pelo ID da entidade e pela chave da predefinição da sua instalação.
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Os dois atributos são cadeias de texto curtas, mantidas no histórico do
+Recorder quando o sensor é gravado. Eles não incluem a configuração da
+predefinição, a telemetria de temperatura nem um registro de data e hora que
+muda periodicamente. Reavaliar o mesmo contexto de controle mantém esses
+valores. O Velair determina a predefinição ativa sem salvar um registro separado.
+
+**Visão geral** usa a mesma predefinição atual no marcador do objetivo.
+**Próximos eventos** e a preparação do **Retorno planejado** identificam o
+respectivo bloco futuro ou de destino. Esses elementos da interface funcionam
+sem novos sensores, consultas periódicas, registros persistentes da
+predefinição ou atributos do sensor de Conforto.
 
 Estado de controle e estado de execução são separados intencionalmente. Por exemplo:
 

@@ -14,6 +14,8 @@ PREVIEW_FIELDS = frozenset({
     "room_sensor_assist_minimum_margin", "room_sensor_assist_withdrawal_margin",
     "room_sensor_assist_max_delta", "room_sensor_assist_target_limit_enabled",
     "room_sensor_assist_debounce_seconds",
+    "room_sensor_assist_shutdown_enabled", "room_sensor_assist_minimum_on_seconds",
+    "room_sensor_assist_minimum_off_seconds",
 })
 
 
@@ -59,6 +61,38 @@ def delay_example(configured, other_delays):
         events.append({"time": due, "type": "recalculation", "reading": latest})
     return {"configured": configured, "effective": effective,
             "other_zone_limited": effective < configured, "events": events}
+
+
+def equipment_shutdown_timing_example(config, mode, *, supports_off=True):
+    """Explain two mode protections on a deterministic, explicitly separate clock.
+
+    Temperature-path frames have no elapsed duration. These samples therefore
+    describe a different illustrative cycle, never delivery or live deadlines.
+    """
+    minimum_on = config.get("room_sensor_assist_minimum_on_seconds", 0)
+    minimum_off = config.get("room_sensor_assist_minimum_off_seconds", 0)
+    result = {"minimum_on_seconds": minimum_on, "minimum_off_seconds": minimum_off,
+              "events": []}
+    if not config.get("room_sensor_assist_shutdown_enabled") or mode not in ("heat", "cool") or not supports_off:
+        return result
+
+    def event(time, status, demand, requested, pending=0):
+        return {"time": time, "status": status, "thermal_demand": demand,
+                "requested_hvac_mode": requested, "pending_seconds": pending}
+
+    withdrawal = min(1.0, minimum_on / 2) if minimum_on else 1.0
+    off = max(withdrawal, minimum_on)
+    renewed = off + (min(1.0, minimum_off / 2) if minimum_off else 1.0)
+    restart = max(renewed, off + minimum_off)
+    events = [event(0, "requesting", True, mode)]
+    if off > withdrawal:
+        events.append(event(withdrawal, "minimum_on", False, mode, off - withdrawal))
+    events.append(event(off, "off", False, "off"))
+    if restart > renewed:
+        events.append(event(renewed, "minimum_off", True, "off", restart - renewed))
+    events.append(event(restart, "requesting", True, mode))
+    result["events"] = events
+    return result
 
 
 def example_path(context, current, trial, cursor=None):
@@ -123,6 +157,18 @@ def evaluate_sequence(context, config, readings):
                  "thresholds": {"target": nominal,
                      "start_temperature": policy["resume_temperature"] if policy["resume_temperature"] is not None else nominal,
                      "stop_temperature": policy["stop_temperature"] if policy["stop_temperature"] is not None else nominal}}
+        if config.get("room_sensor_assist_shutdown_enabled"):
+            applicable = (mode in ("heat", "cool") and config["room_sensor_assist_deadband"] > 0
+                          and context.get("shutdown_supported", True))
+            frame["equipment_shutdown"] = {
+                "enabled": True, "applicable": applicable,
+                "reason": (None if applicable else "zero_deadband" if config["room_sensor_assist_deadband"] <= 0
+                           else "unsupported_off" if not context.get("shutdown_supported", True) else "unsupported_mode"),
+                "status": ("requesting" if demand else "off") if applicable else "inactive",
+                "thermal_demand": demand if applicable else None,
+                "requested_hvac_mode": (mode if demand else "off") if applicable else None,
+                "observed_hvac_mode": None, "pending_until": None, "illustrative": True,
+            }
         if reference is None:
             frame["target_temperature"] = nominal
             target = {"temperature": scalar.applied_temperature}

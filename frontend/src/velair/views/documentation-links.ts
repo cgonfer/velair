@@ -12,6 +12,7 @@ type DocumentationHelpOptions = {
   title?: TranslationKey;
   summary?: TranslationKey;
   label?: TranslationKey;
+  inline?: boolean;
   action?: TemplateResult;
 };
 
@@ -31,6 +32,7 @@ const TOPIC_COPY: Record<DocumentationTopic, { title: TranslationKey; summary: T
   manualControl: { title: "externalChangePolicy", summary: "externalChangePolicyDescription" },
   externalSystems: { title: "externalSystems", summary: "externalSystemsDescription" },
   sharedSupply: { title: "sharedDemandTitle", summary: "sharedDemandDescription" },
+  sharedSupplyEquipmentShutdown: { title: "supplyControl", summary: "equipmentShutdownSupplyHelp" },
   roomGroups: { title: "roomGroups", summary: "roomGroupsDescription" },
 };
 
@@ -97,12 +99,11 @@ export function renderDocumentationHelp(
   const label = options.label
     ? host._t(options.label)
     : host._t("documentationHelpFor", { topic: title });
-  return html`<span class="documentation-help">
-    <button class="documentation-help-button" type="button" aria-haspopup="dialog"
-      aria-label=${label} title=${label} @click=${openDocumentationDialog}>
-      <ha-icon icon="mdi:help-circle-outline" aria-hidden="true"></ha-icon>
-    </button>
-    <dialog class="documentation-dialog" aria-label=${title}
+  return html`<span class=${options.inline ? "documentation-help documentation-help-inline" : "documentation-help"}><button
+      class="documentation-help-button" type="button" aria-haspopup="dialog"
+      aria-label=${label} title=${label} @click=${openDocumentationDialog}>${
+        options.inline ? title : html`<ha-icon icon="mdi:help-circle-outline" aria-hidden="true"></ha-icon>`
+      }</button><dialog class="documentation-dialog" aria-label=${title}
       @click=${handleDialogClick} @keydown=${handleDialogKeydown} @close=${restoreTriggerFocus}>
       <header class="documentation-dialog-header">
         <h2>${title}</h2>
@@ -117,6 +118,5 @@ export function renderDocumentationHelp(
         ${renderGuide(host, topic, "documentationViewGuide")}
         ${topic === "diagnostics" ? renderGuide(host, "troubleshooting", "documentationTroubleshooting") : ""}
       </footer>
-    </dialog>
-  </span>`;
+    </dialog></span>`;
 }

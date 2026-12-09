@@ -1,18 +1,19 @@
 import { css } from "lit";
+import { NOTICE_AUTO_DISMISS_MS } from "../constants";
 
 export const noticeStyles = css`
   .notice-stack {
     box-sizing: border-box;
     display: grid;
     gap: 8px;
-    max-width: min(520px, calc(100vw - 32px));
     width: 100%;
   }
 
   .notice-stack.floating {
-    bottom: max(16px, env(safe-area-inset-bottom));
+    bottom: max(calc(16px + var(--velair-draft-action-clearance, 0px)), env(safe-area-inset-bottom));
     left: 50%;
-    max-height: calc(100dvh - 32px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 32px - env(safe-area-inset-bottom) - var(--velair-draft-action-clearance, 0px));
+    max-width: min(348px, calc(100vw - 32px));
     overflow: auto;
     position: fixed;
     transform: translateX(-50%);
@@ -98,24 +99,89 @@ export const noticeStyles = css`
     padding-bottom: 16px;
   }
 
+  .notice-stack.floating .notice {
+    --notice-accent: var(--success-color, #2e7d32);
+    --notice-surface: var(--secondary-background-color, var(--card-background-color, var(--primary-background-color)));
+    background: var(--notice-surface);
+    background-color: rgb(from var(--notice-surface) r g b / 1);
+    border-color: var(--divider-color);
+    border-radius: 10px;
+    color: var(--primary-text-color);
+    display: grid;
+    font-weight: 500;
+    grid-template-columns: 24px minmax(0, 1fr) 44px;
+    min-height: 58px;
+    padding: 6px 6px 9px 14px;
+  }
+
+  .notice-stack.floating .notice.error {
+    --notice-accent: var(--error-color, #c62828);
+  }
+
+  .notice-mark {
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--notice-accent) 15%, transparent);
+    color: var(--notice-accent);
+  }
+
+  .notice-mark ha-icon {
+    --mdc-icon-size: 16px;
+  }
+
+  .notice-stack.floating .notice-close {
+    border-radius: 7px;
+    color: var(--secondary-text-color);
+    width: 44px;
+    height: 44px;
+  }
+
+  .notice-stack.floating .notice-close:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+    color: var(--primary-text-color);
+  }
+
   .notice-progress-track {
-    background: color-mix(in srgb, var(--success-color, #2e7d32) 16%, var(--card-background-color));
-    bottom: 0;
-    height: 4px;
-    left: 0;
+    background: var(--divider-color);
+    border-radius: 2px;
+    bottom: 6px;
+    height: 2px;
+    inset-inline: 12px;
+    overflow: hidden;
     position: absolute;
-    right: 0;
   }
 
   .notice-progress-fill {
-    background: var(--success-color, #2e7d32);
+    animation: velair-notice-countdown ${NOTICE_AUTO_DISMISS_MS}ms linear both;
+    background: var(--notice-accent);
+    border-radius: inherit;
     height: 100%;
-    transition: width 500ms linear;
+    transform-origin: left center;
+  }
+
+  .notice-progress-fill:dir(rtl) {
+    transform-origin: right center;
+  }
+
+  @keyframes velair-notice-countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .notice-row {
       transition-duration: 0ms;
+    }
+
+    .notice-progress-track {
+      display: none;
+    }
+
+    .notice-progress-fill {
+      animation: none;
     }
   }
 `;

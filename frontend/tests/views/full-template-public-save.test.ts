@@ -44,7 +44,7 @@ describe("full template saves through public components", () => {
     Object.assign(card, { _selectedEntity: "climate.room", _selectedWeekday: "monday", _draftTemplateLink: structuredClone(full), _draftConfigurationRevision: 4, _draftBlocks: [{ ...template.blocks[0], action: "set_temperature", hvac_mode: "" }], _dirty: true });
     await settle(card);
     send.mockClear();
-    const save = card.shadowRoot!.querySelectorAll<HTMLButtonElement>(".schedule-save-actions button")[1];
+    const save = card.shadowRoot!.querySelector<HTMLButtonElement>(".schedule-save-footer button")!;
     expect(save).toBeDefined(); expect(save.disabled).toBe(false); save.click(); await settle(card);
     const writes = send.mock.calls.map(([message]) => message).filter((message) => message.type === "velair/set_daily_schedule");
     expect(writes).toEqual([{ type: "velair/set_daily_schedule", entity_id: "climate.room", weekday: "monday", template_link: full, expected_revision: 4 }]);
@@ -56,8 +56,12 @@ describe("full template saves through public components", () => {
     const view = new VelairProfilesView();
     Object.assign(view, { hass, data: response, workspace: "profiles", scheduleWorkspace: true, _selectedKey: "winter", _draft: createClimateProfileDraft(response.profiles![0]), _configurationRevision: 4 });
     document.body.append(view); await settle(view);
+    const name = view.shadowRoot!.querySelector<HTMLInputElement>(".profile-name-field input")!;
+    name.value = "Winter updated";
+    name.dispatchEvent(new Event("input"));
+    await settle(view);
     send.mockClear();
-    const save = view.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button[title="Save"]')!;
+    const save = view.shadowRoot!.querySelector<HTMLButtonElement>(".profile-workspace-save button")!;
     expect(save).not.toBeNull(); expect(save.disabled).toBe(false); save.click(); await settle(view);
     const writes = send.mock.calls.map(([message]) => message).filter((message) => message.type === "velair/set_profile");
     expect(writes).toHaveLength(1);
@@ -112,7 +116,7 @@ describe("full template saves through public components", () => {
     expect(target.value).toBe("20.5"); expect(target.disabled).toBe(true);
     const name = card.shadowRoot!.querySelector<HTMLInputElement>(".template-name-input-wrap input")!;
     name.value = "Workday updated"; name.dispatchEvent(new Event("input")); await settle(card);
-    const save = card.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button[title="Save"]')!;
+    const save = card.shadowRoot!.querySelector<HTMLButtonElement>(".draft-action-footer button")!;
     expect(save.disabled).toBe(false); save.click(); await settle(card);
     const writes = send.mock.calls.map(([message]) => message).filter((message) => message.type === "velair/set_schedule_template");
     expect(writes).toHaveLength(1);

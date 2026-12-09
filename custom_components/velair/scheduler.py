@@ -39,7 +39,10 @@ from .planned_return_targets import target_from_mapping, target_key, target_mode
 from .runtime_projection import RuntimeScheduleProjection, capability_state_signature
 from .prepared_configuration import PreparedConfiguration
 from .comfort_projection import ComfortProjection
-from .delivery_guard import DeliverySuperseded, accepted_temperature_target, check_delivery, delivery_guard, delivery_guard_active
+from .delivery_guard import (
+    DeliverySuperseded, accepted_temperature_target, check_delivery, current_delivery_receipt,
+    delivery_guard, delivery_guard_active,
+)
 from .preconditioning_dependencies import resolve_dependencies, occurrence_id
 from .preconditioning_offset import displace_target
 from .climate_manager import ClimateManager
@@ -53,6 +56,7 @@ from .const import (
     ACTION_TURN_OFF,
     ATTR_FAN_MODE,
     ATTR_HUMIDITY,
+    ATTR_HVAC_MODE,
     ATTR_PRESET_MODE,
     ATTR_SWING_HORIZONTAL_MODE,
     ATTR_SWING_MODE,
@@ -108,7 +112,9 @@ from .template_assignments import allocate_template_update, destination_identity
 from .room_assist_braking import HIGH_STEPS_KEY, LEVEL_KEY, braking_policy, validate_braking_settings, validate_high_braking_steps
 from .room_assist_margin import margin_correction, margin_step_temperature, margin_status, select_margin, validate_minimum_margin
 from .room_assist_target_limit import TargetLimit, project_target_limit
-from .room_assist_preview import PREVIEW_FIELDS, delay_example, effective_delay, evaluate_sequence, example_path, normalize_cursor
+from .equipment_shutdown import EquipmentShutdownRuntime, ENABLED as SHUTDOWN_ENABLED
+from .models import validate_equipment_shutdown_settings
+from .room_assist_preview import equipment_shutdown_timing_example, PREVIEW_FIELDS, delay_example, effective_delay, evaluate_sequence, example_path, normalize_cursor
 from .room_assist_control import (
     _RoomSensorAssistTargetResult, _RoomSensorAssistRangeResult, scalar_target, fixed_phase, compose_range,
     _room_sensor_assist_step_temperature, _room_sensor_assist_nearest_step_temperature,
@@ -460,6 +466,9 @@ class VelairScheduler:
         self._room_sensor_assist_task = None
         self._room_sensor_assist_worker_token = None
         self._room_sensor_assist_states: dict[str, _RoomSensorAssistState] = {}
+        self._equipment_shutdown = EquipmentShutdownRuntime(self)
+        if isinstance(self._physical_climate_manager, ClimateManager):
+            self._physical_climate_manager._mode_transition_observer = self._equipment_shutdown.accepted_member
         self._room_sensor_assist_inflight: dict[str, _RoomSensorAssistState] = {}
         self._room_sensor_assist_entities: tuple[str, ...] = ()
         self._room_sensor_assist_listener_scheduled = False
@@ -1533,6 +1542,7 @@ class VelairScheduler:
     async def async_stop(self) -> None:
         """Stop scheduling events."""
         self._stopped = True
+        self._equipment_shutdown.stop()
         await self._boost_limit_notifications.async_stop()
         self._projection_started = False
         self._startup_pending.clear()
@@ -1726,6 +1736,13 @@ class VelairScheduler:
                     if value is not None and dt_util.as_utc(value) > now:
                         deadlines.append(dt_util.as_utc(value))
                 event = row.get("event")
+                return_owned = row["source"] == "planned_return"
+                # Suspended Return rows retain their prospective destination identity.
+                source_event = event
+                if return_owned and source_event is None:
+                    source_event = self._planned_return.prepared_nominal_target(row["entity_id"])
+                if source_event is not None:
+                    row.update(self._scheduled_preset_context(row["entity_id"], source_event, return_owned))
                 if event is not None and event.target_when is not None and dt_util.as_utc(event.target_when) > now:
                     deadlines.append(dt_util.as_utc(event.target_when))
             self._next_effective_event_cache = rows
@@ -2469,6 +2486,7 @@ class VelairScheduler:
         current = self._normalize_preconditioning_for_entity(entity_id, self._data["zones"][entity_id].get("preconditioning"))
         trial = self._normalize_preconditioning_for_entity(entity_id, {**current, **patch})
         validate_braking_settings(trial)
+        validate_equipment_shutdown_settings(trial)
         validate_minimum_margin(trial, 18.0 if self._comfort_temperature_unit(entity_id) == FAHRENHEIT else 10.0)
         available = [mode for mode in self._climate_manager.supported_hvac_modes(entity_id) if mode in ("heat", "cool")]
         if hvac_mode is None:
@@ -2499,7 +2517,8 @@ class VelairScheduler:
         context = {"entity_id": entity_id, "hvac_mode": hvac_mode, "available_modes": available,
             "temperature_unit": self._comfort_temperature_unit(entity_id),
             "minimum": minimum, "maximum": maximum, "step": step, "reference": reference,
-            "illustrative_temperature": False, "illustrative_climate": False}
+            "illustrative_temperature": False, "illustrative_climate": False,
+            "shutdown_supported": "off" in self._climate_manager.supported_hvac_modes(entity_id)}
         if shape == "single":
             target = example.get("temperature", getattr(target_event, "temperature", None))
             if target is None:
@@ -2571,6 +2590,7 @@ class VelairScheduler:
             for entity in candidates if entity != entity_id and entity in self._schedule_projection.preconditioning]
         result = {"configuration_revision": revision, "context": context,
             "settings": {"current": deepcopy(current), "trial": deepcopy(trial)}, "frames": frames,
+            "shutdown_timing_examples": {"current": equipment_shutdown_timing_example(current, context["hvac_mode"], supports_off=context["shutdown_supported"]), "trial": equipment_shutdown_timing_example(trial, context["hvac_mode"], supports_off=context["shutdown_supported"])},
             "delay": {"current": delay_example(current["room_sensor_assist_debounce_seconds"], other_delays),
                       "trial": delay_example(trial["room_sensor_assist_debounce_seconds"], other_delays)}}
         if cursor is not None:
@@ -2591,6 +2611,9 @@ class VelairScheduler:
         thermostat setpoint as if it were an ordinary room comfort target.
         """
         entity_id = self.owner_for_entity(entity_id)
+        shutdown = self._equipment_shutdown.projection(entity_id)
+        if shutdown is not None:
+            return shutdown
         zone = self._data["zones"].get(entity_id, {})
         config = zone.get("preconditioning", {})
         if "room_sensor_schedule" in config:
@@ -2865,6 +2888,9 @@ class VelairScheduler:
             "mode_id": setup["mode_id"],
             "mode_name": setup["mode_name"],
         }
+        for key in ("preset_key", "preset_name"):
+            if key in runtime:
+                status[key] = runtime[key]
         if control_mode == "manual":
             manual_source = manual.get("source")
             manual_policy = manual.get("policy")
@@ -2885,6 +2911,23 @@ class VelairScheduler:
                 }
             )
         return status
+
+    def _scheduled_preset_context(self, entity_id, event, return_owned):
+        """Read the governing block's committed preset origin, including Return."""
+        if return_owned:
+            nominal = self._planned_return.prepared_nominal_target(entity_id)
+            if nominal is None or (event.weekday, event.start) != (nominal.weekday, nominal.start):
+                return {}
+            profile_id, behavior = self._planned_return.prepared_profile_effect(entity_id)
+            if behavior.get("behavior") != "schedule":
+                profile_id = None
+        else:
+            profile = self._active_profile_for_zone(entity_id)
+            behavior = self._profile_zone_behavior(entity_id)
+            profile_id = profile["key"] if profile is not None and behavior.get("behavior") == "schedule" else None
+        return self._configuration_resources.preset_context(
+            entity_id, event.weekday, event.start, profile_id=profile_id,
+        )
 
     def _zone_runtime_status(self, entity_id: str) -> dict[str, object]:
         """Project the current scheduler intent and effective climate target."""
@@ -2913,6 +2956,11 @@ class VelairScheduler:
             scheduled_event = current_event[0] if current_event else None
         completion_pending = not externally_managed and self._completed_preconditioning_pending(entity_id, now)
         event = None if completion_pending else target_event or scheduled_event
+        return_owned = planned_target is not None or (
+            not externally_managed
+            and self._dependency_episode() is not None
+            and self._completed_preconditioning_event(entity_id, now) is not None
+        )
 
         if externally_managed:
             state = "externally_managed"
@@ -2921,7 +2969,7 @@ class VelairScheduler:
         elif (
             self.mode == MODE_PAUSED
             or _is_pause_override(override)
-            or (profile_behavior == "pause" and planned_target is None)
+            or (profile_behavior == "pause" and not return_owned)
         ):
             state = "paused"
         elif _is_boost_override(override):
@@ -2970,6 +3018,16 @@ class VelairScheduler:
                 else self._current_hvac_mode(entity_id)
             ),
         }
+        if (
+            state in {"scheduled", "preconditioning"}
+            and manual_control is None
+            and not self._stopped
+            and event is not None
+        ):
+            result.update(self._scheduled_preset_context(entity_id, event, return_owned))
+            result["target_action"] = event.action
+            if event.hvac_mode:
+                result["target_hvac_mode"] = event.hvac_mode
         offset = self._accepted_preconditioning_offset(entity_id) if not externally_managed else None
         if offset is not None:
             result["preconditioning_offset"] = offset
@@ -3157,6 +3215,10 @@ class VelairScheduler:
         self, entity_id: str, preconditioning: dict
     ) -> None:
         """Reject explicitly supplied thermal tuning outside runtime-unit bounds."""
+        validate_equipment_shutdown_settings({
+            **self._data["zones"].get(entity_id, {}).get("preconditioning", {}),
+            **preconditioning,
+        })
         if ("room_sensor_assist_target_limit_enabled" in preconditioning
                 and type(preconditioning["room_sensor_assist_target_limit_enabled"]) is not bool):
             raise ValueError("Room Assist target limit must be a boolean")
@@ -3847,6 +3909,11 @@ class VelairScheduler:
             return Delivery(apply, commit)
 
         await self._climate_delivery.async_deliver(entity_id, resolve_boost)
+        if entity_id in self._equipment_shutdown.timers:
+            async def resume_boost():
+                if self._data["zones"].get(entity_id, {}).get("override") is boost_override:
+                    await self._climate_delivery.async_deliver(entity_id, resolve_boost)
+            self._equipment_shutdown.continuations[entity_id] = resume_boost
 
     async def _async_store_zone_boost(
         self,
@@ -5623,7 +5690,7 @@ class VelairScheduler:
                 ("heat", "heating_setpoint_offset"), ("cool", "cooling_setpoint_offset")
             ) if previous_preconditioning[key] != next_preconditioning[key]
         }
-        control_tuning_keys = {"room_sensor_assist_minimum_margin", "room_sensor_assist_withdrawal_margin", "room_sensor_assist_target_limit_enabled", "room_sensor_assist_max_delta", HIGH_STEPS_KEY}
+        control_tuning_keys = {"room_sensor_assist_minimum_margin", "room_sensor_assist_withdrawal_margin", "room_sensor_assist_target_limit_enabled", "room_sensor_assist_max_delta", HIGH_STEPS_KEY, SHUTDOWN_ENABLED, "room_sensor_assist_minimum_on_seconds", "room_sensor_assist_minimum_off_seconds"}
         only_control_tuning_changed = (any(previous_preconditioning.get(key) != next_preconditioning.get(key) for key in control_tuning_keys)
             and {key: value for key, value in previous_preconditioning.items() if key not in control_tuning_keys}
             == {key: value for key, value in next_preconditioning.items() if key not in control_tuning_keys})
@@ -5640,6 +5707,7 @@ class VelairScheduler:
         }
         reconcile_offset = bool(active_offset_keys)
         validate_braking_settings(next_preconditioning)
+        validate_equipment_shutdown_settings(next_preconditioning)
         validate_minimum_margin(next_preconditioning, 18.0 if self._comfort_temperature_unit(entity_id) == FAHRENHEIT else 10.0)
         normalize_physical_comfort = (
             entity_id in self._configured_physical_entities()
@@ -6112,6 +6180,8 @@ class VelairScheduler:
         defaults["room_sensor_assist_minimum_margin"] = current["room_sensor_assist_minimum_margin"]
         defaults["room_sensor_assist_withdrawal_margin"] = current.get("room_sensor_assist_withdrawal_margin")
         defaults["room_sensor_assist_target_limit_enabled"] = current.get("room_sensor_assist_target_limit_enabled", False)
+        for key in (SHUTDOWN_ENABLED, "room_sensor_assist_minimum_on_seconds", "room_sensor_assist_minimum_off_seconds"):
+            defaults[key] = current.get(key, False if key == SHUTDOWN_ENABLED else 0)
         defaults[HIGH_STEPS_KEY] = current[HIGH_STEPS_KEY]
         defaults["room_sensor_assist_max_delta"] = current[
             "room_sensor_assist_max_delta"
@@ -9794,6 +9864,8 @@ class VelairScheduler:
             if on_handoff is not None:
                 on_handoff(is_current)
         accepted_intent = None
+        resumed_modes: dict[str, str] = {}
+
         def delivery_for(
             resolved: ClimateEvent | None,
             mode_override: str | None,
@@ -9804,6 +9876,10 @@ class VelairScheduler:
                 and accepted_intent != _event_control_intent(resolved)):
                 return None
             authority_context = self._delivery_authority_context(resolved.entity_id)
+            capabilities = {
+                member: capability_state_signature(self._hass.states.get(member))
+                for member in self.physical_members(resolved.entity_id)
+            } if resolved.action == ACTION_SET_TEMPERATURE else {}
             pending = self._data["zones"].get(resolved.entity_id, {}).get("pending_boost_return")
             effective = keep_return_event(resolved, pending, self._climate_manager)
             return_preparation = self._planned_return.preparation_for_delivery(resolved)
@@ -9839,38 +9915,66 @@ class VelairScheduler:
                 if on_success is not None and is_current():
                     await on_success(is_current)
 
+            def interrupted_members(receipt):
+                return {
+                    member for member, fields in receipt.items()
+                    if member in capabilities
+                    and fields.get(ATTR_HVAC_MODE) not in (None, "off")
+                    and not {ATTR_TEMPERATURE, ATTR_TARGET_TEMP_LOW, ATTR_TARGET_TEMP_HIGH} & fields.keys()
+                    and capabilities[member] != capability_state_signature(self._hass.states.get(member))
+                }
+
+            def is_current():
+                # A mode echo can change limits before the next physical call,
+                # even if the capability listener has already rebuilt the schedule.
+                return (
+                    not interrupted_members(current_delivery_receipt())
+                    and authority_context == self._delivery_authority_context(resolved.entity_id)
+                    and self._delivery_projection_is_current(resolved.entity_id, resolved, requested_at=applied_at)
+                )
+
+            def retry_interrupted_mode(receipt):
+                # Each continuation must advance a physical member. Usual
+                # delivery retries remain available for service failures.
+                if (
+                    not interrupted_members(receipt).difference(resumed_modes)
+                    or self._pending_external_change_blocks_delivery(resolved.entity_id, resolved)
+                ):
+                    return False
+                resumed_modes.update({
+                    member: mode for member, fields in receipt.items()
+                    if member in capabilities and (mode := fields.get(ATTR_HVAC_MODE)) not in (None, "off")
+                })
+                if not self._schedule_projection.capabilities_current(resolved.entity_id):
+                    self._prepare_runtime_projection(configuration=True, publish=False)
+                return True
+
             return Delivery(
-                apply, commit,
-                lambda: authority_context == self._delivery_authority_context(resolved.entity_id) and self._delivery_projection_is_current(resolved.entity_id, resolved, requested_at=applied_at),
+                apply, commit, is_current,
                 (_event_control_intent(resolved), resolved.weekday, resolved.start,
                  dt_util.as_utc(resolved.target_when or resolved.when) if resolved.start is not None else None),
                 self._boost_return_confirmation(resolved.entity_id, resolved),
+                retry_interrupted_mode=retry_interrupted_mode,
+                resumed_modes=resumed_modes,
             )
 
-        def resolve_initial() -> Delivery | None:
-            return delivery_for(
-                self._resolve_authoritative_delivery_event(
-                    event.entity_id,
-                    requested_event=event,
-                    requested_at=applied_at,
-                ),
-                hvac_mode,
+        def resolve_delivery(*, initial: bool) -> Delivery | None:
+            resolved = self._resolve_authoritative_delivery_event(
+                event.entity_id, requested_event=event, requested_at=applied_at,
             )
-
-        def resolve_current() -> Delivery | None:
-            return delivery_for(
-                self._resolve_authoritative_delivery_event(
-                    event.entity_id,
-                    requested_event=event,
-                    requested_at=applied_at,
-                ),
-                None,
-            )
+            if resolved is None:
+                return None
+            use_requested_mode = initial
+            if resumed_modes:
+                use_requested_mode = (
+                    resolved.weekday, resolved.start, resolved.target_when or resolved.when,
+                ) == (event.weekday, event.start, event.target_when or event.when)
+            return delivery_for(resolved, hvac_mode if use_requested_mode else None)
 
         return await self._climate_delivery.async_deliver(
             event.entity_id,
-            resolve_initial,
-            recovery_resolver=resolve_current,
+            lambda: resolve_delivery(initial=True),
+            recovery_resolver=lambda: resolve_delivery(initial=False),
             on_handoff=handed_off if preparation is not None or on_handoff is not None or event.entity_id in self._deferred_timer_cursors else None,
         )
 
@@ -10006,7 +10110,9 @@ class VelairScheduler:
             return
         self._ensure_local_execution(event.entity_id)
         if event.action == ACTION_TURN_OFF:
+            self._equipment_shutdown.cancel(event.entity_id)
             await self._climate_manager.async_turn_off(event.entity_id)
+            self._equipment_shutdown._accepted(event.entity_id, "off")
             return
 
         if event.action == ACTION_SET_HVAC_MODE:
@@ -10022,9 +10128,11 @@ class VelairScheduler:
                 raise ValueError(
                     f"{event.entity_id} does not support HVAC mode {target_mode}"
                 )
+            self._equipment_shutdown.guard_start(event.entity_id)
             await self._climate_manager.async_set_hvac_mode(
                 event.entity_id, target_mode
             )
+            self._equipment_shutdown._accepted(event.entity_id, target_mode)
             return
 
         if event.action == ACTION_SET_CLIMATE_OPTIONS:
@@ -10103,6 +10211,8 @@ class VelairScheduler:
         base_target = ({"temperature": event.temperature} if not is_range else
                        {"target_temp_low": event.target_temp_low, "target_temp_high": event.target_temp_high})
         physical_target, offset_receipt = self._offset_target(event.entity_id, base_target, event)
+        if not event.temperature_only:
+            self._equipment_shutdown.guard_start(event.entity_id)
         if is_range:
             self._climate_manager.validate_temperature_target(
                 event.entity_id,
@@ -10139,6 +10249,8 @@ class VelairScheduler:
             )
 
         self._preconditioning_offset_delivery_receipts[event.entity_id] = (event, offset_receipt)
+        if not event.temperature_only and self._equipment_shutdown.native_fallback_needed(event.entity_id, target_mode):
+            self._equipment_shutdown.release_native(event.entity_id, target_mode or "heat")
         return _ClimateLogbookRequest.from_delivery(event.entity_id, physical_target, offset_receipt)
 
     async def _async_commit_resolved_event(
@@ -11880,6 +11992,7 @@ class VelairScheduler:
         # The shared projection validates delivery ownership even when Climate
         # Supply is disabled; its unknown result must remain unknown in the UI.
         control_intent = self.get_shared_demand_room_assist(entity_id)
+        status_data["equipment_shutdown"] = self._equipment_shutdown.status(entity_id, config, target_event)
         status_data["control_intent"] = {
             key: control_intent[key]
             for key in ("active", "valid", "demand", "direction", "source", "thresholds")
@@ -12366,6 +12479,10 @@ class VelairScheduler:
 
         room_temperature = self._external_temperature(entity_id, room_entity_id)
         climate_temperature = self._climate_current_temperature(entity_id)
+        shutdown_native_missing = (climate_temperature is None and room_temperature is not None
+            and self._equipment_shutdown.reason(entity_id, config, hvac_mode, temperature_only) is None)
+        if shutdown_native_missing:
+            climate_temperature = room_temperature
         if room_temperature is None or climate_temperature is None:
             _LOGGER.debug(
                 "Room Sensor Assist skipped for %s: missing temperature "
@@ -12420,6 +12537,8 @@ class VelairScheduler:
             entity_id, config, physical_target, offset_status, fixed_mode,
             target_temperature, "temperature")
         desired_temperature = physical_target["temperature"]
+        if shutdown_native_missing:
+            desired_temperature = self.normalize_target_temperature(entity_id, target_temperature)
         assist_delta = target_result.assist_delta
         applied_offset = round(desired_temperature - climate_temperature, 3)
 
@@ -12457,6 +12576,9 @@ class VelairScheduler:
             refreshed_state, config, effective_mode, room_temperature)
         refreshed_state = replace(refreshed_state, effective_hvac_mode=effective_mode,
                                   effective_control_intent=effective_intent)
+        if await self._equipment_shutdown.apply(refreshed_state, config, force_apply=force_apply):
+            return "superseded" if self._equipment_shutdown.waiting_start(entity_id) else "handled"
+        force_apply = force_apply or self._equipment_shutdown.needs_on(entity_id)
         temperature_step = self.get_temperature_step(entity_id)
         movement_threshold = (.000002 if target_limit["enabled"] and target_limit["applicable"] else temperature_step or 0.000001)
         if (
@@ -12533,16 +12655,18 @@ class VelairScheduler:
         self._room_sensor_assist_inflight[entity_id] = refreshed_state
         await self._climate_delivery.async_serialize(
             entity_id,
-            lambda: self._climate_manager.async_set_temperature(
+            lambda: self._equipment_shutdown.deliver_on(entity_id, lambda: self._climate_manager.async_set_temperature(
                 entity_id,
                 desired_temperature,
                 ensure_on=not temperature_only,
                 **({"temperature_only": True} if temperature_only else {}),
                 **climate_options,
                 hvac_mode=None if temperature_only else hvac_mode,
-            ),
+            )),
         )
         on_target_accepted()
+        if entity_id in self._equipment_shutdown.records:
+            self._equipment_shutdown.accepted_on(entity_id)
         if (accepted_event := self._preconditioning_offset_calculations.get(entity_id)) is not None:
             self._preconditioning_offset_delivery_receipts[entity_id] = (accepted_event, offset_status)
         if generation != self._room_sensor_assist_generation(entity_id):
@@ -12611,6 +12735,10 @@ class VelairScheduler:
                             if temperature_only is None else temperature_only)
         room_temperature = self._external_temperature(entity_id, room_entity_id)
         climate_temperature = self._climate_current_temperature(entity_id)
+        shutdown_native_missing = (climate_temperature is None and room_temperature is not None
+            and self._equipment_shutdown.reason(entity_id, config, hvac_mode, temperature_only) is None)
+        if shutdown_native_missing:
+            climate_temperature = room_temperature
         if room_temperature is None or climate_temperature is None:
             await self._async_clear_room_sensor_assist_locked(
                 entity_id, restore=restore_on_skip, reason="missing_temperature"
@@ -12665,6 +12793,8 @@ class VelairScheduler:
             "target_temp_low" if reference == "low" else "target_temp_high")
         applied_low = physical_target["target_temp_low"]
         applied_high = physical_target["target_temp_high"]
+        if shutdown_native_missing:
+            applied_low, applied_high = target_temp_low, target_temp_high
         assist_delta = range_result.assist_delta
         range_shift = round(applied_low - target_temp_low, 6)
         direction = self._room_sensor_assist_range_direction(
@@ -12720,6 +12850,9 @@ class VelairScheduler:
         refreshed_state = replace(refreshed_state, effective_control_intent=
                                   self._room_sensor_assist_effective_control_intent(
                                       refreshed_state, config, effective_mode, room_temperature))
+        if await self._equipment_shutdown.apply(refreshed_state, config, force_apply=force_apply):
+            return "superseded" if self._equipment_shutdown.waiting_start(entity_id) else "handled"
+        force_apply = force_apply or self._equipment_shutdown.needs_on(entity_id)
         step = (.000002 if target_limit["enabled"] and target_limit["applicable"]
                 else self.get_temperature_step(entity_id) or 0.000001)
         if (
@@ -12754,7 +12887,7 @@ class VelairScheduler:
         self._room_sensor_assist_inflight[entity_id] = refreshed_state
         await self._climate_delivery.async_serialize(
             entity_id,
-            lambda: self._climate_manager.async_set_temperature_range(
+            lambda: self._equipment_shutdown.deliver_on(entity_id, lambda: self._climate_manager.async_set_temperature_range(
                 entity_id,
                 applied_low,
                 applied_high,
@@ -12762,9 +12895,11 @@ class VelairScheduler:
                 **({"temperature_only": True} if temperature_only else {}),
                 hvac_mode=None if temperature_only else hvac_mode,
                 **climate_options,
-            ),
+            )),
         )
         on_target_accepted()
+        if entity_id in self._equipment_shutdown.records:
+            self._equipment_shutdown.accepted_on(entity_id)
         if (accepted_event := self._preconditioning_offset_calculations.get(entity_id)) is not None:
             self._preconditioning_offset_delivery_receipts[entity_id] = (accepted_event, offset_status)
         if generation != self._room_sensor_assist_generation(entity_id):
@@ -13491,6 +13626,14 @@ class VelairScheduler:
         )
         try:
             for assisted_entity_id in entity_ids:
+                if assisted_entity_id in self._equipment_shutdown.records:
+                    if not restore and reason == "missing_temperature":
+                        self._equipment_shutdown.records[assisted_entity_id].update(
+                            fallback=True, accepted_on=False, status="fallback", demand=None)
+                    if restore and await self._equipment_shutdown.restore(assisted_entity_id, reason=reason):
+                        continue
+                    if not self._equipment_shutdown.records.get(assisted_entity_id, {}).get("fallback"):
+                        self._equipment_shutdown.cancel(assisted_entity_id)
                 inflight = self._room_sensor_assist_inflight.pop(
                     assisted_entity_id, None
                 )

@@ -2,6 +2,18 @@
 
 Use these terms consistently when translating Velair user documentation. Keep Home Assistant entity IDs, service names, attributes, YAML keys, code samples, and external URLs unchanged. Interface labels may be translated to match the maintained locale; identifiers such as `Room Assist`, `Humidex`, and `HVAC` remain recognizable.
 
+Use **tab bar** for the horizontal row, including when describing scrolling.
+Use **tabs** for an account's selected entries and their preferences.
+
+| English | Spanish | French |
+| --- | --- | --- |
+| Edit menu | Editar menú | Modifier le menu |
+| Show as a tab | Mostrar como pestaña | Afficher sous forme d’onglet |
+| Hide tab | Ocultar pestaña | Masquer l’onglet |
+| Customize tabs… | Personalizar pestañas… | Personnaliser les onglets… |
+| Reset tabs | Restablecer pestañas | Réinitialiser les onglets |
+| When opening the tab | Al abrir la pestaña | À l’ouverture de l’onglet |
+
 The Room Assist selector **Braking** uses the canonical English options
 **Default**, **Moderate** and **High**. Here, braking means withdrawing heating
 or cooling demand more firmly around the room target; it does not mean an
@@ -47,6 +59,24 @@ Use the maintained panel labels for these controls and the guided explorer:
 | Portuguese (Brazil) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
 | Portuguese (Portugal) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
 | Russian | Минимальный запас запроса | Минимальный запас снятия запроса | Ограничивать заданную температуру целью расписания | Разобраться и попробовать |
+
+**Equipment shutdown** reuses the existing Room Assist demand thresholds to send
+an explicit climate Off request and restore scheduled heating/cooling. It is
+separate from setpoint braking and from switching a distinct shared source.
+Its minimum times protect commanded mode transitions, not measured compressor
+operation. Use these maintained panel labels:
+
+| Language | Equipment shutdown | Minimum time on | Minimum time off |
+| --- | --- | --- | --- |
+| Spanish | Apagado del equipo | Tiempo mínimo encendido | Tiempo mínimo apagado |
+| French | Arrêt de l’équipement | Durée minimale de marche | Durée minimale d’arrêt |
+| German | Geräteabschaltung | Mindestlaufzeit | Mindeststillstandszeit |
+| Italian | Spegnimento dell’apparecchio | Tempo minimo di accensione | Tempo minimo di spegnimento |
+| Dutch | Apparaat uitschakelen | Minimale inschakelduur | Minimale uitschakelduur |
+| Polish | Wyłączanie urządzenia | Minimalny czas pracy | Minimalny czas postoju |
+| Portuguese (Brazil) | Desligamento do equipamento | Tempo mínimo ligado | Tempo mínimo desligado |
+| Portuguese (Portugal) | Desligamento do equipamento | Tempo mínimo ligado | Tempo mínimo desligado |
+| Russian | Выключение оборудования | Минимальное время работы | Минимальное время простоя |
 
 | English | Spanish | French |
 | --- | --- | --- |

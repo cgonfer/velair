@@ -90,6 +90,9 @@ export function preconditioningSettings(
     room_sensor_assist_withdrawal_margin: value?.room_sensor_assist_withdrawal_margin == null
       ? null : Number(value.room_sensor_assist_withdrawal_margin),
     room_sensor_assist_target_limit_enabled: Boolean(value?.room_sensor_assist_target_limit_enabled ?? false),
+    room_sensor_assist_shutdown_enabled: Boolean(value?.room_sensor_assist_shutdown_enabled ?? false),
+    room_sensor_assist_minimum_on_seconds: Number(value?.room_sensor_assist_minimum_on_seconds ?? 0),
+    room_sensor_assist_minimum_off_seconds: Number(value?.room_sensor_assist_minimum_off_seconds ?? 0),
     room_sensor_assist_debounce_seconds: Number(
       value?.room_sensor_assist_debounce_seconds ?? 20,
     ),
