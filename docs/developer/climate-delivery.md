@@ -56,6 +56,15 @@ preparation, including normal schedule application, Keep automatic reassertion,
 or Boost restoration. Changes to the authoritative intent still retire obsolete
 work; recovery always resolves the current action.
 
+## Mode and target in one intent
+
+A block with both an HVAC mode and a single target sends the mode first. The
+service call can return before Home Assistant reports the new mode. In that case
+the following `climate.set_temperature` call also names the mode, because an
+integration may need it to interpret the target. ESPHome climates with separate
+heating and cooling setpoints reject a single target while the reported mode is
+`off`. Once the mode has been reported, the target is sent alone.
+
 ## Reported-target confirmation
 
 Each accepted physical mode or target call contributes its normalized payload to
