@@ -1,6 +1,6 @@
 {
   "name": "velair-frontend",
-  "version": "1.9.2",
+  "version": "1.9.3-beta.10",
   "description": "Climate automation that adapts to your life.",
   "private": true,
   "type": "module",
@@ -23,6 +23,7 @@
     "jsdom": "^29.1.1",
     "typescript": "^5.6.3",
     "vite": "^8.0.16",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.8",
+    "yaml": "2.9.1"
   }
 }

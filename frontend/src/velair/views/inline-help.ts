@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 
 type OpenCause = "focus" | "hover" | "click";
 type ActiveHelp = {
@@ -285,9 +285,9 @@ export function dismissInlineHelpAnchor(event: Event): void {
   anchor.addEventListener("dragend", finish, { once: true });
 }
 
-export function renderInlineHelpTooltip(id: string, anchorId: string, text: string | readonly string[], layout?: "default" | "constrained") {
-  const blocks = typeof text === "string" ? undefined : text;
-  return html`<span id=${id} class=${`inline-help-tooltip${layout === "constrained" ? " constrained" : ""}`} role="tooltip" aria-labelledby=${anchorId}
+export function renderInlineHelpTooltip(id: string, anchorId: string | undefined, text: string | readonly string[] | TemplateResult, layout?: "default" | "constrained") {
+  const blocks: readonly string[] | undefined = Array.isArray(text) ? text : undefined;
+  return html`<span id=${id} class=${`inline-help-tooltip${layout === "constrained" ? " constrained" : ""}`} role="tooltip" aria-labelledby=${anchorId ?? nothing}
     @pointerleave=${(event: PointerEvent) => leaveTooltip(event.currentTarget as HTMLElement, event.relatedTarget)}
   >${blocks ? html`<span class="inline-help-tooltip-content">${blocks.map((block) => html`<span class="inline-help-tooltip-block" role="paragraph">${block}</span>`)}</span>` : text}</span>`;
 }
@@ -309,7 +309,7 @@ export function renderInlineHelp(
   id: string,
   label: string,
   text: string | readonly string[],
-  options: { icon?: string; layout?: "default" | "constrained"; appearance?: "default" | "overlay" } = {},
+  options: { icon?: string; layout?: "default" | "constrained"; appearance?: "default" | "overlay"; content?: TemplateResult } = {},
 ) {
   const buttonId = `${id}-trigger`;
   return html`
@@ -341,7 +341,7 @@ export function renderInlineHelp(
         @keydown=${handleGlobalKeyDown}
         @click=${handleClick}
       >
-        ${options.appearance === "overlay" ? nothing : html`<ha-icon icon=${options.icon ?? "mdi:information-outline"}></ha-icon>`}
+        ${options.content ?? (options.appearance === "overlay" ? nothing : html`<ha-icon icon=${options.icon ?? "mdi:information-outline"}></ha-icon>`)}
       </button>
       ${renderInlineHelpTooltip(id, buttonId, text, options.layout)}
     </span>

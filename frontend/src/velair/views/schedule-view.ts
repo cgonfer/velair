@@ -11,6 +11,7 @@ import { cloneThermostatsLabel, renderDayLayoutControls, renderScheduleDayTabs, 
 import { availableScheduleTemplates } from "../domain/templates";
 import { renderInlineHelp } from "./inline-help";
 import { renderDocumentationHelp } from "./documentation-links";
+import { renderDraftActionFooter } from "./draft-action-footer";
 import { html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { firstTemperatureStepAtOrAbove } from "../domain/climate";
@@ -338,9 +339,14 @@ export function renderScheduleEditor(host: ScheduleViewHost, entityId: string, z
           ${renderZoneTargets(host)}
         `,
       }) : nothing}
-      <div class="schedule-save-actions schedule-save-footer">${mixed && host._groupBaseChosen ? renderGroupSaveSummary(host, { sourceDay: host._selectedWeekday, days }) : nothing}<button class="command-button primary" type="button"
-        ?disabled=${host._saving || host._materializingTemplate || !host._dirty || (mixed && !host._groupBaseChosen) || (hasValidationError && !host._layoutOnlyDirty)}
-        @click=${host._saveSelectedDay}><ha-icon icon="mdi:content-save"></ha-icon><span>${host._t(host._saving ? "saving" : "save")}</span></button></div>
+      ${renderDraftActionFooter({ pending: host._dirty || host._saving, className: "schedule-save-footer", content: html`
+        ${mixed && host._groupBaseChosen ? renderGroupSaveSummary(host, { sourceDay: host._selectedWeekday, days }) : nothing}
+        <button class="command-button primary draft-action-primary" type="button"
+          ?disabled=${host._saving || host._materializingTemplate || !host._dirty || (mixed && !host._groupBaseChosen) || (hasValidationError && !host._layoutOnlyDirty)}
+          @click=${host._saveSelectedDay}>
+          <ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon><span>${host._t(host._saving ? "saving" : "save")}</span>
+        </button>
+      ` })}
     </section>
   `;
 }
@@ -402,32 +408,27 @@ export function renderTimeline(
     <div class="timeline-panel">
       <div class="timeline-header">
         <span class="label">${host._t("timeline")}</span>
-      </div>
-      <div class="timeline-scroll" role="region" aria-label=${host._t("timeline")} tabindex="0">
-        <div class="timeline-canvas">
-          <div class="timeline-hours">
-            <span>00</span>
-            <span>06</span>
-            <span>12</span>
-            <span>18</span>
-            <span>24</span>
-            ${renderTimelineNowMarker(host)}
-          </div>
-          <div
-            class="timeline-track"
-            @dragover=${host._handleTimelineDragOver}
-            @drop=${(event: DragEvent) => host._handleTimelineDrop(event, source)}
-          >
-            ${timelineBlocks.length || carryOver
-              ? html`
-                  ${carryOver ? renderTimelineCarryOverBlock(host, carryOver, entityId, source, Boolean(weekly?.resolved && carryOver.sourceWeekday !== weekly.weekday), carryOverIndex ?? 0) : nothing}
-                  ${timelineBlocks.map((block: TimelineBlock) => renderTimelineBlock(host, block, entityId, source))}
-                `
-              : html`<span class="empty timeline-empty">${host._t("noBlocks")}</span>`}
-          </div>
+        <div class="timeline-hours">
+          <span>00</span>
+          <span>06</span>
+          <span>12</span>
+          <span>18</span>
+          <span>24</span>
+          ${renderTimelineNowMarker(host)}
         </div>
       </div>
-      <span class="timeline-scroll-hint">${host._t("timelineScrollHint")}</span>
+      <div
+        class="timeline-track"
+        @dragover=${host._handleTimelineDragOver}
+        @drop=${(event: DragEvent) => host._handleTimelineDrop(event, source)}
+      >
+        ${timelineBlocks.length || carryOver
+          ? html`
+              ${carryOver ? renderTimelineCarryOverBlock(host, carryOver, entityId, source, Boolean(weekly?.resolved && carryOver.sourceWeekday !== weekly.weekday), carryOverIndex ?? 0) : nothing}
+              ${timelineBlocks.map((block: TimelineBlock) => renderTimelineBlock(host, block, entityId, source))}
+            `
+          : html`<span class="empty timeline-empty">${host._t("noBlocks")}</span>`}
+      </div>
     </div>
   `;
 }

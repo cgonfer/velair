@@ -6,29 +6,33 @@ from homeassistant.util import dt as dt_util
 
 from .models import normalize_preconditioning_data, temperature_target_from_mapping
 from .target_format_policy import selected_range_boundary
+from .planned_return_targets import target_mode_id
 
 
 _UNPREPARED = object()
 
 
-def preparation_status(runtime, now, arrival, mode_id, plans, *, prepared_profiles=_UNPREPARED, prepared_targets=None, prepared_predictions=None, prepared_configs=None, entities=None, prepared_rows=None):
+def preparation_status(runtime, now, arrival, target, plans, *, prepared_profiles=_UNPREPARED, prepared_targets=None, prepared_predictions=None, prepared_configs=None, entities=None, prepared_rows=None):
     """Project every managed zone without changing episodes or thermal learning."""
     owner = runtime.scheduler
+    if isinstance(target, str):
+        target = {"kind": "default"} if target == "default" else {"kind": "mode", "id": target}
+    mode_id = target_mode_id(target)
     if prepared_rows is not None:
         selected = owner._data["zones"] if entities is None else entities
         return {"context": "arrival" if arrival is not None else "configuration",
-                "return_at": arrival.isoformat() if arrival else None, "mode_id": mode_id,
+                "return_at": arrival.isoformat() if arrival else None, "target": deepcopy(target), "mode_id": mode_id,
                 "zones": [deepcopy(prepared_rows[entity]) for entity in selected if entity in prepared_rows]}
     if prepared_profiles is _UNPREPARED:
         try:
-            profiles = runtime.profiles(mode_id)
+            profiles = runtime.profiles(target)
         except ValueError:
             profiles = None
     else:
         profiles = prepared_profiles
     context = "arrival" if arrival is not None else "configuration"
     result = {"context": context, "return_at": arrival.isoformat() if arrival else None,
-              "mode_id": mode_id, "zones": []}
+              "target": deepcopy(target), "mode_id": mode_id, "zones": []}
     events = {event.entity_id: event for event in plans}
     selected = owner._data["zones"] if entities is None else entities
     for entity in selected:
@@ -57,6 +61,18 @@ def preparation_status(runtime, now, arrival, mode_id, plans, *, prepared_profil
                 target = owner._current_schedule_event_for_schedule(entity, schedule, dt_util.as_local(arrival))
             else:
                 target = prepared_targets.get(entity)
+            if target is not None:
+                row["target_action"] = target.action
+                row.update(owner._configuration_resources.preset_context(
+                    entity, target.weekday, target.start,
+                    profile_id=profile_id if source == "profile" else None))
+                target_value = (temperature_target_from_mapping(
+                    {key: value for key, value in asdict(target).items() if value is not None})
+                    if target.action == "set_temperature" else {})
+                if target.action == "set_hvac_mode" and target.hvac_mode:
+                    target_value["hvac_mode"] = target.hvac_mode
+                if target_value:
+                    row["target"] = target_value
             if target is None or target.action != "set_temperature":
                 _unavailable(row, "missing_target")
             else:
@@ -64,7 +80,6 @@ def preparation_status(runtime, now, arrival, mode_id, plans, *, prepared_profil
                          **temperature_target_from_mapping({key: value for key, value in asdict(target).items() if value is not None})}
                 if target.hvac_mode:
                     block["hvac_mode"] = target.hvac_mode
-                row["target"] = temperature_target_from_mapping(block)
                 _arrival_preparation(owner, runtime, entity, zone, config, block,
                                      arrival, now, events.get(entity), runtime.is_preparing(entity), row,
                                      prediction=(prepared_predictions or {}).get(entity))

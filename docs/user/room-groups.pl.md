@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](room-groups.md) · [Español](roo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.6 |
-| Ostatnia synchronizacja | 2026-11-08 |
+| Wersja odniesienia | 1.9.3-beta.9 |
+| Ostatnia synchronizacja | 2026-12-08 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -40,7 +40,7 @@ Grupa to jednostka sterowania wewnątrz Velair, a nie nowa encja `climate` ani `
 3. Wybierz urządzenie, którego raportowana temperatura reprezentuje własną temperaturę grupy. Nie staje się ono właścicielem grupy. Opcjonalny zewnętrzny czujnik temperatury skonfiguruj w **Room Assist**, tak jak dla niezależnego urządzenia.
 4. Wybierz wysyłanie do wszystkich urządzeń albo jednego, którego instalacja już przekazuje polecenia pozostałym.
 5. W **Użyj konfiguracji z** wybierz istniejącą konfigurację urządzenia. Najpierw wyeksportuj konfigurację, jeśli potrzebujesz kopii odzyskiwania; uwzględnij **Uczenie przygotowania**, aby zachować kalibrację.
-6. Przycisk zapisu w nagłówku otwiera **Sprawdź zmiany grupy**. Nic nie zostało jeszcze zastosowane. Przeczytaj różnice i informację o rozpoczęciu uczenia od nowa, a następnie wybierz **Potwierdź i zapisz** lub **Wróć do edycji**. Błędy walidacji i zapisu pozostają w tym procesie, aby można było poprawić wersję roboczą i ponowić próbę.
+6. Wybierz **Sprawdź zmiany grupy** u dołu edytora. Podczas edycji wersji roboczej przycisk pozostaje widoczny, gdy stopka znajduje się pod widoczną częścią ekranu. Przeczytaj różnice w konfiguracji i informację o rozpoczęciu uczenia od nowa, a następnie wybierz **Potwierdź i zapisz** lub **Wróć do edycji**. Błędy walidacji i zapisu pozostają w tym procesie, aby można było poprawić wersję roboczą i ponowić próbę.
 
 <a id="configuration-fields"></a>
 ### Pola konfiguracji
@@ -83,7 +83,7 @@ Komfort pozostaje indywidualny: panel i karty pokazują każde fizyczne urządze
 
 **Następne wydarzenia** pokazują każde urządzenie z grupą pod nazwą, zgodnie z indywidualnymi wierszami **Dzisiejszej osi czasu**. Urządzenia pokazują to samo wiążące zdarzenie grupy; Velair nie tworzy osobnych harmonogramów ani zdarzeń backendu. Wybierz nazwę urządzenia, aby otworzyć wspólny harmonogram w dniu tygodnia zdarzenia, także własny harmonogram profilu, jeśli jest jego źródłem. Planowany powrót używa programu trybu docelowego. Działa to również z karty następnych zdarzeń na pulpicie. Filtr jednego urządzenia pokazuje tylko je; filtr grupy pokazuje wszystkie.
 
-Wybierz grupę na liście, aby edytować ją w sąsiednim panelu szczegółów, tak jak w Szablonach i Sterowaniu zasilaniem. Podsumowanie wskazuje urządzenia, źródło temperatury, odbiorców oraz wspólny stan sterowania i przygotowania. Działanie w nagłówku sprawdza i zapisuje zmiany. Usunięcie z listy grup wymaga potwierdzenia. Pomoc pól wyjaśnia wybory, a przegląd wskazuje brakujące wymagane dane. Podczas edycji podsumowanie nadal opisuje zapisaną grupę aż do zapisania sprawdzonych zmian.
+Wybierz grupę na liście, aby edytować ją w sąsiednim panelu szczegółów, tak jak w Szablonach i Sterowaniu zasilaniem. Podsumowanie wskazuje urządzenia, źródło temperatury, odbiorców oraz wspólny stan sterowania i przygotowania. Przycisk u dołu edytora pozwala sprawdzić i zapisać zmiany. Usunięcie z listy grup wymaga potwierdzenia. Pomoc pól wyjaśnia wybory, a przegląd wskazuje brakujące wymagane dane. Podczas edycji podsumowanie nadal opisuje zapisaną grupę aż do zapisania sprawdzonych zmian.
 
 Diagnostyka oddziela dowody poszczególnych urządzeń od wspólnego zamiaru sterowania pokojem. Udane wywołanie usługi Home Assistant nie dowodzi ruchu zaworu ani przepływu ciepła. Przy wybranym odbiorcy Velair nie twierdzi, że bezpośrednio sterował pozostałymi.
 
@@ -125,6 +125,8 @@ To sterowanie Ręczne/Automatyczne jest oddzielne od trybu **Ręczny** przy bezp
 ## Kolejność wyświetlania
 
 Przesuwaj grupy i niezależne urządzenia istniejącymi kontrolkami kolejności w ustawieniach. Nowa grupa początkowo zajmuje pozycję najwcześniejszego urządzenia. Uporządkuj urządzenia w panelu szczegółów na karcie Grupy pomieszczeń. Przegląd rozwija grupę do kolejnych indywidualnych pozycji w tej kolejności; selektory harmonogramów pokazują jedną pozycję grupy. Obie kolejności zapisuje backend.
+
+Biblioteka **Grupy pomieszczeń** oferuje też **Przesuń w górę** i **Przesuń w dół**. Przesuwają one grupy w tej samej zapisanej kolejności jednostek: niezależne urządzenia zachowują pozycje, a grupy zamieniają się miejscami. Wynik jest współdzielony z Ustawieniami i innymi widokami jednostek. Przesunięcie jest zapisywane od razu, niezależnie od oczekujących zmian członkostwa lub konfiguracji.
 
 Lista zawiera tylko wybrane urządzenia. Nowe są dopisywane na końcu bez zmiany dotychczasowej kolejności. Strzałki służą do przesuwania, a usuwanie do odłączenia urządzenia. Długie listy można rozwinąć w całości. Zmiany składu stosowane są dopiero po sprawdzeniu i zapisaniu.
 

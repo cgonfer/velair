@@ -8,8 +8,8 @@ Traduções: [Original em inglês](shared-climate-supply.md) · [Español](share
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.6 |
-| Última sincronização | 2026-10-28 |
+| Versão de referência | 1.9.3-beta.9 |
+| Última sincronização | 2026-12-08 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -34,6 +34,8 @@ mesma ação. A lista **Fornecimentos compartilhados** representa circuitos de
 aquecimento ou resfriamento controlados, separados de agrupamentos gerais de
 termostatos.
 
+Use **Subir** e **Mover para baixo** ao lado dos fornecimentos salvos para organizar esta lista. O seletor de fornecimento no editor do cartão usa a mesma ordem. Mover um fornecimento salva sua posição independentemente de edições pendentes e preserva a configuração salva do controle automático. Consulte [Ordem das bibliotecas](usage.pt-br.md#library-order).
+
 Defina o **Nome do fornecimento**, escolhe um interruptor existente e a
 **Finalidade do fornecimento** (Aquecimento ou Resfriamento), e seleciona os
 termostatos gerenciados alimentados por esse circuito. Cada interruptor só pode
@@ -47,7 +49,7 @@ de resfriamento só responde à demanda de frio.
 Cada elemento da lista identifica a finalidade, o número de termostatos, o
 interruptor escolhido e o estado salvo do controle automático. Edite nome,
 interruptor e finalidade diretamente no resumo superior, junto do controle de
-ativação e do ícone de salvar. Cada configuração aparece uma única vez; não existe
+ativação. Cada configuração aparece uma única vez; não existe
 uma seção separada de configurações do fornecimento. **Estado do interruptor** é o
 estado observado da entidade; o resumo da lista descreve a configuração salva.
 O interruptor de ativação só altera um rascunho até salvar: pode aparecer
@@ -59,8 +61,9 @@ Use **Remover fornecimento**, o ícone de lixeira na lista, para remover um elem
 A remoção também só se aplica ao salvar. Expanda **Opções de temporização**,
 **Demanda e histerese** ou **Termostatos associados** para editar essa parte.
 A ajuda ao lado do título da funcionalidade abre um resumo e este guia.
-Mudar de fornecimento mantém as alterações não salvas. **Salvar fornecimentos**,
-o ícone no cabeçalho dos detalhes, aplica toda a lista editada, incluindo remoções.
+Mudar de fornecimento mantém as alterações não salvas. **Salvar fornecimentos**, na parte inferior do editor,
+aplica toda a lista editada, incluindo remoções. A ação permanece visível durante
+a edição de um rascunho quando o rodapé está fora da tela.
 Continua disponível no estado vazio quando você remove o último fornecimento.
 Como em Modelos e Predefinições, não existe botão separado para descartar.
 Ao sair da aba com alterações, é pedida confirmação para descartá-las;
@@ -89,7 +92,7 @@ Salve explicitamente para aplicar. Ativar o fornecimento dá ao Velair controle
 automático exclusivo do interruptor. Evite outras automatizações a controlar
 continuamente a mesma saída.
 
-Falhas ao salvar aparecem no cabeçalho dos detalhes, junto à ação de salvar.
+Falhas ao salvar aparecem junto à ação de salvar.
 Erros de configuração identificam o fornecimento, o campo e a correção; o Velair
 seleciona esse fornecimento, abre a seção e assinala e coloca o foco no campo. Erros do Home
 Assistant ou de ligação mantêm a explicação original, sem atribuí-los a outro campo.
@@ -154,7 +157,7 @@ agregam de forma independente e não têm interbloqueio entre saídas opostas.
 Use interbloqueios adequados no equipamento quando necessário.
 
 A fonte é solicitada se pelo menos um termostato associado tiver demanda válida.
-Um termostato desligado ou com direção HVAC incompatível não a solicita. Dados
+Um termostato desligado ou com direção HVAC incompatível não a solicita, exceto por um pedido válido pendente de [Desligamento do equipamento](#equipment-shutdown) controlado pelo Room Assist. Dados
 indisponíveis ou em falta produzem demanda desconhecida; não preservam um pedido
 anterior indefinidamente. Outros cômodos válidos continuam a poder solicitar.
 Sem nenhum cômodo válido solicitando, o fornecimento pede para desligar após
@@ -168,17 +171,33 @@ São usados os alvos atuais dos termostatos, incluindo alterações manuais e al
 Um painel informativo azul no início de **Demanda e histerese**, antes do seletor
 de modo, explica a prioridade do Room Assist e quando se aplica a histerese.
 
-Quando o Room Assist controla o alvo ativo de um cômodo, o fornecimento segue
-sua intenção de controle confirmada. Em aquecimento fixo, a fase `towards_upper`
-solicita calor; em resfriamento fixo, `towards_lower` solicita frio. Seus limites
-de comutação continuam a ser a referência: a histerese do fornecimento e a exceção
-do cômodo não são aplicadas novamente. O controle de intervalo nativo segue a
-direção confirmada. Um alvo assistido inválido ou pendente permanece desconhecido
-até existir uma confirmação válida.
+Quando o Room Assist controla o alvo ativo de um cômodo, o fornecimento compartilhado segue sua demanda efetiva confirmada. Na regulação normal, a fase `towards_upper` no aquecimento fixo solicita calor, e `towards_lower` no resfriamento fixo solicita resfriamento. O controle de faixa nativa segue sua direção confirmada. Os limites de comutação do Room Assist têm prioridade; a histerese do fornecimento e os ajustes por cômodo não são aplicados novamente.
 
-O alvo corrigido do termostato não é comparado com um sensor externo do cômodo.
-O Room Assist pode deixar de solicitar fornecimento mesmo que o termostato continue
-informando o mesmo alvo ajustado.
+Durante a preparação antecipada com deslocamento positivo configurado, o Room Assist também inclui a solicitação temporária de aquecimento ou resfriamento da preparação na demanda efetiva. Sua fase habitual de histerese é mantida separadamente. Por exemplo, um objetivo de aquecimento de `21 °C` com margem de preparação de `0.1 °C` pode solicitar calor até `20.9 °C`, mesmo que a fase habitual estivesse em repouso. O resfriamento para `24 °C` faz o equivalente em `24.1 °C`. O alvo temporário do dispositivo não é um novo objetivo do cômodo. Quando o extra termina, o Room Assist retoma a demanda habitual, que pode encerrar ou continuar a solicitação. O fornecimento mantém seus atrasos, tempos mínimos e agregação entre cômodos, sem uma regra separada de preparação.
+
+Só são usadas intenções de controle atuais e confirmadas. Um alvo assistido inválido ou pendente significa demanda desconhecida até haver confirmação válida. Encerrar a preparação também invalida sua solicitação temporária antiga se a restauração do alvo normal falhar.
+
+O alvo corrigido do termostato não é comparado com um sensor ambiente externo. O Room Assist pode parar de solicitar fornecimento mesmo quando o termostato ainda informa o mesmo alvo ajustado.
+
+Sem Room Assist, o fornecimento continua usando o alvo informado pelo termostato e sua histerese normal. Um deslocamento de preparação pode alterar esse alvo informado; removê-lo permite avaliar normalmente o alvo resultante. Esse caminho não ganha prioridade de preparação nem retenção especial de demanda.
+
+<a id="equipment-shutdown"></a>
+
+### Desligamento do equipamento
+
+O [Desligamento do equipamento](room-assist.pt-br.md#equipment-shutdown) opcional do Room Assist pode manter um equipamento desligado preservando a temperatura-alvo e a histerese atuais do cômodo. O Controle do fornecimento segue a mesma demanda térmica; não aplica sua própria histerese à temperatura solicitada corrigida nem trata uma partida protegida pendente como uma nova temperatura-alvo do cômodo.
+
+Quando surge demanda, o **Atraso para ligar** do Fornecimento começa imediatamente, inclusive enquanto o equipamento espera o **Tempo mínimo desligado**. Essas esperas ocorrem junto com a proteção mínima de desligamento restante do próprio fornecimento. A fonte só pode partir enquanto a demanda continuar válida e pelo menos um terminal associado tiver modo ligado compatível e temperatura-alvo disponíveis e aceitos. O equipamento não espera que a fonte ligue para aceitar seu próprio pedido de partida.
+
+Por exemplo, se restarem `60` segundos de proteção do equipamento e o Fornecimento exigir `20` segundos de demanda contínua, ambas as contagens começam com a demanda. A fonte pode partir após `60` segundos, sujeita à entrega dos comandos e à própria proteção; não se somam então outros `20` segundos. A demanda contínua de outro cômodo não reinicia esse relógio compartilhado de confirmação.
+
+Quando termina a demanda térmica agregada, o **Atraso para desligar** começa enquanto ainda está terminando o **Tempo mínimo ligado** de algum equipamento. Uma fonte já ligada é mantida até o último horário permitido, sem iniciar um novo atraso completo após a retenção do equipamento. Uma retenção mínima ligada, sozinha, não pode iniciar uma fonte desligada. Outros cômodos ainda podem solicitar a fonte; um terminal indisponível ou comando Desligado malsucedido não mantém a demanda indefinidamente.
+
+As saídas protegem equipamentos diferentes. Seus intervalos mínimos desligados começam nas próprias transições de modo ou interruptor; portanto as esperas coordenadas nem sempre são um único máximo universal. O controle automático não encurta uma proteção válida de uma saída física porque outra terminou de esperar.
+
+Se o sensor do cômodo for perdido, o Room Assist restaura o modo e a temperatura-alvo atualmente programados quando a proteção de partida permitir. O Fornecimento só muda para a estimativa nativa normal depois que a restauração for aceita. Se as leituras nativas também forem inutilizáveis, a demanda é desconhecida. Uma suspensão manual do Fornecimento permanece suspensa durante todo o processo.
+
+Use o interruptor para uma **fonte compartilhada distinta**, como um relé de solicitação da caldeira. Um interruptor que desliga indiretamente o mesmo equipamento gerenciado cria dois caminhos de comando para um dispositivo e não é aceito como segundo atuador de desligamento. O Velair não pode deduzir relações físicas arbitrárias entre interruptor e equipamento. O gráfico do Room Assist separa pedidos dos equipamentos e estados das fontes associadas; comando aceito ou estado ligado informado não comprova fluxo de calor, abertura de válvula ou operação física do compressor.
 
 <a id="timing-and-manual-control"></a>
 ## Temporização e controle manual
@@ -201,17 +220,6 @@ para desligado para respeitar o tempo mínimo desligado.
 
 Desligar fora do Velair o interruptor de um fornecimento habilitado suspende o controle automático. Uma notificação persistente do Home Assistant e uma entrada em Atividade explicam que o fornecimento foi desligado fora do Velair e permanece pausado até a retomada. O motivo também aparece junto a **Retomar automático** e no Estado ao vivo. Temperaturas disponíveis continuam visíveis durante a pausa. Use **Retomar automático** para reavaliar a demanda atual; retomar não implica ligar. Um novo atraso para ligar começa quando a demanda é confirmada, e o tempo mínimo desligado continua valendo. A suspensão é salva entre reinícios. Salvar outras alterações não a remove. Desabilitar ou excluir o fornecimento não chama o interruptor.
 
-Ligar o interruptor fora do Velair não substitui o controle automático. Quando
-todos os termostatos associados comunicam ausência de demanda, o Velair desliga
-após o atraso configurado. Se o Home Assistant confirmar que essa transição para
-desligado pertence à correção do Velair, este cria uma notificação persistente e
-uma entrada de Atividade associada ao interruptor. A mensagem identifica o
-fornecimento, explica que a ativação externa foi corrigida por não existir demanda
-estimada de calor ou frio e inclui um link para **Controle do fornecimento** para revisar ou
-desativar o controle. Não presume que a alteração foi feita por uma pessoa.
-
-Correções repetidas para o mesmo fornecimento e interruptor são informadas no máximo uma vez a cada 15 minutos durante a execução atual da integração. Reatribuir o interruptor inicia um novo período. Cada fornecimento usa uma notificação; uma correção posterior permitida substitui a anterior. Avisos de pausa têm notificação separada e limite próprio de 15 minutos; uma correção recente não oculta uma pausa posterior. Falhas de entrega ou aceitação do serviço sem transição informada para desligado não geram aviso de sucesso.
-
 Um desligar manual mais recente tem prioridade sobre um pedido de salvar ou
 retomar em curso. Retome explicitamente de novo se você quiser controle automático
 após esse desligar. A suspensão mantém-se também após migração de unidades e reinício.
@@ -223,6 +231,15 @@ físico tenha funcionado.
 
 Fornecimentos importados ficam desativados e suspensos. Revise a saída e os cômodos,
 ative, salve e retome explicitamente o controle automático quando adequado.
+
+<a id="supply-correction-notices"></a>
+## Avisos de correção do fornecimento
+
+Quando o controle automático está ativo, o Home Assistant informa que o interruptor está ligado e não há demanda estimada, o Velair solicita o desligamento após aplicar o atraso configurado. Se o estado ligado informado não tiver um comando correspondente do Velair e o Home Assistant informar uma transição para desligado associada à solicitação, o Velair publica um aviso de correção individual. A correção só conta se o contexto do Home Assistant vincular o estado desligado informado à solicitação e for possível determinar que não há demanda.
+
+Três correções para o mesmo fornecimento e interruptor em dez minutos geram um aviso de correções repetidas. Correções individuais, correções repetidas e pausas têm notificações próprias e limites independentes de uma notificação a cada 15 minutos por fornecimento e interruptor. Atribuir outro interruptor reinicia a contagem de correções repetidas. O Velair publica uma notificação persistente no Home Assistant. Se a integração Atividade estiver disponível, o Velair também adiciona uma entrada do interruptor em **Atividade**.
+
+Abra o evento de acionamento do interruptor em **Atividade** para ver se o Home Assistant mostra a ação ou automação que o causou. Se houver apenas uma mudança de estado, procure um comando ou uma atualização de estado nos registros da integração do dispositivo. Por exemplo, uma integração pode informar que o interruptor está desligado assim que recebe a solicitação e depois informar que está ligado, enquanto o relé físico permaneceu ligado o tempo todo. Os avisos descrevem os estados informados e as solicitações de desligamento do Velair. Consulte a resposta do dispositivo para verificar se o relé realmente comutou.
 
 <a id="preconditioning-master-and-performance"></a>
 ## Mestre do pré-condicionamento e desempenho

@@ -14,12 +14,14 @@ const TOPIC_PATHS = {
   preconditioningMaster: "docs/user/adaptive-preconditioning.md#preconditioning-master",
   plannedReturn: "docs/user/planned-return.md",
   roomAssist: "docs/user/room-assist.md",
+  roomAssistMinimumMargin: "docs/user/room-assist.md#minimum-control-margin",
   comfort: "docs/user/comfort.md",
   diagnostics: "docs/user/diagnostics.md",
   troubleshooting: "docs/user/troubleshooting.md",
   manualControl: "docs/user/manual-control.md",
   externalSystems: "docs/user/external-systems.md",
   sharedSupply: "docs/user/shared-climate-supply.md",
+  sharedSupplyEquipmentShutdown: "docs/user/shared-climate-supply.md#equipment-shutdown",
   roomGroups: "docs/user/room-groups.md",
 } as const;
 

@@ -31,6 +31,10 @@ class Delivery:
     commit: CommitStep | None = None
     is_current: CurrentGuard | None = None
     commit_key: Any = None
+    confirmed: Callable[[], None] | None = None
+    # Continue only when this attempt progressed a newly accepted physical mode.
+    retry_interrupted_mode: Callable[[dict[str, dict[str, Any]]], bool] | None = None
+    resumed_modes: dict[str, str] | None = None
 
 
 DeliveryResolver = Callable[[], Delivery | None]
@@ -69,6 +73,7 @@ class ClimateDeliveryCoordinator:
         self._receipts: dict[str, dict[str, dict[str, Any]]] = {}
         self._receipt_evidence: dict[str, dict[str, Any]] = {}
         self._accepted: dict[str, tuple[int, Any]] = {}
+        self._confirmed_callbacks: dict[str, tuple[int, dict[str, dict[str, Any]], Callable[[], None]]] = {}
         self._retry_counts: dict[str, int] = {}
         self._confirmation_events: dict[str, asyncio.Event] = {}
         self._confirmation_deadlines: dict[str, asyncio.TimerHandle] = {}
@@ -173,12 +178,24 @@ class ClimateDeliveryCoordinator:
                     await step()
                 resolver = self._eligible.get(entity_id)
                 if receipt and resolver is not None and not self._stopped:
+                    confirmation = self._confirmed_callbacks.get(entity_id)
+                    if confirmation is not None:
+                        # An RA update owns a newer physical target, but cannot
+                        # erase a still-unconfirmed saved mode or group member.
+                        combined = {member: dict(fields) for member, fields in confirmation[1].items()}
+                        for member, fields in receipt.items():
+                            combined.setdefault(member, {}).update(fields)
+                        receipt = combined
                     previous_acceptance = self._accepted.get(entity_id)
                     generation = self._replace(entity_id, notify=False, preserve_intent=True)
                     self._eligible_generations[entity_id] = generation
                     self._accepted[entity_id] = (generation, previous_acceptance[1] if previous_acceptance else None)
+                    if confirmation is not None:
+                        self._confirmed_callbacks[entity_id] = (generation, receipt, confirmation[2])
                     self._set_receipt(entity_id, receipt)
                     self._observe(entity_id, "success", self._success_details(entity_id, 0))
+                    if self._receipt_evidence.get(entity_id, {}).get("matches"):
+                        self._notify_delivery_confirmed(entity_id)
                     if entity_id in self._receipts:
                         self._schedule_confirmation_deadline(entity_id, generation, resolver)
             finally:
@@ -214,6 +231,7 @@ class ClimateDeliveryCoordinator:
         self._receipt_evidence.clear()
         self._confirmation_events.clear()
         self._accepted.clear()
+        self._confirmed_callbacks.clear()
         self._retry_counts.clear()
         for handle in self._confirmation_deadlines.values():
             handle.cancel()
@@ -249,6 +267,7 @@ class ClimateDeliveryCoordinator:
         self._confirmation_events.pop(entity_id, None)
         self._retry_counts.pop(entity_id, None)
         self._accepted.pop(entity_id, None)
+        self._confirmed_callbacks.pop(entity_id, None)
         current = asyncio.current_task()
         for task in list(self._tasks.get(entity_id, ())):
             if task is not current:
@@ -319,30 +338,54 @@ class ClimateDeliveryCoordinator:
             current = asyncio.current_task()
             self._owners[entity_id] = current
             try:
-                delivery = resolver()
-                if delivery is None:
-                    return "cancelled"
-                def is_current() -> bool:
-                    return (
-                        self._is_current(entity_id, generation)
-                        and self._target_valid(entity_id)
-                        and (delivery.is_current is None or delivery.is_current())
-                    )
+                while self._is_current(entity_id, generation):
+                    delivery = resolver()
+                    if delivery is None:
+                        return "cancelled"
+                    def is_current() -> bool:
+                        return (
+                            self._is_current(entity_id, generation)
+                            and self._target_valid(entity_id)
+                            and (delivery.is_current is None or delivery.is_current())
+                        )
 
-                try:
-                    with delivery_guard(lambda: is_current() and self._is_available(entity_id)):
-                        check_delivery()
-                        with capture_delivery_receipt() as receipt:
-                            await delivery.apply()
-                except DeliverySuperseded:
-                    if self._is_current(entity_id, generation) and not self._is_available(entity_id):
-                        self._observe(entity_id, "unavailable", {"retry_count": retry_count})
-                        return "unavailable"
-                    return "cancelled"
-                except asyncio.CancelledError:
-                    raise
-                except HomeAssistantError:
-                    if not catch_recoverable:
+                    receipt: dict[str, dict[str, Any]] = {}
+                    try:
+                        with delivery_guard(lambda: is_current() and self._is_available(entity_id)):
+                            check_delivery()
+                            with capture_delivery_receipt(resumed_modes=delivery.resumed_modes) as receipt:
+                                await delivery.apply()
+                    except DeliverySuperseded:
+                        if not self._is_current(entity_id, generation):
+                            return "cancelled"
+                        if not self._is_available(entity_id):
+                            self._observe(entity_id, "unavailable", {"retry_count": retry_count})
+                            return "unavailable"
+                        if (
+                            catch_recoverable
+                            and delivery.retry_interrupted_mode is not None
+                            and delivery.retry_interrupted_mode(receipt)
+                        ):
+                            continue
+                        return "cancelled"
+                    except asyncio.CancelledError:
+                        raise
+                    except HomeAssistantError:
+                        if not catch_recoverable:
+                            self._observe(
+                                entity_id,
+                                "failed",
+                                {
+                                    "message": "Home Assistant service call failed",
+                                    "retry_count": retry_count,
+                                },
+                            )
+                            raise
+                        _LOGGER.warning(
+                            "Climate delivery failed for %s; recovery will re-resolve current intent",
+                            entity_id,
+                            exc_info=True,
+                        )
                         self._observe(
                             entity_id,
                             "failed",
@@ -351,27 +394,18 @@ class ClimateDeliveryCoordinator:
                                 "retry_count": retry_count,
                             },
                         )
-                        raise
-                    _LOGGER.warning(
-                        "Climate delivery failed for %s; recovery will re-resolve current intent",
-                        entity_id,
-                        exc_info=True,
-                    )
-                    self._observe(
-                        entity_id,
-                        "failed",
-                        {
-                            "message": "Home Assistant service call failed",
-                            "retry_count": retry_count,
-                        },
-                    )
-                    return "failed"
+                        return "failed"
+                    break
+                else:
+                    return "cancelled"
                 if not is_current():
                     return "cancelled"
                 acceptance_key = (generation, delivery.commit_key)
                 already_accepted = self._accepted.get(entity_id) == acceptance_key
                 self._accepted[entity_id] = acceptance_key
                 self._set_receipt(entity_id, receipt)
+                if delivery.resumed_modes is not None:
+                    delivery.resumed_modes.clear()
                 if delivery.commit is not None and not already_accepted:
                     try:
                         await delivery.commit(is_current)
@@ -382,6 +416,10 @@ class ClimateDeliveryCoordinator:
                             "Climate delivery side-effect commit failed for %s",
                             entity_id,
                         )
+                if delivery.confirmed is not None and is_current():
+                    self._confirmed_callbacks[entity_id] = (generation, receipt, delivery.confirmed)
+                    if receipt and self._receipt_evidence.get(entity_id, {}).get("matches"):
+                        self._notify_delivery_confirmed(entity_id)
                 return "success"
             finally:
                 if self._owners.get(entity_id) is current:
@@ -571,9 +609,17 @@ class ClimateDeliveryCoordinator:
         retries = self._retry_counts.get(entity_id, 0)
         self._receipt_evidence[entity_id] = evidence
         self._receipt_confirmed(receipt)
+        self._notify_delivery_confirmed(entity_id)
         self._observe(entity_id, "recovered" if retries else "confirmation_confirmed", {
             **evidence, "retry_count": retries,
         })
+
+    @callback
+    def _notify_delivery_confirmed(self, entity_id: str) -> None:
+        """Complete opt-in durable work after acceptance and observed confirmation."""
+        pending = self._confirmed_callbacks.pop(entity_id, None)
+        if pending is not None and self._is_current(entity_id, pending[0]):
+            pending[2]()
 
     async def _async_wait_confirmation(self, entity_id: str, generation: int, delay: float) -> bool:
         """Wait for existing state events within one fixed retry deadline."""

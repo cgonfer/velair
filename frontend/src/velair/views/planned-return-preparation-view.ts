@@ -1,3 +1,6 @@
+import { dictionaryLabel, languageFromHass } from "../i18n";
+import { presetActionLabel, renderPresetReference } from "./preset-reference";
+import { presetReferenceStyles } from "../styles/preset-reference-styles";
 import { controlUnitName } from "../domain/control-units";
 import { css, html, nothing } from "lit";
 import type { HomeAssistant, PlannedReturnPreparation, ScheduleResponse } from "../types";
@@ -30,6 +33,7 @@ const categoryKeys = {
 const categoryIcons = { adaptive: "mdi:clock-fast", arrival_only: "mdi:home-clock-outline", none: "mdi:minus-circle-outline" };
 
 export const plannedReturnPreparationStyles = css`
+  ${presetReferenceStyles}
   .room-preparation { margin-top: 20px; border-top: 1px solid var(--divider-color); padding-top: 8px; }
   .preparation-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; width: 100%; min-height: 44px; padding: 8px 0; text-align: start; border-color: transparent; background: transparent; }
   .preparation-toggle:hover { background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent); }
@@ -49,8 +53,8 @@ export const plannedReturnPreparationStyles = css`
   .preparation-room-name small, .preparation-reason, .preparation-detail { display: block; margin: 0; color: var(--secondary-text-color); font-size: 14px; line-height: 1.5; }
   .preparation-room-status > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
   .preparation-room-status ha-icon { --mdc-icon-size: 18px; flex-shrink: 0; color: var(--secondary-text-color); }
-  .preparation-room[data-state="preparing"] .preparation-room-status ha-icon { color: var(--primary-color); }
-  .preparation-room[data-state="reached"] .preparation-room-status ha-icon { color: var(--success-color, #2e7d32); }
+  .preparation-room[data-state="preparing"] .preparation-room-status > span > ha-icon { color: var(--primary-color); }
+  .preparation-room[data-state="reached"] .preparation-room-status > span > ha-icon { color: var(--success-color, #2e7d32); }
   .room-preparation .preparation-help { margin: 8px 0 0; font-size: 14px; }
   @container (max-width: 540px) {
     .preparation-toggle > strong { flex: 1; }
@@ -86,6 +90,8 @@ export function renderPlannedReturnPreparation(options: {
         const schedule = zone.schedule_source === "default" ? t("modeDefault") : zone.schedule_source === "paused" ? t("plannedReturnPreparationSchedulePaused") : profile?.name ?? t("plannedReturnPreparationProfile");
         const target = zone.target;
         const temperature = target?.temperature != null ? `${target.temperature}` : target?.target_temp_low != null && target?.target_temp_high != null ? `${target.target_temp_low}–${target.target_temp_high}` : null;
+        const action = presetActionLabel(t, zone.target_action, target?.hvac_mode, (mode) => dictionaryLabel(languageFromHass(hass), "hvacModes", mode));
+        const goal = action ?? (temperature !== null ? t("plannedReturnPreparationTarget", { temperature, unit: data?.temperature_unit ?? "" }) : null);
         const stateKey = `plannedReturnPreparationState_${zone.state}` as TranslationKey;
         const labelKey = !arrival || (zone.preparation === "arrival_only" && zone.state === "pending")
           ? `plannedReturnPreparationCategory_${zone.preparation}` as TranslationKey
@@ -98,12 +104,12 @@ export function renderPlannedReturnPreparation(options: {
             ${zone.reason && zone.reason !== zone.preconditioning_dependency?.reason ? html`<span class="preparation-reason">${t(plannedReturnPreparationReasons[zone.reason] ?? "plannedReturnPreparationReasonUnknown")}</span>` : nothing}
             ${renderPreconditioningDependency(zone.preconditioning_dependency, t, displayTime, zone.preconditioning_dependency ? controlUnitName(data, hass, zone.preconditioning_dependency.master_entity_id) : undefined)}
             ${arrival && zone.start_at ? html`<span class="preparation-detail">${t("plannedReturnPreparationPlannedStart", { time: displayTime(zone.start_at) })}</span>` : nothing}
-            ${arrival && temperature !== null ? html`<span class="preparation-detail">${t("plannedReturnPreparationTarget", { temperature, unit: data?.temperature_unit ?? "" })}</span>` : nothing}
+            ${arrival && goal !== null ? html`<span class="preparation-detail preset-goal"><span>${goal}</span>${renderPresetReference(t, zone)}</span>` : nothing}
           </div>
         </li>`;
       })}
       ${!preparation.zones.length ? html`<li class="preparation-help">${t("plannedReturnPreparationNoRooms")}</li>` : nothing}
-      ${!arrival ? html`<li class="preparation-help">${t("plannedReturnPreparationConfigurationHelp")}</li>` : nothing}
+      ${!arrival ? html`<li class="preparation-help">${t("plannedReturnPreparationSetupHelp")}</li>` : nothing}
     </ul>
   </div>`;
 }

@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import { documentationDestination, type DocumentationTopic } from "../domain/documentation";
 import type { TranslationKey } from "../translations";
 import type { HomeAssistant } from "../types";
@@ -12,6 +12,8 @@ type DocumentationHelpOptions = {
   title?: TranslationKey;
   summary?: TranslationKey;
   label?: TranslationKey;
+  inline?: boolean;
+  action?: TemplateResult;
 };
 
 const TOPIC_COPY: Record<DocumentationTopic, { title: TranslationKey; summary: TranslationKey }> = {
@@ -23,31 +25,33 @@ const TOPIC_COPY: Record<DocumentationTopic, { title: TranslationKey; summary: T
   preconditioningMaster: { title: "preconditioningMaster", summary: "preconditioningMasterHelp" },
   plannedReturn: { title: "plannedReturn", summary: "plannedReturnPreparationHelp" },
   roomAssist: { title: "roomSensorIntroTitle", summary: "roomSensorIntroDetail" },
+  roomAssistMinimumMargin: { title: "roomSensorAssistMinimumMargin", summary: "roomSensorAssistMinimumMarginHelp" },
   comfort: { title: "comfortIntroTitle", summary: "comfortIntroDetail" },
   diagnostics: { title: "diagnostics", summary: "diagnosticsDescription" },
   troubleshooting: { title: "diagnostics", summary: "diagnosticsDescription" },
   manualControl: { title: "externalChangePolicy", summary: "externalChangePolicyDescription" },
   externalSystems: { title: "externalSystems", summary: "externalSystemsDescription" },
   sharedSupply: { title: "sharedDemandTitle", summary: "sharedDemandDescription" },
+  sharedSupplyEquipmentShutdown: { title: "supplyControl", summary: "equipmentShutdownSupplyHelp" },
   roomGroups: { title: "roomGroups", summary: "roomGroupsDescription" },
 };
 
-function openDocumentationDialog(event: Event) {
+export function openDocumentationDialog(event: Event) {
   event.stopPropagation();
   const trigger = event.currentTarget as HTMLButtonElement;
   const dialog = trigger.parentElement?.querySelector<HTMLDialogElement>("dialog");
   if (dialog && !dialog.open) dialog.showModal();
 }
 
-function closeDocumentationDialog(event: Event) {
+export function closeDocumentationDialog(event: Event) {
   event.stopPropagation();
   (event.currentTarget as HTMLElement).closest<HTMLDialogElement>("dialog")?.close();
 }
 
-function restoreTriggerFocus(event: Event) {
+export function restoreTriggerFocus(event: Event) {
   event.stopPropagation();
   const dialog = event.currentTarget as HTMLDialogElement;
-  const trigger = dialog.parentElement?.querySelector<HTMLButtonElement>(".documentation-help-button");
+  const trigger = dialog.parentElement?.querySelector<HTMLButtonElement>(".documentation-help-button, [data-dialog-trigger]");
   if (trigger?.isConnected) trigger.focus();
 }
 
@@ -60,10 +64,10 @@ export function handleDialogClick(event: MouseEvent) {
     || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 }
 
-function handleDialogKeydown(event: KeyboardEvent) {
+export function handleDialogKeydown(event: KeyboardEvent) {
   if (event.key !== "Tab") return;
   const dialog = event.currentTarget as HTMLDialogElement;
-  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]"));
+  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])"));
   const first = focusable[0];
   const last = focusable.at(-1);
   const target = event.composedPath()[0];
@@ -95,12 +99,11 @@ export function renderDocumentationHelp(
   const label = options.label
     ? host._t(options.label)
     : host._t("documentationHelpFor", { topic: title });
-  return html`<span class="documentation-help">
-    <button class="documentation-help-button" type="button" aria-haspopup="dialog"
-      aria-label=${label} title=${label} @click=${openDocumentationDialog}>
-      <ha-icon icon="mdi:help-circle-outline" aria-hidden="true"></ha-icon>
-    </button>
-    <dialog class="documentation-dialog" aria-label=${title}
+  return html`<span class=${options.inline ? "documentation-help documentation-help-inline" : "documentation-help"}><button
+      class="documentation-help-button" type="button" aria-haspopup="dialog"
+      aria-label=${label} title=${label} @click=${openDocumentationDialog}>${
+        options.inline ? title : html`<ha-icon icon="mdi:help-circle-outline" aria-hidden="true"></ha-icon>`
+      }</button><dialog class="documentation-dialog" aria-label=${title}
       @click=${handleDialogClick} @keydown=${handleDialogKeydown} @close=${restoreTriggerFocus}>
       <header class="documentation-dialog-header">
         <h2>${title}</h2>
@@ -111,9 +114,9 @@ export function renderDocumentationHelp(
       </header>
       <p class="documentation-dialog-summary">${host._t(options.summary ?? copy.summary)}</p>
       <footer class="documentation-dialog-footer">
+        ${options.action ?? nothing}
         ${renderGuide(host, topic, "documentationViewGuide")}
         ${topic === "diagnostics" ? renderGuide(host, "troubleshooting", "documentationTroubleshooting") : ""}
       </footer>
-    </dialog>
-  </span>`;
+    </dialog></span>`;
 }

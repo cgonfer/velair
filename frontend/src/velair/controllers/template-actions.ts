@@ -1,4 +1,5 @@
 import { controlUnitIds } from "../domain/control-units";
+import { configurationFingerprint } from "../domain/day-layouts";
 import { commitApplication, newTemplateApplication } from "./template-application";
 import { backendErrorMessage } from "../domain/backend-errors";
 import { ACTION_SET_CLIMATE_OPTIONS, ACTION_SET_TEMPERATURE, WEEKDAYS } from "../constants";
@@ -7,6 +8,7 @@ import { cancelTemplatePreview, refreshTemplatePreview, templateDraftFingerprint
 import {
   newTemplateKey,
   templateApplyTargetKey,
+  templateLabel,
   toggleTemplateApplyTarget,
   uniqueTemplateName,
 } from "../domain/templates";
@@ -30,7 +32,9 @@ export type TemplateActionsHost = {
   _selectedEntity?: string;
   _selectedTemplateKey: string;
   _selectedWeekday: string;
-  _templateAction?: "save" | "delete";
+  _newTemplateDraft?: ScheduleTemplate;
+  _newTemplateSaveError?: string;
+  _templateAction?: "save" | "delete" | "order";
   _templateApplyOpen: boolean;
   _templateApplyTargets: Set<string>;
   _templateDirty: boolean;
@@ -64,10 +68,17 @@ export function asTemplateActionsHost(host: unknown): TemplateActionsHost {
   return host as TemplateActionsHost;
 }
 
+function confirmTemplateDiscard(host: TemplateActionsHost): boolean {
+  return !(host._templateDirty || host._templateApplication?.dirty)
+    || window.confirm(host._t("discardUnsavedChanges"));
+}
+
 export function selectTemplate(host: TemplateActionsHost, key: string): void {
   if (host._applyingTemplateTargets) return;
-  if (key !== host._selectedTemplateKey && host._templateApplication?.dirty && !window.confirm(host._t("discardUnsavedChanges"))) return;
-  if (key !== host._selectedTemplateKey) host._templateApplication = undefined;
+  if (key !== host._selectedTemplateKey) {
+    if (!confirmTemplateDiscard(host)) return;
+    host._templateApplication = undefined;
+  }
   host._selectedTemplateKey = key;
   const template = host._scheduleTemplates().find((item: ScheduleTemplate) => item.key === key);
   if (host._templateDraftKey !== key) {
@@ -103,12 +114,16 @@ export async function selectScheduleTemplate(host: TemplateActionsHost, key: str
 
 export function resetTemplateDraft(host: TemplateActionsHost, template?: ScheduleTemplate): void {
   if (host._templateDraftKey !== template?.key) host._templateApplication = undefined;
+  host._newTemplateDraft = undefined;
+  host._newTemplateSaveError = undefined;
   cancelTemplatePreview(host);
   host._templateImpact = undefined;
   host._templatePreviewError = undefined;
   host._templateLinkedDaysOpen = false;
   host._templateConfigurationRevision = host._data?.configuration_revision;
   host._templateDraftKey = template?.key ?? "";
+  host._templateNameDraftKey = host._templateDraftKey;
+  host._templateNameDraft = template ? templateLabel(template) : "";
   host._templateDraftBlocks = template ? normalizeTemplateDraftBlocks(template.blocks) : [];
   host._templateDirty = false;
 }
@@ -162,39 +177,53 @@ export function templateNameInputValue(host: TemplateActionsHost, template: Sche
 export function updateTemplateNameDraft(host: TemplateActionsHost, key: string, value: string): void {
   host._templateNameDraftKey = key;
   host._templateNameDraft = value;
-  host._templateDirty = true;
+  updateTemplateDirty(host);
   host._saveMessage = undefined;
 }
 
-export async function createTemplate(host: TemplateActionsHost): Promise<void> {
-  if (!host._api() || host._templateAction || host._applyingTemplateTargets) return;
-  if (host._templateApplication?.dirty && !window.confirm(host._t("discardUnsavedChanges"))) return;
-  host._templateApplication = undefined;
-  const api = host._api();
-  if (!api || host._templateAction || host._applyingTemplateTargets) {
-    return;
+export function updateTemplateDirty(host: TemplateActionsHost): void {
+  const saved = host._scheduleTemplates().find(template => template.key === host._templateDraftKey);
+  if (!saved) return;
+
+  host._templateDirty = templateNameInputValue(host, saved).trim() !== host._templateLabel(saved).trim()
+    || templateBlocksChanged(host, saved);
+  if (host._templateDirty) return;
+
+  host._templateImpact = undefined;
+  host._templatePreviewError = undefined;
+  host._templateLinkedDaysOpen = false;
+  host._templateConfigurationRevision = host._data?.configuration_revision;
+}
+
+function templateBlocksChanged(host: TemplateActionsHost, saved: ScheduleTemplate): boolean {
+  const savedDraft = normalizeTemplateDraftBlocks(saved.blocks);
+  const savedBlocks = normalizeTemplateBlocks(host, savedDraft);
+  const draftBlocks = normalizeTemplateBlocks(host, host._templateDraftBlocks);
+  if (!savedBlocks.ok || !draftBlocks.ok) {
+    return configurationFingerprint(savedDraft) !== configurationFingerprint(host._templateDraftBlocks);
   }
 
-  const key = host._newTemplateKey();
-  const name = host._uniqueTemplateName(host._t("newTemplate"));
+  // Preview may allocate an identity for a legacy block. Only compare already saved identities.
+  const comparableDraftBlocks = draftBlocks.blocks.map((block, index) => ({
+    ...block,
+    slot_id: savedBlocks.blocks[index]?.slot_id ? block.slot_id : undefined,
+  }));
+  return configurationFingerprint(savedBlocks.blocks) !== configurationFingerprint(comparableDraftBlocks);
+}
 
-  host._templateAction = "save";
+export function createTemplate(host: TemplateActionsHost): boolean {
+  if (!host._api() || host._templateAction || host._applyingTemplateTargets || !confirmTemplateDiscard(host)) return false;
+  const template = { key: host._newTemplateKey(), name: host._uniqueTemplateName(host._t("newTemplate")), blocks: [] };
+  host._templateApplication = undefined;
+  host._templateApplyOpen = false;
+  host._templateApplyTargets = new Set();
+  host._selectedTemplateKey = "";
+  host._resetTemplateDraft(template);
+  host._newTemplateDraft = template;
+  host._templateDirty = true;
   host._error = undefined;
   host._saveMessage = undefined;
-  try {
-    const data = await api.setScheduleTemplate(key, name, []);
-    if (host._isScheduleResponseCurrent?.(data) === false) return;
-    host._applyScheduleData(data);
-    host._selectedTemplateKey = key;
-    host._templateNameDraftKey = key;
-    host._templateNameDraft = name;
-    host._resetTemplateDraft(host._scheduleTemplates().find((template: ScheduleTemplate) => template.key === key));
-    host._showSuccess(host._t("templateSaved"));
-  } catch (error) {
-    host._error = backendErrorMessage(error, host._t("unableSaveTemplate"));
-  } finally {
-    host._templateAction = undefined;
-  }
+  return true;
 }
 
 export async function saveSelectedTemplateFromLibrary(
@@ -205,44 +234,59 @@ export async function saveSelectedTemplateFromLibrary(
   if (!api || host._templateAction || host._applyingTemplateTargets) {
     return;
   }
+  const creating = host._newTemplateDraft?.key === template.key;
+  const reportError = (message: string) => {
+    if (creating) host._newTemplateSaveError = message;
+    else host._error = message;
+  };
 
   const name = host._templateNameInputValue(template).trim();
   if (!name) {
-    host._error = host._t("templateNameRequired");
+    reportError(host._t("templateNameRequired"));
     return;
   }
   const normalized = normalizeTemplateBlocks(host, host._templateDraftBlocks);
   if (!normalized.ok) {
-    host._error = normalized.error;
+    reportError(normalized.error);
     return;
   }
 
   host._templateAction = "save";
   host._error = undefined;
+  host._newTemplateSaveError = undefined;
   host._saveMessage = undefined;
   try {
-    const impact = await refreshTemplatePreview(host);
-    if (!impact) { host._templateLinkedDaysOpen = true; host._error = host._templatePreviewError; return; }
-    const assignments = templateImpactAssignments(host, impact);
-    if (!assignments || impact.preview.pending?.length || impact.preview.destination_errors?.length) {
-      host._templateLinkedDaysOpen = true;
-      return;
+    let blocks = normalized.blocks;
+    let expectedRevision = host._data?.configuration_revision;
+    let assignments: ReturnType<typeof templateImpactAssignments>;
+    if (!creating) {
+      const impact = await refreshTemplatePreview(host);
+      if (!impact) { host._templateLinkedDaysOpen = true; host._error = host._templatePreviewError; return; }
+      assignments = templateImpactAssignments(host, impact);
+      if (!assignments || impact.preview.pending?.length || impact.preview.destination_errors?.length) {
+        host._templateLinkedDaysOpen = true;
+        return;
+      }
+      blocks = impact.preview.template.blocks;
+      expectedRevision = impact.preview.configuration_revision;
     }
     const snapshot = templateDraftFingerprint(host, false);
-    const data = await api.setScheduleTemplate(template.key, name, impact.preview.template.blocks, {
-      expected_revision: impact.preview.configuration_revision, assignments,
+    const data = await api.setScheduleTemplate(template.key, name, blocks, {
+      expected_revision: expectedRevision, ...(assignments ? { assignments } : {}),
     });
     if (host._isScheduleResponseCurrent?.(data) === false) return;
     const unchanged = snapshot === templateDraftFingerprint(host, false);
     host._applyScheduleData(data);
     if (!unchanged) return;
+    const saved = host._scheduleTemplates().find(item => item.key === template.key);
+    if (creating && !saved) { reportError(host._t("unableSaveTemplate")); return; }
     host._selectedTemplateKey = template.key;
     host._templateNameDraftKey = template.key;
     host._templateNameDraft = name;
-    host._resetTemplateDraft(host._scheduleTemplates().find((item: ScheduleTemplate) => item.key === template.key));
+    host._resetTemplateDraft(saved);
     host._showSuccess(host._t("templateSaved"));
   } catch (error) {
-    host._error = backendErrorMessage(error, host._t("unableSaveTemplate"));
+    reportError(backendErrorMessage(error, host._t("unableSaveTemplate")));
   } finally {
     host._templateAction = undefined;
   }

@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Modalità"
+        "name": "Modalità",
+        "state": {
+          "default": "Predefinito",
+          "manual": "Manuale"
+        }
       }
     },
     "switch": {
@@ -205,20 +209,24 @@
           "description": "Ometti per conservare la modalità. Per spegnere usa replace con turn_off."
         },
         "fan_mode": {
-          "name": "Modalità ventola"
+          "name": "Modalità ventola",
+          "description": "Modalità ventola salvata nel preset condiviso di Velair. Ometti per conservare l’impostazione salvata."
         },
         "preset_mode": {
           "name": "Preset del dispositivo",
           "description": "Modalità preset del dispositivo, distinta dal preset condiviso di Velair."
         },
         "swing_mode": {
-          "name": "Modalità oscillazione"
+          "name": "Modalità oscillazione",
+          "description": "Modalità oscillazione salvata nel preset condiviso di Velair. Ometti per conservare l’impostazione salvata."
         },
         "swing_horizontal_mode": {
-          "name": "Modalità oscillazione orizzontale"
+          "name": "Modalità oscillazione orizzontale",
+          "description": "Modalità oscillazione orizzontale salvata nel preset condiviso di Velair. Ometti per conservare l’impostazione salvata."
         },
         "humidity": {
-          "name": "Umidità obiettivo"
+          "name": "Umidità obiettivo",
+          "description": "Umidità obiettivo salvata nel preset condiviso di Velair. Ometti per conservare l’impostazione salvata."
         },
         "operation": {
           "name": "Operazione",
@@ -316,6 +324,10 @@
         "profile_id": {
           "name": "ID del profilo",
           "description": "ID stabile del Profilo, oppure null in YAML per usare esplicitamente l’orario Predefinito della zona."
+        },
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
         }
       }
     },
@@ -336,8 +348,310 @@
         "until_next_block": {
           "name": "Fino al prossimo blocco",
           "description": "Termina questa pausa all’inizio del prossimo blocco programmato. La scadenza viene fissata alla richiesta e non segue successive modifiche alla programmazione. Non può essere combinato con duration_minutes. Fallisce se non esistono blocchi futuri; gli altri motivi di pausa restano attivi."
+        },
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "duration_minutes": {
+          "name": "Durata",
+          "description": "Durata di questo motivo di pausa in minuti. Ometti per una pausa a tempo indeterminato. Non può essere combinata con until_next_block."
+        },
+        "action": {
+          "name": "Azione durante la pausa",
+          "description": "Azione facoltativa da applicare immediatamente quando la zona viene messa in pausa."
+        },
+        "pause_id": {
+          "name": "ID pausa",
+          "description": "Identificatore stabile facoltativo del motivo per un’automazione. Riutilizzandolo si aggiorna solo quel motivo; omettendolo si sostituiscono tutti i motivi con un’unica pausa manuale."
         }
       }
+    },
+    "get_notification_text": {
+      "name": "Ottieni testo di notifica",
+      "description": "Restituisce modelli di titolo e messaggio per una notifica di blueprint Velair nella lingua generale di Home Assistant, con ripiego sull’inglese. Questa azione restituisce solo testo; non crea notifiche né modifica il controllo climatico.",
+      "fields": {
+        "notification": {
+          "name": "Notifica",
+          "description": "Notifica del blueprint da tradurre. Sostituisci i segnaposto nominati restituiti con i valori del contesto dell’automazione prima di visualizzarla."
+        }
+      }
+    },
+    "boost": {
+      "name": "Incremento",
+      "description": "Sostituisce temporaneamente il controllo di una zona con un obiettivo assoluto, un intervallo di temperature obiettivo o uno scostamento calcolato una sola volta dalla temperatura attualmente impostata sul dispositivo. Al termine applica il normale comportamento di ritorno dell’incremento.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Scostamento di temperatura",
+          "description": "Differenza con segno nell’unità di temperatura configurata in Home Assistant, calcolata una sola volta dalla temperatura impostata comunicata dal dispositivo prima dell’avvio dell’incremento. Sposta l’intero intervallo. Non può essere combinata con obiettivi assoluti. I limiti del dispositivo riducono la regolazione e creano una notifica persistente; il normale arrotondamento al passo di temperatura non la crea."
+        },
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "temperature": {
+          "name": "Temperatura obiettivo",
+          "description": "Obiettivo assoluto singolo dell’incremento. Lascia vuoto se usi un intervallo di temperature obiettivo o uno scostamento di temperatura."
+        },
+        "target_temp_low": {
+          "name": "Temperatura obiettivo minima",
+          "description": "Obiettivo inferiore dell’incremento per un intervallo di temperature. Usalo insieme all’obiettivo superiore e lascia vuoto l’obiettivo singolo."
+        },
+        "target_temp_high": {
+          "name": "Temperatura obiettivo massima",
+          "description": "Obiettivo superiore dell’incremento per un intervallo di temperature. Usalo insieme all’obiettivo inferiore e lascia vuoto l’obiettivo singolo."
+        },
+        "duration_minutes": {
+          "name": "Durata",
+          "description": "Durata dell’incremento in minuti."
+        },
+        "hvac_mode": {
+          "name": "Modalità HVAC",
+          "description": "Modalità facoltativa da applicare prima dell’incremento. Se omessa, viene mantenuta la modalità attuale quando l’entità climatica è già accesa."
+        },
+        "fan_mode": {
+          "name": "Modalità ventola",
+          "description": "Modalità ventola facoltativa da applicare durante l’incremento, se supportata."
+        },
+        "preset_mode": {
+          "name": "Preset del dispositivo",
+          "description": "Preset del dispositivo facoltativo da applicare durante l’incremento, se supportato."
+        },
+        "swing_mode": {
+          "name": "Modalità oscillazione",
+          "description": "Modalità oscillazione facoltativa da applicare durante l’incremento, se supportata."
+        },
+        "swing_horizontal_mode": {
+          "name": "Modalità oscillazione orizzontale",
+          "description": "Modalità oscillazione orizzontale facoltativa da applicare durante l’incremento, se supportata."
+        },
+        "humidity": {
+          "name": "Umidità obiettivo",
+          "description": "Umidità obiettivo facoltativa da applicare durante l’incremento, se supportata."
+        }
+      }
+    },
+    "set_temperature": {
+      "name": "Imposta temperatura",
+      "description": "Imposta un obiettivo singolo o un intervallo di temperature obiettivo con limite inferiore e superiore per un’entità climatica tramite Home Assistant.",
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "temperature": {
+          "name": "Temperatura obiettivo",
+          "description": "Temperatura obiettivo singola. Lascia vuoto se usi un intervallo di temperature obiettivo con limite inferiore e superiore."
+        },
+        "target_temp_low": {
+          "name": "Temperatura obiettivo minima",
+          "description": "Obiettivo inferiore di un intervallo di temperature. Usalo insieme all’obiettivo superiore e lascia vuoto l’obiettivo singolo."
+        },
+        "target_temp_high": {
+          "name": "Temperatura obiettivo massima",
+          "description": "Obiettivo superiore di un intervallo di temperature. Usalo insieme all’obiettivo inferiore e lascia vuoto l’obiettivo singolo."
+        },
+        "hvac_mode": {
+          "name": "Modalità HVAC",
+          "description": "Modalità facoltativa da applicare prima di impostare la temperatura. Se omessa, viene mantenuta la modalità attuale quando l’entità climatica è già accesa."
+        },
+        "fan_mode": {
+          "name": "Modalità ventola",
+          "description": "Modalità ventola facoltativa da applicare se l’entità climatica la supporta."
+        },
+        "preset_mode": {
+          "name": "Preset del dispositivo",
+          "description": "Preset del dispositivo facoltativo da applicare se l’entità climatica lo supporta."
+        },
+        "swing_mode": {
+          "name": "Modalità oscillazione",
+          "description": "Modalità oscillazione facoltativa da applicare se l’entità climatica la supporta."
+        },
+        "swing_horizontal_mode": {
+          "name": "Modalità oscillazione orizzontale",
+          "description": "Modalità oscillazione orizzontale facoltativa da applicare se l’entità climatica la supporta."
+        },
+        "humidity": {
+          "name": "Umidità obiettivo",
+          "description": "Umidità obiettivo facoltativa da applicare se l’entità climatica la supporta."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "Imposta modalità HVAC",
+      "description": "Imposta una modalità HVAC diversa da off per un dispositivo climatico controllato localmente da Velair senza inviare una temperatura obiettivo.",
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "hvac_mode": {
+          "name": "Modalità HVAC",
+          "description": "Modalità diversa da off dichiarata come supportata dall’entità climatica selezionata."
+        }
+      }
+    },
+    "apply_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Dispositivo climatico gestito a cui applicare la programmazione attuale. Ometti per applicare le programmazioni attuali a tutti i dispositivi climatici gestiti."
+        },
+        "hvac_mode": {
+          "name": "Modalità HVAC",
+          "description": "Modalità sostitutiva facoltativa da usare durante l’applicazione della programmazione attuale."
+        }
+      },
+      "name": "Applica programmazione",
+      "description": "Applica subito il blocco attualmente attivo della programmazione."
+    },
+    "cancel_boost": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        }
+      },
+      "name": "Annulla incremento",
+      "description": "Annulla un incremento attivo e riporta immediatamente il dispositivo climatico all’obiettivo esplicito della programmazione attuale o allo stato precedente all’incremento."
+    },
+    "pause": {
+      "fields": {
+        "duration_minutes": {
+          "name": "Durata",
+          "description": "Durata della pausa in minuti. Ometti per sospendere la programmazione automatica a tempo indeterminato."
+        }
+      },
+      "name": "Pausa",
+      "description": "Sospende temporaneamente l’esecuzione automatica delle programmazioni."
+    },
+    "resume": {
+      "name": "Riprendi",
+      "description": "Riprende l’esecuzione automatica delle programmazioni e applica la programmazione attuale."
+    },
+    "resume_zone": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "apply_current_schedule": {
+          "name": "Applica programmazione attuale",
+          "description": "Applica il blocco della programmazione attualmente attivo per questo dispositivo climatico dopo la ripresa, se presente."
+        },
+        "pause_id": {
+          "name": "ID pausa",
+          "description": "Identificatore stabile facoltativo del motivo. Se fornito, viene rimosso solo quel motivo."
+        },
+        "resume_all": {
+          "name": "Riprendi tutto",
+          "description": "Rimuove esplicitamente tutti i motivi di pausa. Non può essere combinato con ID pausa; omettendo entrambi i campi si mantiene il comportamento precedente di ripresa completa."
+        }
+      },
+      "name": "Riprendi zona",
+      "description": "Rimuove un motivo di pausa identificato, oppure tutti i motivi quando pause_id è omesso per compatibilità con il comportamento precedente."
+    },
+    "set_daily_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "weekday": {
+          "name": "Giorno della settimana",
+          "description": "Giorno della settimana di cui sostituire la programmazione. Usa l’identificatore in inglese, ad esempio monday."
+        },
+        "blocks": {
+          "name": "Blocchi della programmazione",
+          "description": "Fornisci esattamente uno dei campi blocks o template_link. I blocchi usano start e preset_key per un preset Velair collegato, oppure impostazioni definite direttamente nel blocco. I blocchi di temperatura richiedono un obiettivo; temperature_only true conserva la modalità HVAC, incluso off, e non può includere modalità o opzioni del dispositivo. I blocchi di sola modalità richiedono action set_hvac_mode e un hvac_mode diverso da off. I blocchi di spegnimento richiedono start e action turn_off."
+        },
+        "template_link": {
+          "name": "Collegamento al modello",
+          "description": "Collega questo giorno a un modello. Usa mode hours con template_key e bindings indicizzati per slot_id, oppure mode full con template_key e senza bindings. Se mode è omesso, viene usato hours. Usa al posto di blocks."
+        },
+        "unlink_template": {
+          "name": "Scollega modello",
+          "description": "Sostituisce esplicitamente un collegamento al modello con blocchi indipendenti."
+        },
+        "expected_revision": {
+          "name": "Revisione della configurazione",
+          "description": "Revisione della configurazione restituita da Velair, obbligatoria quando si modificano riferimenti condivisi."
+        }
+      },
+      "name": "Imposta programmazione giornaliera",
+      "description": "Sostituisce la programmazione di un giorno della settimana per un’entità climatica gestita."
+    },
+    "clear_schedule": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "weekday": {
+          "name": "Giorno della settimana",
+          "description": "Giorno della settimana da cancellare. Ometti per cancellare tutti i giorni. Usa l’identificatore in inglese, ad esempio monday."
+        }
+      },
+      "name": "Cancella programmazione",
+      "description": "Cancella la programmazione di un giorno della settimana, o di tutti i giorni se weekday è omesso, per un’entità climatica gestita."
+    },
+    "enable_room_sensor_assist": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        }
+      },
+      "name": "Abilita l’assistenza tramite sensore ambientale",
+      "description": "Abilita l’assistenza tramite sensore ambientale per un’entità climatica gestita con un sensore di temperatura ambiente configurato o una programmazione dei sensori abilitata."
+    },
+    "disable_room_sensor_assist": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        }
+      },
+      "name": "Disabilita l’assistenza tramite sensore ambientale",
+      "description": "Disabilita l’assistenza tramite sensore ambientale per un’entità climatica gestita e ripristina l’obiettivo programmato attuale quando necessario."
+    },
+    "set_external_change_policy": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        },
+        "policy": {
+          "name": "Criterio per le modifiche esterne",
+          "description": "Usa keep_automatic per riapplicare il controllo automatico, until_next_block per mantenere la regolazione fino al blocco successivo, for_duration per mantenerla per una durata definita o until_resumed per mantenerla fino alla ripresa del controllo automatico."
+        },
+        "duration_minutes": {
+          "name": "Durata",
+          "description": "Durata della Regolazione manuale in minuti quando policy è for_duration."
+        }
+      },
+      "name": "Imposta il criterio per le modifiche esterne",
+      "description": "Scegli se Velair riapplica il controllo corrente o avvia una Regolazione manuale quando un dispositivo climatico gestito viene modificato al di fuori di Velair."
+    },
+    "resume_automatic_control": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        }
+      },
+      "name": "Riprendi il controllo automatico",
+      "description": "Termina la Regolazione manuale, determina il comando attualmente previsto da Velair e lo invia solo quando lo stato del pianificatore e le altre sostituzioni lo consentono."
+    },
+    "enter_manual_adjustment": {
+      "fields": {
+        "entity_id": {
+          "name": "Entità climatica",
+          "description": "Entità climatica gestita da controllare."
+        }
+      },
+      "name": "Avvia Regolazione manuale",
+      "description": "Avvia una Regolazione manuale con la modalità HVAC e la temperatura impostata attuali del dispositivo climatico. Usa il criterio salvato per le modifiche esterne; se è salvato Mantieni l’automatico, questa regolazione esplicita dura fino alla ripresa del controllo automatico."
     }
   },
   "selector": {
@@ -355,5 +669,35 @@
         "turn_off": "Spegni"
       }
     }
+  },
+  "common": {
+    "notification_room_assist_maximum_title": "Velair: temperatura impostata da Room Assist limitata",
+    "notification_room_assist_maximum_message": "Room Assist ha raggiunto la temperatura massima supportata da `{entity_id}`. Ha richiesto {requested}; il limite supportato è {limit}, quindi Velair ha applicato {applied}. Le ulteriori correzioni sono limitate finché le letture non rientrano nell’intervallo supportato dal termostato. [Apri Velair](/velair).",
+    "notification_room_assist_minimum_title": "Velair: temperatura impostata da Room Assist limitata",
+    "notification_room_assist_minimum_message": "Room Assist ha raggiunto la temperatura minima supportata da `{entity_id}`. Ha richiesto {requested}; il limite supportato è {limit}, quindi Velair ha applicato {applied}. Le ulteriori correzioni sono limitate finché le letture non rientrano nell’intervallo supportato dal termostato. [Apri Velair](/velair).",
+    "notification_temperature_reset_title": "È necessario reimpostare Velair",
+    "notification_temperature_reset_message": "Questa versione di Velair ha trovato dati Celsius pubblicati in un formato precedente mentre Home Assistant utilizza Fahrenheit. La pianificazione è stata interrotta. [Apri Velair](/velair) e usa Reimposta Velair per creare valori predefiniti sicuri in Fahrenheit.",
+    "notification_temperature_unit_changed_title": "Velair: unità di temperatura modificata",
+    "notification_temperature_unit_changed_message": "Home Assistant ora utilizza un’unità di temperatura diversa da quella dei dati salvati di Velair. La pianificazione è stata interrotta per evitare di applicare temperature errate. [Apri Velair](/velair), verifica la modifica e converti tutte le temperature salvate nell’unità attuale.",
+    "notification_supply_correction_heat_title": "Velair ha richiesto lo spegnimento di un’alimentazione condivisa",
+    "notification_supply_correction_heat_message": "Home Assistant ha segnalato che {name} ({output}) dell’alimentazione condivisa «{supply_name}» era acceso senza un comando corrispondente di Velair. Velair ha richiesto lo spegnimento perché non c’era una richiesta stimata di riscaldamento. Consulta l’Attività dell’interruttore e i registri del dispositivo per verificare lo stato segnalato. [Apri Controllo alimentazione](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair ha richiesto lo spegnimento di un’alimentazione condivisa",
+    "notification_supply_correction_cool_message": "Home Assistant ha segnalato che {name} ({output}) dell’alimentazione condivisa «{supply_name}» era acceso senza un comando corrispondente di Velair. Velair ha richiesto lo spegnimento perché non c’era una richiesta stimata di raffrescamento. Consulta l’Attività dell’interruttore e i registri del dispositivo per verificare lo stato segnalato. [Apri Controllo alimentazione](/velair/supply-control).",
+    "notification_supply_repeated_correction_title": "Velair ha rilevato correzioni ripetute dell’alimentazione",
+    "notification_supply_repeated_correction_message": "Home Assistant ha segnalato almeno {count} volte in {minutes} minuti che {name} ({output}) dell’alimentazione condivisa «{supply_name}» era acceso senza un comando corrispondente di Velair. Velair ha richiesto lo spegnimento ogni volta perché non c’era una richiesta stimata. Consulta l’Attività dell’interruttore e i registri del dispositivo per verificare lo stato segnalato. [Apri Controllo alimentazione](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: controllo automatico dell’alimentazione in pausa",
+    "notification_supply_paused_message": "{name} ({output}) per l’alimentazione condivisa \"{supply_name}\" è stato spento al di fuori di Velair. Il controllo automatico dell’alimentazione resta in pausa finché non viene ripreso. Apri Controllo alimentazione e seleziona Riprendi controllo automatico. [Apri Controllo alimentazione](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair non può riprendere in sicurezza i termostati selezionati",
+    "notification_window_unavailable_message": "Uno o più contatti di finestre o porte non possono confermare che la zona sia chiusa:\n\n{contacts}\n\nTermostati interessati:\n\n{climates}\n\nVelair non riprenderà questi termostati finché tutti i contatti selezionati non segnaleranno lo stato chiuso (`off`). Il controllo della climatizzazione continua a reagire ai contatti che segnalano in modo affidabile lo stato aperto (`on`).",
+    "notification_occupancy_unavailable_title": "Velair: stato di presenza non disponibile",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) riporta `{state}`. Le azioni A casa e Fuori di Velair non vengono eseguite finché questa entità non riporta uno stato valido di presenza (`on`/`home`) o assenza (`off`/`not_home`).",
+    "notification_seasonal_sensor_title": "Velair: temperatura non disponibile",
+    "notification_seasonal_sensor_message": "L’automazione {automation_name} ({automation_id}) non può utilizzare {sensor_name} ({sensor_id}): valore `{value}`, unità `{unit}`. Sono necessari un numero finito e un’unità °C o °F. Le azioni stagionali sono sospese; la selezione attuale viene mantenuta.",
+    "notification_seasonal_configuration_title": "Velair: configurazione stagionale non valida",
+    "notification_seasonal_configuration_message": "Controlla {automation_name} ({automation_id}): la soglia inferiore deve essere minore di quella superiore, l’unità deve essere °C o °F e il ritardo deve essere positivo. Le azioni stagionali non verranno eseguite fino alla correzione.",
+    "notification_boost_maximum_title": "Obiettivo dell’incremento Velair limitato",
+    "notification_boost_maximum_message": "L’incremento relativo per `{entity_id}` ha richiesto {requested}. Il limite massimo supportato è {limit}, quindi Velair ha applicato {applied}. L’incremento resta attivo con questo obiettivo limitato. [Apri Velair](/velair).",
+    "notification_boost_minimum_title": "Obiettivo dell’incremento Velair limitato",
+    "notification_boost_minimum_message": "L’incremento relativo per `{entity_id}` ha richiesto {requested}. Il limite minimo supportato è {limit}, quindi Velair ha applicato {applied}. L’incremento resta attivo con questo obiettivo limitato. [Apri Velair](/velair)."
   }
 }

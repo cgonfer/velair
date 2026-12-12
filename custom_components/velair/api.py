@@ -74,6 +74,8 @@ from .models import (
     normalize_panel_settings,
     normalize_preconditioning_data,
     validate_preconditioning_dependencies,
+    validate_equipment_shutdown_seconds,
+    validate_equipment_shutdown_settings,
     normalize_preconditioning_learning_data,
     normalize_sensor_entity_id,
     preconditioning_comfort_percentile,
@@ -81,12 +83,17 @@ from .models import (
     normalize_schedule_blocks,
     normalize_schedule_data,
     normalize_schedule_templates,
+    normalize_modes,
     serialize_schedule_data,
     validate_climate_profiles,
     validate_modes,
     validate_planned_return,
 )
 from .room_sensor_schedule import normalize_room_sensor_schedule
+from .panel_navigation import valid_navigation_update
+from .planned_return_targets import target_from_mapping
+from .library_order import LIBRARIES, library_settings, ordered_library_items, project_library_order
+from .room_assist_braking import validate_high_braking_steps
 from .storage import STORAGE_VERSION, convert_portable_temperature_data
 from .selection_requests import climate_entity_id, climate_entity_ids, profile_id, profile_ids
 from .room_groups import member_to_unit, normalize_room_groups, control_unit_ids
@@ -105,7 +112,7 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 26
+EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
     "room_groups",
@@ -149,6 +156,29 @@ def _room_sensor_assist_deadband(value: Any) -> float:
     if not is_room_sensor_assist_deadband_step_aligned(number):
         raise vol.Invalid("expected 0.1 degree increments")
     return number
+
+
+def _high_braking_steps(value: Any) -> int:
+    """Reject fractional, boolean and out-of-range public step counts."""
+    try:
+        return validate_high_braking_steps(value)
+    except ValueError as err:
+        raise vol.Invalid(str(err)) from err
+
+
+def _equipment_shutdown_seconds(value: Any) -> int:
+    """Validate shutdown timing without accepting booleans or fractional input."""
+    try:
+        return validate_equipment_shutdown_seconds(value)
+    except ValueError as err:
+        raise vol.Invalid(str(err)) from err
+
+
+def _equipment_shutdown_enabled(value: Any) -> bool:
+    """Do not coerce strings, numbers or null into an actuator option."""
+    if type(value) is not bool:
+        raise vol.Invalid("Equipment shutdown enabled must be a boolean")
+    return value
 
 
 def _sensor_entity_id(value: Any) -> str:
@@ -213,6 +243,12 @@ PRECONDITIONING_SCHEMA = vol.Schema(
             vol.Coerce(float),
             vol.Range(min=0, max=9),
         ),
+        vol.Optional("heating_setpoint_offset"): vol.All(
+            vol.Coerce(float), vol.Range(min=0, max=9),
+        ),
+        vol.Optional("cooling_setpoint_offset"): vol.All(
+            vol.Coerce(float), vol.Range(min=0, max=9),
+        ),
         vol.Optional("learning_history_size"): vol.All(
             vol.Coerce(int),
             vol.Range(min=10, max=500),
@@ -247,10 +283,22 @@ PRECONDITIONING_SCHEMA = vol.Schema(
         vol.Optional("room_temperature_entity_id"): vol.Any(None, cv.entity_id),
         vol.Optional("room_sensor_schedule"): normalize_room_sensor_schedule,
         vol.Optional("room_sensor_assist_enabled"): bool,
+        vol.Optional("room_sensor_assist_braking_level"): vol.In(("default", "moderate", "high")),
+        vol.Optional("room_sensor_assist_high_braking_steps"): _high_braking_steps,
         vol.Optional("room_sensor_assist_deadband"): vol.All(
             _room_sensor_assist_deadband,
             vol.Range(min=0, max=9.0),
         ),
+        vol.Optional("room_sensor_assist_minimum_margin"): vol.All(
+            vol.Coerce(float), vol.Range(min=0, max=18.0),
+        ),
+        vol.Optional("room_sensor_assist_withdrawal_margin"): vol.Any(
+            None, vol.All(vol.Coerce(float), vol.Range(min=0, max=18.0)),
+        ),
+        vol.Optional("room_sensor_assist_target_limit_enabled"): bool,
+        vol.Optional("room_sensor_assist_shutdown_enabled"): _equipment_shutdown_enabled,
+        vol.Optional("room_sensor_assist_minimum_on_seconds"): _equipment_shutdown_seconds,
+        vol.Optional("room_sensor_assist_minimum_off_seconds"): _equipment_shutdown_seconds,
         vol.Optional("room_sensor_assist_max_delta"): vol.All(
             vol.Coerce(float),
             vol.Range(min=0.1, max=18.0),
@@ -353,6 +401,8 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_apply_target_range_policy)
     websocket_api.async_register_command(hass, ws_update_zone_range_reference)
     websocket_api.async_register_command(hass, ws_get_schedule)
+    websocket_api.async_register_command(hass, ws_get_panel_navigation)
+    websocket_api.async_register_command(hass, ws_update_panel_navigation)
     websocket_api.async_register_command(hass, ws_preview_room_group)
     websocket_api.async_register_command(hass, ws_set_room_group)
     websocket_api.async_register_command(hass, ws_remove_room_group)
@@ -392,6 +442,7 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_skip_planned_return)
     websocket_api.async_register_command(hass, ws_arrive_planned_return)
     websocket_api.async_register_command(hass, ws_update_settings)
+    websocket_api.async_register_command(hass, ws_reorder_library)
     websocket_api.async_register_command(hass, ws_update_shared_demand)
     websocket_api.async_register_command(hass, ws_resume_shared_demand)
     websocket_api.async_register_command(hass, ws_subscribe_shared_demand)
@@ -401,6 +452,7 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_enter_manual_adjustment)
     websocket_api.async_register_command(hass, ws_resume_automatic_control)
     websocket_api.async_register_command(hass, ws_update_zone_preconditioning)
+    websocket_api.async_register_command(hass, ws_preview_room_sensor_assist)
     websocket_api.async_register_command(hass, ws_get_room_sensor_schedule)
     websocket_api.async_register_command(hass, ws_update_zone_comfort)
     websocket_api.async_register_command(hass, ws_reset_zone_preconditioning_settings)
@@ -409,7 +461,57 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_import_data)
     websocket_api.async_register_command(hass, ws_reset_data)
     websocket_api.async_register_command(hass, ws_subscribe_updates)
+    websocket_api.async_register_command(hass, ws_preview_sensor_entity_ids)
+    websocket_api.async_register_command(hass, ws_apply_sensor_entity_ids)
     hass.data[API_REGISTERED] = True
+
+
+def _sensor_id_review_runtime(hass, connection, msg):
+    """Authorize registry maintenance without touching scheduler lifecycle."""
+    if not getattr(getattr(connection, "user", None), "is_admin", False):
+        connection.send_error(msg["id"], "unauthorized", "Administrator access is required")
+        return None
+    runtime = _get_runtime(hass, synchronize_blocking=False)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return None
+    if runtime.get("operation_active") or runtime.get("operation_recovery"):
+        _reject_temperature_migration_mutation(runtime, connection, msg)
+        return None
+    return runtime
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/preview_sensor_entity_ids"})
+@callback
+def ws_preview_sensor_entity_ids(hass, connection, msg) -> None:
+    """Review native sensor ID proposals for the active integration."""
+    from .entity_registry import preview_sensor_entity_ids
+
+    runtime = _sensor_id_review_runtime(hass, connection, msg)
+    if runtime is not None:
+        connection.send_result(msg["id"], preview_sensor_entity_ids(hass, runtime["entry"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/apply_sensor_entity_ids",
+    vol.Required("preview_id"): str,
+    vol.Required("entity_ids"): [cv.entity_id],
+})
+@callback
+def ws_apply_sensor_entity_ids(hass, connection, msg) -> None:
+    """Apply only explicitly selected, freshly reviewed registry ID changes."""
+    from .entity_registry import apply_sensor_entity_ids
+
+    runtime = _sensor_id_review_runtime(hass, connection, msg)
+    if runtime is None:
+        return
+    try:
+        result = apply_sensor_entity_ids(hass, runtime["entry"], msg["preview_id"], msg["entity_ids"])
+    except ValueError as err:
+        code = str(err)
+        connection.send_error(msg["id"], code, "Review sensor entity IDs again" if code == "sensor_entity_ids_stale" else "Select valid sensor entity IDs from the current review")
+        return
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_shared_demand"})
@@ -464,6 +566,84 @@ async def ws_get_schedule(
 
 
     connection.send_result(msg["id"], _build_schedule_response(runtime))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_panel_navigation"})
+@websocket_api.async_response
+async def ws_get_panel_navigation(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return the connected account's navigation preferences."""
+    if set(msg) - {"id", "type"}:
+        connection.send_error(msg["id"], "invalid_panel_navigation", "Unexpected navigation fields")
+        return
+    await _async_panel_navigation_request(hass, connection, msg)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/update_panel_navigation",
+        vol.Required("operation"): str,
+        vol.Optional("view"): str,
+        vol.Optional("pinned"): bool,
+        vol.Optional("group"): str,
+        vol.Optional("mode"): str,
+        vol.Optional("subsection"): str,
+        vol.Optional("action"): str,
+        vol.Optional("tab"): str,
+        vol.Optional("direction"): str,
+        vol.Optional("display"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_update_panel_navigation(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Persist one navigation choice for the connected account."""
+    if not valid_navigation_update(msg):
+        connection.send_error(msg["id"], "invalid_panel_navigation", "Invalid navigation operation")
+        return
+    await _async_panel_navigation_request(hass, connection, msg, msg)
+
+
+async def _async_panel_navigation_request(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    update: dict[str, Any] | None = None,
+) -> None:
+    account_id = getattr(getattr(connection, "user", None), "id", None)
+    if not isinstance(account_id, str) or not account_id:
+        connection.send_error(msg["id"], "unauthorized", "An authenticated account is required")
+        return
+    runtime = _get_runtime(hass, synchronize_blocking=False)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+
+    def configuration() -> dict[str, Any]:
+        scheduler = runtime.get("scheduler")
+        if scheduler is not None:
+            return scheduler.get_published_configuration()
+        return runtime["storage"].data
+
+    try:
+        preferences = await runtime["panel_navigation"].async_request(
+            account_id, configuration, update
+        )
+    except Exception:
+        _LOGGER.exception("Unable to persist or load Velair panel navigation")
+        connection.send_error(
+            msg["id"],
+            "panel_navigation_load_failed" if update is None else "panel_navigation_save_failed",
+            "Unable to load panel navigation" if update is None else "Unable to save panel navigation",
+        )
+        return
+    connection.send_result(msg["id"], preferences)
 
 
 @websocket_api.websocket_command(
@@ -1234,7 +1414,10 @@ async def _planned_return_mutation(
     try:
         if method in ("async_update_planned_return", "async_start_planned_return"):
             raw_config = args[0] if method == "async_update_planned_return" else runtime["storage"].data.get("planned_return", {})
-            config = validate_planned_return(raw_config, runtime["storage"].data.get("modes", []))
+            config = validate_planned_return(
+                raw_config, runtime["storage"].data.get("modes", []),
+                runtime["storage"].data.get("profiles", []),
+            )
             if method == "async_start_planned_return" or config["enabled"]:
                 sources = config["occupancy_entity_ids"]
                 if any(hass.states.get(entity) is None for entity in sources):
@@ -1407,6 +1590,33 @@ PANEL_SETTINGS_WS_SCHEMA = {
     vol.Optional("max_temperature"): vol.Coerce(float),
     vol.Optional(CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP): bool,
 }
+
+
+REORDER_LIBRARY_WS_SCHEMA = {
+    vol.Required("type"): f"{DOMAIN}/reorder_library",
+    vol.Required("library"): vol.In(LIBRARIES),
+    vol.Required("ordered_ids"): [str],
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+}
+
+
+@websocket_api.websocket_command(REORDER_LIBRARY_WS_SCHEMA)
+@websocket_api.async_response
+async def ws_reorder_library(hass, connection, msg) -> None:
+    """Change only the display order of a complete current resource library."""
+    runtime = _get_runtime(hass)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    if _reject_temperature_migration_mutation(runtime, connection, msg):
+        return
+    try:
+        await runtime["scheduler"].async_reorder_library(
+            msg["library"], msg["ordered_ids"], expected_revision=msg["expected_revision"])
+    except ValueError as err:
+        _send_configuration_error(connection, msg, err)
+        return
+    connection.send_result(msg["id"], _build_schedule_response(runtime))
 
 
 @websocket_api.websocket_command(PANEL_SETTINGS_WS_SCHEMA)
@@ -1610,6 +1820,7 @@ async def ws_get_room_sensor_schedule(
         vol.Required("type"): f"{DOMAIN}/update_zone_preconditioning",
         vol.Required(ATTR_ENTITY_ID): cv.entity_id,
         vol.Required("preconditioning"): PRECONDITIONING_SCHEMA,
+        vol.Optional("expected_revision"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.async_response
@@ -1631,12 +1842,46 @@ async def ws_update_zone_preconditioning(
         await scheduler.async_update_zone_preconditioning(
             msg[ATTR_ENTITY_ID],
             msg["preconditioning"],
+            **({"expected_revision": msg["expected_revision"]} if "expected_revision" in msg else {}),
         )
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_preconditioning", str(err))
         return
 
     connection.send_result(msg["id"], _build_schedule_response(runtime))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/preview_room_sensor_assist",
+    vol.Required(ATTR_ENTITY_ID): cv.entity_id,
+    vol.Optional("hvac_mode"): vol.In(("heat", "cool")),
+    vol.Optional("preconditioning"): PRECONDITIONING_SCHEMA,
+    vol.Optional("example"): {
+        vol.Optional("temperature"): vol.Coerce(float),
+        vol.Optional("target_temp_low"): vol.Coerce(float),
+        vol.Optional("target_temp_high"): vol.Coerce(float),
+        vol.Optional("climate_temperature"): vol.Coerce(float),
+    },
+    vol.Optional("cursor"): {
+        vol.Required("room_temperature"): vol.Any(int, float),
+        vol.Required("leg"): vol.In(("outbound", "return")),
+    },
+    vol.Optional("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@callback
+def ws_preview_room_sensor_assist(hass, connection, msg):
+    """Return illustrative decisions without touching configuration or delivery."""
+    runtime = _get_runtime(hass)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    try:
+        result = runtime["scheduler"].preview_room_sensor_assist(msg[ATTR_ENTITY_ID],
+            **{key: msg[key] for key in ("hvac_mode", "preconditioning", "example", "expected_revision", "cursor") if key in msg})
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_room_assist_example", str(err))
+        return
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(
@@ -1903,7 +2148,7 @@ async def ws_import_data(
         if not blocked:
             await scheduler.async_start(apply_current_schedule=False)
     except Exception as err:
-        if persisted:
+        if persisted or getattr(err, "velair_import_persisted", False):
             _mark_operation_recovery(runtime, "portable_import", err)
             connection.send_error(
                 msg["id"],
@@ -2027,7 +2272,7 @@ async def ws_delete_schedule_template(
     connection.send_result(msg["id"], _build_schedule_response(runtime))
 
 
-def _get_runtime(hass: HomeAssistant) -> dict[str, Any] | None:
+def _get_runtime(hass: HomeAssistant, *, synchronize_blocking: bool = True) -> dict[str, Any] | None:
     """Return the active runtime dictionary."""
     entries = hass.data.get(DOMAIN, {})
     entry_runtimes = [
@@ -2036,7 +2281,7 @@ def _get_runtime(hass: HomeAssistant) -> dict[str, Any] | None:
         if isinstance(key, str) and key != API_REGISTERED
     ]
     runtime = entry_runtimes[0] if entry_runtimes else None
-    if runtime is not None:
+    if runtime is not None and synchronize_blocking:
         runtime["scheduler"].set_temperature_migration_blocked(bool(
             runtime["storage"].temperature_migration_required
             or runtime.get("operation_active")
@@ -2432,6 +2677,11 @@ def _build_schedule_response_snapshot(runtime: dict[str, Any]) -> dict[str, Any]
         configuration_getter = getattr(scheduler, "get_published_configuration", None)
     configuration = configuration_getter() if callable(configuration_getter) else storage.data
     stored_data = serialize_schedule_data(configuration)
+    project_library_order(stored_data)
+    resources = getattr(scheduler, "get_configuration_resources", lambda: {})()
+    if "block_presets" in resources:
+        resources["block_presets"] = ordered_library_items(
+            {**stored_data, "block_presets": resources["block_presets"]}, "block_presets")
     settings = {
         **stored_data["settings"],
         CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP: (
@@ -2440,7 +2690,7 @@ def _build_schedule_response_snapshot(runtime: dict[str, Any]) -> dict[str, Any]
     }
 
     return {
-        **getattr(scheduler, "get_configuration_resources", lambda: {})(),
+        **resources,
         "configured_entities": list(getattr(storage, "_climate_entities", []) or get_configured_climate_entities(entry)),
         "control_units": list(configuration["zones"]),
         "room_groups": deepcopy(stored_data.get("room_groups", {})),
@@ -2554,6 +2804,16 @@ def _reference_dependencies(value: Any) -> tuple[set[str], set[str]]:
 
 def _with_dependency_sections(sections: list[str], payload: dict[str, Any]) -> list[str]:
     selected = list(sections)
+    if "planned_return" in selected:
+        routine = payload.get("planned_return", {})
+        for endpoint in ("away", "destination"):
+            target = target_from_mapping(routine, endpoint)
+            dependencies = ("modes", "profiles") if target["kind"] == "mode" else ("profiles",) if target["kind"] == "profile" else ()
+            for section in dependencies:
+                # Export always supplies its catalogues. Partial imports may
+                # intentionally resolve a target against existing local data.
+                if section in payload and section not in selected:
+                    selected.append(section)
     if "member_comfort" in selected or "room_groups" in selected or (payload.get("room_groups") and any(section in selected for section in ("zones", "profiles", "preconditioning_learning"))):
         for section in ("room_groups", "zones", "profiles"):
             if section not in payload:
@@ -2708,6 +2968,31 @@ def _build_import_data(
     selected_payload = {
         section: deepcopy(payload_sections[section]) for section in sections
     }
+    if "zones" in sections and payload["model_version"] < 33:
+        raw_zones = selected_payload["zones"]
+        if isinstance(raw_zones, dict):
+            for entity_id, zone in raw_zones.items():
+                if entity_id not in current_zones or not isinstance(zone, dict):
+                    continue
+                pre = zone.get("preconditioning")
+                if isinstance(pre, dict) and (
+                    pre.get("room_sensor_assist_shutdown_enabled") is True
+                    or pre.get("room_sensor_assist_minimum_on_seconds", 0) != 0
+                    or pre.get("room_sensor_assist_minimum_off_seconds", 0) != 0
+                ):
+                    raise ValueError("Room Assist equipment shutdown requires portable model 33")
+    if "zones" in sections and payload["model_version"] < 32:
+        raw_zones = selected_payload["zones"]
+        if isinstance(raw_zones, dict):
+            for entity_id, zone in raw_zones.items():
+                if entity_id not in current_zones or not isinstance(zone, dict):
+                    continue
+                pre = zone.get("preconditioning")
+                if isinstance(pre, dict) and (
+                    pre.get("room_sensor_assist_withdrawal_margin") is not None
+                    or pre.get("room_sensor_assist_target_limit_enabled") is True
+                ):
+                    raise ValueError("Split Room Assist margins and target limits require portable model 32")
     validated_selected_profiles = None
     if "profiles" in sections:
         validated_selected_profiles = validate_climate_profiles(
@@ -2795,7 +3080,8 @@ def _build_import_data(
         import_data["preconditioning_learning"] = (
             _normalize_import_preconditioning_learning(
                 payload_sections["preconditioning_learning"],
-                current_zones,
+                import_data.get("zones", current_zones),
+                model_version=payload["model_version"],
             )
         )
     if "profiles" in sections:
@@ -2840,14 +3126,27 @@ def _build_import_data(
         import_data["planned_return"] = validate_planned_return(
             payload_sections["planned_return"],
             import_data.get("modes", storage.data.get("modes", [])),
+            import_data.get("profiles", storage.data.get("profiles", [])),
         )
         # Portability must never authorize a presence automation on another home.
         import_data["planned_return"]["enabled"] = False
 
     candidate = deepcopy(storage.data)
     candidate.update({key: value for key, value in import_data.items() if key in EXPORT_SECTIONS})
+    if "profiles" in import_data and "modes" not in import_data:
+        # Match the locked commit: replacing Profiles prunes Modes whose
+        # referenced Profiles no longer exist before validating the routine.
+        candidate["modes"] = normalize_modes(candidate.get("modes", []), {
+            profile["key"]: set(profile.get("zones", {}))
+            for profile in candidate.get("profiles", [])
+        })
+    if "settings" in import_data:
+        # Settings may be selected without every resource section. Prune only
+        # after selected and retained inventories have been combined.
+        import_data["settings"] = library_settings(import_data["settings"], candidate)
+        candidate["settings"] = import_data["settings"]
     validate_preconditioning_dependencies(candidate["zones"])
-    validate_planned_return(candidate.get("planned_return", {}), candidate.get("modes", []))
+    validate_planned_return(candidate.get("planned_return", {}), candidate.get("modes", []), candidate.get("profiles", []))
     from .schedule_resources import validate_reference_graph
     validate_reference_graph(candidate)
     from .day_layouts import validate_day_layout_references
@@ -3015,7 +3314,7 @@ def _export_preconditioning_learning(
         list(zones),
         history_sizes,
     )
-    return {
+    exported = {
         entity_id: learning
         for entity_id, learning in normalized.items()
         if any(
@@ -3023,11 +3322,19 @@ def _export_preconditioning_learning(
             for direction in ("heat", "cool")
         )
     }
+    for entity_id, learning in exported.items():
+        config = normalize_preconditioning_data(zones[entity_id].get("preconditioning"))
+        for direction, key in (("heat", "heating_setpoint_offset"),
+                               ("cool", "cooling_setpoint_offset")):
+            learning[direction]["setpoint_offset"] = config[key]
+    return exported
 
 
 def _normalize_import_preconditioning_learning(
     raw_learning: Any,
     current_zones: dict[str, Any],
+    *,
+    model_version: int = EXPORT_MODEL_VERSION,
 ) -> dict[str, Any]:
     """Normalize learning for matching managed climates and ignore the rest."""
     if not isinstance(raw_learning, dict):
@@ -3048,7 +3355,30 @@ def _normalize_import_preconditioning_learning(
         history_sizes,
     )
     for entity_id, learning in normalized.items():
+        config = normalize_preconditioning_data(current_zones[entity_id].get("preconditioning"))
         for direction in ("heat", "cool"):
+            if learning[direction]["observations"]:
+                raw_direction = raw_learning[entity_id].get(direction, {})
+                raw_offset = (
+                    raw_direction.get("setpoint_offset", 0.0)
+                    if model_version >= 28 and isinstance(raw_direction, dict)
+                    else 0.0
+                )
+                try:
+                    offset = float(raw_offset)
+                except (TypeError, ValueError) as err:
+                    raise ValueError("Preconditioning learning offset is not valid") from err
+                key = "heating_setpoint_offset" if direction == "heat" else "cooling_setpoint_offset"
+                if (not math.isfinite(offset) or offset < 0
+                        or not math.isclose(offset, config[key], rel_tol=0, abs_tol=0.000001)):
+                    raise ValueError(
+                        f"Preconditioning learning offset for {entity_id} ({direction}) "
+                        "does not match its configured offset"
+                    )
+                # Carry the rule through the unlocked preview. The scheduler
+                # revalidates it after acquiring its mutation lock, then removes
+                # this portable-only metadata before saving internal learning.
+                learning[direction]["setpoint_offset"] = offset
             for observation in learning[direction]["observations"]:
                 observation["entity_id"] = entity_id
     return {
@@ -3350,6 +3680,25 @@ def _validate_portable_zone_schedules(
                 raise ValueError(
                     f"Room Assist deadband for {entity_id} must be between 0 and {maximum:g}"
                 )
+        if isinstance(preconditioning, dict):
+            maximum = 9.0 if temperature_unit == FAHRENHEIT else 5.0
+            for key in ("heating_setpoint_offset", "cooling_setpoint_offset"):
+                if key not in preconditioning:
+                    continue
+                try:
+                    offset = float(preconditioning[key])
+                except (TypeError, ValueError) as err:
+                    raise ValueError(f"{key} for {entity_id} is not valid") from err
+                if not math.isfinite(offset) or not 0 <= offset <= maximum:
+                    raise ValueError(f"{key} for {entity_id} must be between 0 and {maximum:g}")
+            from .room_assist_braking import validate_braking_settings
+            validate_braking_settings(preconditioning)
+            validate_equipment_shutdown_settings(preconditioning)
+            from .room_assist_margin import validate_minimum_margin
+            validate_minimum_margin(preconditioning, 18.0 if temperature_unit == FAHRENHEIT else 10.0)
+            if ("room_sensor_assist_target_limit_enabled" in preconditioning
+                    and type(preconditioning["room_sensor_assist_target_limit_enabled"]) is not bool):
+                raise ValueError(f"Room Assist target limit for {entity_id} must be a boolean")
         comfort = zone.get("comfort")
         if comfort is not None and not isinstance(comfort, dict):
             raise ValueError(f"Comfort settings for {entity_id} are not valid")
@@ -3536,6 +3885,7 @@ def _serialize_effective_event(row: dict) -> dict[str, Any]:
     """Serialize the additive, informational next-control contract."""
     return {
         **row,
+        **({"target": deepcopy(row["target"])} if "target" in row else {}),
         "event": _serialize_event(row.get("event")),
         "weekly_event": _serialize_event(row.get("weekly_event")),
         **{key: value.isoformat() if value is not None else None

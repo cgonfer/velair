@@ -10,7 +10,7 @@ computes the displayed status. Browser responses and clocks are not replaced.
 | Collection | Required assets | Local destination |
 | --- | --- | --- |
 | `website` (default) | Eleven scenes in light and dark, 22 PNGs | `website/public/assets/screenshots/` |
-| `documentation` | Twenty-two scenes at desktop, tablet and mobile widths, 66 dark-theme PNGs | `screenshots/` |
+| `documentation` | Twenty-three scenes at desktop, tablet and mobile widths, 69 dark-theme PNGs | `screenshots/` |
 
 The homepage and [documentation gallery](../../docs/project/screenshots.md) are
 the image contracts. The generator rejects missing or unused plan entries.
@@ -97,8 +97,9 @@ configuration, retaining recovery handles only if teardown cannot finish.
 ## Capture scope and checks
 
 Both collections share `scenario.py` and the real-HA lifecycle. Documentation
-adds a native panel dashboard, a cooling room with sensor and window entities,
-guided psychrometric Comfort with CO₂ and derived metrics, Holding state and
+adds a native dashboard for the technical and everyday climate cards, a cooling
+room with sensor and window entities, guided psychrometric Comfort with CO₂ and
+derived metrics, Holding state and
 ordered publication/error phases through `documentation_scenario.py`. Room groups,
 Climate presets and live Supply control use the same real household; Planned
 Return runs last so its Away/arrival episode cannot alter earlier captures.

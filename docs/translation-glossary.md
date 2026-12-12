@@ -2,6 +2,82 @@
 
 Use these terms consistently when translating Velair user documentation. Keep Home Assistant entity IDs, service names, attributes, YAML keys, code samples, and external URLs unchanged. Interface labels may be translated to match the maintained locale; identifiers such as `Room Assist`, `Humidex`, and `HVAC` remain recognizable.
 
+Use **tab bar** for the horizontal row, including when describing scrolling.
+Use **tabs** for an account's selected entries and their preferences.
+
+| English | Spanish | French |
+| --- | --- | --- |
+| Edit menu | Editar menú | Modifier le menu |
+| Show as a tab | Mostrar como pestaña | Afficher sous forme d’onglet |
+| Hide tab | Ocultar pestaña | Masquer l’onglet |
+| Customize tabs… | Personalizar pestañas… | Personnaliser les onglets… |
+| Reset tabs | Restablecer pestañas | Réinitialiser les onglets |
+| When opening the tab | Al abrir la pestaña | À l’ouverture de l’onglet |
+
+The Room Assist selector **Braking** uses the canonical English options
+**Default**, **Moderate** and **High**. Here, braking means withdrawing heating
+or cooling demand more firmly around the room target; it does not mean an
+explicit physical shutdown or predictive preconditioning. These new labels
+use the maintained panel translations; the Spanish and French labels are:
+
+| English | Spanish | French |
+| --- | --- | --- |
+| Braking | Frenado | Freinage |
+| Default | Predeterminado | Par défaut |
+| Moderate | Moderado | Modéré |
+| High | Alto | Élevé |
+
+**High braking steps** is the per-zone Settings count used by High braking;
+it is dimensionless. The temperature equivalent follows the equipment's step
+in the active Celsius or Fahrenheit unit. Match these panel labels:
+
+| English | Spanish | French |
+| --- | --- | --- |
+| High braking steps | Pasos de frenado Alto | Pas de freinage Élevé |
+
+The former Room Assist **Minimum control margin** is now **Minimum request
+margin**. **Minimum withdrawal margin** follows it unless customized; zero is
+an independent value. They set minimum requested gaps from the equipment's
+internal reading and do not widen the room's deadband or change braking
+thresholds.
+
+**Limit setpoint to scheduled target** is a separate optional output protection:
+a floor in fixed heating and a ceiling in fixed cooling. It is disabled by
+default and does not disable ordinary correction when withdrawal margin is
+zero. Do not reuse a braking or deadband label for this switch.
+
+Use the maintained panel labels for these controls and the guided explorer:
+
+| Language | Minimum request margin | Minimum withdrawal margin | Limit setpoint to scheduled target | Understand and try |
+| --- | --- | --- | --- | --- |
+| Spanish | Margen mínimo de solicitud | Margen mínimo de retirada | Limitar consigna al objetivo programado | Entender y probar |
+| French | Marge minimale de demande | Marge minimale de retrait | Limiter la consigne à la cible programmée | Comprendre et essayer |
+| German | Mindestanforderungsabstand | Mindestrücknahmeabstand | Sollwert auf Zeitplanziel begrenzen | Verstehen und ausprobieren |
+| Italian | Margine minimo di richiesta | Margine minimo di ritiro | Limita la temperatura impostata all’obiettivo programmato | Comprendi e prova |
+| Dutch | Minimale aanvraagmarge | Minimale terugnamemarge | Instelpunt begrenzen tot schemadoel | Begrijpen en uitproberen |
+| Polish | Minimalny margines żądania | Minimalny margines wycofania | Ogranicz wartość zadaną do celu harmonogramu | Zrozum i wypróbuj |
+| Portuguese (Brazil) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
+| Portuguese (Portugal) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
+| Russian | Минимальный запас запроса | Минимальный запас снятия запроса | Ограничивать заданную температуру целью расписания | Разобраться и попробовать |
+
+**Equipment shutdown** reuses the existing Room Assist demand thresholds to send
+an explicit climate Off request and restore scheduled heating/cooling. It is
+separate from setpoint braking and from switching a distinct shared source.
+Its minimum times protect commanded mode transitions, not measured compressor
+operation. Use these maintained panel labels:
+
+| Language | Equipment shutdown | Minimum time on | Minimum time off |
+| --- | --- | --- | --- |
+| Spanish | Apagado del equipo | Tiempo mínimo encendido | Tiempo mínimo apagado |
+| French | Arrêt de l’équipement | Durée minimale de marche | Durée minimale d’arrêt |
+| German | Geräteabschaltung | Mindestlaufzeit | Mindeststillstandszeit |
+| Italian | Spegnimento dell’apparecchio | Tempo minimo di accensione | Tempo minimo di spegnimento |
+| Dutch | Apparaat uitschakelen | Minimale inschakelduur | Minimale uitschakelduur |
+| Polish | Wyłączanie urządzenia | Minimalny czas pracy | Minimalny czas postoju |
+| Portuguese (Brazil) | Desligamento do equipamento | Tempo mínimo ligado | Tempo mínimo desligado |
+| Portuguese (Portugal) | Desligamento do equipamento | Tempo mínimo ligado | Tempo mínimo desligado |
+| Russian | Выключение оборудования | Минимальное время работы | Минимальное время простоя |
+
 | English | Spanish | French |
 | --- | --- | --- |
 | sidebar panel | panel de la barra lateral | panneau de la barre latérale |
@@ -57,6 +133,32 @@ Use these terms consistently when translating Velair user documentation. Keep Ho
 English remains the canonical source. Synchronization and linguistic review are recorded separately for each guide. A blank glossary cell means the term is pending translation, not an English fallback copy.
 
 Literal control names follow the interface even when a locale still displays an English label. Narrative wording may use a natural localized term and explain that label. Blueprint form labels remain English unless the blueprint itself provides a translation.
+
+## Room Assist graph controls
+
+The shared graph uses **Normal** and **Detailed** for its presentation modes.
+**Explanation** and **Technical data** open alternate views in the same inline
+detail area. Use these maintained panel labels for literal control references;
+an explanation of a request does not confirm physical equipment operation.
+The temperature roles are **Room**, **Target**, **Equipment** and **Setpoint**.
+Guided examples reuse these same panel keys, including while paused. Their
+**Example** context and separate sample help identify computed values rather
+than delivered commands; do not introduce a second set of temperature names.
+Scheduled-target withdrawal protection, active braking and the optional final
+target limit are distinct causes. Preserve their distinction in chip help and
+explanations; a calculated example request is not an applied equipment command.
+
+| Language | Normal | Detailed | Explanation | Technical data |
+| --- | --- | --- | --- | --- |
+| Spanish | Normal | Detallado | Explicación | Datos técnicos |
+| French | Normal | Détaillé | Explication | Données techniques |
+| German | Normal | Detailliert | Erklärung | Technische Daten |
+| Italian | Normale | Dettagliato | Spiegazione | Dati tecnici |
+| Dutch | Normaal | Gedetailleerd | Uitleg | Technische gegevens |
+| Polish | Normalny | Szczegółowy | Wyjaśnienie | Dane techniczne |
+| Portuguese (Brazil) | Normal | Detalhado | Explicação | Dados técnicos |
+| Portuguese (Portugal) | Normal | Detalhado | Explicação | Dados técnicos |
+| Russian | Обычный | Подробный | Объяснение | Технические данные |
 
 ## Supply control terminology
 

@@ -1,4 +1,5 @@
 import { DOMAIN } from "../constants";
+import type { PanelNavigationPreferences, PanelNavigationUpdate } from "../domain/panel-navigation";
 import type {
   HomeAssistant,
   PlannedReturnConfig, PlannedReturnStatus,
@@ -23,6 +24,26 @@ import type {
 
 export class VelairApiClient {
   public constructor(private readonly hass: HomeAssistant) {}
+
+  public getPanelNavigation(): Promise<PanelNavigationPreferences> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/get_panel_navigation" });
+  }
+
+  public updatePanelNavigation(update: PanelNavigationUpdate): Promise<PanelNavigationPreferences> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/update_panel_navigation", ...update });
+  }
+
+  public reorderLibrary(library: import("../types").LibraryKind, ordered_ids: string[], expected_revision: number): Promise<ScheduleResponse> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/reorder_library", library, ordered_ids, expected_revision });
+  }
+
+  public previewSensorEntityIds(): Promise<import("../types").SensorEntityIdsPreview> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/preview_sensor_entity_ids" });
+  }
+
+  public applySensorEntityIds(request: { preview_id: string; entity_ids: string[] }): Promise<import("../types").SensorEntityIdsResult> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/apply_sensor_entity_ids", ...request });
+  }
 
   public previewRoomGroup(request: { group: import("../types").RoomGroup; expected_revision: number; source_entity_id?: string }): Promise<import("../types").RoomGroupPreview> {
     return this.hass.connection.sendMessagePromise({ type: "velair/preview_room_group", ...request });
@@ -343,12 +364,18 @@ export class VelairApiClient {
   public updateZonePreconditioning(
     entityId: string,
     preconditioning: PreconditioningSettingsUpdate,
+    expectedRevision?: number,
   ): Promise<ScheduleResponse> {
     return this.hass.connection.sendMessagePromise<ScheduleResponse>({
       type: "velair/update_zone_preconditioning",
       entity_id: entityId,
       preconditioning,
+        ...(expectedRevision === undefined ? {} : { expected_revision: expectedRevision }),
     });
+  }
+
+  public previewRoomSensorAssist(request: import("../types").RoomAssistPreviewRequest): Promise<import("../types").RoomAssistPreviewResponse> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/preview_room_sensor_assist", ...request });
   }
 
   public updateZoneComfort(

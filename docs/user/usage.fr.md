@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.2 |
-| Dernière synchronisation | 2026-11-12 |
+| Version de référence | 1.9.3-beta.10 |
+| Dernière synchronisation | 2026-12-12 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -23,6 +23,17 @@ Ce guide présente Velair du point de vue d’un utilisateur de Home Assistant.
 
 Utilisez les [Groupes de pièce](room-groups.fr.md) lorsque plusieurs équipements contrôlent une même pièce. Le groupe possède une programmation, une affectation de Profil et un modèle d’apprentissage ; la Vue d’ensemble conserve les appareils individuels. Configurez les membres dans Groupes de pièce et l’ordre d’affichage dans Paramètres.
 
+<a id="library-order"></a>
+## Ordre des bibliothèques
+
+Utilisez **Monter** et **Descendre** à côté des entrées enregistrées pour organiser les Profils, Modes personnalisés, Modèles, Préréglages climatiques, Groupes de pièce et alimentations partagées. Les boutons apparaissent lorsqu’au moins deux entrées enregistrées sont visibles ; les nouveaux brouillons ne comptent pas et n’ont pas de flèches. Ils sont disponibles sur mobile, tablette et ordinateur. Chaque déplacement est enregistré immédiatement, indépendamment des modifications en attente dans l’éditeur. Abandonner un brouillon conserve l’ordre enregistré.
+
+Les sélecteurs reprennent l’ordre de leur bibliothèque : Configuration active, Profils des Modes, modèles et préréglages de programme, destinations de Retour prévu et alimentation dans l’éditeur de cartes. Les choix intégrés gardent leur position. Les nouveaux Profils, Modes personnalisés, Modèles, préréglages et alimentations apparaissent à la fin ; les renommer conserve leur position.
+
+Les Groupes de pièce partagent l’ordre des unités défini dans Réglages. Déplacer un groupe dans sa bibliothèque modifie l’ordre relatif des groupes dans les autres vues par unité tout en gardant les équipements indépendants à leur position. Un nouveau groupe prend initialement la position de son premier membre. L’ordre des membres reste un réglage distinct.
+
+Velair enregistre l’ordre et le partage entre navigateurs. Incluez **Réglages** lors de l’export et de l’import d’une sauvegarde pour transférer ces préférences. Importer les ressources seules conserve les préférences locales d’ordre compatibles.
+
 <a id="climate-name-display"></a>
 
 ## Affichage des noms des équipements climatiques
@@ -33,17 +44,73 @@ Dans les **Réglages** du panneau latéral, **Affichage des noms des équipement
 
 Lorsque le contexte de zone ou d’appareil ne suffit pas à distinguer des noms identiques, l’identifiant de l’entité reste disponible comme référence. Les options des listes déroulantes natives affichent le contexte sur la même ligne. Les noms personnalisés des cartes et les noms des Groupes de pièce restent prioritaires. Velair enregistre cette préférence et la partage entre les navigateurs et les cartes ; modifiez-la depuis les Réglages du panneau latéral. Elle ne renomme pas les entités Home Assistant et ne modifie ni leurs identifiants, ni leurs programmations, ni les commandes climatiques. Les anciennes versions de Home Assistant conservent leurs noms existants lorsque les métadonnées structurées de nommage ne sont pas disponibles.
 
+<a id="sensor-entity-ids"></a>
+
+## Identifiants d’entité des capteurs
+
+Les nouveaux capteurs Velair utilisent l’identifiant d’entité de l’équipement climatique source et la fonction du capteur comme base de leurs identifiants initiaux. Home Assistant applique ses règles de nommage et résout les identifiants déjà occupés. Des équipements portant le même nom visible peuvent ainsi recevoir des identifiants de capteurs distincts. Les noms des capteurs restent traduits comme auparavant.
+
+Les capteurs existants conservent leurs identifiants enregistrés, y compris les identifiants personnalisés. Modifier **Affichage des noms des équipements climatiques**, importer les Réglages ou redémarrer ne les renomme pas.
+
+Les administrateurs peuvent ouvrir **Réglages → Maintenance → Vérifier les identifiants d’entité des capteurs** pour examiner les capteurs existants. La vérification affiche l’équipement source, l’identifiant actuel et l’identifiant proposé, y compris pour les capteurs sans suffixe numérique et les capteurs de diagnostic désactivés. Rien n’est sélectionné automatiquement. Sélectionnez les changements souhaités et confirmez le renommage ; vous pouvez aussi fermer la vérification sans rien modifier. Actualiser la vérification efface ses sélections. Une proposition modifiée ou périmée doit être vérifiée de nouveau avant de pouvoir être appliquée.
+
+Modifier un identifiant d’entité peut nécessiter la mise à jour des automatisations, tableaux de bord, modèles et références externes. Vérifiez ces références avant de confirmer ; Velair ne garantit pas leur réécriture. Cette opération ne modifie ni les noms des capteurs, ni leurs identités internes, ni les réglages, ni les commandes climatiques. Si un lot échoue, Velair tente de rétablir les identifiants précédents et signale les changements qui subsistent.
+
 <a id="panel-navigation-and-direct-links"></a>
 ## Navigation du panneau et liens directs
+
+**Vue d’ensemble** est toujours disponible sous forme d’onglet. Si tous les
+onglets ne tiennent pas à l’écran, faites défiler la barre d’onglets
+horizontalement. Sélectionnez **Modifier le menu** dans l’en-tête de Velair
+pour ouvrir une section. La punaise permet d’**Afficher sous forme d’onglet**
+ou de **Masquer l’onglet**. Une punaise pleine indique que la section dispose
+d’un onglet. Lors de la première visite sur un téléphone, une courte indication
+explique le rôle des punaises. Si le nouvel onglet se trouve en dehors de la
+partie visible de la barre, Velair confirme son ajout.
+
+Pour **Programmes et Profils** et **Modèles et préréglages**, la punaise avec
+une flèche ouvre un menu qui permet d’afficher l’une des sections, les deux
+ensemble ou aucune. Une coche indique chaque section accessible depuis les
+onglets. Lorsque les deux sections partagent un onglet, choisissez celle qui
+s’ouvre en premier sous **À l’ouverture de l’onglet**. Vous pouvez aussi ouvrir
+directement chaque section depuis **Modifier le menu**.
+
+Vos préférences d’onglets sont enregistrées pour votre compte Home Assistant
+sur cette installation. Lors d’une mise à jour, Velair affiche **Programmes**
+et ajoute des onglets pour les fonctions déjà configurées. Pour les nouveaux
+comptes, **Programmes** est le seul onglet facultatif affiché au départ. Vous
+pouvez masquer tous les onglets facultatifs.
+
+Sélectionnez **Personnaliser les onglets…** dans **Modifier le menu**.
+Choisissez **Icône et texte**, **Icône uniquement** ou **Texte uniquement**
+pour chaque onglet visible, y compris **Vue d’ensemble**. Utilisez **Monter**
+ou **Descendre** pour modifier l’ordre des onglets. Chaque modification est
+enregistrée immédiatement. Un onglet ajouté se place à la fin. Masquer un
+onglet conserve l’ordre des autres. La position reste la même lorsqu’un
+onglet passe d’une section aux deux sections d’un groupe, ou inversement.
+
+Dans la même boîte de dialogue, **Réinitialiser les onglets** permet de
+prévisualiser et de rétablir les onglets par défaut de votre compte. Cette
+action rétablit **Vue d’ensemble** et **Programmes**, ainsi que l’ordre,
+l’affichage et la section ouverte en premier dans chaque groupe. Vous pouvez
+ensuite revenir à un éditeur ouvert et reprendre votre brouillon.
+
+Si Velair affiche une courte présentation après la mise à jour, vous pouvez
+la fermer et la rouvrir ultérieurement via **Modifications du menu**.
+**Voir les onglets** ouvre **Modifier le menu** et termine la présentation.
+Cochez **Ne plus afficher** avant de sélectionner **Passer** pour la masquer
+sur votre compte.
 
 Le panneau latéral met à jour son URL lorsque vous changez d’onglet ou passez
 d’une sous-section à l’autre dans Programmes et Modèles.
 Actualiser la page ou ouvrir une URL copiée rétablit cette section. Les boutons
-Précédent et Suivant du navigateur suivent également cette navigation.
+Précédent et Suivant du navigateur suivent également cette navigation, y compris
+lorsque vous ouvrez **Modifier le menu**.
 
 | Section | Chemin |
 | --- | --- |
 | Vue d’ensemble | `/velair` |
+| Modifier le menu | `/velair/more` |
 | Programmes : Par défaut | `/velair/schedules/default` |
 | Programmes : Profils | `/velair/schedules/profiles` |
 | Modes | `/velair/modes` |
@@ -383,9 +450,37 @@ Programmée) et Décalage tenant compte de la direction. Les valeurs manquantes
 sont omises. Les signaux neutres restent discrets ; la couleur d’avertissement
 est réservée aux conditions qui nécessitent de l’attention.
 
+Lorsqu’un préréglage Velair enregistré détermine la cible actuelle, la
+Vue d’ensemble affiche une icône de thermomètre discrète à côté de la cible.
+Cette icône signale un préréglage de la bibliothèque, indépendamment du mode
+préréglé natif de l’appareil. Dans Diagnostic, **Configuration active**
+regroupe le nom et la clé d’automatisation sélectionnable sous
+**Préréglage Velair**. Les réglages directs d’un bloc n’affichent pas
+l’icône, même si leur température correspond à un préréglage enregistré.
+Le Forçage, le réglage manuel, les pauses et l’exécution externe ne conservent
+pas le préréglage précédemment programmé.
+
+Les **Prochains événements** et le **Retour prévu** affichent la même icône
+à côté de chaque cible ou action à venir. Leur préréglage peut différer du
+préréglage actuellement actif. Une seule icône représente les deux bornes
+d’une plage. La carte climatique n’affiche pas d’icône de préréglage Velair.
+
+Survolez l’icône, touchez-la ou placez-y le focus au clavier pour afficher
+**Préréglage : nom complet** dans l’aide contextuelle. L’icône s’adapte à la
+taille de la cible adjacente. Le nom apparaît dans l’aide et le survol
+n’affiche aucun soulignement. Appuyez sur Échap ou en dehors de l’aide pour
+la fermer. Si la consigne ajustée d’une pièce groupée diffère de la cible
+nominale du préréglage, l’aide indique aussi cette cible nominale. Pour un
+arrêt, un changement de mode uniquement ou des options uniquement, l’icône
+accompagne l’action. Dans Diagnostic, le nom est limité à 24 caractères
+visibles, points de suspension compris. La clé d’automatisation complète
+reste sélectionnable en dessous. L’aide affiche le nom complet. La
+présentation ne modifie ni le nom enregistré ni la clé d’automatisation.
+
 La carte Lovelace accepte les valeurs `view` suivantes :
 
 - `climate` ;
+- `climate-everyday` ;
 - `overview-status` ;
 - `overview-boosts` ;
 - `overview-events` ;
@@ -443,7 +538,7 @@ type: custom:velair-card
 view: planned-return
 ```
 
-Pour un départ normal en attente, une ligne de temporisation explique la vérification du logement vide et affiche son échéance backend à l’heure locale de Home Assistant. Le Mode Absence s’active seulement après confirmation si toutes les sources indiquent toujours une absence. Aucun compte à rebours en direct ni aucune chronologie de départ ne s’affiche avant cette confirmation. Avec **Appliquer le mode Absence maintenant**, Absence et sa chronologie démarrent immédiatement ; la confirmation du départ conditionne séparément le retour automatique par présence tandis que la préparation et l’arrivée programmées restent actives.
+Pour un départ normal en attente, une ligne de temporisation explique la vérification du logement vide et affiche son échéance backend à l’heure locale de Home Assistant. La configuration d’absence s’active seulement après confirmation si toutes les sources indiquent toujours une absence. Aucun compte à rebours en direct ni aucune chronologie de départ ne s’affiche avant cette confirmation. Avec **Appliquer la configuration d’absence maintenant**, Absence et sa chronologie démarrent immédiatement ; la confirmation du départ conditionne séparément le retour automatique par présence tandis que la préparation et l’arrivée programmées restent actives.
 
 L’éditeur visuel de la carte appelle cette vue **Retour prévu**. Elle affiche
 uniquement les commandes compactes de **Retour ponctuel**, avec les nombres de
@@ -454,7 +549,7 @@ omis : **Planifier le retour** confirme explicitement le départ et active Absen
 immédiatement, sans attendre. L’arrivée enregistrée continue à contrôler la
 préparation et l’activation de la destination ; Velair ne peut pas détecter une
 arrivée physique sans sources. Les sources configurées inconnues ou
-indisponibles gardent leur comportement d’attente normal sauf si **Appliquer le mode Absence maintenant** est sélectionné, et la routine
+indisponibles gardent leur comportement d’attente normal sauf si **Appliquer la configuration d’absence maintenant** est sélectionné, et la routine
 hebdomadaire exige des sources. Définissez une date et une heure futures de
 retour avant de partir ou lorsque vous êtes déjà absent. Un épisode actif
 propose uniquement **Annuler** et **Modifier l’arrivée**. Annuler arrête
@@ -508,11 +603,39 @@ Pendant une absence confirmée, les heures de départ et d’arrivée modifiable
 
 Les équipements adaptatifs éligibles ont des points colorés et une légende correspondante avec noms et heures de début estimées visibles, plus une aide complète. Les points superposés partagent un cercle segmenté. Les pièces suspendues, prêtes, indisponibles ou à l’arrivée uniquement n’ont pas de point. La légende du foyer commence sur une ligne ; +N développe les autres pièces dans la carte et Afficher moins la replie. Les mises à jour ordinaires conservent l’ouverture ; un changement d’arrivée enregistrée, de destination ou d’épisode la réinitialise. Les pastilles de préparation gardent leurs nombres et détails d’arrivée/premier début dans leurs aides. Les compteurs de présence, le délai et la phase ont aussi des aides clavier et mobiles. La configuration hebdomadaire, les sources et la préparation détaillée restent dans la barre latérale. Préparation estimée et temps écoulé ne confirment ni activité HVAC physique ni progression thermique.
 
+<a id="everyday-climate-card"></a>
+### Carte de thermostat pour un usage quotidien
+
+Dans l’éditeur de cartes Velair, choisissez **Thermostat : usage quotidien** et sélectionnez les thermostats gérés à afficher. Le premier de la liste s’ouvre par défaut. Dès qu’il y en a au moins deux, la liste utilise par défaut une seule ligne défilante. Lorsque les noms débordent, le thermostat actif est centré dans la carte. Faites défiler la liste d’un geste ou en la faisant glisser pour sélectionner le thermostat le plus proche du centre à l’arrêt du défilement, ou utilisez les flèches pour passer d’un thermostat à l’autre. Avec la disposition sur plusieurs lignes, sélectionnez un thermostat en appuyant sur son nom. S’il n’y en a qu’un, son nom est centré au-dessus de la consigne. Utilisez **Noms des thermostats sur cette carte** pour donner un nom plus court à chaque thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+Le grand nombre indique la température cible. Les relevés en plus petit affichent la température et l’humidité communiquées par le thermostat sélectionné, lorsqu’elles sont disponibles. Si le Confort est activé pour ce thermostat, une icône de canapé colorée apparaît à côté des relevés. Survolez-la ou touchez-la pour consulter l’état actuel du Confort. Faites de même avec les icônes d’état pour consulter les détails. Dans **Informations visibles**, vous pouvez afficher ou masquer séparément la température, l’humidité, le Confort, Room Assist, l’anticipation, les indicateurs d’erreur et de dérogation active, la chronologie et le prochain événement. Les indicateurs d’une fonction apparaissent lorsque celle-ci est activée pour le thermostat sélectionné et qu’un état est disponible.
+
+Activez **Animer l’arrière-plan** dans **Informations visibles** pour afficher de lentes vagues de chaleur pendant le chauffage et des flocons mobiles pendant le refroidissement. L’animation est désactivée par défaut et respecte la préférence de réduction des animations de l’appareil. Le halo de pause reste fixe et conserve sa couleur ambre.
+
+Le bouton **Commandes**, à côté du mode, propose par défaut **Manuel**, **Forçage** et **Mettre en pause**. Dans **Actions Velair**, choisissez les commandes à afficher, ajoutez des scripts Home Assistant et définissez leur ordre dans le menu. Les actions de script acceptent un nom, une icône, une couleur et une confirmation facultative. Le bouton **Commandes** apparaît lorsque le menu contient des actions. Le logo monochrome Velair est centré en bas de la carte. Activez **Ouvrir le panneau Velair depuis le logo en bas de la carte** dans **Actions Velair** pour utiliser le logo comme raccourci vers le panneau. Cette option est désactivée par défaut.
+
+Le forçage et la pause minutée acceptent une durée en heures ou en minutes. Choisissez **Consigne fixe** pour saisir une cible ou **Ajustement relatif** pour augmenter ou diminuer la consigne actuelle de l’équipement. Sur un thermostat qui accepte une plage de températures, un forçage relatif déplace les deux limites ensemble.
+
+Utilisez **+** et **−** pour régler la consigne de l’équipement. En mode automatique, ces commandes passent au réglage manuel selon la règle enregistrée dans [Réglages externes](#external-adjustments-and-manual-adjustment). Si le thermostat est en mode automatique et que **Maintenir automatique** est sélectionné, survolez ou touchez l’un des boutons grisés pour savoir où modifier le réglage. Les deux boutons ajustent la consigne lorsque le réglage manuel est déjà actif. Choisir le chauffage ou le refroidissement en mode automatique ouvre un changement minuté dont le titre indique le mode choisi et qui affiche l’heure de reprise de la programmation. Si le thermostat appartient à un groupe de pièce, les réglages manuels utilisent les commandes du groupe et les relevés proviennent du thermostat sélectionné.
+
+La chronologie affiche la programmation effective du jour. Les blocs utilisent le format numérique de la carte. Les blocs étroits donnent la priorité à la consigne. Sélectionnez un bloc pour afficher sa plage horaire et son mode. Le résumé indique quand une dérogation temporaire prend fin et ce que Velair prévoit d’appliquer à ce moment-là, s’il peut le déterminer.
+
 <a id="climate-status-and-control-card"></a>
 ### Carte d’état et de contrôle climatique
 
-Utilisez `view: climate` pour une carte compacte consacrée à une entité
-`climate.*` gérée par Velair. Elle suit le thème actif de Home Assistant grâce à
+Choisissez **Thermostat : vue technique** dans l’éditeur de cartes ou utilisez
+`view: climate` pour une carte compacte consacrée à une entité `climate.*` gérée
+par Velair. Elle suit le thème actif de Home Assistant grâce à
 ses variables de couleurs et de surfaces et s’adapte aux thèmes clair et sombre
 ainsi qu’aux dispositions sur mobile, tablette et ordinateur.
 
@@ -711,8 +834,8 @@ pas de commande trompeuse permettant de développer le panneau.
 
 `climate_preconditioning_display` suit le même modèle `text`, `chart` ou `both`. La préparation d’un retour accepté est séparée de l’anticipation hebdomadaire, avec état de la pièce, début estimé, cible et motif pertinent. Ces détails décrivent le retour enregistré et l’intention de contrôle, pas l’activité physique. Les commandes intégrées de Retour ponctuel montrent seulement le point éligible de l’équipement sélectionné, sans pastilles de préparation, et conservent son nom et son début estimé dans la légende. Sans point actuel, une brève explication d’état/motif remplace la chronologie. L’arrivée reste modifiable et l’annulation disponible ; ces actions affectent toujours le retour du foyer. La chronologie mesure le temps vers l’arrivée, pas la progression thermique. L’en-tête du préconditionnement garde l’état programmé ou actif visible, avec une seconde ligne facultative pour cible et début calculé. Le mode graphique seul garde cet état au-dessus de l’aperçu développable. Les deux sections graphiques démarrent repliées sauf configuration contraire ; l’option d’état initial apparaît dans l’éditeur visuel uniquement si un graphique est sélectionné. Le titre de chronologie, le Profil et le Mode actifs gardent leurs options de visibilité ; les pastilles Mode/Profil ont une hauteur réduite pour la carte. L’ouverture manuelle reste locale à la session de carte.
 
-Forçage ouvre un formulaire dans la carte pour chaque option prise en charge par
-l’appareil et le service : consigne ou plage, durée, mode HVAC, ventilation,
+Forçage ouvre un formulaire dans la carte pour une consigne absolue ou une plage
+et les options prises en charge par l’appareil : durée, mode HVAC, ventilation,
 préréglage, oscillation, oscillation horizontale et humidité. Pause permet de
 choisir une durée finie ou indéfinie et de laisser l’appareil inchangé ou de
 l’éteindre. La carte n’expose pas `pause_id`, réservé à l’identification des
@@ -1125,10 +1248,11 @@ inchangée et l’alignement sur le pas de température, la protection de la
 programmation et les limites physiques continuent à s’appliquer. La phase est
 limitée à l’exécution et repart de zéro après un changement de bloc, de
 consigne ou de mode, l’effacement de Room Assist ou le rechargement de
-l’intégration. Velair agit sur l’appareil via sa consigne ; il ne peut pas
-contourner l’hystérésis de l’appareil, la protection du compresseur ou la durée
-minimale de fonctionnement. Utilisez donc un bloc `Arrêt` lorsqu’un arrêt
-explicite est nécessaire.
+l’intégration. Room Assist habituel agit par la consigne et ne peut pas contourner le micrologiciel de l’appareil. Utilisez un bloc `Off` pour un arrêt programmé, ou activez l’Arrêt de l’équipement pour demander explicitement Arrêt au seuil de retrait existant.
+
+Les réglages Room Assist sont regroupés dans **Quand demander et retirer**, **Réponse du thermostat**, **Protection et mises à jour** et **Arrêt de l’équipement**, avec des résumés des valeurs enregistrées. Les contrôles habituels enregistrent immédiatement. **Comprendre et essayer** ouvre un brouillon distinct et un cycle Chauffage/Refroidissement illustratif borné utilisant les mêmes calculs. Rien n’est envoyé ni enregistré avant **Appliquer les modifications** ; l’exemple ne prédit pas la durée physique du chauffage/refroidissement. Voir [l’exemple guidé](room-assist.fr.md#understand-and-try) pour comparaison, héritage, délai effectif et références des plages fixes prises en charge.
+
+L’[Arrêt de l’équipement](room-assist.fr.md#equipment-shutdown) facultatif réutilise les mêmes seuils d’hystérésis pour envoyer `off` à la fin de la demande et rétablir le mode Chauffage/Refroidissement et la cible actuellement programmés à son retour. Il est désactivé par défaut ; ses durées minimales de marche et d’arrêt valent zéro seconde. Une zone morte positive, une référence externe valide, un bloc explicite Chauffage/Refroidissement et la prise en charge déclarée d’Arrêt sont requis. Le graphique sépare l’action demandée et la protection en attente du [Contrôle de l’alimentation](shared-climate-supply.fr.md#equipment-shutdown), dont les attentes s’écoulent en parallèle sans ajouter un second cycle thermique.
 
 Velair suit l’unité de température configurée dans Home Assistant. Il n’existe
 pas de paramètre Celsius ou Fahrenheit séparé. Paramètres affiche l’unité
@@ -1159,9 +1283,9 @@ et crée atomiquement de nouvelles valeurs Fahrenheit par défaut. Après cette
 mise à niveau, les changements ultérieurs d’unité Home Assistant utilisent
 la conversion explicite complète décrite ci-dessus et conservent les données.
 
-Les exports actuels du format portable v26 conservent les valeurs brutes et
+Les exports actuels du format portable v33 conservent les valeurs brutes et
 déclarent leur unité. Les anciennes versions de Velair ne peuvent pas importer
-les exports v26 ; utilisez une version prenant en charge v26 pour les
+les exports v33 ; utilisez une version prenant en charge v33 pour les
 restaurer. Les anciens fichiers pris en charge, notamment v4, v5, v8 et v9,
 restent importables. Les imports convertissent les données thermiques
 sélectionnées lorsque l’unité du fichier diffère de celle de Home Assistant.
@@ -1181,27 +1305,13 @@ modifier avant de se fier à cette programmation.
 La mise à niveau, la migration, les sauvegardes et la récupération complètes
 sont décrites dans [Unités de température et migration](temperature-units.fr.md).
 
-Lorsque l’assistance par capteur est activée, Room Assist montre une échelle
-compacte de température en direct pendant un bloc de température géré actif.
-Pour une consigne unique, elle indique la consigne programmée, le capteur de
-pièce, la consigne de l’appareil et son relevé. Une bande neutre hachurée indique
-les limites de bande morte. Avec `heat` ou `cool` fixe, l’état montre aussi si
-le contrôle se dirige vers la limite inférieure ou supérieure ; avec les
-modes automatiques scalaires, la bande reste une marge neutre. Pour une plage
-native, elle s’étend de la limite basse programmée moins la bande morte à la
-limite haute plus la bande morte ; des crochets séparés montrent toujours les
-bandes complètes programmée et appliquée, avec un connecteur entre leurs
-centres montrant le déplacement signé de toute la plage. Le capteur de pièce
-et le relevé de l’appareil restent des marqueurs individuels. La légende
-traduite complète reste centrée sur la bande morte représentée, même lorsque
-cette bande est plus étroite que le libellé ; une bande morte nulle supprime
-la surface et est indiquée explicitement. Masquer `show_room_assist_deadband`
-masque ensemble son réglage, sa bande et sa légende. Ces valeurs viennent de
-l’état Home Assistant et de l’état d’exécution Velair ; elles ne sont pas
-enregistrées comme nouvel historique. Si aucun bloc de température géré n’est
-actif, l’onglet montre un état d’attente plutôt que des valeurs fictives. Si
-un capteur est sélectionné mais que l’assistance est désactivée, l’onglet
-indique qu’il est enregistré mais non opérationnel. Pour une plage fixe Chauffage ou Refroidissement avec référence configurée, la bande marque la consigne de référence choisie moins et plus la bande morte ; les crochets montrent toujours les plages programmée et appliquée complètes.
+Lorsque l'assistance par capteur est activée, son graphique en direct sépare **Pièce**, **Cible**, **Appareil** et **Consigne** en pastilles compactes reliées verticalement à leurs positions de température. Développez une pastille pour les détails. **Normal** montre la demande actuelle, le prochain seuil effectif et tout supplément de préparation ; **Détaillé** ajoute l'écart de la pièce, l'ajustement total et le supplément déjà inclus dans ce total. Les libellés figurent sur les lignes de mesure si l'espace le permet, sinon dessous. Une flèche pleine représente la demande, tandis qu'une flèche en pointillés indique la reprise pendant l'attente ; aucune ne représente une tendance mesurée du capteur ni une activité physique HVAC.
+
+Une fine bande hachurée au-dessus de l'axe montre la bande de régulation nominale avec sa légende dessous. Les seuils de freinage effectifs restent distincts. Une plage native `heat_cool` ne hachure que les marges extérieures Room Assist. Pour une plage fixe Chauffage ou Refroidissement, la bande entoure plutôt la consigne de référence sélectionnée. Des crochets distincts montrent les bandes nominale et appliquée complètes ; **Détaillé** mesure leur décalage commun signé lorsqu'il est non nul. Une bande morte nulle ne dessine aucune zone hachurée et la légende affiche zéro. Masquer `show_room_assist_deadband` masque le réglage, la bande et la légende.
+
+Le graphique présente la demande une seule fois dans son badge d’état et le seuil d’arrêt ou de reprise à côté de la flèche. **Explication** ouvre un court contexte sous le graphique sans répéter ces libellés ni les mesures de température ; **Données techniques** regroupe les consignes de l’appareil, les limites de régulation et l’origine et les horaires dans la même zone. Un seul détail peut être ouvert à la fois. Sélectionnez de nouveau son bouton ou appuyez sur Échap pour le fermer ; ces commandes de présentation ne modifient pas la demande.
+
+Les étapes de calcul, de demande et d’application identiques partagent une seule valeur avec tous leurs libellés ; les valeurs différentes, les informations sur la référence d’une plage et les limites de préparation restent distinctes. Les mesures restent dans le graphique, et les groupes de supplément de préparation ou de protection n’apparaissent que lorsqu’ils sont pertinents. Une demande inconnue reste inconnue. Les valeurs viennent de Home Assistant et de l’état d’exécution de Velair, sans nouvel historique. Sans bloc de température géré actif, l’onglet affiche un état d’attente. Un capteur sélectionné avec l’assistance désactivée reste enregistré et est affiché comme inactif.
 
 L’assistance par capteur de pièce est pilotée par événements. Velair n’interroge
 pas périodiquement les températures. Il écoute uniquement le capteur configuré
@@ -1519,18 +1629,17 @@ programmations tout en permettant des automatisations avancées comme :
 - activer un forçage depuis un assistant vocal ;
 - activer un forçage avec un mode HVAC préféré.
 
-Lorsqu’un forçage expire, Velair résout la zone concernée dans cet ordre :
+Lorsqu’un forçage expire ou est annulé, Velair résout la zone concernée dans cet ordre :
 
 1. Si un bloc actif définit explicitement un mode HVAC, Velair applique cette
    consigne programmée.
 2. Si un bloc actif éteint l’appareil, Velair l’éteint.
 3. Si aucun bloc n’est actif, Velair rétablit l’état capturé avant le forçage.
-4. Si le bloc actif utilise `Conserver`, Velair rétablit aussi l’état capturé
-   avant le forçage, car `Conserver` ne définit pas de nouveau mode HVAC à
-   appliquer après la dérogation temporaire.
+4. Si le bloc de température actif utilise `Keep`, Velair applique sa température actuelle ou sa plage complète avec le mode HVAC enregistré avant le forçage. Les options enregistrées de l’appareil sont rétablies, sauf si le bloc actuel choisit une autre valeur. Si le mode enregistré était Arrêt, Keep utilise, comme d’habitude, le premier mode compatible autre qu’Arrêt. Les modes enregistrés incompatibles ou absents sont signalés comme erreurs de livraison plutôt que devinés.
 
-Un forçage ne doit donc pas amener Velair à inventer une nouvelle consigne de
-chauffage ou refroidissement lorsque la programmation ne la définit pas explicitement.
+Par exemple, un appareil en Refroidissement à 24 °C peut temporairement effectuer un forçage en Chauffage à 22 °C. Si le bloc actif utilise Conserver le mode actuel à 20 °C lorsque le forçage se termine, Velair revient en Refroidissement à 20 °C, sans envoyer d’abord les anciens 24 °C. Les blocs de température seule, de mode explicite, de mode seul, d’options seules et d’arrêt conservent leur fonctionnement habituel. Cette règle propre au retour ne modifie pas Keep lors de l’application ordinaire du programme.
+
+Velair enregistre un retour en attente avant de retirer le forçage. Si Home Assistant redémarre avant confirmation de la livraison, ce retour reprend avec le bloc alors en vigueur, même si **Appliquer le programme actif au démarrage** est désactivé. Cela termine un retour déjà engagé ; le forçage n’est pas réactivé et le programme de toutes les zones n’est pas appliqué. Une indisponibilité temporaire de l’appareil utilise la récupération de livraison existante. Une nouvelle commande manuelle, un forçage, une pause, un changement de Profil ou de Mode Velair, ou la désactivation ou réaffectation de la zone remplace l’ancien retour.
 
 <a id="startup-behavior"></a>
 ## Comportement au démarrage
@@ -1543,6 +1652,8 @@ le démarrage**. Velair applique alors le bloc actuellement actif aux appareils
 gérés après le démarrage de Home Assistant si le planificateur est automatique.
 Un bloc commencé un jour précédent reste actif jusqu’au bloc hebdomadaire
 suivant. Les forçages actifs sont respectés.
+
+Un retour de forçage inachevé est récupéré indépendamment de ce réglage, comme décrit sous [Forçage](#boost).
 
 <a id="automation-blueprints"></a>
 ## Blueprints d’automatisation
@@ -1589,7 +1700,7 @@ Le fichier peut contenir :
 - les définitions de profils climatiques ;
 - les définitions de modes.
 
-Les exports actuels du modèle 26 conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les anciennes sauvegardes restent importables ; les anciennes versions ne peuvent importer le modèle 26. Conservez une sauvegarde de la version précédente si vous pourriez avoir besoin d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
+Les exports actuels du modèle 33 conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les anciennes sauvegardes restent importables ; les anciennes versions ne peuvent importer le modèle 33. Conservez une sauvegarde de la version précédente si vous pourriez avoir besoin d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup). Les réglages de zone conservent aussi l’Arrêt de l’équipement et ses durées minimales de marche/d’arrêt, indépendamment des programmations thermiques et Profils. Les imports anciens compatibles sans ces réglages le laissent désactivé avec les deux durées à zéro.
 
 À l’import, Velair permet de choisir les sections à écraser. L’import
 remplace les données sélectionnées : exportez d’abord si vous avez besoin
@@ -1619,23 +1730,25 @@ préconditionnement** contient l’historique précieux d’étalonnage local.
 <a id="maintenance"></a>
 ## Maintenance
 
-L’onglet Paramètres affiche les informations techniques de version :
+L’onglet Réglages affiche les informations techniques de version :
 
 - compilation du frontend ;
 - version du format d’export portable ;
 - version du stockage/modèle ;
 - version de l’intégration.
 
-Il contient aussi une action de réinitialisation. Celle-ci supprime toutes
-les données enregistrées de programmation Velair, y compris programmations,
-modèles, préférences du panneau, forçages et pauses actifs, politiques
-d’ajustements externes par appareil et réglages manuels actifs, paramètres
-Confort et Room Assist, paramètres et apprentissage du Préconditionnement
-adaptatif, et comportement au démarrage. Elle recrée ensuite des valeurs
-par défaut adaptées à l’unité pour les appareils actuellement gérés. La
-sélection distincte des catégories Diagnostic et son journal actuel ne
-font pas partie de cette réinitialisation des données de programmation.
-Velair demande une confirmation avant cette opération.
+Il contient aussi une action de réinitialisation. Elle supprime les données
+de programmation enregistrées par Velair, dont les programmes, les modèles,
+les réglages d’affichage des zones, les forçages et pauses actifs, les règles
+d’ajustement externe par appareil et les réglages manuels actifs, les réglages
+de Confort et de Room Assist, les réglages et l’apprentissage de l’Anticipation
+adaptative ainsi que le comportement au démarrage. Velair recrée ensuite des
+valeurs par défaut adaptées à l’unité pour les appareils actuellement gérés.
+La sélection des catégories Diagnostic et le journal en cours restent
+disponibles. Vos préférences d’onglets restent associées à votre compte Home
+Assistant. Utilisez **Réinitialiser les onglets** dans **Modifier le menu**
+pour rétablir les onglets par défaut. Velair demande une confirmation avant
+de réinitialiser les données de programmation.
 
 <a id="services"></a>
 ## Services
@@ -1687,7 +1800,7 @@ Active un profil climatique enregistré et applique immédiatement le comporteme
 effectif actuel. Cela remplace l’ensemble complet de Profils actifs ; les zones
 non couvertes par le Profil choisi reviennent à leurs programmations Par défaut.
 Utilisez l’identifiant stable montré par Velair plutôt que son nom affiché
-modifiable. Une activation directe met le sélecteur de Mode sur `Manual`.
+modifiable. Une activation directe met le sélecteur de Mode sur `manual`.
 Omettre `profile_id` revient encore aux programmations par défaut pour la
 compatibilité ; les nouvelles automatisations devraient utiliser explicitement
 `velair.deactivate_profile`.
@@ -1818,14 +1931,38 @@ capturé de façon sûre.
 Un forçage de plage utilise `target_temp_low` et `target_temp_high` à la place
 de `temperature`, selon les mêmes règles que `velair.set_temperature`.
 
+Vous pouvez aussi fournir `temperature_offset` au lieu de `temperature` ou d’une plage de températures cibles. Velair lit la consigne actuellement signalée par l’appareil avant de retirer les corrections de Room Assist ou de préparation, ajoute une seule fois le décalage signé, puis lance un forçage ordinaire à consigne fixe. Il n’utilise ni ne suit la consigne programmée. Le décalage utilise l’unité de température configurée dans Home Assistant, y compris pour les groupes d’appareils aux unités natives différentes : une valeur négative abaisse la consigne et une valeur positive l’augmente, y compris en refroidissement.
+
+Par exemple, pour abaisser de trois degrés la consigne actuelle de l’appareil :
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Pour l’augmenter de deux degrés :
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Si la consigne calculée dépasse les limites effectives de l’appareil dans Velair, le forçage relatif utilise la consigne prise en charge la plus proche et indique la consigne demandée, la consigne appliquée et la limite atteinte dans une seule notification persistante Home Assistant. L’arrondi habituel au pas de température de l’appareil ne crée pas cet avertissement. Par exemple, `28 °C + 5 °C` avec un maximum de `30 °C` lance un forçage à `30 °C`. Pour les plages, les deux bornes sont décalées ensemble en conservant la largeur : `20–24 °C + 3 °C` avec un maximum de `25 °C` devient `21–25 °C`. Un décalage entièrement bloqué par une limite lance tout de même un forçage avec la consigne inchangée.
+
+Un forçage relatif nécessite une consigne signalée valide ainsi qu’un format de consigne et un mode HVAC compatibles. Un état absent, invalide ou indisponible est refusé ; Velair ne le remplace pas par la température ambiante ou une consigne programmée. Les groupes nécessitent une consigne commune signalée par les appareils. Chaque nouvel appel du service relit la consigne et peut cumuler les décalages ; les nouvelles tentatives de transmission et les redémarrages réutilisent la consigne absolue enregistrée. La durée, l’annulation, le remplacement et le comportement de retour sont identiques à ceux des autres forçages. Les formulaires du panneau et des cartes continuent d’accepter des consignes absolues.
+
+La notification de limite est créée après que Home Assistant a accepté le forçage limité ; un échec de notification ne bloque pas la commande de l’appareil. L’avertissement prend fin avec son forçage ou lors d’un remplacement réussi. Le démarrage de l’intégration efface les anciens avertissements sans recalculer le décalage ni recréer l’avertissement. L’événement `boost_started` indique la consigne absolue résolue comme d’habitude.
+
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`
 
-Annule un forçage actif avant son expiration. Le retour est toujours le même
-qu’à l’expiration normale : Velair applique la consigne explicite active
-lorsqu’elle existe ; sinon, y compris avec un bloc `Conserver`, il rétablit
-l’état climatique enregistré, y compris les options prises en charge par
-l’appareil. L’appel n’a aucun effet si aucun forçage n’est actif.
+Annule un forçage actif avant son expiration. Le retour suit le même fonctionnement qu’à l’expiration normale : un bloc de température utilisant `Keep` combine sa cible actuelle avec le mode HVAC antérieur au forçage, tandis que les blocs explicites conservent leur fonctionnement habituel. Sans bloc programmé applicable, Velair rétablit l’état enregistré de l’appareil, y compris les options prises en charge. L’appel n’a aucun effet si aucun forçage n’est actif.
 
 ```yaml
 action: velair.cancel_boost

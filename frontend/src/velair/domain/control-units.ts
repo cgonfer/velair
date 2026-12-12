@@ -1,4 +1,4 @@
-import type { HassState, HomeAssistant, ScheduleResponse } from "../types";
+import type { HassState, HomeAssistant, ScheduleResponse, VelairCardConfig } from "../types";
 import { orderedZoneIds } from "./settings";
 import { entityName, entityNameContext } from "./entity-name";
 
@@ -25,6 +25,16 @@ export function filteredPhysicalClimateIds(data?: ScheduleResponse, selected?: s
   return selected?.length
     ? physical.filter(id => selected.includes(id) || selected.includes(controlUnitId(data, id)))
     : physical;
+}
+
+export function everydayClimateEntityIds(
+  data: ScheduleResponse | undefined,
+  config: Pick<VelairCardConfig, "entities" | "selected_entity" | "zone_order">,
+): string[] {
+  const managed = (data?.configured_entities ?? []).filter(id => id.startsWith("climate."));
+  const requested = config.entities ?? (config.selected_entity ? [config.selected_entity] : undefined);
+  const selected = requested ? requested.filter(id => managed.includes(id)) : managed;
+  return orderedZoneIds([...new Set(selected)], [...new Set(config.zone_order)]);
 }
 
 export function controlUnitState(data: ScheduleResponse | undefined, hass: HomeAssistant | undefined, entityId: string): HassState | undefined {

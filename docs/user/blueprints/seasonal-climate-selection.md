@@ -22,7 +22,7 @@ A daily forecast sensor or frequently changing outdoor sensor can both confirm a
 
 ## Requirements
 
-- Blueprint version 1.1.0 and Home Assistant 2024.6.0 or newer.
+- Blueprint version 1.2.0 and Home Assistant 2024.6.0 or newer.
 - One numeric sensor with temperature device class and a declared unit of °C or °F.
 - Velair is needed only for actions using its entities or services. Standard scripts and other Home Assistant actions work without Velair.
 - Prepare the forecast sensor separately if your weather provider exposes forecasts rather than a numeric sensor. This blueprint does not retrieve forecasts.
@@ -39,13 +39,13 @@ Modes and the native Velair Mode selector are available in Velair 1.6.0 or newer
 | Summer threshold | Values above this threshold run summer actions; default 27 |
 | Winter / Mild-weather / Summer actions | Standard Home Assistant action sequences; initially empty |
 | Range confirmation delay | How long the temperature must stay in its new seasonal range; default 30 minutes |
-| Language for diagnostic notifications | Any language supported by Velair for persistent sensor and configuration warnings; English by default |
+| Fallback language for diagnostic notifications | Language used only when Velair's notification text service is unavailable; English by default |
 
 The winter threshold must be lower than the summer threshold and the delay must be positive. Threshold numbers are not automatically changed when you choose Fahrenheit: enter the intended Fahrenheit thresholds yourself.
 
-These two choices are explicit because Home Assistant does not expose its global temperature-unit or language preferences to blueprint templates. The browser user's language is not an automation setting either. The sensor's declared unit is read automatically and converted to your chosen threshold unit; diagnostic notifications use the language selected here.
+Choose the threshold unit explicitly because Home Assistant does not expose its global unit preferences to blueprint templates. The sensor's declared unit is read automatically and converted to that chosen unit. Notifications obtain Home Assistant's general language from Velair when its notification text service is available, with English fallback for missing translations. Browser and user-profile language settings do not affect this selection. Without the service, the existing fallback-language choice is used, so this blueprint still works without Velair.
 
-The language selector changes diagnostic notification text only. The blueprint's form labels and descriptions remain in English; it does not translate the Home Assistant configuration form.
+The fallback-language selector changes diagnostic notification text only when the text service is unavailable. The blueprint's form labels and descriptions remain in English; it does not translate the Home Assistant configuration form.
 
 An empty action sequence does nothing. It does not turn off a climate, suspend Velair, or select Default.
 
@@ -97,7 +97,7 @@ Leaving a range cancels its pending confirmation immediately. A brief exit and r
 
 Home Assistant startup checks diagnostics only. It does not choose a seasonal Mode. Pending timers do not survive a restart, automation reload, or disable/re-enable. The range already present when triggers attach is treated as the initial baseline: subsequent changes within that range do not select it. A range transition or recovery from invalid readings starts confirmation. There is no periodic or once-daily trigger and no persisted last-selection helper. If the entity was absent when triggers attached, its first appearance establishes the initial range without selecting it.
 
-Sensor validation runs separately from seasonal confirmation. An absent entity, `unknown`, `unavailable`, a non-finite or non-numeric value, or an unsupported unit immediately creates one automation-scoped persistent notification in the selected language. The notice identifies the automation and sensor and explains that seasonal actions are suspended. Invalid configuration uses a separate notification.
+Sensor validation runs separately from seasonal confirmation. An absent entity, `unknown`, `unavailable`, a non-finite or non-numeric value, or an unsupported unit immediately creates one automation-scoped persistent notification in the general Home Assistant language when the text service is available, or the selected fallback language otherwise. The notice identifies the automation and sensor and explains that seasonal actions are suspended. Invalid configuration uses a separate notification.
 
 Invalid readings cancel a pending wait. Recovery from a non-numeric state or unsupported unit starts a full new confirmation delay. This is a new continuous period of valid readings, so recovery may execute the same seasonal actions again. Recovery also dismisses the sensor warning.
 
@@ -141,6 +141,6 @@ Velair's existing Mode/Profile behavior remains applicable, including pause prio
 
 ## Updating and customizing
 
-Import the blueprint explicitly; installing or updating Velair through HACS does not install it. Re-import the same rolling `main` URL for compatible updates. Version 1.1.0 replaces the initial beta timing behavior at the same URL, with the same input names and no legacy timing option. Re-import and reload affected automations to use range confirmation. Other blueprints retain their published compatibility contracts.
+Import the blueprint explicitly; installing or updating Velair through HACS does not install it. Re-import the same rolling `main` URL for compatible updates. Version 1.1.0 replaces the initial beta timing behavior at the same URL, with the same input names and no legacy timing option. Re-import and reload affected automations to use range confirmation. Version 1.2.0 also uses Home Assistant's general language for notifications when Velair's notification text service is available; re-import the blueprint after updating Velair to enable this behavior. Other blueprints retain their published compatibility contracts.
 
 Home Assistant owns the resulting automation. Velair does not migrate automations or `.storage`. Use **Take control** for different logic, understanding that the independent automation stops receiving blueprint updates. See the [blueprint catalog](../blueprints.md) for shared distribution and update rules.

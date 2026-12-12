@@ -131,20 +131,20 @@ test("a profile schedule applies to a climate and returns to the base schedule",
     const profiles = await test.step("profile.create", async () => {
       const card = await openPanel(page, "/schedules/profiles");
       const profiles = card.locator("velair-profiles-view");
-      await profiles.locator('button[title="New profile"]').click();
+      await useControl(profiles.locator('button[title="New profile"]'), testInfo);
       const previousKeys = new Set(before.profiles.map(profile => profile.key));
-      await expect.poll(async () => {
-        created = (await api.call({ type: "velair/get_schedule" })).profiles.find(profile => !previousKeys.has(profile.key));
-        return Boolean(created);
-      }).toBe(true);
       const name = profiles.getByRole("textbox", { name: "Profile name", exact: true });
-      await expect(name).toHaveValue(created.name);
+      await expect(name).toBeVisible();
+      const afterAdd = await api.call({ type: "velair/get_schedule" });
+      expect(afterAdd.profiles.filter(profile => !previousKeys.has(profile.key))).toEqual([]);
       await name.fill("Quality browser profile");
-      await useControl(profiles.locator('.profile-group-save-actions button[title="Save"]'), testInfo);
+      await useControl(profiles.getByRole("button", { name: "Save Profile", exact: true }), testInfo);
       await expect.poll(async () => {
         const response = await api.call({ type: "velair/get_schedule" });
-        return response.profiles.find(profile => profile.key === created.key)?.name;
+        created = response.profiles.find(profile => !previousKeys.has(profile.key));
+        return created?.name;
       }).toBe("Quality browser profile");
+      await expect(name).toHaveValue("Quality browser profile");
       return profiles;
     });
     await test.step("profile.edit-schedule", async () => {

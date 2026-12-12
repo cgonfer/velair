@@ -18,6 +18,11 @@ screen. When no supplies exist, the empty prompt offers **Add supply**.
 The **Shared supplies** list contains controlled heating or cooling circuits; it
 is separate from general thermostat grouping.
 
+Use **Move up** and **Move down** beside saved supplies to arrange this list.
+The supply selector in the card editor uses the same order. Moving a supply
+saves its display position independently of pending supply edits and keeps its
+saved automatic-control configuration. See [Library order](usage.md#library-order).
+
 Set **Supply name**, choose
 an existing supply switch, select its **Supply purpose** (Heating or Cooling), and select the managed
 thermostats supplied by that circuit. Each switch can belong to only one supply.
@@ -29,7 +34,7 @@ and a cooling source responds only to cooling demand.
 
 Each list entry identifies the supply purpose, thermostat count, selected switch
 and saved automatic-control status. Edit the supply name, supply switch and supply
-purpose directly in the top summary, alongside the enable control and save icon.
+purpose directly in the top summary, alongside the enable control.
 Each setting appears once; there is no separate Supply settings section. **Switch state**
 is the observed entity state; the list's control summary describes the saved setup.
 The toggle edits a draft until you save, so an unsaved enabled toggle can coexist
@@ -41,9 +46,11 @@ Use **Remove supply** (the trash button) in its
 list entry; removal remains a draft until you save the supplies. Expand
 **Timing options**, **Demand and hysteresis**, or **Associated thermostats** to edit
 that part. The help icon beside the feature title opens a summary and this guide.
-Switching between supplies retains their unsaved edits. **Save supplies**, the save icon in the detail
-header, applies the complete edited list, including removals. It remains available
-in the empty state when the last supply has been removed. As in Templates and
+Switching between supplies retains their unsaved edits. **Save supplies** at the
+bottom of the editor applies the complete edited list, including removals. The
+action stays visible while you edit a draft and the footer is below the screen.
+It remains available in the empty state when the last supply has been removed.
+As in Templates and
 Presets, there is no separate Discard button. Leaving the tab with unsaved changes
 asks whether to discard them; returning then restores the saved list. Navigation
 waits while a save or resume request is in progress.
@@ -71,7 +78,7 @@ Save explicitly to apply the configuration. Enabling the supply gives Velair
 exclusive automatic control of its selected switch. Avoid having another
 automation continuously control the same output.
 
-Save failures appear in the detail header beside the save action. Configuration
+Save failures appear beside the save action. Configuration
 errors identify the affected supply, field and correction; Velair selects that
 supply and opens the relevant section. The field is marked and receives focus.
 Home Assistant or connection errors retain their original explanation without
@@ -186,7 +193,9 @@ starts, or vice versa. Shared supplies aggregate independently; they do not prov
 interlock between opposing outputs. Use suitable equipment interlocks where needed.
 
 The source is requested when at least one associated thermostat has valid demand.
-An off thermostat or incompatible HVAC direction does not request supply.
+An off thermostat or incompatible HVAC direction does not request supply,
+except for a valid pending [Equipment shutdown](#equipment-shutdown) request
+owned by Room Assist.
 Unavailable or missing temperature data is shown as unknown demand; it does not
 retain an earlier request indefinitely. Other valid rooms can still request supply.
 With no valid requesting room, the supply requests off after its configured delay.
@@ -204,16 +213,82 @@ ambiguous target cannot request supply.
 A blue information panel at the top of **Demand and hysteresis**, before the mode
 selector, explains Room Assist's priority and when the supply hysteresis applies.
 
-When Room Assist owns a room's active target, shared supply follows its committed
-control intent. For fixed heating, Room Assist's `towards_upper` phase requests
-heat; for fixed cooling, `towards_lower` requests cooling. Its existing switching
-limits remain authoritative, so the supply's hysteresis and room override are not
-applied a second time. Native range control follows its committed direction.
-An invalid or pending assisted target is unknown until a valid commit is available.
+When Room Assist owns a room's active target, shared supply follows its confirmed
+effective demand. During ordinary regulation, fixed heating's `towards_upper`
+phase requests heat and fixed cooling's `towards_lower` phase requests cooling.
+Native range control follows its committed direction. Room Assist's switching
+limits remain authoritative; supply hysteresis and room overrides are not applied
+a second time.
+
+During advance preparation with a positive configured setpoint offset, Room Assist
+also includes that preparation's temporary heating or cooling request in its
+effective demand. Its ordinary hysteresis phase is retained separately. For
+example, a heating objective of `21 °C` with preparation margin `0.1 °C` can request
+heat until `20.9 °C`, even if the ordinary phase was resting. Cooling toward `24 °C`
+mirrors this at `24.1 °C`. The device's temporary setpoint is not a new room objective.
+When the extra ends, Room Assist resumes its ordinary demand; this may stop or
+continue the request. Supply still applies its existing delays, minimum times and
+aggregation across rooms, without a separate preparation rule.
+
+Only confirmed, current control intent is used. An invalid or pending assisted
+target is unknown until a valid commit is available. Retiring preparation also
+invalidates its old temporary request if restoring the normal target fails.
 
 The corrected thermostat target is not compared against an external room sensor.
 Room Assist can stop requesting supply even while the thermostat still reports
 the same adjusted target.
+
+Without Room Assist, supply keeps using the thermostat's reported target and its
+normal supply hysteresis. A preparation offset can change that reported target;
+removing it lets supply evaluate the resulting target normally. No preparation
+priority or special demand retention is added to this path.
+
+### Equipment shutdown
+
+Room Assist's optional [Equipment shutdown](room-assist.md#equipment-shutdown)
+can keep a climate off while retaining its current room target and hysteresis.
+Supply control follows that same thermal demand; it does not apply its own
+hysteresis to the corrected setpoint or treat a pending protected start as a
+new room target.
+
+When room demand appears, Supply's **Switch-on delay** starts immediately,
+including while the climate waits for **Minimum time off**. Those waits run
+alongside the supply's own remaining minimum-off protection. The source may
+start only while demand remains valid and at least one associated terminal has
+an available, accepted compatible On mode and target. The climate does not wait
+for the source to turn on before accepting its own start request.
+
+For example, if the climate has `60` seconds of protection remaining and Supply
+requires `20` seconds of continuous demand, both countdowns start with demand.
+The source can start after `60` seconds, subject to delivery and its own
+protection; another `20`-second delay is not added then. Another room's ongoing
+demand does not reset that shared confirmation clock.
+
+When aggregate thermal demand ends, **Switch-off delay** starts while any
+climate's **Minimum time on** is still completing. An already-on source is held
+until the later eligible time, rather than starting a fresh full switch-off
+delay after the climate hold. A minimum-on hold alone cannot start an off source.
+Other requesting rooms can still keep the source on, and an unavailable terminal
+or failed Off command cannot retain source demand indefinitely.
+
+The outputs protect different equipment. Their minimum-off intervals begin at
+their own mode or switch transitions, so coordinated waits are not always one
+universal maximum. Automatic control does not shorten a valid physical-output
+protection just because another output has finished waiting.
+
+If the room sensor is lost, Room Assist returns the climate to its current
+scheduled mode and target when start protection allows. Supply switches to its
+ordinary native estimate only after that restoration is accepted. If native
+readings are also unusable, demand is unknown. A manual suspension of Supply
+remains suspended throughout this process.
+
+Use the switch for a **distinct shared source**, such as a boiler request relay.
+A switch that indirectly turns off the same managed climate creates two command
+paths for one device and is not supported as a second shutdown actuator. Velair
+cannot infer arbitrary physical relationships between a switch and a climate.
+The Room Assist graph shows climate requests and associated source states
+separately; an accepted command or On report does not prove heat flow, valve
+opening or physical compressor operation.
 
 ## Timing and manual control
 
@@ -258,28 +333,6 @@ confirmed, and minimum time off still applies. The suspension is saved
 across restarts. Saving other supply changes does not clear it. Disabling or
 removing a supply requests off for its previously controlled output.
 
-Turning the switch on outside Velair does not override automatic control. When
-all associated thermostats report no demand, Velair still turns it off after
-the configured switch-off delay. If Home Assistant confirms that this off
-transition belongs to Velair's correction, Velair creates a persistent
-notification and an Activity entry associated with the switch. The message names
-the supply, explains that an external activation was corrected because automatic
-control had no estimated heating or cooling demand, and links to **Supply control**
-to review or disable that control. It does not assume a person caused the change.
-
-Repeated corrections for the same supply and switch are reported at most once
-every 15 minutes during the current integration run. Reassigning the switch starts
-a new reporting period. Each supply uses one notification, so a later allowed
-correction notice replaces its previous correction notice. Pause notices have a
-separate notification and 15-minute reporting limit; a recent correction does not
-hide a subsequent pause. Delivery failures or service acceptance
-without a matching reported off transition do not produce a success notice.
-Unknown thermostat demand is not reported as confirmed zero demand. A switch
-integration that does not preserve the command context cannot provide the
-attribution needed for this notice. These reporting rules do not change supply
-control or require polling. Notification and Activity failures do not interrupt
-control; Activity requires Home Assistant's activity/logbook integration.
-
 A newer manual switch-off takes precedence over a save or resume already in
 progress. Resume again explicitly if you want automatic control after that
 switch-off. Manual suspension also remains saved across temperature-unit
@@ -291,6 +344,31 @@ accepting a command does not prove that the physical equipment operated.
 
 Imported supplies are disabled and suspended. Review the output and rooms, enable
 the supply, save it, and explicitly resume automatic control when appropriate.
+
+## Supply correction notices
+
+When automatic control is active and Home Assistant reports the switch on while
+there is no estimated demand, Velair requests switch-off after applying the
+configured delay. If the on report had no matching Velair command and Home
+Assistant reports an off transition that matches Velair's request, Velair posts
+an individual correction notice. A correction counts only when Home Assistant's
+context links the off report to the request and demand is known to be absent.
+
+Three corrections for the same supply and switch within ten minutes trigger a
+repeated correction notice. Individual correction, repeated correction and
+pause notices each have their own notification and 15-minute reporting limit per
+supply and switch. Reassigning the switch resets the count of repeated
+corrections. Velair posts a persistent Home Assistant notification. When Home
+Assistant's Activity integration is available, Velair also adds an **Activity**
+entry for the switch.
+
+Open the switch's on event in **Activity** to see whether Home Assistant shows
+the action or automation that caused it. When only a state change is recorded,
+check the device integration's logs for a command or a state refresh. For
+example, a device integration can report off immediately after a request and
+later report on again while the physical relay stayed on. The notices describe
+the reported states and Velair's switch-off requests. Use device feedback to
+verify physical switching.
 
 ## Preconditioning master and performance
 

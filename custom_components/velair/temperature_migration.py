@@ -8,6 +8,7 @@ import logging
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
+from .notification_text import async_get_notification_text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,31 +25,17 @@ async def async_notify_temperature_migration(
 ) -> bool:
     """Notify the user that scheduling is blocked pending migration."""
     try:
+        notification = (
+            "temperature_reset" if reason == "legacy_celsius_upgrade_reset_required"
+            else "temperature_unit_changed"
+        )
+        text = await async_get_notification_text(hass, notification)
         await hass.services.async_call(
             "persistent_notification",
             "create",
             {
                 "notification_id": notification_id(entry_id),
-                "title": (
-                    "Velair reset required"
-                    if reason == "legacy_celsius_upgrade_reset_required"
-                    else "Velair temperature unit changed"
-                ),
-                "message": (
-                    (
-                        "This Velair version found published legacy Celsius data while "
-                        "Home Assistant uses Fahrenheit. The scheduler has stopped. "
-                        "[Open Velair](/velair) and use Reset Velair to create safe "
-                        "Fahrenheit defaults."
-                    )
-                    if reason == "legacy_celsius_upgrade_reset_required"
-                    else (
-                        "Home Assistant now uses a different temperature unit from "
-                        "Velair's stored data. The scheduler has stopped to avoid applying "
-                        "incorrect targets. [Open Velair](/velair), review the change, "
-                        "and migrate all stored temperatures to the current unit."
-                    )
-                ),
+                **text,
             },
             blocking=True,
         )

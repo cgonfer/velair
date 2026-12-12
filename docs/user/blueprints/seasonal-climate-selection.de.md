@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.4 |
-| Letzte Synchronisierung | 2026-10-21 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -37,7 +37,7 @@ Sowohl ein Tagesvorhersagesensor als auch ein häufig wechselnder Außensensor k
 <a id="requirements"></a>
 ## Voraussetzungen
 
-- Blueprint-Version 1.1.0 und Home Assistant ab 2024.6.0.
+- Blueprint-Version 1.2.0 und Home Assistant ab 2024.6.0.
 - Ein numerischer Sensor mit Geräteklasse Temperatur und angegebener Einheit °C oder °F.
 - Velair ist nur für Aktionen mit dessen Entitäten oder Diensten erforderlich. Normale Skripte und andere Home-Assistant-Aktionen funktionieren ohne Velair.
 - Bereite den Vorhersagesensor separat vor, wenn dein Wetteranbieter Vorhersagen statt eines numerischen Sensors bereitstellt. Dieser Blueprint ruft keine Vorhersagen ab.
@@ -55,13 +55,13 @@ Modi und die native Velair-Modusauswahl sind ab Velair 1.6.0 verfügbar. Gemeins
 | Summer threshold | Werte oberhalb dieser Schwelle führen Sommeraktionen aus; Standard 27 |
 | Winter / Mild-weather / Summer actions | Normale Home-Assistant-Aktionsfolgen; anfangs leer |
 | Range confirmation delay | Wie lange die Temperatur im neuen saisonalen Bereich bleiben muss; Standard 30 Minuten |
-| Language for diagnostic notifications | Jede von Velair unterstützte Sprache für dauerhafte Sensor- und Konfigurationswarnungen; standardmäßig Englisch |
+| Fallback language for diagnostic notifications | Nur ohne verfügbaren Velair-Benachrichtigungstextdienst verwendete Sprache; standardmäßig Englisch |
 
 Die Winterschwelle muss niedriger als die Sommerschwelle sein und die Verzögerung positiv. Die Schwellenzahlen ändern sich bei Auswahl von Fahrenheit nicht automatisch: Trage die gewünschten Fahrenheit-Schwellen selbst ein.
 
-Diese beiden Auswahlen sind ausdrücklich nötig, da Home Assistant seine globalen Temperatureinheiten- und Spracheinstellungen Blueprint-Templates nicht bereitstellt. Auch die Browsersprache des Benutzers ist keine Automationseinstellung. Die angegebene Sensoreinheit wird automatisch gelesen und in die gewählte Schwelleneinheit umgerechnet; Diagnosebenachrichtigungen verwenden die hier gewählte Sprache.
+Wähle die Schwelleneinheit ausdrücklich, da Home Assistant seine globalen Einheiteneinstellungen Blueprint-Templates nicht bereitstellt. Die angegebene Sensoreinheit wird automatisch gelesen und in die gewählte Einheit umgerechnet. Bei verfügbarem Benachrichtigungstextdienst beziehen Benachrichtigungen die allgemeine Home-Assistant-Sprache von Velair, mit Englisch als Fallback bei fehlenden Übersetzungen. Browser- und Benutzerprofilsprachen beeinflussen diese Auswahl nicht. Ohne den Dienst gilt die vorhandene Fallback-Sprachauswahl, sodass der Blueprint auch ohne Velair funktioniert.
 
-Die Sprachauswahl verändert nur den Text der Diagnosebenachrichtigungen. Beschriftungen und Beschreibungen des Blueprint-Formulars bleiben Englisch; das Home-Assistant-Konfigurationsformular wird nicht übersetzt.
+Die Fallback-Sprachauswahl verändert nur bei nicht verfügbarem Textdienst die Texte der Diagnosebenachrichtigungen. Beschriftungen und Beschreibungen des Blueprint-Formulars bleiben Englisch; das Home-Assistant-Konfigurationsformular wird nicht übersetzt.
 
 Eine leere Aktionsfolge tut nichts. Sie schaltet kein Klimagerät aus, hält Velair nicht an und wählt nicht Standard.
 
@@ -119,7 +119,7 @@ Das Verlassen eines Bereichs bricht dessen ausstehende Bestätigung sofort ab. E
 
 Beim Start prüft Home Assistant nur die Diagnose. Es wählt keinen saisonalen Modus. Ausstehende Timer überstehen weder einen Neustart noch ein Neuladen der Automation oder Deaktivieren und erneutes Aktivieren. Der beim Einrichten der Auslöser vorhandene Bereich gilt als Ausgangsbasis: Spätere Änderungen innerhalb dieses Bereichs wählen ihn nicht aus. Ein Bereichswechsel oder die Wiederherstellung gültiger Messwerte startet die Bestätigung. Es gibt weder regelmäßige noch tägliche Auslöser und keinen dauerhaft gespeicherten Helfer für die letzte Auswahl. Fehlte die Entität beim Einrichten der Auslöser, legt ihr erstes Erscheinen den Anfangsbereich fest, ohne ihn auszuwählen.
 
-Die Sensorprüfung läuft getrennt von der saisonalen Bestätigung. Eine fehlende Entität, `unknown`, `unavailable`, ein nicht endlicher oder nichtnumerischer Wert oder eine nicht unterstützte Einheit erstellt sofort eine dauerhafte Benachrichtigung für die Automation in der gewählten Sprache. Sie nennt Automation und Sensor und erklärt die Aussetzung saisonaler Aktionen. Ungültige Konfiguration erzeugt eine separate Benachrichtigung.
+Die Sensorprüfung läuft getrennt von der saisonalen Bestätigung. Eine fehlende Entität, `unknown`, `unavailable`, ein nicht endlicher oder nicht numerischer Wert oder eine nicht unterstützte Einheit erzeugt sofort eine dauerhafte Benachrichtigung für diese Automation, bei verfügbarem Textdienst in der allgemeinen Home-Assistant-Sprache, andernfalls in der gewählten Fallback-Sprache. Sie nennt Automation und Sensor und erklärt die ausgesetzten saisonalen Aktionen. Ungültige Konfiguration verwendet eine separate Benachrichtigung.
 
 Ungültige Messwerte brechen eine ausstehende Wartezeit ab. Die Wiederherstellung nach einem nichtnumerischen Zustand oder einer nicht unterstützten Einheit startet eine vollständige neue Bestätigungsverzögerung. Damit beginnt ein neuer durchgehender Zeitraum gültiger Messwerte; die Wiederherstellung kann dieselben saisonalen Aktionen daher erneut ausführen. Sie entfernt auch die Sensorwarnung.
 
@@ -165,5 +165,7 @@ Das bestehende Modus-/Profilverhalten von Velair gilt weiterhin, einschließlich
 ## Aktualisieren und anpassen
 
 Importiere den Blueprint ausdrücklich; Installation oder Aktualisierung von Velair über HACS installiert ihn nicht. Importiere dieselbe fortlaufende `main`-URL für kompatible Aktualisierungen erneut. Version 1.1.0 ersetzt das Zeitverhalten der ersten Beta unter derselben URL mit denselben Eingabenamen und ohne Option für das alte Zeitverhalten. Importiere erneut und lade betroffene Automationen neu, um die Bereichsbestätigung zu verwenden. Andere Blueprints behalten ihre veröffentlichten Kompatibilitätsverträge.
+
+Version 1.2.0 verwendet bei verfügbarem Benachrichtigungstextdienst außerdem die allgemeine Home-Assistant-Sprache für Benachrichtigungen. Importiere den Blueprint nach dem Velair-Update erneut, um dies zu aktivieren.
 
 Die erzeugte Automation gehört Home Assistant. Velair migriert weder Automationen noch `.storage`. Verwende **Kontrolle übernehmen** für andere Logik und beachte, dass die unabhängige Automation dann keine Blueprint-Aktualisierungen mehr erhält. Gemeinsame Verteilungs- und Aktualisierungsregeln findest du im [Blueprint-Katalog](../blueprints.de.md).

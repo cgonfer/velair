@@ -24,6 +24,7 @@ export const PROFILE_DESCRIPTION_MAX_LENGTH = 500;
 export const MODE_NAME_MAX_LENGTH = 255;
 export const DEFAULT_EXTERNAL_CHANGE_DURATION_MINUTES = 120;
 export const DEFAULT_TARGET_TEMP_STEP = 1;
+export const EVERYDAY_CLIMATE_PAUSE_ID = "velair.card.everyday";
 export const PANEL_VIEWS: VelairPanelView[] = [
   "overview",
   "schedules",
@@ -40,6 +41,7 @@ export const PANEL_VIEWS: VelairPanelView[] = [
 ];
 export const LOVELACE_CARD_VIEWS: VelairCardView[] = [
   "climate",
+  "climate-everyday",
   "overview-status",
   "overview-boosts",
   "overview-events",
@@ -54,7 +56,7 @@ export const LOVELACE_CARD_VIEWS: VelairCardView[] = [
   "planned-return",
 ];
 export const PORTABLE_FORMAT = "velair_portable_data";
-export const PORTABLE_MODEL_VERSION = 26;
+export const PORTABLE_MODEL_VERSION = 33;
 export const PORTABLE_SECTIONS: PortableSection[] = [
   "room_groups",
   "planned_return",

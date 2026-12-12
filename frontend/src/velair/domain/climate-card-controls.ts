@@ -1,4 +1,4 @@
-import type { HassState, HomeAssistant, ScheduleResponse, TargetFormatPolicy, ZoneRuntimeStatus } from "../types";
+import type { HassState, HomeAssistant, ScheduleResponse, ScheduleZone, TargetFormatPolicy, ZoneRuntimeStatus } from "../types";
 import { controlUnitId, controlUnitState } from "./control-units";
 import {
   climateRequiresRangeTarget,
@@ -23,6 +23,15 @@ export function climateCardControlState(data: ScheduleResponse | undefined, hass
 }
 
 export const MANUAL_ADJUSTMENT_PAUSE_ID = "velair.manual_adjustment";
+
+export function climateCardKeepsAutomatic(zone?: Pick<ScheduleZone, "external_change_policy">): boolean {
+  return (zone?.external_change_policy?.action ?? "keep_automatic") === "keep_automatic";
+}
+
+/** An explicit zero feature mask does not permit a native setpoint change. */
+export function climateCardNativeTargetState(state?: HassState): HassState | undefined {
+  return state?.state === "off" || state?.attributes?.supported_features === 0 ? undefined : state;
+}
 
 type ClimateCardControlOwner = "automatic" | "manual" | "external";
 type ClimateCardControlRuntime = Pick<ZoneRuntimeStatus, "state" | "pause_count" | "pause_ids">;

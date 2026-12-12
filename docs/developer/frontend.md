@@ -498,6 +498,17 @@ npm.cmd run translations:check -- --base v<previous-published-version>
 
 The audit discovers all frontend and integration language catalogs, checks missing/extra keys, empty values and placeholders, and compares English text with that tag. Changes to English are candidates for semantic review in every affected language, even if the translated value also changed. Identical English and translated values are not automatically errors: technical names may legitimately match. The integration uses `translations/en.json` as its canonical English catalog.
 
+Service coverage also comes directly from `custom_components/velair/services.yaml`,
+so an entire service or field missing from both English and a translation cannot
+escape the audit. Every service needs a name and description, every leaf field
+needs a name and description, and grouped sections need their own labels.
+Section descriptions are checked when declared in YAML. Home Assistant's flat
+field and separate section translation paths are used; selectors, examples and
+technical option values are not treated as translation keys. Missing canonical
+English metadata is an error. Missing locale entries remain deferred coverage,
+while malformed present entries fail validation. This preserves development
+fallback without reporting an incomplete release as fully translated.
+
 Exit codes are `0` for no structural, coverage or review findings, `1` for missing coverage or semantic review candidates, and `2` for invalid input, malformed catalogs, extra keys, empty values, placeholder errors or canonical-source/template mismatches. A tag is required; the command does not infer a stable/beta baseline and never writes catalogs. An unchanged English baseline does not prove translation quality.
 
 Present missing translations and review candidates by language and ask the maintainer whether to complete them or continue with an explicit release exception. Wait for that decision. Re-run the audit after authorized translation work; document accepted coverage/review exceptions. Technical failures (exit `2`) must be corrected before release and cannot be waived as translation deferral.

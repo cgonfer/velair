@@ -9,7 +9,7 @@ import { TRANSLATIONS } from "../../src/velair/translations";
 import { OverviewPreparationTimeline } from "../../src/velair/components/overview-preparation-timeline-element";
 import { overviewPreparationPoints } from "../../src/velair/domain/overview-preparation-timeline";
 import { currentArrivalPreparation } from "../../src/velair/domain/planned-return-preparation";
-import { plannedReturnVisible, renderPlannedReturnOverview, renderPlannedReturnZoneSignal, renderPlannedReturnDiagnostics, renderPlannedReturnUnitDiagnostics } from "../../src/velair/views/planned-return-visibility";
+import { plannedReturnVisible, plannedReturnIntent, renderPlannedReturnOverview, renderPlannedReturnZoneSignal, renderPlannedReturnDiagnostics, renderPlannedReturnUnitDiagnostics } from "../../src/velair/views/planned-return-visibility";
 
 const entity = "climate.office";
 function status(overrides: Partial<PlannedReturnStatus> = {}): PlannedReturnStatus {
@@ -31,6 +31,20 @@ const intent: PlannedReturnControl = { phase: "away", origin: "automatic", mode_
 function container(template: unknown) { const element = document.createElement("div"); render(template, element); return element; }
 
 describe("Planned Return visibility", () => {
+  it("shows direct Profile names and icons in Overview, diagnostics and room intent without a Mode", () => {
+    const target = { kind: "profile", id: "away" } as const;
+    const current = host(status({ away_target: target, destination_target: target, away_mode_id: null, destination_mode_id: null }));
+    current._data!.profiles = [{ key: "away", name: "Holidays", icon: "mdi:airplane", zones: {} }];
+    const overview = container(renderPlannedReturnOverview(current));
+    expect(overview.querySelector(".overview-return-modes")?.textContent).toContain("Profile: Holidays");
+    expect(overview.querySelector(".overview-return-modes")?.textContent).not.toContain("Mode: Holidays");
+    expect(overview.querySelector('.overview-return-modes ha-icon[icon="mdi:airplane"]')).not.toBeNull();
+    const diagnostics = container(renderPlannedReturnDiagnostics(current));
+    expect(diagnostics.textContent).toContain("Profile: Holidays");
+    const explanation = plannedReturnIntent(current, { phase: "away", origin: "manual", target, mode_id: null, profile_id: "away", effect: "schedule" });
+    expect(explanation).toContain("Profile: Holidays");
+    expect(explanation.split("Holidays")).toHaveLength(2);
+  });
   it.each(["en", "es", "de", "fr", "it", "nl", "pl", "pt-br", "pt-pt", "ru"])("uses clear preparation help in %s without diagnostic wording", language => {
     const value = status({ destination_mode_id: "default" });
     value.preparation = { context: "arrival", return_at: value.return_at, mode_id: "default", zones: [{ entity_id: entity, profile_id: null, schedule_source: "default", preparation: "adaptive", state: "preparing", reason: null, start_at: null }] };
@@ -210,8 +224,8 @@ describe("Planned Return visibility", () => {
       expect(button.classList.contains("inline-help-overlay")).toBe(true);
       expect(navigate).not.toHaveBeenCalled();
     }
-    expect(element.querySelector("#overview-return-away-mode")?.textContent).toContain("Mode applied when leaving: Holidays");
-    expect(element.querySelector("#overview-return-destination-mode")?.textContent).toContain("Mode scheduled for arrival: Default");
+    expect(element.querySelector("#overview-return-away-mode")?.textContent).toContain("Setup applied when leaving: Mode: Holidays");
+    expect(element.querySelector("#overview-return-destination-mode")?.textContent).toContain("Setup scheduled for arrival: Default");
     expect(element.querySelector(".overview-return-identity")?.textContent).not.toContain("Arrival in");
   });
   it("distinguishes disabled weekly routine from available manual departures and unmonitored occupancy", () => {

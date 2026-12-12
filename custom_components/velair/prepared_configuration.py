@@ -59,3 +59,20 @@ class PreparedConfiguration:
         if self._resources is None:
             raise RuntimeError("Configuration resources have not been prepared")
         return deepcopy(self._resources)
+
+    def preset_context(self, entity_id, weekday, start, *, profile_id=None):
+        """Read compact preset provenance from the committed configuration."""
+        if self._resources is None:
+            return {}
+        metadata = self._resources["resolved_block_metadata"]
+        zones = (metadata["default"] if profile_id is None
+                 else metadata["profiles"].get(profile_id, {}))
+        block = next((item for item in zones.get(entity_id, {}).get(weekday, [])
+                      if item["start"] == start), None)
+        if block is None or "preset_key" not in block:
+            return {}
+        preset = next((item for item in self._resources["block_presets"]
+                       if item["key"] == block["preset_key"]), None)
+        if preset is None:
+            return {}
+        return {"preset_key": preset["key"], "preset_name": preset["name"]}

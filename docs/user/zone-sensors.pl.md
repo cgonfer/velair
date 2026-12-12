@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](zone-sensors.md) · [Español](zo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.1 |
-| Ostatnia synchronizacja | 2026-10-11 |
+| Wersja odniesienia | 1.9.3-beta.9 |
+| Ostatnia synchronizacja | 2026-12-08 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -26,6 +26,23 @@ Velair tworzy dwa czujniki opisujące działanie strefy dla każdej zarządzanej
 Opisują różne warstwy działania. Strefa może pozostawać pod automatycznym sterowaniem, mimo że ostatnie przekazanie poleceń było niemożliwe lub zakończyło się błędem. Dlatego czujniki nie zastępują się wzajemnie.
 
 Osobny czujnik **Warunki otoczenia** udostępnia włączone `derived_metrics` oraz uporządkowaną listę bieżących wskazówek `insights`, gdy Komfort jest włączony. Wskazówki istnieją tylko w czasie działania i zawierają `code`, `kind`, `tone` oraz uzasadniające je `metrics`; nie wykonują żadnych działań sterujących. Zobacz [Komfort](comfort.pl.md#comfort-insights). Przy włączonym porównaniu z warunkami na zewnątrz ten sam czujnik udostępnia również poddrzewo `outdoor`. Zawiera ono odczyty źródłowe, jawne wartości wilgotności bezwzględnej wewnątrz i na zewnątrz, niezależną ocenę jakości danych oraz opis możliwych korzyści lub kompromisów związanych z wietrzeniem. Velair nie tworzy osobnych encji pośredniczących dla poszczególnych odczytów. Tworzy natomiast osobny czujnik **Możliwość wentylacji** z ustalonym zestawem stanów, który udostępnia podsumowanie wyznaczone przez backend na potrzeby automatyzacji.
+
+<a id="comfort-history"></a>
+## Historia komfortu
+
+Jeśli te encje są uwzględnione w Home Assistant Recorder, ich główne stany są nadal zapisywane. Aby ograniczyć wzrost bazy danych, Velair zapisuje obok stanów tylko następujące niestandardowe atrybuty Komfortu:
+
+| Czujnik | Niestandardowe atrybuty zachowane w nowej historii Recorder |
+| --- | --- |
+| Warunki otoczenia | `data_quality`, `data_issues` |
+| Możliwość wietrzenia | `reason`, `blocked_by` |
+| Jakość powietrza | `availability` |
+
+Pozostałe atrybuty Komfortu, w tym `comfort_zone`, `derived_metrics`, `outdoor`, odniesienia źródeł i wskazówki, pozostają dostępne na żywo z dotychczasowymi nazwami i strukturą. Szablony i automatyzacje nadal mogą reagować na ich zmiany, ale nie pobiorą tych szczegółów z nowych zapisów historycznych. Standardowe metadane encji Home Assistant nie zmieniają się.
+
+Polityka dotyczy Prostych, Prowadzonych i własnych modeli Komfortu uwzględniających temperaturę, także opcjonalnych wskaźników i porównania z warunkami zewnętrznymi. Nie zmienia rejestrowania oryginalnych encji źródłowych temperatury, wilgotności lub CO2, które nadal podlegają Twojej konfiguracji Recorder.
+
+Istniejąca historia nie jest przepisywana ani usuwana. Zmiana ogranicza przyszły przyrost danych; stare zapisy nadal podlegają retencji i konserwacji ustawionej w Home Assistant. Aktualizacja nie zmniejsza więc od razu pliku bazy danych.
 
 <a id="environmental-condition"></a>
 ## Warunki otoczenia
@@ -161,12 +178,12 @@ Stałe kody `reason`: `monitoring_off`, `outdoor_comparison_disabled`, `indoor_t
 Dla urządzenia takiego jak `climate.living_room` nowo utworzone wpisy w rejestrze zwykle otrzymują identyfikatory takie jak:
 
 ```text
-sensor.velair_ventilation_opportunity_living_room
-sensor.velair_control_living_room
-sensor.velair_delivery_diagnostics_living_room
+sensor.velair_living_room_ventilation_opportunity
+sensor.velair_living_room_control
+sensor.velair_living_room_delivery_diagnostics
 ```
 
-To sugerowany identyfikator, nie stałe API. Home Assistant może dodać końcówkę, aby uniknąć kolizji, a użytkownik może zmienić nazwę. Korzystaj z rzeczywistych identyfikatorów rejestru. Wyświetlana nazwa zawiera przyjazną nazwę urządzenia, a sugerowane ID jego identyfikator obiektu. Urządzenie usługowe Velair ani przypisanie do obszaru nie są częścią ID.
+Są to sugerowane identyfikatory encji, a nie stałe API. Home Assistant może dodać przyrostek, aby uniknąć konfliktu, a użytkownik może zmienić identyfikator encji. Wybieraj encje na podstawie rzeczywistych identyfikatorów we własnym rejestrze Home Assistant. Wyświetlana nazwa encji korzysta z przyjaznej nazwy zarządzanego urządzenia klimatycznego, natomiast podstawa początkowego identyfikatora obejmuje identyfikator obiektu encji klimatycznej i przeznaczenie czujnika. Home Assistant stosuje do tej podstawy skonfigurowane reguły nazw urządzeń i obszarów. Istniejące identyfikatory w rejestrze, także własne identyfikatory użytkownika, zostają zachowane. Administratorzy mogą opcjonalnie przejrzeć je w sekcji **Ustawienia → Konserwacja → Sprawdź identyfikatory encji czujników**. Przed zmianą identyfikatorów używanych przez automatyzacje lub inne systemy przeczytaj [instrukcję użytkowania](usage.pl.md#sensor-entity-ids).
 
 <a id="zone-control"></a>
 ## Sterowanie strefą
@@ -190,12 +207,31 @@ Czujnik pozostaje dostępny podczas migracji jednostki, ponieważ odpowiedzialno
 | `schedule_source` | `default` dla domyślnego harmonogramu strefy, `profile` dla obowiązującego harmonogramu Profilu lub `profile_pause`, gdy obowiązujący Profil wstrzymuje strefę. |
 | `profile_id` / `profile_name` | Stały identyfikator i wyświetlana nazwa Profilu odpowiadającego za strefę, jeśli ma zastosowanie. |
 | `mode_id` / `mode_name` | Stały identyfikator i wyświetlana nazwa wybranego Trybu, jeśli zastosowano Tryb niestandardowy. |
+| `preset_key` / `preset_name` | Stały klucz i wyświetlana nazwa presetu klimatycznego Velair, który określa bieżący cel lokalnego harmonogramu, jeśli taki preset ma zastosowanie. Są niezależne od natywnego `preset_mode` termostatu. |
 | `manual_source` | Tylko w stanie `manual`: `explicit`, gdy regulację ręczną wybrano bezpośrednio; `external_change`, gdy Velair ustąpił po wykryciu zmiany ustawień urządzenia; lub wartość zastępcza `other`. |
 | `manual_started_at` | Czas rozpoczęcia bieżącej regulacji ręcznej. |
 | `manual_until` | Planowane zakończenie regulacji, jeśli wybrana polityka ręczna je przewiduje. Może nie występować przy regulacji bezterminowej. |
 | `manual_policy` | Tylko w stanie `manual`: `until_next_block`, `for_duration`, `until_resumed` lub wartość zastępcza `unknown`. |
 
-Opcjonalne atrybuty są pomijane, gdy nie mają zastosowania. Na przykład stan `automatic` nie zawiera `manual_source` ani `manual_until`. Stan sterowania i stan działania są celowo rozdzielone. Na przykład:
+Opcjonalne atrybuty są pomijane, gdy nie mają zastosowania. Na przykład stan `automatic` nie zawiera `manual_source` ani `manual_until`.
+
+Atrybuty presetu są opcjonalne dla każdego pomieszczenia i bloku. Blok z ustawieniami wpisanymi bezpośrednio nie zawiera atrybutów presetu, nawet gdy jego temperatura odpowiada zapisanemu presetowi. Podczas adaptacyjnego przygotowania temperatury wskazują przygotowywany przyszły blok. Dotyczy to również sytuacji, w której cel osiągnięto wcześniej, a kontekst przygotowania pozostaje aktywny. Korekty Room Assist nie zmieniają przypisanego presetu. Preset z działaniem `Off` zachowuje swoją tożsamość.
+
+Podczas przygotowania do planowanego powrotu preset pochodzi z harmonogramu domyślnego lub harmonogramu profilu zaplanowanego na przyjazd. Dotyczy to także ustawień powrotu wybranych przez Tryb. Aktualny harmonogram nieobecności nie określa tego presetu. Blok docelowy z ustawieniami wpisanymi bezpośrednio nie ma atrybutów presetu.
+
+Atrybuty są pomijane podczas Wzmocnienia, Regulacji ręcznej, pauzy, zatrzymania lub wyłączenia harmonogramu, wykonywania zewnętrznego oraz gdy nie można ustalić skutecznej konfiguracji. Po wznowieniu zwykłego harmonogramu Velair ponownie ustala preset bieżącego bloku. Atrybuty opisują aktualny zamiar sterowania Velair. Przyjęcie polecenia przez urządzenie i fizyczne osiągnięcie celu wymagają osobnego potwierdzenia.
+
+Używaj `preset_key` w warunkach automatyzacji. Zmiana nazwy presetu aktualizuje `preset_name` i zachowuje jego klucz. Zastąp obie wartości w przykładzie identyfikatorem encji i kluczem presetu ze swojej instalacji:
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Oba atrybuty są krótkimi ciągami znaków zapisywanymi w historii Recorder, jeśli rejestrowanie czujnika jest włączone. Nie zawierają konfiguracji presetu, danych pomiarowych temperatury ani okresowo zmienianego znacznika czasu. Ponowna ocena tego samego kontekstu sterowania zachowuje te wartości. Velair nie zapisuje osobnego rekordu aktywnego presetu.
+
+**Przegląd** używa tej samej tożsamości bieżącego presetu dla ikony obok celu. **Następne wydarzenia** i przygotowanie **Planowanego powrotu** pokazują preset odpowiedniego bloku przyszłego lub docelowego. Sposób wyświetlania nie dodaje czujników, cyklicznego odpytywania, zapisanego rekordu presetu ani atrybutów czujników Komfortu.
+
+Stan sterowania i stan działania są celowo rozdzielone. Na przykład:
 
 - `automatic` z `runtime_state: paused`: Velair nadal odpowiada za strefę, ale pauza blokuje normalne wykonywanie harmonogramu;
 - `automatic` z `runtime_state: boost`: Velair odpowiada za tymczasowe Wzmocnienie;
@@ -261,7 +297,7 @@ Ta automatyzacja powiadamia dopiero po wyczerpaniu ograniczonej liczby ponownych
 alias: Velair living room delivery exhausted
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 actions:
   - action: persistent_notification.create
@@ -277,8 +313,8 @@ Ten warunek szablonowy sprawdza, czy Velair obecnie odpowiada za automatyczne st
 ```yaml
 condition: template
 value_template: >-
-  {{ is_state('sensor.velair_control_living_room', 'automatic')
-     and state_attr('sensor.velair_control_living_room', 'runtime_state')
+  {{ is_state('sensor.velair_living_room_control', 'automatic')
+     and state_attr('sensor.velair_living_room_control', 'runtime_state')
          == 'scheduled' }}
 ```
 

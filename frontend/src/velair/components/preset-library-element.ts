@@ -1,3 +1,7 @@
+import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
+import { handleLibraryItemClick, revealLibraryEditor } from "../views/library-item-interactions";
+import { renderDraftActionFooter } from "../views/draft-action-footer";
 import { changeDraftTargetFormat, carryTargetDraft, targetFormatsForResource } from "../domain/target-format-policy";
 import { LitElement, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -51,9 +55,9 @@ export class VelairPresetLibrary extends LitElement {
     }
   }
   protected updated(changed: Map<string, unknown>): void {
-    if (["_key", "_name", "_reference", "_block"].some((key) => changed.has(key))) {
+    if (["_key", "_name", "_reference", "_block", "_busy"].some((key) => changed.has(key))) {
       const draft = this._block ? { key: this._key, name: this._name, reference: this._reference, block: this._block, revision: this._revision, baseline: this._baseline ?? null } : undefined;
-      this.dispatchEvent(new CustomEvent("velair-dirty-changed", { bubbles: true, composed: true, detail: { dirty: this._isDirty, draft } }));
+      this.dispatchEvent(new CustomEvent("velair-dirty-changed", { bubbles: true, composed: true, detail: { dirty: this._isDirty, draft, busy: this._busy } }));
     }
   }
 
@@ -74,15 +78,19 @@ export class VelairPresetLibrary extends LitElement {
     if (this._busy) return;
     if (this._block && preset?.key === this._key) return;
     if (this._isDirty && !window.confirm(this.host!._t("discardChanges"))) return;
+    this._openPreset(preset);
+  }
+
+  private _openPreset(preset?: BlockPreset, data = this.data): void {
     this._key = preset?.key ?? `preset_${resourceId()}`;
     this._name = preset?.name ?? "";
-    this._block = draftBlocksFromScheduleBlocks([{ start: "00:00", ...(preset?.config ?? { action: "set_temperature", temperature: this.data?.temperature_unit === "°F" ? 68 : 20 }) }], this.data?.temperature_unit)[0];
+    this._block = draftBlocksFromScheduleBlocks([{ start: "00:00", ...(preset?.config ?? { action: "set_temperature", temperature: data?.temperature_unit === "°F" ? 68 : 20 }) }], data?.temperature_unit)[0];
     if (!preset) {
-      const choice = targetFormatsForResource(this.data, this.hass?.states);
+      const choice = targetFormatsForResource(data, this.hass?.states);
       if (choice.formats.length === 1 && !choice.uncertain) this._block = changeDraftTargetFormat(this._block, choice.formats[0]);
     }
     this._baseline = preset ? this._fingerprint(this._name, this._block) : undefined;
-    this._revision = this.data?.configuration_revision;
+    this._revision = data?.configuration_revision;
     this._error = "";
   }
 
@@ -101,22 +109,30 @@ export class VelairPresetLibrary extends LitElement {
   }
 
   private async _save() {
-    if (!this.hass || !this.host || !this._block || this._busy) return;
+    const { host, hass } = this;
+    if (!hass || !host || !this._block || this._busy) return;
+    host._dismissNotice("success");
     const normalized = normalizeDraftBlocks([normalizedPresetTemperatureDraft(this._block)], {
       duplicateStartError: () => "", invalidStartError: () => "",
       invalidTemperatureError: (_start, reason) => reason,
-      invalidClimateOptionsError: () => this.host!._t("climateOptionsRequiredAt", { start: "" }),
-      temperatureError: (block) => presetTemperatureError(block, this.host!._t("presetInvalidTemperature")),
+      invalidClimateOptionsError: () => host._t("climateOptionsRequiredAt", { start: "" }),
+      temperatureError: (block) => presetTemperatureError(block, host._t("presetInvalidTemperature")),
     });
     if (!normalized.ok) { this._error = normalized.error; return; }
+    const key = this._key;
     this._busy = true;
+    this._error = "";
     try {
       const { start: _start, slot_id: _slot, ...config } = normalized.blocks[0];
-      const response = await new VelairApiClient(this.hass).setBlockPreset({ key: this._key, name: this._name.trim(), config }, this._revision);
-      this.host._applyScheduleData(response);
-      this._block = undefined;
-      this.dispatchEvent(new CustomEvent("velair-dirty-changed", { bubbles: true, composed: true, detail: { dirty: false } }));
-    } catch (error) { this._error = backendErrorMessage(error, this.host._t("unableSave")); }
+      const response = await new VelairApiClient(hass).setBlockPreset({ key, name: this._name.trim(), config }, this._revision);
+      if (this.hass?.connection !== hass.connection || host._isScheduleResponseCurrent?.(response) === false) return;
+      host._applyScheduleData(response);
+      const savedData = (host._data?.configuration_revision ?? 0) > (response.configuration_revision ?? 0) ? host._data : response;
+      const saved = availableBlockPresets(savedData).find(preset => preset.key === key);
+      if (!saved) { this._error = host._t("unableSave"); return; }
+      this._openPreset(saved, savedData);
+      host._showSuccess(host._t("presetSaved"));
+    } catch (error) { this._error = backendErrorMessage(error, host._t("unableSave")); }
     finally { this._busy = false; }
   }
 
@@ -144,6 +160,29 @@ export class VelairPresetLibrary extends LitElement {
       this._previewConfiguration = preview.blocks[0];
     } catch (error) { if (current()) this._previewError = backendErrorMessage(error, this.host._t("presetCompatibilityError")); }
     finally { if (current()) this._previewBusy = false; }
+  }
+
+  private async _moveLibrary(id: string, direction: -1 | 1): Promise<void> {
+    if (!this.hass || !this.host || this._busy || this.data?.configuration_revision === undefined) return;
+    const order = movedLibraryIds(availableBlockPresets(this.data).map(item => item.key), id, direction);
+    if (!order) return;
+    const revision = this.data.configuration_revision;
+    const connection = this.hass.connection;
+    this._busy = true;
+    this._error = "";
+    try {
+      const response = await new VelairApiClient(this.hass).reorderLibrary("block_presets", order, revision);
+      if (this.hass?.connection !== connection || !libraryOrderResponseIsCurrent(response, this.data)
+        || !libraryOrderResponseIsCurrent(response, this.host._data) || this.host._isScheduleResponseCurrent?.(response) === false) return;
+      if (this._revision === revision) this._revision = response.configuration_revision;
+      this.data = response;
+      this.host._applyScheduleData(response);
+    } catch (error) { this._error = backendErrorMessage(error, this.host._t("unableSave")); }
+    finally {
+      this._busy = false;
+      await this.updateComplete;
+      focusLibraryOrderControl(this.renderRoot, "block_presets", id, direction);
+    }
   }
 
   private async _delete(preset: BlockPreset) {
@@ -248,8 +287,16 @@ export class VelairPresetLibrary extends LitElement {
     const host = this.host!;
     const count = directPresetUseCount(this.data?.resource_usages?.presets?.[preset.key] ?? []);
     const deleteHelp = count ? host._t("presetDeleteInUse") : host._t("deletePresetConfirmation", { name: preset.name });
-    return html`<div class=${this._block && preset.key === this._key ? "template-item active" : "template-item"}>
-      <button class="template-item-main" type="button" @click=${() => this._edit(preset)}>
+    const selected = Boolean(this._block && preset.key === this._key);
+    return html`<div class=${selected ? "template-item library-order-item library-selectable-item active" : "template-item library-order-item library-selectable-item"} @click=${handleLibraryItemClick}>
+      ${renderLibraryOrderControls({ library: "block_presets", id: preset.key, name: preset.name,
+        index: availableBlockPresets(this.data).findIndex(item => item.key === preset.key), total: availableBlockPresets(this.data).length,
+        disabled: this._busy || !this.hass || this.data?.configuration_revision === undefined,
+        t: key => host._t(key), move: direction => void this._moveLibrary(preset.key, direction) })}
+      <button class="template-item-main" type="button" aria-pressed=${String(selected)} @click=${(event: Event) => {
+        this._edit(preset);
+        if (this._block && preset.key === this._key) void revealLibraryEditor(event, this.updateComplete);
+      }}>
         <span class="preset-item-heading"><strong title=${preset.name}>${preset.name}</strong></span>
         <span>${presetConfigurationSummary(preset.config, host)}</span>
         <span class="resource-item-footer"><small class="pill preset-use-count"><ha-icon icon="mdi:link-variant" aria-hidden="true"></ha-icon>${host._t("resourceUses", { count })}</small></span>
@@ -270,14 +317,22 @@ export class VelairPresetLibrary extends LitElement {
         <div class="template-list-wrap preset-list"><div class="template-list-heading"><div class="section-heading"><ha-icon icon="mdi:thermometer-lines"></ha-icon><span class="section-label">${host._t("blockPresets")} (${presets.length})</span></div><button class="icon-button primary" type="button" ?disabled=${this._busy} title=${host._t("createPreset")} @click=${() => this._edit()}><ha-icon icon="mdi:plus"></ha-icon></button></div>
           <div class="template-list">${presets.length ? presets.map((preset) => this._presetListItem(preset)) : html`<p class="preset-list-empty">${host._t("noPresets")}</p>`}</div>
         </div>
-        <div class="template-detail">${this._block ? html`<div class="preset-editor"><div class="template-detail-heading"><label class="template-name-field">${this._isDirty ? html`<span class="pill warning">${host._t("unsaved")}</span>` : nothing}<div class="template-name-input-wrap"><ha-icon icon="mdi:pencil"></ha-icon><input ?disabled=${this._busy} aria-label=${host._t("name")} .value=${this._name} @input=${(event: Event) => { this._name = host._inputValue(event); }} /></div></label><div class="template-detail-actions"><button class="icon-button primary" type="button" title=${host._t("save")} aria-label=${host._t("save")} ?disabled=${this._busy || !this._isDirty || !this._name.trim()} @click=${() => this._save()}><ha-icon icon="mdi:content-save"></ha-icon></button></div></div>
+        <div class="template-detail" tabindex="-1" role="group" aria-label=${this._name || host._t("blockPresets")}>${this._block ? html`<div class="preset-editor"><div class="template-detail-heading"><label class="template-name-field">${this._isDirty ? html`<span class="pill warning">${host._t("unsaved")}</span>` : nothing}<div class="template-name-input-wrap"><ha-icon icon="mdi:pencil"></ha-icon><input ?disabled=${this._busy} aria-label=${host._t("name")} .value=${this._name} @input=${(event: Event) => { this._name = host._inputValue(event); }} /></div></label></div>
           <details class="resource-section preset-section">${this._sectionSummary("mdi:link-variant", host._t("resourceUses", { count: directPresetUseCount(uses) }))}${this._renderUsages()}</details>
           ${this._automationIdentifier()}
           ${this._configurationFields()}
           <details class="resource-section preset-section">${this._sectionSummary("mdi:check-decagram-outline", host._t("checkPresetCompatibility"))}<div class="preset-compatibility"><p>${host._t("presetCompatibilityHelp")}</p><label>${host._t("referenceThermostat")}<div class="preset-check-controls"><span class="select-wrap"><select ?disabled=${this._busy} .value=${this._reference} @change=${(event: Event) => { this._reference = host._inputValue(event); }}><option .selected=${!this._reference} value="">-</option>${(this.data?.configured_entities ?? []).map((id) => html`<option .selected=${this._reference === id} value=${id}>${controlUnitLabel(this.data, host.hass, id)}</option>`)}</select></span><button class="icon-button preset-check-button" type="button" title=${host._t("checkPresetCompatibility")} aria-label=${host._t("checkPresetCompatibility")} ?disabled=${!this._reference || this._busy || this._previewBusy} @click=${() => this._previewReference()}><ha-icon icon=${this._previewBusy ? "mdi:loading" : "mdi:check-decagram-outline"}></ha-icon></button></div></label>
             <div aria-live="polite" aria-busy=${String(this._previewBusy)}>${this._previewBusy ? html`<div class="preset-compatibility-result pending" role="status"><ha-icon icon="mdi:loading"></ha-icon><strong>${host._t("presetCompatibilityChecking")}</strong></div>` : this._previewError ? html`<div class="preset-compatibility-result error" role="alert"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><div><strong>${host._t("presetCompatibilityError")}</strong><p>${this._previewError}</p></div></div>` : this._previewConfiguration ? html`<div class="preset-compatibility-result success" role="status"><ha-icon icon="mdi:check-circle-outline"></ha-icon><div><strong>${host._t("presetCompatibilitySuccess")}</strong><p>${presetConfigurationSummary(this._previewConfiguration, host)}</p></div></div>` : nothing}</div>
           </div></details>
-          ${this._error ? html`<div class="notice error" role="alert">${this._error}</div>` : nothing}
+          ${renderDraftActionFooter({
+            pending: this._isDirty,
+            content: html`
+              ${this._error ? html`<div class="notice error draft-action-feedback" role="alert">${this._error}</div>` : nothing}
+              <button class="command-button primary draft-action-primary" type="button"
+                ?disabled=${this._busy || !this._isDirty || !this._name.trim()} @click=${() => this._save()}>
+                <ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon><span>${host._t("savePreset")}</span>
+              </button>`,
+          })}
         </div>` : html`<div class="template-placeholder compact"><span>${host._t("selectPresetToBegin")}</span></div>`}</div>
       </div>${this._error && !this._block ? html`<div class="notice error" role="alert">${this._error}</div>` : nothing}
     </section>`;

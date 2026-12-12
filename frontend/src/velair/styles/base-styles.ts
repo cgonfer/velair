@@ -1,6 +1,43 @@
 import { css } from "lit";
+import { draftActionFooterStyles } from "./draft-action-footer-styles";
+
+export const cardSurfaceStyles = css`
+  .card {
+    box-sizing: border-box;
+    color: var(--primary-text-color);
+    container-type: inline-size;
+    max-width: 100%;
+    min-width: 0;
+    padding: 16px;
+    position: relative;
+  }
+
+  .card:has(> velair-everyday-climate) {
+    padding: 0;
+  }
+
+  .card:has(> velair-everyday-climate) > :not(velair-everyday-climate) {
+    margin-inline: 12px;
+  }
+
+  @media (max-width: 600px) {
+    ha-card:not(:has(velair-everyday-climate)) {
+      --ha-card-background: transparent;
+      --ha-card-border-width: 0;
+      --ha-card-box-shadow: none;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .card {
+      padding: 0;
+    }
+  }
+`;
 
 export const baseStyles = css`
+  ${draftActionFooterStyles}
   .entity-name-identity { display: grid; gap: 2px; min-width: 0; text-align: inherit; }
   .entity-name-context {
     display: block;
@@ -24,16 +61,6 @@ export const baseStyles = css`
   :host(.timeline-resizing),
   :host(.timeline-resizing) * {
     cursor: ew-resize !important;
-  }
-
-  .card {
-    box-sizing: border-box;
-    color: var(--primary-text-color);
-    container-type: inline-size;
-    max-width: 100%;
-    min-width: 0;
-    padding: 16px;
-    position: relative;
   }
 
   .card-scrim {
@@ -168,6 +195,12 @@ export const baseStyles = css`
     background: var(--primary-color);
     border-color: var(--primary-color);
     color: var(--text-primary-color);
+  }
+
+  .command-button.secondary {
+    background: var(--secondary-background-color);
+    border-color: var(--divider-color);
+    color: var(--primary-text-color);
   }
 
   .command-button.success {

@@ -85,6 +85,10 @@ export const templateStyles = css`
   position: relative;
 }
 
+.template-detail[tabindex="-1"] {
+  scroll-margin-top: var(--velair-panel-content-scroll-margin, 8px);
+}
+
 .template-list-heading {
   align-items: center;
   display: flex;
@@ -391,7 +395,6 @@ export const templateStyles = css`
 .template-application-base { display: grid; gap: 8px; min-width: 0; }
 .template-application-base button { display: grid; text-align: start; white-space: normal; overflow-wrap: anywhere; }
 .template-application-footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--divider-color); }
-.template-application-footer .command-button.secondary { background: var(--secondary-background-color); border-color: var(--divider-color); color: var(--primary-text-color); }
 @container template-application (max-width: 620px) {
  .template-application-controls, .application-summary { grid-template-columns: minmax(0, 1fr); }
  .application-summary > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 10px; }

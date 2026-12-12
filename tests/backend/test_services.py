@@ -13,6 +13,7 @@ import voluptuous as vol
 from custom_components.velair.const import (
     DOMAIN,
     SERVICE_ACTIVATE_PROFILE,
+    SERVICE_BOOST,
     SERVICE_DEACTIVATE_PROFILE,
     SERVICE_PAUSE_ZONE,
     SERVICE_RESUME_ZONE,
@@ -24,6 +25,7 @@ from custom_components.velair.const import (
 )
 from custom_components.velair.services import (
     HomeAssistantError,
+    BOOST_SCHEMA,
     _validate_pause_id,
     RESUME_ZONE_SCHEMA,
     SET_HVAC_MODE_SCHEMA,
@@ -37,12 +39,14 @@ class _ServiceRegistry:
     def __init__(self) -> None:
         self.handlers: dict[tuple[str, str], tuple[object, object]] = {}
         self.removed: list[tuple[str, str]] = []
+        self.response_modes = {}
 
     def has_service(self, domain: str, service: str) -> bool:
         return (domain, service) in self.handlers
 
-    def async_register(self, domain, service, handler, *, schema=None) -> None:
+    def async_register(self, domain, service, handler, *, schema=None, supports_response=None) -> None:
         self.handlers[(domain, service)] = (handler, schema)
+        self.response_modes[(domain, service)] = supports_response
 
     def async_remove(self, domain: str, service: str) -> None:
         self.removed.append((domain, service))
@@ -62,6 +66,7 @@ class ClimateProfileServiceTest(unittest.IsolatedAsyncioTestCase):
             async_resume_automatic_control=AsyncMock(),
             async_set_hvac_mode=AsyncMock(),
             async_set_temperature=AsyncMock(),
+            async_set_zone_boost=AsyncMock(),
             ensure_managed_entity=Mock(),
             set_temperature_migration_blocked=Mock(),
             temperature_migration_blocked=False,
@@ -176,6 +181,68 @@ class ClimateProfileServiceTest(unittest.IsolatedAsyncioTestCase):
                 {"entity_id": "climate.salon", "hvac_mode": "heat"}
             )
         self.assertNotEqual(SERVICE_SET_TEMPERATURE, SERVICE_SET_HVAC_MODE)
+
+    def test_boost_accepts_exactly_one_target_source(self) -> None:
+        base = {"entity_id": "climate.salon", "duration_minutes": 30}
+        for value in (-3, 2.5, 0, "-1.5"):
+            with self.subTest(offset=value):
+                result = BOOST_SCHEMA({**base, "temperature_offset": value})
+                self.assertEqual(result["temperature_offset"], float(value))
+        for target in ({"temperature": 22}, {"target_temp_low": 20, "target_temp_high": 24}):
+            self.assertEqual(BOOST_SCHEMA({**base, **target}), {**base, **target})
+            with self.assertRaisesRegex(vol.Invalid, "cannot be combined"):
+                BOOST_SCHEMA({**base, **target, "temperature_offset": -3})
+        for target in ({}, {"target_temp_low": 20}, {"target_temp_high": 24}):
+            with self.subTest(target=target), self.assertRaises(vol.Invalid):
+                BOOST_SCHEMA({**base, **target})
+
+    def test_boost_rejects_invalid_offsets_and_partial_absolute_mixtures(self) -> None:
+        base = {"entity_id": "climate.salon", "duration_minutes": 30}
+        for value in (True, False, None, "", "bad", float("nan"), float("inf"), -float("inf")):
+            with self.subTest(offset=value), self.assertRaisesRegex(vol.Invalid, "finite number"):
+                BOOST_SCHEMA({**base, "temperature_offset": value})
+        for key in ("temperature", "target_temp_low", "target_temp_high"):
+            with self.subTest(field=key), self.assertRaisesRegex(vol.Invalid, "cannot be combined"):
+                BOOST_SCHEMA({**base, "temperature_offset": -3, key: 20})
+        with self.assertRaises(vol.Invalid):
+            SET_TEMPERATURE_SCHEMA({"entity_id": "climate.salon", "temperature_offset": -3})
+
+    async def test_relative_boost_service_forwards_offset_and_normal_options(self) -> None:
+        await async_setup_services(self.hass)
+        handler, schema = self.services.handlers[(DOMAIN, SERVICE_BOOST)]
+        data = schema({"entity_id": "climate.salon", "duration_minutes": 30,
+                       "temperature_offset": -3, "hvac_mode": "heat", "fan_mode": "quiet"})
+        await handler(SimpleNamespace(data=data))
+        self.scheduler.ensure_managed_entity.assert_called_with("climate.salon")
+        args, kwargs = self.scheduler.async_set_zone_boost.await_args
+        self.assertEqual(args[:2], ("climate.salon", None))
+        self.assertEqual(args[3], "heat")
+        self.assertEqual(kwargs["temperature_offset"], -3)
+        self.assertEqual(kwargs["fan_mode"], "quiet")
+        self.assertIsNone(kwargs["target_temp_low"])
+        self.assertIsNone(kwargs["target_temp_high"])
+
+    async def test_absolute_boost_forwarding_does_not_inject_offset(self) -> None:
+        await async_setup_services(self.hass)
+        handler, schema = self.services.handlers[(DOMAIN, SERVICE_BOOST)]
+        await handler(SimpleNamespace(data=schema({"entity_id": "climate.salon",
+                     "duration_minutes": 30, "temperature": 22})))
+        self.assertEqual(self.scheduler.async_set_zone_boost.await_args.args[1], 22)
+        self.assertNotIn("temperature_offset", self.scheduler.async_set_zone_boost.await_args.kwargs)
+
+    async def test_relative_boost_errors_are_mapped_and_unmanaged_targets_rejected(self) -> None:
+        await async_setup_services(self.hass)
+        handler, schema = self.services.handlers[(DOMAIN, SERVICE_BOOST)]
+        call = SimpleNamespace(data=schema({"entity_id": "climate.salon",
+                     "duration_minutes": 30, "temperature_offset": -3}))
+        self.scheduler.async_set_zone_boost.side_effect = ValueError("No valid reported target")
+        with self.assertRaisesRegex(HomeAssistantError, "No valid reported target"):
+            await handler(call)
+        self.scheduler.async_set_zone_boost.reset_mock()
+        self.scheduler.ensure_managed_entity.side_effect = ValueError("unmanaged entity")
+        with self.assertRaisesRegex(HomeAssistantError, "unmanaged entity"):
+            await handler(call)
+        self.scheduler.async_set_zone_boost.assert_not_awaited()
 
     async def test_pause_and_resume_zone_forward_optional_pause_id(self) -> None:
         await async_setup_services(self.hass)

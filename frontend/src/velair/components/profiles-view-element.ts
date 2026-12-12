@@ -1,3 +1,6 @@
+import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
+import { handleLibraryItemClick, revealLibraryEditor } from "../views/library-item-interactions";
 import { parseTemperatureInput } from "../domain/temperature-input";
 import { renderEntityNameContext } from "../views/entity-name";
 import { renderRoomGroupScheduleNotice } from "../views/room-group-summary";
@@ -27,6 +30,7 @@ import {
   profileZoneBehavior,
   profileDraftBlockInput,
   uniqueClimateProfileName,
+  visibleActiveSetupProfiles,
   withProfileZoneBehavior,
   type ClimateProfileDraft,
   type ClimateProfileDraftZone,
@@ -109,10 +113,11 @@ import { dayGroups, dayGroupLabel, schedulesEqual, resolveDayLayout, dayConfigur
 import { cloneThermostatsLabel, renderDayLayoutControls, renderScheduleDayTabs, renderDayScheduleConflict, renderGroupSaveSummary } from "../views/day-layout-controls";
 import { renderWeeklyScheduleEditor } from "../views/weekly-schedule-editor";
 import { renderContextualNoticeStack } from "../views/notice-view";
+import { renderDraftActionFooter } from "../views/draft-action-footer";
 import { renderCloneDayPresets, renderExternalSwitchpointUsage } from "../views/schedule-editor-controls";
 
 export class VelairProfilesView extends LitElement {
-  public get scheduleSavePending(): boolean { return this._busy === "save"; }
+  public get scheduleSavePending(): boolean { return this._busy === "save" || this._busy === "order"; }
   public focusUsage(usage: import("../types").ResourceUsage): void {
     if (this.scheduleSavePending) return;
     const profile = this.data?.profiles?.find((item) => item.key === usage.profile_key);
@@ -141,11 +146,12 @@ export class VelairProfilesView extends LitElement {
   @state() private _distributionExpanded = false;
   @state() private _exceptionDetail: string | null | undefined;
   @state() private _selectedKey = "";
+  @state() private _creatingProfile = false;
   @state() private _draft: ClimateProfileDraft = createClimateProfileDraft();
   @state() private _selectedDays: Record<string, string> = {};
   @state() private _cloneWeekdayTargets: Record<string, Set<string>> = {};
   @state() private _cloneClimateTargets: Record<string, Set<string>> = {};
-  @state() private _busy?: "activate" | "save" | "delete" | "mode-save" | "mode-delete" | "mode-activate" | "template-save" | "materialize" | "clone";
+  @state() private _busy?: "order" | "activate" | "save" | "delete" | "mode-save" | "mode-delete" | "mode-activate" | "template-save" | "materialize" | "clone";
   @state() private _dirty = false;
   private _configurationRevision?: number;
   private _groupCandidates = new Map<string, { draft: ClimateProfileDraft; selectedDay?: string; baseline?: string }>();
@@ -398,8 +404,8 @@ export class VelairProfilesView extends LitElement {
           }} />
           ${dialog.error ? html`<div class="notice error profile-dialog-error" role="alert">${dialog.error}</div>` : nothing}
           <div class="profile-dialog-actions">
-            <button type="button" @click=${this._closeTemplateDialog}>${this._t("cancel")}</button>
-            <button class="command-button success" type="button" ?disabled=${!dialog.name.trim() || this._busy === "template-save"} @click=${this._saveDayAsTemplate}>${this._t("save")}</button>
+            <button class="command-button secondary" type="button" @click=${this._closeTemplateDialog}>${this._t("cancel")}</button>
+            <button class="command-button primary" type="button" ?disabled=${!dialog.name.trim() || this._busy === "template-save"} @click=${this._saveDayAsTemplate}>${this._t("save")}</button>
           </div>
         </section>
       </div>`;
@@ -431,8 +437,8 @@ export class VelairProfilesView extends LitElement {
           ${changed.length ? html`<p class="profile-dialog-warning">${this._t("profileCloneDayClimatesBehaviorChange", { targets: changed.map((id) => controlUnitName(this.data, this.hass, id)).join(", ") })}</p>` : nothing}
           ${dialog.error ? html`<div class="notice error profile-dialog-error" role="alert">${dialog.error}</div>` : nothing}
           <div class="profile-dialog-actions">
-            <button type="button" @click=${this._closeClimateCloneDialog}>${this._t("cancel")}</button>
-            <button class="command-button success" type="button" ?disabled=${dialog.targets.size === 0 || Boolean(this._busy)} @click=${this._confirmCloneDayToClimates}>${this._t("cloneAction")}</button>
+            <button class="command-button secondary" type="button" @click=${this._closeClimateCloneDialog}>${this._t("cancel")}</button>
+            <button class="command-button primary" type="button" ?disabled=${dialog.targets.size === 0 || Boolean(this._busy)} @click=${this._confirmCloneDayToClimates}>${this._t("cloneAction")}</button>
           </div>
         </section>
       </div>`;
@@ -537,7 +543,9 @@ export class VelairProfilesView extends LitElement {
                 class="icon-button primary"
                 type="button"
               ?disabled=${Boolean(this._busy)}
-                @click=${() => void this._createProfile()}
+                @click=${(event: Event) => {
+                  if (this._createProfile()) void revealLibraryEditor(event, this.updateComplete);
+                }}
                 title=${this._t("profileCreate")}
               >
                 <ha-icon icon="mdi:plus"></ha-icon>
@@ -549,8 +557,8 @@ export class VelairProfilesView extends LitElement {
                 : html`<span class="empty profile-list-empty">${this._t("profileNoneCreated")}</span>`}
             </div>
           </div>
-          <div class="template-detail profile-detail">
-            ${selected
+          <div class="template-detail profile-detail" tabindex="-1" role="group" aria-label=${this._draft.name || this._t("profiles")}>
+            ${selected || this._creatingProfile
               ? this._renderEditor()
               : html`<div class="template-placeholder compact"><span>${this._t("profileSelectToBegin")}</span></div>`}
           </div>
@@ -566,15 +574,19 @@ export class VelairProfilesView extends LitElement {
     const activationDisabled = Boolean(this._busy) || this._operationRunning() || this._dirty || this._modeDirty
       || this.activeSetupControls === "modes";
     return html`
-      <div class=${["template-item", profile.key === this._selectedKey ? "active" : "",
+      <div class=${["template-item", "library-order-item", "library-order-with-icon", "library-selectable-item", profile.key === this._selectedKey ? "active" : "",
         this.workspace === "profiles" ? "profile-definition-item" : ""].filter(Boolean).join(" ")}
         style=${`--profile-item-accent: ${climateProfileAccentColor(profile.key, profile.color)}`}
-        @click=${(event: Event) => {
-          if (!event.composedPath().some((target) => target instanceof HTMLButtonElement)) this._selectProfile(profile);
-        }}>
+        @click=${handleLibraryItemClick}>
+        <span class="library-item-leading">
+          <ha-icon class="library-item-leading-icon" icon=${profile.icon || "mdi:account-outline"} aria-hidden="true"></ha-icon>
+          ${this._renderOrderControls("profiles", profile.key, profile.name)}
+        </span>
         <button class="template-item-main profile-item-main" type="button"
-          aria-pressed=${String(profile.key === this._selectedKey)} @click=${() => this._selectProfile(profile)}>
-          <ha-icon icon=${profile.icon || "mdi:account-outline"}></ha-icon>
+          aria-pressed=${String(profile.key === this._selectedKey)} @click=${(event: Event) => {
+            if (profile.key !== this._selectedKey) this._selectProfile(profile);
+            if (profile.key === this._selectedKey) void revealLibraryEditor(event, this.updateComplete);
+          }}>
           <span class="profile-item-copy"><strong>${profile.name}</strong><code class="profile-item-id">${profile.key}</code>
             <span class="profile-item-description">${profile.description || this._t("profileNoDescription")}</span>
             ${baseSelected || exceptionSelected ? html`<span class="profile-item-usage">
@@ -636,6 +648,7 @@ export class VelairProfilesView extends LitElement {
       : "both";
     const showModes = controls !== "profiles";
     const showProfiles = controls !== "modes";
+    const profileChoices = visibleActiveSetupProfiles(profiles);
     return html`
       <section class="profile-active-context active-setup-card" aria-label=${this._t("activeSetup")}>
         <div class="active-setup-heading">
@@ -648,7 +661,7 @@ export class VelairProfilesView extends LitElement {
             @keydown=${this._handleActiveSetupMenuKeydown}
           >
             <summary
-              class="command-button secondary active-setup-change"
+              class="command-button active-setup-change"
               aria-disabled=${String(disabled)}
               @click=${(event: Event) => {
                 if (disabled) event.preventDefault();
@@ -706,13 +719,13 @@ export class VelairProfilesView extends LitElement {
                   [],
                   disabled,
                 )}
-                ${profiles.length
-                  ? profiles.map((profile) => this._renderActiveProfileOption(
+                ${profileChoices.length
+                  ? profileChoices.map((profile) => this._renderActiveProfileOption(
                     profile,
                     modeValue === "manual" && !overrideIds.length && activeProfileIds.length === 1 && activeProfileIds[0] === profile.key,
                     disabled,
                   ))
-                  : html`<span class="empty active-setup-empty">${this._t("profileNoneCreated")}</span>`}
+                  : html`<span class="empty active-setup-empty">${this._t(profiles.length ? "activeSetupNoVisibleProfiles" : "profileNoneCreated")}</span>`}
               </section>` : nothing}
             </div>
           </details>
@@ -952,7 +965,7 @@ export class VelairProfilesView extends LitElement {
               ${modes.map((mode) => this._renderModeListItem(mode))}
             </div>
           </div>
-          <div class="template-detail mode-detail">
+          <div class="template-detail mode-detail" tabindex="-1" role="group" aria-label=${this._modeDraft.name || this._t("modesTitle")}>
             ${this._modeEditorOpen
               ? this._renderModeEditor()
               : html`<div class="template-placeholder compact"><span>${this._t("modeSelectToBegin")}</span></div>`}
@@ -995,18 +1008,25 @@ export class VelairProfilesView extends LitElement {
       .join(", ");
     return html`
       <div
-        class=${mode.key === this._selectedModeKey ? "template-item mode-item custom active" : "template-item mode-item custom"}
+        class=${mode.key === this._selectedModeKey ? "template-item mode-item custom library-order-item library-order-with-icon library-selectable-item active" : "template-item mode-item custom library-order-item library-order-with-icon library-selectable-item"}
         role="group"
         aria-label=${`${mode.name}. ${this._t("modeMappedProfiles", { profiles: mappedProfileLabel })}`}
+        @click=${handleLibraryItemClick}
       >
+        <span class="library-item-leading">
+          <ha-icon class="library-item-leading-icon" icon="mdi:format-list-bulleted" aria-hidden="true"></ha-icon>
+          ${this._renderOrderControls("modes", mode.key, mode.name)}
+        </span>
         <button
           class="template-item-main mode-item-main"
           type="button"
           aria-pressed=${String(mode.key === this._selectedModeKey)}
-          @click=${() => this._selectMode(mode)}
+          @click=${(event: Event) => {
+            if (mode.key !== this._selectedModeKey) this._selectMode(mode);
+            if (mode.key === this._selectedModeKey) void revealLibraryEditor(event, this.updateComplete);
+          }}
         >
           <span class="mode-item-identity">
-            <ha-icon icon="mdi:format-list-bulleted"></ha-icon>
             <strong>${mode.name}</strong>
           </span>
           <span class="mode-profile-avatars" title=${mappedProfileLabel}>
@@ -1032,22 +1052,13 @@ export class VelairProfilesView extends LitElement {
   private _renderModeEditor() {
     const profiles = this.data?.profiles ?? [];
     const error = modeValidationError(this._modeDraft, this.data?.modes ?? [], profiles);
+    const saving = this._busy === "mode-save";
     return html`
       <section class="mode-editor">
         <div class="mode-field mode-name-field">
           <label for="mode-name-input">${this._t("modeName")}</label>
           <div class="mode-name-row">
-            <input id="mode-name-input" maxlength=${MODE_NAME_MAX_LENGTH} .value=${this._modeDraft.name} aria-invalid=${String(Boolean(error && error !== "profile"))} @input=${(event: Event) => this._updateModeDraft("name", (event.currentTarget as HTMLInputElement).value)} />
-            <button
-              class="icon-button primary mode-save"
-              type="button"
-              ?disabled=${Boolean(this._busy) || !this._modeDirty || Boolean(error)}
-              @click=${() => void this._saveMode()}
-              title=${this._t("save")}
-              aria-label=${this._t("save")}
-            >
-              <ha-icon icon="mdi:content-save"></ha-icon>
-            </button>
+            <input id="mode-name-input" maxlength=${MODE_NAME_MAX_LENGTH} .value=${this._modeDraft.name} aria-invalid=${String(Boolean(error && error !== "profile"))} @input=${(event: Event) => this._updateModeDraft({ ...this._modeDraft, name: (event.currentTarget as HTMLInputElement).value })} />
           </div>
           <small>${error === "name" ? this._t("modeNameRequired") : error === "length" ? this._t("modeNameTooLong", { count: MODE_NAME_MAX_LENGTH }) : error === "duplicate" ? this._t("modeNameDuplicate") : this._t("modeNameHelp")}</small>
         </div>
@@ -1069,6 +1080,14 @@ export class VelairProfilesView extends LitElement {
           `)}
           <small>${error === "profile" ? this._t("modeProfileRequired") : this._t("modeProfileHelp")}</small>
         </fieldset>
+        ${renderDraftActionFooter({ pending: this._modeDirty || saving, content: html`
+          <button class="command-button primary mode-save draft-action-primary" type="button"
+            ?disabled=${Boolean(this._busy) || !this._modeDirty || Boolean(error)}
+            @click=${() => void this._saveMode()}>
+            <ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon>
+            <span>${this._t(saving ? "saving" : "saveMode")}</span>
+          </button>
+        ` })}
       </section>
     `;
   }
@@ -1083,6 +1102,7 @@ export class VelairProfilesView extends LitElement {
     const descriptionRemaining = PROFILE_DESCRIPTION_MAX_LENGTH - descriptionLength;
     const descriptionValid = descriptionRemaining >= 0;
     const hasScheduleValidationError = this._hasScheduleValidationError();
+    const saving = this._busy === "save";
     const validationNotices = this._validationNotices.entries.map((entry) => ({
       ...entry,
       type: "error" as const,
@@ -1103,22 +1123,9 @@ export class VelairProfilesView extends LitElement {
               </div>
             </label>
             <div class="profile-heading-id">
-              <span>${this._t("profileId")}</span>
-              <code>${this._draft.key}</code>
+              ${this._draft.key ? html`<span>${this._t("profileId")}</span><code>${this._draft.key}</code>` : nothing}
               ${this._dirty ? html`<span class="pill warning">${this._t("unsaved")}</span>` : nothing}
             </div>
-          </div>
-          <div class="template-detail-actions profile-group-save-actions">
-            ${this._renderGroupSaveSummaries()}
-            <button
-              class="icon-button primary"
-              type="button"
-              ?disabled=${Boolean(this._busy) || !this._draft.name.trim() || !iconValid || !colorValid || !descriptionValid || hasScheduleValidationError || this._hasUnchosenGroup()}
-              @click=${() => void this._save()}
-              title=${this._t("save")}
-            >
-              <ha-icon icon="mdi:content-save"></ha-icon>
-            </button>
           </div>
         </div>
         <div class="profile-schedule-error">${renderContextualNoticeStack(validationNotices)}</div>
@@ -1187,6 +1194,21 @@ export class VelairProfilesView extends LitElement {
               ${this._t("profileDescriptionCharactersRemaining", { count: Math.max(0, descriptionRemaining) })}
             </small>
           </div>
+          <div class="profile-metadata-row profile-visibility-row">
+            <div class="settings-startup profile-visibility-control">
+              <ha-icon class="settings-startup-icon" icon="mdi:star-outline" aria-hidden="true"></ha-icon>
+              <div class="settings-startup-copy">
+                <span class="section-label" id="profile-visibility-label">${this._t("profileShowInActiveSetup")}</span>
+                <p id="profile-visibility-help">${this._t("profileShowInActiveSetupHelp")}</p>
+              </div>
+              <ha-switch id="profile-visibility-switch"
+                .accessibleLabel=${this._t("profileShowInActiveSetup")}
+                aria-label=${this._t("profileShowInActiveSetup")} aria-describedby="profile-visibility-help"
+                .checked=${this._draft.show_in_active_setup !== false} ?disabled=${Boolean(this._busy) || this.scheduleSavePending}
+                @change=${(event: Event) => this._updateMetadata("show_in_active_setup", event)}
+              ></ha-switch>
+            </div>
+          </div>
         </div>
         <div class="profile-zones">
           ${this.scheduleWorkspace
@@ -1195,20 +1217,18 @@ export class VelairProfilesView extends LitElement {
             ? this._localEntityIds().map((entityId) => this._renderZone(entityId))
             : html`<span class="empty">${this._t("noManagedEntities")}</span>`}
         </div>
-        ${this.scheduleWorkspace ? html`
-          <div class="profile-workspace-save">
-            ${this._renderGroupSaveSummaries(true)}
+        ${renderDraftActionFooter({ pending: this._dirty || saving, className: "profile-workspace-save", content: html`
+            ${this._renderGroupSaveSummaries()}
             <button
-              class="command-button primary"
+              class="command-button primary draft-action-primary"
               type="button"
               ?disabled=${Boolean(this._busy) || !this._dirty || !this._draft.name.trim() || !iconValid || !colorValid || !descriptionValid || hasScheduleValidationError || this._hasUnchosenGroup()}
               @click=${() => void this._save()}
             >
-              <ha-icon icon="mdi:content-save"></ha-icon>
-              <span>${this._t("profileSave")}</span>
+              <ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon>
+              <span>${this._t(saving ? "saving" : "profileSave")}</span>
             </button>
-          </div>
-        ` : nothing}
+        ` })}
       </section>
     `;
   }
@@ -1370,9 +1390,9 @@ export class VelairProfilesView extends LitElement {
     `;
   }
 
-  private _renderGroupSaveSummaries(scrollable = false) {
+  private _renderGroupSaveSummaries() {
     const selected = [...this._groupCandidates.entries()].filter(([, candidate]) => candidate.selectedDay);
-    return selected.length ? html`<div class="group-save-summaries"><div class="group-save-summary-list" tabindex=${scrollable ? "0" : nothing} role=${scrollable ? "region" : nothing} aria-label=${scrollable ? this._t("dayGroupPendingApplications") : nothing}>${selected.map(([key, candidate]) => {
+    return selected.length ? html`<div class="group-save-summaries"><div class="group-save-summary-list" tabindex="0" role="region" aria-label=${this._t("dayGroupPendingApplications")}>${selected.map(([key, candidate]) => {
       const boundary = key.lastIndexOf(":");
       const entityId = key.slice(0, boundary);
       return renderGroupSaveSummary({ _t: this._t.bind(this), _weekdayName: day => weekdayName(languageFromHass(this.hass), day) }, {
@@ -1665,46 +1685,30 @@ export class VelairProfilesView extends LitElement {
   }
 
   private _clearSelection = (): void => {
+    this._openProfile();
+  };
+
+  private _openProfile(profile?: ClimateProfile, newName?: string): void {
     this._validationNotices.dispose();
-    this._selectedKey = "";
-    this._draft = createClimateProfileDraft();
+    this._selectedKey = profile?.key ?? "";
+    this._creatingProfile = newName !== undefined;
+    this._draft = createClimateProfileDraft(profile);
+    if (newName !== undefined) this._draft = { ...this._draft, name: newName };
     this._selectedDays = {};
     this._cloneWeekdayTargets = {};
     this._cloneClimateTargets = {};
     this._expandedZones = new Set();
-    this._setDirty(false);
+    this._groupCandidates.clear();
+    this._configurationRevision = this.data?.configuration_revision;
+    this._setDirty(this._creatingProfile);
     this._clearNotices();
-  };
+  }
 
-  private async _createProfile(): Promise<void> {
-    if (this._dirty && !window.confirm(this._t("profileDiscardChanges"))) {
-      return;
-    }
-    const api = this.hass ? new VelairApiClient(this.hass) : undefined;
-    if (!api || this._busy) return;
-    const name = uniqueClimateProfileName(this._t("profileNewName"), this.data?.profiles ?? []);
-    this._busy = "save";
-    this._clearNotices();
-    try {
-      const data = await saveClimateProfile(api, { ...createClimateProfileDraft(), name });
-      this._emitData(data);
-      const created = data.profiles?.find((profile) => profile.key === data.profile_id)
-        ?? data.profiles?.find((profile) => profile.name === name);
-      if (created) {
-        this._selectedKey = created.key;
-        this._draft = createClimateProfileDraft(created);
-        this._selectedDays = {};
-        this._cloneWeekdayTargets = {};
-        this._cloneClimateTargets = {};
-        this._expandedZones = new Set();
-      }
-      this._setDirty(false);
-      this._showSuccess(this._t("profileSaved"));
-    } catch (error) {
-      this._error = this._errorMessage(error, "profileInvalidSchedule");
-    } finally {
-      this._busy = undefined;
-    }
+  private _createProfile(): boolean {
+    if (!this.hass || this._busy || this._materializingTemplate) return false;
+    if (this._dirty && !window.confirm(this._t("profileDiscardChanges"))) return false;
+    this._openProfile(undefined, uniqueClimateProfileName(this._t("profileNewName"), this.data?.profiles ?? []));
+    return true;
   }
 
   private _selectProfile(profile: ClimateProfile): void {
@@ -1713,18 +1717,13 @@ export class VelairProfilesView extends LitElement {
     if (this._dirty && !window.confirm(this._t("profileDiscardChanges"))) {
       return;
     }
-    this._selectedKey = profile.key;
-    this._draft = createClimateProfileDraft(profile);
-    this._selectedDays = {};
-    this._cloneWeekdayTargets = {};
-    this._cloneClimateTargets = {};
-    this._expandedZones = new Set();
-    this._setDirty(false);
-    this._clearNotices();
+    this._openProfile(profile);
   }
 
-  private _updateMetadata(field: "name" | "icon" | "color" | "description", event: Event): void {
-    this._draft = { ...this._draft, [field]: (event.currentTarget as HTMLInputElement | HTMLTextAreaElement).value };
+  private _updateMetadata(field: "name" | "icon" | "color" | "description" | "show_in_active_setup", event: Event): void {
+    const input = event.currentTarget as HTMLInputElement | HTMLTextAreaElement;
+    const value = field === "show_in_active_setup" ? Boolean((input as HTMLInputElement).checked) : input.value;
+    this._draft = { ...this._draft, [field]: value };
     this._setDirty(true);
   }
 
@@ -2336,7 +2335,7 @@ export class VelairProfilesView extends LitElement {
   }
 
   private _desiredValidationNotices(): DesiredNotice[] {
-    if (!this._selectedKey) return [];
+    if (!this._selectedKey && !this._creatingProfile) return [];
     const unsupportedModeError = this._unsupportedScheduleModeError();
     if (unsupportedModeError) {
       return [{ id: "unsupported-mode", message: unsupportedModeError }];
@@ -2519,20 +2518,23 @@ export class VelairProfilesView extends LitElement {
     this._setModeDirty(false);
   }
 
-  private _updateModeDraft(field: "name", value: string): void {
-    this._modeDraft = { ...this._modeDraft, [field]: value };
-    this._setModeDirty(true);
+  private _updateModeDraft(draft: VelairModeDraft): void {
+    const saved = this.data?.modes?.find(mode => mode.key === draft.key);
+    const savedProfileIds = saved?.profile_ids ?? [];
+    const profilesMatch = savedProfileIds.length === draft.profileIds.length
+      && savedProfileIds.every(id => draft.profileIds.includes(id));
+    this._modeDraft = profilesMatch ? { ...draft, profileIds: [...savedProfileIds] } : draft;
+    this._setModeDirty(!profilesMatch || draft.name.trim() !== (saved?.name ?? "").trim());
   }
 
   private _toggleModeProfile(profileId: string): void {
     const selected = this._modeDraft.profileIds.includes(profileId);
-    this._modeDraft = {
+    this._updateModeDraft({
       ...this._modeDraft,
       profileIds: selected
         ? this._modeDraft.profileIds.filter((id) => id !== profileId)
         : [...this._modeDraft.profileIds, profileId],
-    };
-    this._setModeDirty(true);
+    });
   }
 
   private async _saveMode(): Promise<void> {
@@ -2633,22 +2635,28 @@ export class VelairProfilesView extends LitElement {
     if (this._hasUnchosenGroup()) return;
     const api = this.hass ? new VelairApiClient(this.hass) : undefined;
     if (!api || this._busy) return;
+    const draft = this._draft;
     this._busy = "save";
     this._clearNotices();
     try {
-      const input = climateProfileInput(this._draft);
       // The mutation validates the complete Profile atomically, including references.
-      const data = await api.setClimateProfile(input, this._configurationRevision ?? this.data?.configuration_revision);
+      const data = await saveClimateProfile(api, draft, this._configurationRevision ?? this.data?.configuration_revision);
       this._emitData(data);
-      const saved = data.profiles?.find((profile) => profile.key === (this._draft.key ?? data.profile_id))
-        ?? data.profiles?.find((profile) => profile.name === this._draft.name.trim());
+      const saved = data.profiles?.find((profile) => profile.key === (draft.key ?? data.profile_id));
+      if (this._creatingProfile && !saved) {
+        this._error = this._t("unableSave");
+        return;
+      }
+      const editedDuringSave = Boolean(saved && this._draft !== draft);
       if (saved) {
         this._selectedKey = saved.key;
-        this._draft = createClimateProfileDraft(saved);
+        this._creatingProfile = false;
+        this._draft = editedDuringSave ? { ...this._draft, key: saved.key } : createClimateProfileDraft(saved);
+        this._configurationRevision = data.configuration_revision;
         this._cloneWeekdayTargets = {};
         this._cloneClimateTargets = {};
       }
-      this._setDirty(false);
+      this._setDirty(editedDuringSave);
       this._showSuccess(this._t("profileSaved"));
     } catch (error) {
       this._error = error instanceof Error && error.message === "name"
@@ -2679,6 +2687,35 @@ export class VelairProfilesView extends LitElement {
     } catch (error) {
       this._error = this._errorMessage(error, "profileUnableDelete");
     } finally { this._busy = undefined; }
+  }
+
+  private _renderOrderControls(library: "profiles" | "modes", id: string, name: string) {
+    const ids = (library === "profiles" ? this.data?.profiles ?? [] : this.data?.modes ?? []).map(item => item.key);
+    return renderLibraryOrderControls({ library, id, name, index: ids.indexOf(id), total: ids.length,
+      disabled: !this.hass || this.data?.configuration_revision === undefined || Boolean(this._busy) || this._operationRunning(),
+      t: key => this._t(key), move: direction => void this._moveLibrary(library, id, direction) });
+  }
+
+  private async _moveLibrary(library: "profiles" | "modes", id: string, direction: -1 | 1): Promise<void> {
+    if (!this.hass || !this.data || this._busy || this._operationRunning() || this.data.configuration_revision === undefined) return;
+    const ids = (library === "profiles" ? this.data.profiles ?? [] : this.data.modes ?? []).map(item => item.key);
+    const order = movedLibraryIds(ids, id, direction);
+    if (!order) return;
+    const revision = this.data.configuration_revision;
+    const connection = this.hass.connection;
+    this._busy = "order";
+    this._error = undefined;
+    try {
+      const response = await new VelairApiClient(this.hass).reorderLibrary(library, order, revision);
+      if (this.hass?.connection !== connection || !libraryOrderResponseIsCurrent(response, this.data)) return;
+      if (this._configurationRevision === revision) this._configurationRevision = response.configuration_revision;
+      this._emitData(response);
+    } catch (error) { this._error = backendErrorMessage(error, this._t("unableSave")); }
+    finally {
+      this._busy = undefined;
+      await this.updateComplete;
+      focusLibraryOrderControl(this.renderRoot, library, id, direction);
+    }
   }
 
   private _emitData(data: ScheduleResponse): void {
@@ -2733,6 +2770,7 @@ export class VelairProfilesView extends LitElement {
   }
 
   private _profileDraftChanged(): boolean {
+    if (this._creatingProfile) return true;
     const persisted = this._persistedProfileInput();
     if (!persisted) return false;
     return this._canonicalJson(climateProfileInput(this._draft)) !== this._canonicalJson(persisted);
