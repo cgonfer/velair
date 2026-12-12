@@ -75,6 +75,8 @@ import {
   climateCardRuntimeBlocksThermostat,
   climateCardTargetPayload,
   climateCardControlState,
+  climateCardKeepsAutomatic,
+  climateCardNativeTargetState,
   type ClimateCardTargetField,
 } from "../domain/climate-card-controls";
 import {
@@ -1068,7 +1070,7 @@ export class VelairCard extends LitElement {
     ) {
       window.requestAnimationFrame(() => this._syncTemplateListScrollIndicators());
     }
-    if (changedProperties.has("view") || changedProperties.has("_data")) {
+    if (changedProperties.has("view") || changedProperties.has("_data") || changedProperties.has("_config")) {
       this._syncTimelineNowTick();
     }
     if (changedProperties.has("view") || changedProperties.has("_config") || changedProperties.has("hass")) {
@@ -1199,7 +1201,7 @@ export class VelairCard extends LitElement {
       return false;
     }
     const view = this._effectiveView();
-    return view === "overview" || view.startsWith("overview-") || view === "climate" || view === "schedules" || view === "templates" || view === "preconditioning";
+    return view === "overview" || view.startsWith("overview-") || view === "climate" || view === "climate-everyday" || view === "schedules" || view === "templates" || view === "preconditioning";
   }
 
   private _syncTimelineNowTick(): void {
@@ -1257,16 +1259,23 @@ export class VelairCard extends LitElement {
     detail: string,
     anchorPercent: number,
     event: Event,
+    alwaysInteractive = false,
   ): void {
-    const shouldUseTapDetail = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    const shouldUseTapDetail = alwaysInteractive || window.matchMedia("(hover: none), (pointer: coarse)").matches;
     if (!shouldUseTapDetail) {
       return;
     }
 
     event.preventDefault();
     event.stopPropagation();
+    const anchor = Math.max(0, Math.min(100, anchorPercent));
+    if (alwaysInteractive && this._overviewTimelineDetailEntityId === entityId &&
+      this._overviewTimelineDetailAnchor === anchor && this._overviewTimelineDetail === detail) {
+      this._clearOverviewTimelineDetail();
+      return;
+    }
     this._overviewTimelineDetail = detail;
-    this._overviewTimelineDetailAnchor = Math.max(0, Math.min(100, anchorPercent));
+    this._overviewTimelineDetailAnchor = anchor;
     this._overviewTimelineDetailEntityId = entityId;
   }
 
@@ -1534,8 +1543,13 @@ export class VelairCard extends LitElement {
     }
   }
 
+  private _usesLiveDiagnostics(): boolean {
+    const view = this._effectiveView();
+    return view === "diagnostics" || view === "climate-everyday";
+  }
+
   private async _syncDiagnosticsSubscription(): Promise<void> {
-    if (this._effectiveView() !== "diagnostics" || !this.hass) {
+    if (!this._usesLiveDiagnostics() || !this.hass) {
       this._diagnosticsSubscriptionGeneration += 1;
       this._subscribingDiagnostics = false;
       const unsubscribe = this._unsubscribeDiagnostics;
@@ -1553,21 +1567,21 @@ export class VelairCard extends LitElement {
         if (
           generation !== this._diagnosticsSubscriptionGeneration
           || !this.isConnected
-          || this._effectiveView() !== "diagnostics"
+          || !this._usesLiveDiagnostics()
         ) return;
         this._handleDiagnosticsSubscriptionMessage(message);
       });
       if (
         generation !== this._diagnosticsSubscriptionGeneration
         || !this.isConnected
-        || this._effectiveView() !== "diagnostics"
+        || !this._usesLiveDiagnostics()
       ) {
         await unsubscribe();
         return;
       }
       this._unsubscribeDiagnostics = unsubscribe;
     } catch {
-      if (generation === this._diagnosticsSubscriptionGeneration && this.isConnected) {
+      if (generation === this._diagnosticsSubscriptionGeneration && this.isConnected && this._effectiveView() === "diagnostics") {
         this._error = this._t("diagnosticsLoadError");
       }
     } finally {
@@ -1575,7 +1589,7 @@ export class VelairCard extends LitElement {
       if (
         generation !== this._diagnosticsSubscriptionGeneration
         && this.isConnected
-        && this._effectiveView() === "diagnostics"
+        && this._usesLiveDiagnostics()
         && !this._unsubscribeDiagnostics
         && !this._subscribingDiagnostics
       ) void this._syncDiagnosticsSubscription();
@@ -2364,6 +2378,7 @@ export class VelairCard extends LitElement {
   private async _runClimateCardService(
     action: "boost" | "cancel-boost" | "pause" | "resume",
     entityId: string,
+    options?: { pauseId?: string; temperatureOffset?: number },
   ): Promise<void> {
     if (!this.hass || this._climateCardServiceAction) return;
     this._climateCardServiceAction = action;
@@ -2375,7 +2390,11 @@ export class VelairCard extends LitElement {
         const [minimum, maximum] = this._entityTemperatureLimits(entityId);
         const step = this._entityTemperatureStep(entityId) ?? 0.5;
         const humidityLimits = this._entityHumidityLimits(entityId);
-        if (climateCardBoostTemperatureError(boost, minimum, maximum, step)
+        const offset = options?.temperatureOffset;
+        const targetInvalid = offset === undefined
+          ? Boolean(climateCardBoostTemperatureError(boost, minimum, maximum, step))
+          : !Number.isFinite(offset);
+        if (targetInvalid
           || !Number.isInteger(boost.durationMinutes) || boost.durationMinutes < 1 || boost.durationMinutes > 10080
           || (boost.humidity !== undefined && (!Number.isInteger(boost.humidity) || !humidityLimits
             || boost.humidity < humidityLimits[0] || boost.humidity > humidityLimits[1]))) {
@@ -2385,7 +2404,7 @@ export class VelairCard extends LitElement {
         const data: Record<string, unknown> = {
           entity_id: entityId,
           duration_minutes: boost.durationMinutes,
-          ...climateCardBoostTargetPayload(boost),
+          ...(offset === undefined ? climateCardBoostTargetPayload(boost) : { temperature_offset: offset }),
         };
         if (boost.hvacMode) data.hvac_mode = boost.hvacMode;
         if (boost.fanMode) data.fan_mode = boost.fanMode;
@@ -2405,6 +2424,7 @@ export class VelairCard extends LitElement {
         await this.hass.callService("velair", "pause_zone", {
           entity_id: entityId,
           action: pause.action,
+          ...(options?.pauseId ? { pause_id: options.pauseId } : {}),
           ...(!pause.indefinite ? { duration_minutes: pause.durationMinutes } : {}),
         });
         this._climateCardPause = undefined;
@@ -2413,7 +2433,7 @@ export class VelairCard extends LitElement {
         await this.hass.callService("velair", "resume_zone", {
           entity_id: entityId,
           apply_current_schedule: true,
-          resume_all: true,
+          ...(options?.pauseId ? { pause_id: options.pauseId } : { resume_all: true }),
         });
         this._showSuccess(this._t("climateCardZoneResumed"));
       }
@@ -2465,24 +2485,38 @@ export class VelairCard extends LitElement {
     entityId: string,
     field: ClimateCardTargetField,
     direction: -1 | 1,
+    startManual = false,
   ): Promise<void> {
-    if (!this._climateCardThermostatReady(entityId)) return;
+    if (!this._climateCardThermostatReady(entityId, startManual)) return;
     const hass = this.hass;
-    if (!hass) return;
-    const state = climateCardControlState(this._data, hass, entityId);
-    const payload = climateCardTargetPayload(
-      state,
-      field,
-      direction,
-      this._temperatureUnit(entityId),
-      this._entityTemperatureStep(entityId),
-      controlUnitZone(this._data, entityId)?.target_format_policy,
-    );
+    if (!hass || !this._data) return;
+    const readPayload = () => {
+      const state = climateCardControlState(this._data, this.hass, entityId);
+      return climateCardTargetPayload(
+        startManual ? climateCardNativeTargetState(state) : state, field, direction,
+        this._temperatureUnit(entityId), this._entityTemperatureStep(entityId),
+        controlUnitZone(this._data, entityId)?.target_format_policy,
+      );
+    };
+    let payload = readPayload();
     if (!payload) return;
     this._climateCardThermostatAction = "temperature";
     this._error = undefined;
     try {
-      await hass.callService(controlUnitId(this._data, entityId) !== entityId ? "velair" : "climate", "set_temperature", {
+      if (climateCardOwner(this._data, entityId) === "automatic") {
+        const api = this._api();
+        if (!api) return;
+        // Establish Manual before changing the device so Automatic cannot reapply its target.
+        const schedule = await api.enterManualAdjustment(entityId);
+        if (this.hass?.connection !== hass.connection) return;
+        this._applyScheduleData(schedule);
+        if (!this._climateCardThermostatAvailable(entityId) || !(payload = readPayload())) {
+          this._error = this._t("climateCardThermostatActionFailed");
+          return;
+        }
+      }
+      const grouped = controlUnitId(this._data, entityId) !== entityId;
+      await hass.callService(grouped ? "velair" : "climate", "set_temperature", {
         entity_id: entityId,
         ...payload,
       });
@@ -2513,18 +2547,22 @@ export class VelairCard extends LitElement {
     }
   }
 
-  private _climateCardThermostatReady(entityId: string): boolean {
+  private _climateCardThermostatReady(entityId: string, startManual = false): boolean {
+    return !this._climateCardThermostatAction && !this._manualControlActions[entityId]
+      && this._climateCardThermostatAvailable(entityId, startManual);
+  }
+
+  private _climateCardThermostatAvailable(entityId: string, startManual = false): boolean {
     const hass = this.hass;
-    if (!hass || !this._data || this._climateCardThermostatAction
-      || this._manualControlActions[entityId]
-      || !this._data.configured_entities.includes(entityId)
-      || climateCardOwner(this._data, entityId) !== "manual") {
-      return false;
-    }
-    const state = hass.states?.[entityId];
+    if (!hass || !this._data?.configured_entities.includes(entityId)) return false;
+    const owner = climateCardOwner(this._data, entityId);
     const runtime = this._data.zone_runtime?.[controlUnitId(this._data, entityId)];
+    if (owner !== "manual" && (!startManual || owner !== "automatic" || !runtime?.manual_adjustment_allowed
+      || climateCardKeepsAutomatic(controlUnitZone(this._data, entityId))
+      || this._data.temperature_migration?.required || this._climateCardServiceAction)) return false;
+    const state = hass.states?.[entityId];
     return Boolean(state && state.state !== "unavailable" && state.state !== "unknown"
-      && !climateCardRuntimeBlocksThermostat("manual", runtime));
+      && !climateCardRuntimeBlocksThermostat(owner, runtime));
   }
 
   private async _enterManualAdjustment(entityId: string): Promise<void> {

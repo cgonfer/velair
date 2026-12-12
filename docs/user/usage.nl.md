@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.9 |
-| Laatst gesynchroniseerd | 2026-12-08 |
+| Referentieversie | 1.9.3-beta.10 |
+| Laatst gesynchroniseerd | 2026-12-12 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -221,6 +221,7 @@ Wijs het pictogram aan, tik erop of geef het toetsenbordfocus om **Preset: volle
 De Lovelace-kaart ondersteunt de volgende waarden van `view`:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -297,10 +298,37 @@ Tijdens bevestigde afwezigheid staan opgeslagen vertrek en bewerkbare aankomst b
 
 Geschikte adaptieve apparaten hebben individuele gekleurde voorbereidingspunten met passende legenda van namen en zichtbare geschatte starttijden plus volledige hulp. Overlappende punten delen een gesegmenteerde cirkel. Onderbroken, al op doel zijnde, onbeschikbare en alleen bij aankomst actieve kamers krijgen geen punten. De huishoudlegenda begint op één regel; +N toont extra kamers binnen de kaart, Minder tonen klapt dicht. Gewone updates behouden uitbreiding; gewijzigde opgeslagen aankomst, bestemming of periode reset die. Huishoudlabels behouden aantallen en aankomst-/vroegstestartdetails in contexthulp. Aanwezigheidstellers, bevestigingstijd en fase hebben ook toetsenbord-/mobiele hulp. Weekconfiguratie, bronnen en volledige kamerdetails blijven in de zijbalk. Schatting en verstreken tijd bevestigen geen fysieke HVAC-werking of thermische voortgang.
 
+<a id="everyday-climate-card"></a>
+### Thermostaatkaart voor dagelijks gebruik
+
+Kies in de Velair-kaarteditor **Thermostaat: dagelijks gebruik** en selecteer de beheerde thermostaten die je wilt tonen. Standaard opent de eerste thermostaat in de gekozen volgorde. Bij twee of meer thermostaten staat de lijst standaard op één schuifbare regel. Als de namen niet naast elkaar passen, staat de actieve thermostaat midden op de kaart. Veeg of sleep om te scrollen. Zodra de lijst stilstaat, wordt de thermostaat geselecteerd die het dichtst bij het midden staat. Met de pijlen ga je één thermostaat vooruit of terug. In de indeling met meerdere regels selecteer je een thermostaat door op de naam te drukken. Bij één thermostaat staat de naam midden boven de doeltemperatuur. Onder **Thermostaatnamen op deze kaart** kun je elke thermostaat een kortere naam geven.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+Het grote getal toont de doeltemperatuur. De kleinere waarden tonen de temperatuur en luchtvochtigheid als de geselecteerde thermostaat die meldt. Als Comfort voor die thermostaat aanstaat, verschijnt naast de metingen een gekleurd bankpictogram. Wijs het aan of tik erop voor de huidige comfortstatus. Andere statuspictogrammen tonen op dezelfde manier meer details. Onder **Zichtbare informatie** kun je de temperatuur, luchtvochtigheid, Comfort, Room Assist, voorconditionering, fouten, actieve afwijkingen van het schema, de tijdlijn en de volgende gebeurtenis afzonderlijk tonen of verbergen. Een functiepictogram verschijnt als de functie voor de gekozen thermostaat aanstaat en er een status beschikbaar is.
+
+Schakel onder **Zichtbare informatie** de optie **Achtergrond animeren** in om trage warmtegolven te tonen tijdens verwarmen en zwevende sneeuwvlokken tijdens koelen. Animatie staat standaard uit en volgt de apparaatvoorkeur voor minder beweging. De amberkleurige gloed bij een pauze blijft stil.
+
+**Bediening** naast de modus biedt standaard **Handmatig**, **Tijdelijke aanpassing** en **Pauzeren**. Onder **Velair-acties** kies je de opdrachten, voeg je Home Assistant-scripts toe en stel je de menuvolgorde in. Voor een scriptactie kun je een naam, pictogram, kleur en optionele bevestiging instellen. **Bediening** verschijnt zodra het menu acties bevat. Het eenkleurige Velair-logo staat midden onderaan de kaart. Schakel onder **Velair-acties** de optie **Velair-paneel openen via het logo onderaan de kaart** in om van het logo een snelkoppeling naar het paneel te maken. Deze optie staat standaard uit.
+
+Bij een tijdelijke aanpassing of een pauze met tijdslimiet geef je de duur op in uren of minuten. Kies **Vaste doeltemperatuur** om een doel in te voeren of **Relatieve aanpassing** om de huidige doeltemperatuur van het apparaat te verhogen of verlagen. Bij een thermostaat met een temperatuurbereik verschuift een relatieve aanpassing beide grenzen samen.
+
+Met **+** en **−** pas je de doeltemperatuur van het apparaat aan. In de stand **Automatisch** starten deze knoppen handmatige bediening volgens de regel die is opgeslagen bij [Externe aanpassingen](#external-adjustments-and-manual-adjustment). Als de thermostaat op **Automatisch** staat met **Automatisch behouden** geselecteerd, wijs je een van de gedimde knoppen aan of tik je erop om te zien waar je die instelling kunt veranderen. Als handmatige bediening al actief is, passen beide knoppen de doeltemperatuur aan. Kies je in **Automatisch** een verwarmings- of koelmodus, dan opent een tijdelijke wijziging met de gekozen modus in de titel en een voorbeeld van het tijdstip waarop het schema wordt hervat. Bij een thermostaat in een kamergroep verlopen handmatige aanpassingen via de groepsbediening. De metingen blijven die van de geselecteerde thermostaat.
+
+De tijdlijn toont het effectieve schema van vandaag. De blokken gebruiken de getalnotatie van de kaart. In smalle blokken krijgt de doeltemperatuur voorrang. Selecteer een blok om het tijdsbereik en de modus te zien. De samenvatting toont wanneer een tijdelijke afwijking van het schema eindigt en, als Velair dat kan bepalen, wat daarna wordt toegepast.
+
 <a id="climate-status-and-control-card"></a>
 ### Kaart voor apparaatstatus en bediening
 
-Gebruik `view: climate` voor een compacte kaart voor één beheerde `climate.*`-entiteit. Ze volgt het actieve Home Assistant-thema via kleur- en oppervlakvariabelen en past zich aan lichte, donkere, mobiele, tablet- en desktopindelingen aan.
+Kies **Thermostaat: technische weergave** in de kaarteditor of gebruik `view: climate` voor een compacte kaart voor één beheerde `climate.*`-entiteit. Ze volgt het actieve Home Assistant-thema via kleur- en oppervlakvariabelen en past zich aan lichte, donkere, mobiele, tablet- en desktopindelingen aan.
 
 De kaart combineert apparaattemperatuur, luchtvochtigheid, HVAC-modus en `hvac_action` met Velairs huidige regeling en uitvoeringsgegevens. Ze gebruikt dezelfde effectieve dagtijdlijn, profielkleur en profielicoon als Overzicht. Modus, profiel, comfort, Room Assist en voorbereiding verschijnen alleen als ze ingesteld en relevant zijn. Bij externe uitvoering toont de kaart provider en publicatiestatus in plaats van lokale functies of apparaatacties. De optionele eenmalige terugkeer bestuurt het huishouden en staat los van wie de geselecteerde zone beheert.
 

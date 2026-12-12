@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.9 |
-| Última sincronização | 2026-12-08 |
+| Versão de referência | 1.9.3-beta.10 |
+| Última sincronização | 2026-12-12 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -268,6 +268,7 @@ altera o nome guardado nem a chave de automação.
 O cartão Lovelace suporta os seguintes valores de `view`:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -334,10 +335,87 @@ Durante uma ausência confirmada, os horários de saída guardada e chegada edit
 
 Equipamentos adaptativos elegíveis têm pontos coloridos individuais de preparação e ajudas correspondentes de nome/início estimado. Pontos sobrepostos partilham um círculo segmentado. Ambientes suspensos, já no alvo, indisponíveis e apenas de chegada não recebem pontos. A legenda do cartão da casa começa numa linha; +N expande outros ambientes dentro do cartão, e Mostrar menos recolhe. Atualizações normais preservam a expansão; mudar chegada guardada, destino ou episódio a redefine. Etiquetas de preparação da casa mantêm contagens e detalhes de chegada/primeiro início nas ajudas contextuais. Contadores de presença, atraso e fase atual também têm ajuda por teclado e telemóvel. Configuração semanal, lista de fontes e detalhes completos de preparação permanecem na barra lateral. Preparação estimada e tempo decorrido não confirmam operação física HVAC nem progresso térmico.
 
+<a id="everyday-climate-card"></a>
+### Cartão de termóstato para o dia a dia
+
+No editor de cartões do Velair, escolha **Termóstato: utilização diária** e
+selecione os termóstatos geridos que pretende apresentar. O primeiro da lista
+é selecionado por predefinição. Com dois ou mais, a lista ocupa por predefinição
+uma linha com deslocamento. Quando os nomes não cabem na linha, o termóstato
+ativo fica no centro do cartão. Deslize ou arraste a lista para selecionar o
+termóstato mais próximo do centro quando o deslocamento terminar. As setas
+permitem avançar ou recuar um termóstato de cada vez. Na disposição de várias
+linhas, selecione um termóstato premindo o respetivo nome. Se houver apenas um,
+o nome fica centrado acima da temperatura-alvo. Use **Nomes dos termóstatos
+neste cartão** para definir um nome mais curto para cada termóstato.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+O número maior mostra a temperatura-alvo. Os valores mais pequenos mostram
+a temperatura e a humidade comunicadas pelo termóstato selecionado, quando
+disponíveis. Se o Conforto estiver ativado para esse termóstato, aparece um
+ícone colorido de sofá na linha das leituras. Passe o cursor sobre o ícone ou
+toque-lhe para ver o estado atual do Conforto.
+
+Passe o cursor sobre um indicador ou toque-lhe para ver os pormenores. Em
+**Informação visível**, é possível mostrar ou ocultar separadamente a temperatura,
+a humidade, o Conforto, o Room Assist, o pré-condicionamento, os indicadores de
+erro e de ajuste temporário ativo, a linha temporal e o próximo evento. Cada
+indicador aparece quando a funcionalidade correspondente está ativada para o
+termóstato selecionado e há um estado a apresentar.
+
+Ative **Animar o fundo** em **Informação visível** para mostrar ondas lentas de
+calor durante o aquecimento e flocos de neve em movimento durante o
+arrefecimento. A animação está desativada por predefinição e respeita a
+preferência do dispositivo por movimento reduzido. O halo de pausa mantém-se
+âmbar e imóvel.
+
+O botão **Controlos**, junto do modo, abre por predefinição as opções Manual,
+Reforço e Pausa. Em **Ações do Velair**, escolha os comandos a apresentar,
+adicione scripts do Home Assistant e defina a respetiva ordem no menu. As
+ações de script aceitam um nome, ícone, cor e confirmação opcional. O botão
+**Controlos** aparece quando existem ações no menu. A marca de água
+monocromática do Velair está centrada na parte inferior do cartão. Ative
+**Abrir o painel do Velair a partir do logótipo no rodapé** em **Ações do
+Velair** para usar o logótipo como atalho para o painel. Esta opção está
+desativada por predefinição.
+
+O Reforço e a Pausa temporizada aceitam uma duração em horas ou minutos.
+Escolha **Temperatura-alvo fixa** para introduzir um alvo ou **Ajuste relativo**
+para aumentar ou diminuir a temperatura-alvo atual do equipamento. Num
+termóstato com intervalo de temperaturas-alvo, o reforço relativo desloca
+os dois limites em conjunto.
+
+Use **+** e **−** para ajustar a temperatura-alvo do equipamento. Em Automático,
+estes botões iniciam o controlo Manual de acordo com a política guardada em
+[Ajustes externos](#external-adjustments-and-manual-adjustment). Se o termóstato
+estiver em Automático com **Manter automático** selecionado, passe o cursor
+sobre um dos botões esbatidos ou toque-lhe para saber onde alterar a definição.
+Os dois botões ajustam a temperatura-alvo quando o controlo Manual já está ativo.
+Ao escolher um modo de aquecimento ou arrefecimento em Automático, abre-se uma
+alteração temporária com o modo selecionado no título e uma previsão da hora
+em que a programação será retomada. Num termóstato de um grupo de divisão,
+os ajustes manuais usam os controlos do grupo e as leituras pertencem ao
+termóstato selecionado.
+
+A linha temporal mostra a programação efetiva de hoje. Os blocos usam o formato
+numérico do cartão. Os blocos estreitos dão prioridade à temperatura-alvo.
+Selecione um bloco para ver o respetivo intervalo de tempo e modo. O resumo
+mostra quando termina o ajuste temporário e o que o Velair prevê aplicar nesse
+momento, quando é possível determinar o resultado.
+
 <a id="climate-status-and-control-card"></a>
 ### Cartão de estado e controlo do termóstato
 
-Use `view: climate` para um cartão compacto dedicado a uma entidade `climate.*` gerida pelo Velair. Ele acompanha o tema ativo do Home Assistant utilizando a suas variáveis de cores e superfícies e adapta-se a layouts claros, escuros, móveis, de tablet e de computador.
+Escolha **Termóstato: vista técnica** no editor de cartões ou use `view: climate` para um cartão compacto dedicado a uma entidade `climate.*` gerida pelo Velair. Ele acompanha o tema ativo do Home Assistant utilizando a suas variáveis de cores e superfícies e adapta-se a layouts claros, escuros, móveis, de tablet e de computador.
 
 O cartão combina temperatura, humidade, modo HVAC e `hvac_action` informados pelo aparelho com os dados atuais de controlo e execução do Velair. Ele reutiliza a mesma linha temporal diária efetiva, o ícone e a cor do perfil do separador Visão geral. Informações de modo, perfil, conforto, Room Assist e pré-condicionamento aparecem apenas quando estão configuradas e são relevantes. Um termóstato com execução externa mostra o fornecedor externo e o estado de publicação em vez de funções locais do Velair ou ações específicas do termóstato. A ação opcional de regresso pontual controla a residência e independe de quem controla o termóstato selecionado.
 

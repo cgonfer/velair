@@ -475,6 +475,7 @@ the full name. Presentation never changes the saved name or automation key.
 The Lovelace card supports these `view` values:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -605,9 +606,77 @@ Presence counters, confirmation delay and the current phase also have keyboard
 and mobile helpers. Weekly configuration, the source list and the full room
 preparation detail remain in the sidebar. Estimated preparation and elapsed
 time do not confirm physical HVAC operation or thermal progress.
+
+### Everyday climate card
+
+In the Velair card editor, choose **Climate: Everyday use** and select the managed
+thermostats you want to display. The first thermostat in the order opens by
+default. With two or more, the thermostat list defaults to one scrollable row.
+When the names overflow, the active thermostat sits in the center of the card.
+Swipe or drag to select the thermostat nearest the center when scrolling ends,
+or use the arrows to move one thermostat at a time. In the wrapped layout,
+select a thermostat by pressing its name in the list. With one
+thermostat, its name appears centered above the target.
+Use **Thermostat names on this card** to set a shorter name for each thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+The large number shows the target temperature. The smaller readings show the
+temperature and humidity reported by the selected thermostat when available.
+When Comfort is enabled for the selected thermostat, a colored sofa icon appears
+in the readings row. Hover or tap it to see the current Comfort state.
+Hover or tap a status icon for details. Under **Visible information**, show or
+hide temperature, humidity, Comfort, Room Assist, preconditioning, error and
+active override indicators, the timeline, and the next event independently.
+Feature indicators appear when the corresponding feature is enabled for the
+selected thermostat and has a status to show.
+
+Enable **Animate background** under **Visible information** to add slow heat
+waves while heating and drifting snowflakes while cooling. Motion is off by
+default and respects the device's reduced-motion preference. The pause halo
+keeps its amber color and stays still.
+
+**Controls** beside the mode opens Manual, Boost and Pause by default. Under
+**Velair actions**, choose which commands to show, add Home Assistant scripts,
+and set their order in the menu. Script actions support a name, icon, color and
+optional confirmation. **Controls** appears when the menu has actions. The
+monochrome Velair watermark is centered at the bottom of the card.
+Enable **Open the Velair panel from the footer logo** under **Velair actions**
+to make the logo a shortcut to the panel. This option is off by default.
+
+Boost and timed Pause accept a duration in hours or minutes. Choose
+**Fixed setpoint** to enter a target or **Relative adjustment** to raise or lower
+the current equipment target. On a range thermostat, a relative Boost shifts
+both limits together.
+
+Use **+** and **−** to adjust the equipment target. In Automatic, these controls
+start Manual using the policy saved under
+[External adjustments](#external-adjustments-and-manual-adjustment). If the
+thermostat is in Automatic with **Keep automatic** selected, hover over or tap
+either dimmed button to see where to change the setting. Both buttons adjust
+the target while Manual is already active. Choosing a heating or cooling mode
+in Automatic opens a timed change with the selected mode in the title and a
+preview of when the schedule will resume. For a thermostat in a Room group, Manual
+adjustments use the group's controls and readings belong to the selected
+thermostat.
+
+The timeline shows today's effective schedule. Blocks use the card's number
+format. Narrow blocks give priority to the target, and selecting a block opens
+its time range and mode. The summary shows when a temporary override ends and
+what Velair expects to apply at that time, when it can determine the outcome.
+
 ### Climate status and control card
 
-Use `view: climate` for a compact card dedicated to one Velair-managed
+Choose **Climate: Technical view** in the card editor or use `view: climate`
+for a compact card dedicated to one Velair-managed
 `climate.*` entity. It follows the active Home Assistant theme through Home
 Assistant color and surface variables, and it adapts to light, dark, mobile,
 tablet, and desktop layouts.

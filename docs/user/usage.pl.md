@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.9 |
-| Ostatnia synchronizacja | 2026-12-08 |
+| Wersja odniesienia | 1.9.3-beta.10 |
+| Ostatnia synchronizacja | 2026-12-12 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -218,6 +218,7 @@ Najedź na ikonę, dotknij jej lub ustaw na niej fokus klawiaturą, aby otworzy�
 Karta Lovelace obsługuje `view`:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -292,10 +293,37 @@ Każdy kwalifikujący się termostat adaptacyjny ma kolorowy punkt przygotowania
 
 Wstrzymane, gotowe, niedostępne i działające tylko przy przybyciu pomieszczenia nie otrzymują punktów. Punkt spoza granicy wyjścia pozostaje na krawędzi, ale podpowiedź zachowuje rzeczywistą godzinę. Oś mierzy upływ czasu, a nie postęp temperaturowy lub fizyczną pracę HVAC. Brak szacunku nie oznacza wyłączonego przygotowania: podpowiedzi wyjaśniają znany stan bez wymyślania czasu. Edycja przybycia zachowuje zaakceptowaną projekcję; Wstecz przywraca zapisany przyjazd. Anulowanie i zmiana przybycia pozostają dostępne.
 
+<a id="everyday-climate-card"></a>
+### Karta termostatu do codziennej obsługi
+
+W edytorze karty Velair wybierz **Termostat: obsługa na co dzień**, a następnie zarządzane termostaty, które chcesz wyświetlać. Domyślnie po otwarciu karty wybrany jest pierwszy termostat z listy. Gdy są co najmniej dwa termostaty, lista domyślnie mieści się w jednym przewijanym wierszu. Jeśli nazwy nie mieszczą się na karcie, aktywny termostat znajduje się pośrodku. Przesuń listę gestem lub przeciągnij ją. Po zatrzymaniu przewijania wybrany zostanie termostat najbliżej środka. Strzałki pozwalają przechodzić o jeden termostat w przód lub w tył. W układzie wielowierszowym wybierz termostat, naciskając jego nazwę. Przy jednym termostacie jego nazwa wyświetla się pośrodku nad temperaturą docelową. W sekcji **Nazwy termostatów na tej karcie** możesz nadać każdemu termostatowi krótszą nazwę.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+Duża liczba pokazuje temperaturę docelową. Mniejsze liczby pokazują temperaturę i wilgotność, jeśli wybrany termostat je zgłasza. Jeśli dla termostatu włączono Komfort, w wierszu odczytów pojawia się kolorowa ikona sofy. Najedź na nią lub dotknij jej, aby zobaczyć bieżący stan Komfortu. Pozostałe ikony stanu pokazują szczegóły w taki sam sposób. W sekcji **Widoczne informacje** możesz osobno wyświetlać lub ukrywać temperaturę, wilgotność, Komfort, Room Assist, przygotowanie wstępne, błędy, wskaźnik aktywnego odstępstwa od harmonogramu, oś czasu i następne zdarzenie. Ikony pojawiają się, gdy dana funkcja jest włączona dla wybranego termostatu i ma stan do wyświetlenia.
+
+W sekcji **Widoczne informacje** włącz opcję **Animuj tło**, aby wyświetlać powolne fale ciepła podczas ogrzewania i unoszące się płatki śniegu podczas chłodzenia. Animacja jest domyślnie wyłączona i uwzględnia preferencję ograniczenia ruchu na urządzeniu. Bursztynowa poświata podczas pauzy pozostaje nieruchoma.
+
+Przycisk **Sterowanie** obok trybu domyślnie udostępnia opcje **Ręczny**, **Wzmocnienie** i **Pauza**. W sekcji **Akcje Velair** wybierz akcje, dodaj skrypty Home Assistant i ustal ich kolejność w menu. Dla akcji skryptu możesz ustawić nazwę, ikonę, kolor i opcjonalne potwierdzenie. Przycisk **Sterowanie** pojawia się, gdy menu zawiera akcje. Jednokolorowe logo Velair znajduje się pośrodku u dołu karty. Włącz opcję **Otwieraj panel Velair za pomocą logo u dołu karty** w sekcji **Akcje Velair**, aby logo otwierało panel. Ta opcja jest domyślnie wyłączona.
+
+Dla wzmocnienia i pauzy na określony czas podaj czas trwania w godzinach lub minutach. Wybierz **Stała wartość zadana**, aby podać temperaturę docelową, albo **Zmiana względna**, aby podnieść lub obniżyć bieżącą temperaturę docelową urządzenia. W termostacie z zakresem temperatur wzmocnienie względne przesuwa obie granice jednocześnie.
+
+Przyciskami **+** i **−** zmienisz temperaturę docelową urządzenia. W trybie **Automatyczny** przyciski te rozpoczynają sterowanie ręczne według reguły zapisanej w ustawieniu [Korekty zewnętrzne](#external-adjustments-and-manual-adjustment). Jeśli termostat działa automatycznie i wybrana jest opcja **Zachowaj sterowanie automatyczne**, najedź na jeden z przygaszonych przycisków lub dotknij go, aby zobaczyć, gdzie zmienić ustawienie. Gdy sterowanie ręczne jest już aktywne, oba przyciski zmieniają temperaturę docelową. Wybranie ogrzewania lub chłodzenia podczas sterowania automatycznego otwiera okno zmiany na określony czas. W tytule widać wybrany tryb, a podgląd pokazuje, kiedy harmonogram zostanie wznowiony. Dla termostatu należącego do grupy pomieszczeń ręczne korekty korzystają ze sterowania grupą. Odczyty nadal pochodzą z wybranego termostatu.
+
+Oś czasu pokazuje harmonogram obowiązujący dzisiaj. Bloki używają formatu liczb ustawionego dla karty. W wąskich blokach pierwszeństwo ma temperatura docelowa. Wybierz blok, aby zobaczyć jego przedział godzinowy i tryb. Podsumowanie wskazuje, kiedy skończy się czasowe odstępstwo od harmonogramu oraz jakie ustawienia Velair spodziewa się zastosować po jego zakończeniu, jeśli można to ustalić.
+
 <a id="climate-status-and-control-card"></a>
 ### Karta stanu i sterowania encją
 
-Użyj `view: climate`, aby wyświetlić kompaktową kartę jednej zarządzanej encji `climate.*`. Karta korzysta z kolorów i powierzchni motywu Home Assistant oraz dostosowuje się do motywu jasnego i ciemnego oraz ekranów telefonu, tabletu i komputera.
+W edytorze karty wybierz **Termostat: widok techniczny** lub użyj `view: climate`, aby wyświetlić kompaktową kartę jednej zarządzanej encji `climate.*`. Karta korzysta z kolorów i powierzchni motywu Home Assistant oraz dostosowuje się do motywu jasnego i ciemnego oraz ekranów telefonu, tabletu i komputera.
 
 Łączy zgłaszaną temperaturę, wilgotność, HVAC i `hvac_action` z bieżącym sterowaniem Velair. Używa tej samej efektywnej osi dnia, ikony i koloru Profilu co Przegląd. Informacje o Trybie, Profilu, Komforcie, Room Assist i przygotowaniu pojawiają się tylko wtedy, gdy te funkcje są skonfigurowane i mają znaczenie dla bieżącego stanu. Encja zewnętrzna pokazuje dostawcę i publikację zamiast funkcji lokalnych lub działań encji. Opcjonalny jednorazowy powrót steruje domem niezależnie od sterowania wybranej encji.
 

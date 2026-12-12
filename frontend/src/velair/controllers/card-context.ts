@@ -1,5 +1,5 @@
-import { controlUnitId, expandedControlUnitIds, filteredPhysicalClimateIds, orderedControlUnitIds } from "../domain/control-units";
-import { climateCardConfiguredActions } from "../domain/climate-card-actions";
+import { controlUnitId, everydayClimateEntityIds, expandedControlUnitIds, filteredPhysicalClimateIds, orderedControlUnitIds } from "../domain/control-units";
+import { climateCardConfiguredActions, everydayClimateConfiguredActions } from "../domain/climate-card-actions";
 import { LOVELACE_CARD_VIEWS, PANEL_VIEWS } from "../constants";
 import {
   dictionaryLabel,
@@ -87,6 +87,20 @@ export function shouldUpdateForHass(
     || languageFromHass(value) !== languageFromHass(oldValue)) {
     return true;
   }
+  if (host._config.view === "climate-everyday") {
+    return value.connection !== oldValue.connection
+      || value.config?.time_zone !== oldValue.config?.time_zone
+      || value.locale?.time_format !== oldValue.locale?.time_format
+      || value.config?.unit_system?.temperature !== oldValue.config?.unit_system?.temperature
+      || preconditioningInputsChanged(host, value, oldValue)
+      || everydayClimateEntityIds(host._data, host._config).some(
+        id => climateCardStateSignature(value.states?.[id]) !== climateCardStateSignature(oldValue.states?.[id]),
+      )
+      || everydayClimateConfiguredActions(host._config).some(
+        action => action.type === "script" && climateCardAvailabilitySignature(value.states?.[action.script])
+          !== climateCardAvailabilitySignature(oldValue.states?.[action.script]),
+      );
+  }
   if (host._config.view === "planned-return" || host._config.view === "climate" && climateCardConfiguredActions(host._config).some((action) => action.type === "planned-return" && action.enabled !== false)) {
     if (value.connection !== oldValue.connection
       || languageFromHass(value) !== languageFromHass(oldValue)
@@ -135,7 +149,10 @@ export function preconditioningInputsChanged(
   const selectedEntities = host._config.view === "climate" && host._config.selected_entity
     ? [host._config.selected_entity]
     : host._config.entities;
-  const visibleEntities = new Set(filteredPhysicalClimateIds(host._data, selectedEntities).map(id => controlUnitId(host._data, id)));
+  const physicalIds = host._config.view === "climate-everyday"
+    ? everydayClimateEntityIds(host._data, host._config)
+    : filteredPhysicalClimateIds(host._data, selectedEntities);
+  const visibleEntities = new Set(physicalIds.map(id => controlUnitId(host._data, id)));
   return Object.entries(host._data.zones).some(([entityId, zone]) => {
     if (!visibleEntities.has(entityId)) {
       return false;

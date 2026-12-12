@@ -26,10 +26,10 @@ class DocumentationContractTest(unittest.TestCase):
                      "captures": [{"name": name, "view": "overview"} for name in sorted(self.names)]}
 
     def test_keeps_the_exact_flat_gallery_paths_and_three_viewports(self):
-        self.assertEqual(len(self.names), 66)
+        self.assertEqual(len(self.names), 69)
         self.assertEqual(capture.capture_contract(self.plan, self.gallery, "documentation"), self.names)
         for viewport in ("desktop", "tablet", "mobile"):
-            self.assertEqual(sum(viewport in name for name in self.names), 22)
+            self.assertEqual(sum(viewport in name for name in self.names), 23)
 
     def test_maintained_plan_matches_the_gallery_and_real_phase_order(self):
         plan = json.loads((ROOT / "scripts/screenshots/documentation-plan.json").read_text(encoding="utf-8"))
@@ -39,7 +39,7 @@ class DocumentationContractTest(unittest.TestCase):
 
     def test_new_features_have_three_complete_native_views_and_related_gallery_positions(self):
         plan = json.loads(capture.DOCUMENTATION_PLAN_PATH.read_text(encoding="utf-8"))
-        for feature in ("room-groups", "presets", "supply-control", "planned-return"):
+        for feature in ("room-groups", "everyday-climate", "presets", "supply-control", "planned-return"):
             rows = [row for row in plan["captures"] if row["view"] == feature]
             self.assertEqual({row["name"] for row in rows},
                              {f"{feature}-{size}.png" for size in ("desktop", "tablet", "mobile")})
@@ -49,6 +49,7 @@ class DocumentationContractTest(unittest.TestCase):
                              {"return" if feature == "planned-return" else "household"})
         # Protect the reading sequence, not just whether the new images exist.
         for before, after in (("room-groups-desktop.png", "schedules-desktop.png"),
+                              ("everyday-climate-desktop.png", "climate-card-desktop.png"),
                               ("profiles-desktop.png", "presets-desktop.png"),
                               ("presets-desktop.png", "templates-desktop.png"),
                               ("preconditioning-desktop.png", "planned-return-desktop.png"),
@@ -86,6 +87,7 @@ class DocumentationContractTest(unittest.TestCase):
     def test_new_native_views_require_their_real_household_metadata(self):
         for view, keys in (("profiles", ("profile_key", "profile_name", "schedule_entity")),
                            ("climate-card", ("dashboard_path",)),
+                           ("everyday-climate", ("everyday_dashboard_path", "holding_name")),
                            ("sensors-holding", ("holding_name", "holding_entity")),
                            ("comfort", ("comfort_name",)),
                            ("room-groups", ("room_group", "group_name")),

@@ -723,7 +723,7 @@ sidebar and card share the title-attached phase subtitle, arrival editing and
 timeline. During confirmation, the timer process block replaces the subtitle.
 This household view has no thermostat filter.
 
-The **Climate: status and control** card can also expose **One-off return** as a
+The **Climate: Technical view** card can also expose **One-off return** as a
 Velair-provided quick action alongside Boost and Pause. Enable it in that card's
 action editor, choose whether to show its name, or place it in More. The editor
 groups Boost, Pause and One-off return first, even when they are disabled.

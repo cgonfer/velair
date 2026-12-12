@@ -101,7 +101,11 @@ describe("card content", () => {
   it("keeps notice positioning on one responsive stack and respects reduced motion", () => {
     const cssText = noticeStyles.cssText;
     expect(cssText).toContain("bottom: max(calc(16px + var(--velair-draft-action-clearance, 0px)), env(safe-area-inset-bottom))");
-    expect(cssText).toMatch(/\.notice-stack\.floating\s*\{[^}]*max-width:\s*min\(348px, calc\(100vw - 32px\)\)/);
+    const floatingStyles = cssText.match(/\.notice-stack\.floating\s*\{([^}]*)\}/)?.[1];
+    expect(floatingStyles).toContain("--notice-sidebar-width: var(--ha-sidebar-width, var(--mdc-drawer-width, 0px))");
+    expect(floatingStyles).toContain("inset-inline: var(--notice-sidebar-width) 0");
+    expect(floatingStyles).toContain("margin-inline: auto");
+    expect(floatingStyles).toContain("width: min(348px, calc(100% - var(--notice-sidebar-width) - 32px))");
     expect(cssText).toMatch(/\.notice-row\.leaving\s*\{[^}]*grid-template-rows:\s*0fr[^}]*opacity:\s*0/);
     expect(cssText).toMatch(/\.notice-row\.entering\s*\{[^}]*grid-template-rows:\s*0fr[^}]*opacity:\s*0/);
     expect(cssText).toMatch(/\.notice\s*>\s*span\s*\{[^}]*min-width:\s*0[^}]*overflow-wrap:\s*anywhere/);

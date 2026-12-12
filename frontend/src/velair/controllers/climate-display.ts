@@ -237,7 +237,11 @@ export function formatTemperatureForHost(
   return formatTemperature(value, host._temperatureUnit(entityId));
 }
 
-export function formatEventActionForHost(host: ClimateDisplayHost, event: ScheduleEvent): string {
+export function formatEventActionForHost(
+  host: ClimateDisplayHost,
+  event: ScheduleEvent,
+  formatTemperature: (value: number, entityId?: string) => string = (value, entityId) => host._formatTemperature(value, entityId),
+): string {
   return formatEventAction(
     event,
     {
@@ -246,7 +250,7 @@ export function formatEventActionForHost(host: ClimateDisplayHost, event: Schedu
       deviceControlled: host._t("deviceControlled"),
       climateOptionsOnly: host._t("climateOptionsOnly"),
     },
-    (value, entityId) => host._formatTemperature(value, entityId),
+    formatTemperature,
   );
 }
 

@@ -1,4 +1,4 @@
-import { controlUnitIds, controlUnitZone, filteredPhysicalClimateIds } from "../domain/control-units";
+import { controlUnitIds, controlUnitZone, everydayClimateEntityIds, filteredPhysicalClimateIds } from "../domain/control-units";
 import { html, nothing } from "lit";
 import type { VelairViewHost } from "../host-types";
 import type { ScheduleResponse, ScheduleZone, VelairCardView } from "../types";
@@ -170,6 +170,16 @@ function renderViewContent(
 
   if (view === "climate") {
     return renderClimateCard(host, selectedEntity);
+  }
+
+  if (view === "climate-everyday") {
+    return html`<velair-everyday-climate
+      .host=${host}
+      .hass=${host.hass}
+      .data=${host._data}
+      .entityIds=${everydayClimateEntityIds(host._data, host._config)}
+      .now=${host._currentTimelineNow()}
+    ></velair-everyday-climate>`;
   }
 
   if (view === "modes" || view === "profiles") {

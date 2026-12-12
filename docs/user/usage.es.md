@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](usage.md) · [Español](usage.es.md) · [Fra
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.9 |
-| Última sincronización | 2026-12-08 |
+| Versión de referencia | 1.9.3-beta.10 |
+| Última sincronización | 2026-12-12 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -224,6 +224,7 @@ Al pasar el ratón, tocar el icono o enfocarlo con el teclado se abre la ayuda h
 La tarjeta Lovelace admite estos valores de `view`:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -290,10 +291,38 @@ Configura las fuentes de ocupación, los modos, la confirmación de ausencia y l
 Durante una ausencia confirmada, las horas de salida guardada y llegada editable están sobre la línea temporal; debajo quedan los Modos Ausente y Retorno. La hora de salida, el icono de llegada y las ayudas de los Modos explican su significado con ratón, foco de teclado o toque. La fecha de llegada sigue siendo un botón de edición separado. Una marca vertical neutra de Ahora señala el tiempo UTC transcurrido y se alinea con el final de la barra coloreada. Se muestran fechas cuando los extremos caen en días distintos en la zona horaria de Home Assistant. Editar un borrador no mueve el extremo hasta aceptarlo. Los estados pendientes y finales, o la ausencia de una salida confirmada, no tienen línea temporal móvil. Un episodio activo con error y datos de salida válidos conserva su línea temporal y Cancelar. El reloj local se actualiza una vez por minuto mientras está visible y activo; no sondea Home Assistant.
 
 Los equipos con preparación adaptativa compatible tienen puntos individuales de colores, leyendas con nombres e inicios estimados visibles y ayudas completas. Los puntos solapados comparten un círculo segmentado. Las estancias suspendidas, en objetivo, no disponibles y de solo llegada no reciben puntos. La leyenda de la card del hogar comienza en una fila; +N amplía el resto dentro de la card y Mostrar menos la contrae. Las actualizaciones normales conservan la expansión; cambiar la llegada guardada, destino o episodio la reinicia. Los indicadores de preparación del hogar conservan recuentos y detalles de llegada/primer inicio en sus ayudas. Los contadores de presencia, tiempo de confirmación y fase actual también tienen ayudas de teclado y móvil. La configuración semanal, lista de fuentes y detalle completo de preparación permanecen en el panel. La preparación estimada y el tiempo transcurrido no confirman actividad física HVAC ni progreso térmico.
+
+<a id="everyday-climate-card"></a>
+### Tarjeta de climatización de uso diario
+
+En el editor de tarjetas de Velair, elige **Climatización: Uso diario** y selecciona los termostatos gestionados que quieres mostrar. El primero de la lista se abre por defecto. Si hay dos o más, la lista usa por defecto una sola fila desplazable. Si los nombres no caben, el termostato activo queda en el centro de la tarjeta. Desliza o arrastra la lista para seleccionar el termostato más cercano al centro cuando se detenga el desplazamiento, o usa las flechas para avanzar de uno en uno. En la distribución de varias filas, pulsa un nombre para elegir ese termostato. Si solo hay uno, su nombre aparece centrado encima de la consigna. Usa **Nombres de los termostatos en esta tarjeta** para asignar un nombre más corto a cada termostato.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+El número grande indica la temperatura objetivo. Las lecturas más pequeñas muestran la temperatura y la humedad que comunica el termostato seleccionado, cuando están disponibles. Si el Confort está activado para ese termostato, aparece un icono de sofá de color junto a las lecturas. Pasa el puntero sobre el icono o tócalo para consultar el estado de Confort actual. Haz lo mismo con los iconos de estado para ver sus detalles. En **Información visible**, puedes mostrar u ocultar de forma independiente la temperatura, la humedad, el Confort, Room Assist, el preacondicionamiento, los indicadores de error y de control temporal activo, la línea temporal y el próximo evento. Los indicadores de cada función aparecen cuando está activada para el termostato seleccionado y hay un estado que mostrar.
+
+Activa **Animar el fondo** en **Información visible** para ver ondas de calor lentas durante la calefacción y copos de nieve en movimiento durante la refrigeración. La animación está desactivada por defecto y respeta la preferencia del dispositivo de reducir el movimiento. El halo de pausa conserva su color ámbar y permanece estático.
+
+**Controles**, junto al modo, ofrece **Manual**, **Refuerzo** y **Pausar** por defecto. En **Acciones de Velair**, elige qué comandos mostrar, añade scripts de Home Assistant y ordena las opciones del menú. Las acciones de script pueden tener nombre, icono, color y confirmación opcional. **Controles** aparece cuando el menú contiene acciones. El logotipo monocromo de Velair está centrado en el pie de la tarjeta. Activa **Abrir el panel de Velair desde el logotipo del pie de la tarjeta** en **Acciones de Velair** para usar el logotipo como acceso directo al panel. La opción está desactivada por defecto.
+
+En un refuerzo o una pausa temporizada, puedes introducir la duración en horas o minutos. Elige **Consigna fija** para introducir una temperatura objetivo o **Ajuste relativo** para subir o bajar la consigna actual del equipo. En un termostato que admite un intervalo de temperaturas, un refuerzo relativo desplaza ambos límites juntos.
+
+Usa **+** y **−** para ajustar la consigna del equipo. En Automático, estos controles activan el control manual de acuerdo con la política guardada en [Ajustes externos](#external-adjustments-and-manual-adjustment). Si el termostato está en Automático con **Mantener automático** seleccionado, pasa el puntero sobre cualquiera de los botones atenuados o tócalo para saber dónde cambiar el ajuste. Los dos botones modifican la consigna cuando ya está activo el control manual. Elegir un modo de calefacción o refrigeración en Automático abre un cambio temporizado cuyo título muestra el modo elegido y que indica cuándo se reanudará el horario. En un termostato que pertenece a un grupo de habitación, los ajustes manuales usan los controles del grupo y las lecturas son las del termostato seleccionado.
+
+La línea temporal muestra el horario efectivo de hoy. Los bloques usan el formato numérico de la tarjeta. Los más estrechos dan prioridad a la temperatura objetivo. Selecciona un bloque para ver su intervalo horario y su modo. El resumen indica cuándo termina un cambio temporal y qué espera aplicar Velair en ese momento, cuando puede determinarlo.
+
 <a id="climate-status-and-control-card"></a>
 ### Card de estado y control climático
 
-Utiliza `view: climate` para una tarjeta compacta dedicada a una entidad `climate.*` gestionada por Velair. Sigue el tema activo de Home Assistant mediante sus variables de color y superficie, y se adapta a diseños claros, oscuros, móviles, de tablet y de escritorio.
+Elige **Climatización: Vista técnica** en el editor de tarjetas o usa `view: climate` para una tarjeta compacta dedicada a una entidad `climate.*` gestionada por Velair. Sigue el tema activo de Home Assistant mediante sus variables de color y superficie, y se adapta a diseños claros, oscuros, móviles, de tablet y de escritorio.
 
 La tarjeta combina la temperatura, humedad, modo HVAC y `hvac_action` comunicados por el dispositivo con los datos actuales de control y ejecución de Velair. Reutiliza la misma línea temporal diaria efectiva, icono de Perfil y color de Perfil que la pestaña Resumen. La información de Modo, Perfil, Confort, Room Assist y preparación solo se muestra cuando está configurada y es relevante. Un climatizador de ejecución externa muestra el proveedor externo y el estado de publicación en lugar de funciones exclusivamente locales de Velair o acciones específicas del climatizador. La acción opcional de Regreso puntual controla el hogar y es independiente de quién controla el climatizador seleccionado.
 

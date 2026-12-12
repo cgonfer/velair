@@ -3,6 +3,8 @@ import { renderPreconditioningOffset } from "./preconditioning-offset";
 import { controlUnitId, controlUnitZone, controlUnitNameContext } from "../domain/control-units";
 import { renderEntityNameContext } from "./entity-name";
 import { climateRequiresRangeTarget } from "../domain/climate";
+import { dateLocale } from "../domain/formatters";
+import { asClimateDisplayHost, formatEventActionForHost } from "../controllers/climate-display";
 import { renderOverviewTimelineGraphic, overviewTimelineGraphicClasses } from "./timeline-block-graphic";
 import { dependencyReasonDetailKeys, dependencyReasonKeys, renderPreconditioningDependency } from "./preconditioning-dependency";
 import { html, nothing } from "lit";
@@ -1015,12 +1017,16 @@ export function renderOverviewTimelines(host: OverviewViewHost, zoneIds: string[
   `;
 }
 
+type EverydayTimelinePresentation = { formatTemperature: (value: number) => string };
+
 export function renderOverviewTimelineTrack(
   host: OverviewViewHost,
   entityId: string,
   blocks: ScheduleBlock[],
   weeklySchedule?: Partial<Record<string, readonly ScheduleBlock[]>>,
   weekday = todayWeekday(),
+  timeZone?: string,
+  everyday?: EverydayTimelinePresentation,
 ) {
   const timelineBlocks = timelineBlocksFromScheduleBlocks(blocks);
   const carryOver = weeklySchedule
@@ -1035,21 +1041,21 @@ export function renderOverviewTimelineTrack(
   const manualZonePause = Boolean(
     zonePauseOverride && host._data?.zone_runtime?.[controlUnitId(host._data, entityId)]?.control_mode === "manual",
   );
-  const boostBlock = override ? timelineBoostBlockFromOverride(override, host._currentTimelineNow()) : undefined;
-  const pauseBlock = pauseOverride ? timelinePauseBlockFromOverride(pauseOverride, host._currentTimelineNow()) : undefined;
+  const boostBlock = override ? timelineBoostBlockFromOverride(override, host._currentTimelineNow(), timeZone) : undefined;
+  const pauseBlock = pauseOverride ? timelinePauseBlockFromOverride(pauseOverride, host._currentTimelineNow(), timeZone) : undefined;
   const trackClass = pauseBlock?.indefinite ? "overview-timeline-track paused-indefinite" : "overview-timeline-track";
 
   return html`
     <div class=${trackClass}>
       ${timelineBlocks.length || carryOver || boostBlock || pauseBlock
         ? html`
-            ${carryOver ? renderOverviewTimelineCarryOver(host, entityId, carryOver) : nothing}
-            ${timelineBlocks.map((block: ReadonlyTimelineBlock) => renderOverviewTimelineBlock(host, entityId, block))}
+            ${carryOver ? renderOverviewTimelineCarryOver(host, entityId, carryOver, everyday) : nothing}
+            ${timelineBlocks.map(block => renderOverviewTimelineBlock(host, entityId, block, everyday))}
           `
         : html`<span class="overview-timeline-empty">${host._t("noBlocks")}</span>`}
-      ${boostBlock && override ? renderOverviewTimelineBoost(host, entityId, boostBlock, override) : nothing}
+      ${boostBlock && override ? renderOverviewTimelineBoost(host, entityId, boostBlock, override, everyday) : nothing}
       ${pauseBlock && pauseOverride
-        ? renderOverviewTimelinePause(host, entityId, pauseBlock, pauseOverride, manualZonePause)
+        ? renderOverviewTimelinePause(host, entityId, pauseBlock, pauseOverride, manualZonePause, Boolean(everyday))
         : nothing}
       ${host._overviewTimelineDetail && host._overviewTimelineDetailEntityId === entityId
         ? html`
@@ -1065,7 +1071,7 @@ export function renderOverviewTimelineTrack(
                 type="button"
                 title=${host._t("dismiss")}
                 aria-label=${host._t("dismiss")}
-                @click=${host._clearOverviewTimelineDetail}
+                @click=${() => host._clearOverviewTimelineDetail()}
               >
                 <ha-icon icon="mdi:close"></ha-icon>
               </button>
@@ -1141,10 +1147,13 @@ export function renderOverviewTimelineBlock(
   host: OverviewViewHost,
   entityId: string,
   timelineBlock: ReadonlyTimelineBlock,
+  everyday?: EverydayTimelinePresentation,
 ) {
-  const detail = overviewTimelineBlockDetail(host, entityId, timelineBlock.block);
-  const label = overviewTimelineBlockLabel(host, entityId, timelineBlock.block);
+  const label = overviewTimelineBlockLabel(host, entityId, timelineBlock.block, everyday);
   const modeLabel = overviewTimelineBlockModeLabel(host, entityId, timelineBlock.block);
+  const detail = everyday
+    ? [modeLabel, timelineInterval(host, timelineBlock), label].filter(Boolean).join(" · ")
+    : overviewTimelineBlockDetail(host, entityId, timelineBlock.block);
   const blockClass = overviewTimelineGraphicClasses(timelineBlock.block, timelineBlock.left, timelineBlock.width);
 
   return html`
@@ -1155,7 +1164,7 @@ export function renderOverviewTimelineBlock(
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
-        host._showOverviewTimelineDetail(entityId, detail, timelineBlock.left + timelineBlock.width / 2, event)}
+        showTimelineBlockDetail(host, entityId, detail, timelineBlock.left + timelineBlock.width / 2, event, Boolean(everyday))}
     >
       ${renderOverviewTimelineGraphic(label, modeLabel)}
     </button>
@@ -1167,13 +1176,16 @@ export function renderOverviewTimelineBoost(
   entityId: string,
   boostBlock: TimelineBoostBlock,
   override: Record<string, unknown>,
+  everyday?: EverydayTimelinePresentation,
 ) {
   const modeClass = timelineModeClass({
     hvac_mode: boostBlock.block.hvac_mode ?? host.hass?.states?.[entityId]?.state,
   });
-  const detail = `${host._t("boostActive")} - ${host._formatScheduleTime(boostBlock.block.start)} - ${host._formatScheduleTime(timeFromBoostEnd(boostBlock.endMinute))} - ${
-    boostDetailText(asOverviewDataHost(host), entityId, override)
-  }`;
+  const formatTemperature = everyday?.formatTemperature ?? ((value: number) => host._formatTemperature(value, entityId));
+  const boostDetail = boostDetailText(asOverviewDataHost(host), entityId, override, everyday?.formatTemperature);
+  const detail = everyday
+    ? [host._t("boostActive"), timelineInterval(host, boostBlock), boostDetail].join(" · ")
+    : `${host._t("boostActive")} - ${host._formatScheduleTime(boostBlock.block.start)} - ${host._formatScheduleTime(timelineClockTime(boostBlock.endMinute))} - ${boostDetail}`;
 
   return html`
     <button
@@ -1183,18 +1195,19 @@ export function renderOverviewTimelineBoost(
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
-        host._showOverviewTimelineDetail(entityId, detail, boostBlock.left + boostBlock.width / 2, event)}
+        showTimelineBlockDetail(host, entityId, detail, boostBlock.left + boostBlock.width / 2, event, Boolean(everyday))}
     >
       <span class="overview-timeline-block-main">
         <ha-icon icon="mdi:lightning-bolt"></ha-icon>
         ${Number.isFinite(boostBlock.block.temperature)
-          ? html`<span>${host._formatTemperature(Number(boostBlock.block.temperature), entityId)}</span>`
+          ? html`<span>${formatTemperature(Number(boostBlock.block.temperature))}</span>`
           : Number.isFinite(boostBlock.block.target_temp_low) && Number.isFinite(boostBlock.block.target_temp_high)
             ? html`<span>${formatOverviewRange(
                 host,
                 Number(boostBlock.block.target_temp_low),
                 Number(boostBlock.block.target_temp_high),
                 entityId,
+                formatTemperature,
               )}</span>`
             : nothing}
       </span>
@@ -1208,6 +1221,7 @@ export function renderOverviewTimelinePause(
   pauseBlock: TimelinePauseBlock,
   override: Record<string, unknown>,
   manualZonePause = false,
+  everyday = false,
 ) {
   const detail = [
     host._t("pauseActive"),
@@ -1223,7 +1237,7 @@ export function renderOverviewTimelinePause(
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
-        host._showOverviewTimelineDetail(entityId, detail, pauseBlock.left + pauseBlock.width / 2, event)}
+        showTimelineBlockDetail(host, entityId, detail, pauseBlock.left + pauseBlock.width / 2, event, everyday)}
     >
       <span class="overview-timeline-block-main">
         <ha-icon
@@ -1236,8 +1250,15 @@ export function renderOverviewTimelinePause(
   `;
 }
 
-export function overviewTimelineBlockLabel(host: OverviewViewHost, entityId: string, block: ScheduleBlock): string {
-  return host._formatEventAction(overviewTimelineEvent(entityId, block));
+export function overviewTimelineBlockLabel(
+  host: OverviewViewHost,
+  entityId: string,
+  block: ScheduleBlock,
+  everyday?: EverydayTimelinePresentation,
+): string {
+  const event = overviewTimelineEvent(entityId, block);
+  return everyday ? formatEventActionForHost(asClimateDisplayHost(host), event, everyday.formatTemperature)
+    : host._formatEventAction(event);
 }
 
 export function overviewTimelineBlockModeLabel(host: OverviewViewHost, entityId: string, block: ScheduleBlock): string {
@@ -1278,14 +1299,17 @@ export function renderOverviewTimelineCarryOver(
   host: OverviewViewHost,
   entityId: string,
   carryOver: TimelineCarryOverBlock,
+  everyday?: EverydayTimelinePresentation,
 ) {
-  const label = overviewTimelineBlockLabel(host, entityId, carryOver.block);
+  const label = overviewTimelineBlockLabel(host, entityId, carryOver.block, everyday);
   const modeLabel = overviewTimelineBlockModeLabel(host, entityId, carryOver.block);
   const continuation = host._t("timelineContinuesFrom", {
     day: host._shortWeekdayName(carryOver.sourceWeekday),
     time: host._formatScheduleTime(carryOver.block.start),
   });
-  const detail = [continuation, label, modeLabel].filter(Boolean).join(" - ");
+  const detail = everyday
+    ? [modeLabel, timelineInterval(host, carryOver), label, continuation].filter(Boolean).join(" · ")
+    : [continuation, label, modeLabel].filter(Boolean).join(" - ");
   const blockClass = [
     "overview-timeline-block",
     "overview-timeline-carry-over",
@@ -1303,13 +1327,13 @@ export function renderOverviewTimelineCarryOver(
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
-        host._showOverviewTimelineDetail(entityId, detail, carryOver.width / 2, event)}
+        showTimelineBlockDetail(host, entityId, detail, carryOver.width / 2, event, Boolean(everyday))}
     >
-      <span class="overview-timeline-block-main">
+      ${everyday ? renderOverviewTimelineGraphic(label, modeLabel) : html`<span class="overview-timeline-block-main">
         <span>${continuation}</span>
         <small>${label}</small>
         ${modeLabel ? html`<small>${modeLabel}</small>` : nothing}
-      </span>
+      </span>`}
     </button>
   `;
 }
@@ -1329,13 +1353,38 @@ function renderOverviewTextMetric(label: string, value: string, reference: unkno
   return html`<span class="overview-zone-metric"><small>${label}</small><span class="preset-goal"><strong>${value}</strong>${reference}</span></span>`;
 }
 
-function formatOverviewRange(host: OverviewViewHost, low: number, high: number, entityId?: string): string {
-  const formattedLow = host._formatTemperature(low, entityId).replace(/\s+[^\s]+$/, "");
-  return `${formattedLow}–${host._formatTemperature(high, entityId)}`;
+function formatOverviewRange(
+  host: OverviewViewHost,
+  low: number,
+  high: number,
+  entityId?: string,
+  formatTemperature = (value: number) => host._formatTemperature(value, entityId),
+): string {
+  const formattedLow = formatTemperature(low).replace(/\s+[^\s]+$/, "");
+  return `${formattedLow}–${formatTemperature(high)}`;
 }
 
-function timeFromBoostEnd(endMinute: number): string {
-  const boundedMinute = Math.max(0, Math.min(1440, endMinute));
+function timelineInterval(host: OverviewViewHost, block: { startMinute: number; endMinute: number }): string {
+  const start = host._formatScheduleTime(timelineClockTime(block.startMinute));
+  let endMinute = block.endMinute;
+  if (endMinute === 1440) {
+    const timeFormat = host.hass?.locale?.time_format;
+    const clockUsesAmPm = timeFormat === "12" || (timeFormat !== "24" &&
+      new Intl.DateTimeFormat(dateLocale(host._language()), { hour: "numeric" }).resolvedOptions().hour12);
+    if (clockUsesAmPm) endMinute = 0;
+  }
+  return `${start}–${host._formatScheduleTime(timelineClockTime(endMinute))}`;
+}
+
+function showTimelineBlockDetail(
+  host: OverviewViewHost, entityId: string, detail: string, anchor: number, event: Event, everyday: boolean,
+) {
+  if (everyday) host._showOverviewTimelineDetail(entityId, detail, anchor, event, true);
+  else host._showOverviewTimelineDetail(entityId, detail, anchor, event);
+}
+
+function timelineClockTime(minute: number): string {
+  const boundedMinute = Math.max(0, Math.min(1440, minute));
   const hours = Math.floor(boundedMinute / 60);
   const minutes = boundedMinute % 60;
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;

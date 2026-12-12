@@ -79,4 +79,31 @@ describe("physical card editor selections", () => {
     expect(single._orderedEntities()).toEqual(["climate.a", "climate.single", "climate.b"]);
     expect(single._selectedEntities()).toEqual(["climate.a"]);
   });
+
+  it("keeps the existing technical configuration when visiting Everyday use", () => {
+    const element = editor("climate");
+    const original = {
+      type: "custom:velair-card",
+      view: "climate",
+      selected_entity: "climate.b",
+      climate_show_preconditioning: false,
+    };
+    element.setConfig(original);
+    element._updateView("climate-everyday");
+    expect(element._selectedEntities()).toEqual(["climate.b"]);
+    expect(element._orderedEntities()[0]).toBe("climate.b");
+    element._updateView("climate");
+    expect(element._config).toEqual(original);
+  });
+
+  it("shows Everyday thermostats in YAML order and makes the visual order explicit", () => {
+    const element = editor("climate-everyday");
+    element.setConfig({ view: "climate-everyday", entities: ["climate.b", "climate.a", "climate.b", "climate.unknown"] });
+    expect(element._selectedEntities()).toEqual(["climate.b", "climate.a"]);
+    expect(element._orderedEntities()).toEqual(["climate.b", "climate.a", "climate.single"]);
+    element._updateZoneOrder(["climate.a", "climate.single", "climate.b"]);
+    expect(element._selectedEntities()).toEqual(["climate.a", "climate.b"]);
+    element._toggleEntityVisibility("climate.single", true);
+    expect(element._config.entities).toEqual(["climate.a", "climate.single", "climate.b"]);
+  });
 });

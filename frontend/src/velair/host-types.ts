@@ -267,7 +267,7 @@ export type VelairViewHost = {
   _toggleClimateCardCurrentState(): void;
   _toggleClimateCardPreconditioning(): void;
   _toggleClimateCardRoomAssist(): void;
-  _adjustClimateCardTarget(entityId: string, field: "temperature" | "target_temp_low" | "target_temp_high", direction: -1 | 1): Promise<void>;
+  _adjustClimateCardTarget(entityId: string, field: "temperature" | "target_temp_low" | "target_temp_high", direction: -1 | 1, startManual?: boolean): Promise<void>;
   _setClimateCardHvacMode(entityId: string, mode: string): Promise<void>;
   _updateClimateCardBoost(field: "durationMinutes" | "target" | "low" | "high" | "humidity", value: string): void;
   _updateClimateCardBoostOption(field: "targetKind" | "hvacMode" | "fanMode" | "presetMode" | "swingMode" | "swingHorizontalMode", value: string): void;
@@ -310,6 +310,7 @@ export type VelairViewHost = {
   _runClimateCardService(
     action: "boost" | "cancel-boost" | "pause" | "resume",
     entityId: string,
+    options?: { pauseId?: string; temperatureOffset?: number },
   ): Promise<void>;
   _runClimateCardScriptAction(action: ClimateCardCustomAction, index: number): Promise<void>;
   _scrollClimateCardActions(direction: -1 | 1): void;
@@ -329,7 +330,7 @@ export type VelairViewHost = {
   _selectScheduleSource(source: "default" | "profile"): void;
   _setProfileScheduleDirty(dirty: boolean): void;
   _shortWeekdayName(weekday: string): string;
-  _showOverviewTimelineDetail(entityId: string, detail: string, anchorPercent: number, event: Event): void;
+  _showOverviewTimelineDetail(entityId: string, detail: string, anchorPercent: number, event: Event, alwaysInteractive?: boolean): void;
   _successNoticeCountdown?: import("./controllers/notice-actions").SuccessNoticeCountdown;
   _t(key: TranslationKey, replacements?: Record<string, string | number>): string;
   _temperatureError(block: DraftScheduleBlock, source?: BlockDraftSource): string | undefined;

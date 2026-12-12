@@ -342,6 +342,13 @@ The optional companion `target_hvac_mode` is the scheduled goal's explicit mode;
 `hvac_mode` continues to describe the physical device. A pending or failed mode
 change must not relabel the preset's goal with the device's previous mode.
 
+When a zone is paused, `pause_ends_at` gives the effective end of a timed pause,
+including overlapping global and zone pauses. A null value means Velair has no
+definite end time. The existing `until` field continues to describe the current
+override. The optional `override_transition` gives the expected action `when` a
+timed Boost or pause ends, plus the HVAC mode or target values when available.
+It describes a forecast and does not confirm equipment delivery.
+
 Each `next_effective_events` row can expose its own optional `preset_key` and
 `preset_name`. These fields describe that row's resolved event source, not the
 currently active block. They are informational metadata outside the serialized
@@ -593,7 +600,7 @@ its absence when using an older backend.
     "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.9"
+    "integration": "1.9.3-beta.10"
   }
 }
 ```

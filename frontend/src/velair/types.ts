@@ -127,7 +127,25 @@ export type ClimateCardAction =
   | { type: "pause"; enabled?: boolean; hide_name?: boolean; placement?: ClimateCardActionPlacement }
   | ({ type: "script" } & ClimateCardCustomAction);
 
+export type EverydayClimateAction =
+  | { type: "manual"; enabled?: boolean }
+  | Exclude<ClimateCardAction, { type: "planned-return" }>;
+
 export type VelairCardConfig = {
+  everyday_thermostat_layout?: "wrap" | "scroll";
+  everyday_thermostat_names?: Record<string, string>;
+  everyday_animate_background?: boolean;
+  everyday_logo_opens_panel?: boolean;
+  everyday_show_temperature?: boolean;
+  everyday_show_humidity?: boolean;
+  everyday_show_comfort?: boolean;
+  everyday_show_room_assist?: boolean;
+  everyday_show_preconditioning?: boolean;
+  everyday_show_diagnostics?: boolean;
+  everyday_show_override?: boolean;
+  everyday_show_timeline?: boolean;
+  everyday_show_next_event?: boolean;
+  everyday_actions?: EverydayClimateAction[];
   supply_id?: string;
   supply_show_header?: boolean;
   supply_show_connection?: boolean;
@@ -223,7 +241,7 @@ export type VelairOverviewCardView =
   | "overview-zones";
 // `profiles` remains accepted as a legacy panel/card route. New navigation
 // exposes Profiles through the Schedules workspace and uses `modes` here.
-export type VelairCardView = VelairPanelView | VelairOverviewCardView | "climate" | "profiles" | "planned-return" | "supply-live";
+export type VelairCardView = VelairPanelView | VelairOverviewCardView | "climate" | "climate-everyday" | "profiles" | "planned-return" | "supply-live";
 
 export type SharedDemandLiveVisibility = {
   header?: boolean;
@@ -978,6 +996,15 @@ export type ZoneRuntimeStatus = {
   active_from?: string | null;
   target_when?: string | null;
   until?: string | null;
+  pause_ends_at?: string | null;
+  override_transition?: {
+    when: string;
+    action?: string;
+    temperature?: number | null;
+    target_temp_low?: number | null;
+    target_temp_high?: number | null;
+    hvac_mode?: string | null;
+  };
   pause_count?: number;
   pause_ids?: string[];
   manual_pause?: boolean;

@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.9 |
-| Dernière synchronisation | 2026-12-08 |
+| Version de référence | 1.9.3-beta.10 |
+| Dernière synchronisation | 2026-12-12 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -480,6 +480,7 @@ présentation ne modifie ni le nom enregistré ni la clé d’automatisation.
 La carte Lovelace accepte les valeurs `view` suivantes :
 
 - `climate` ;
+- `climate-everyday` ;
 - `overview-status` ;
 - `overview-boosts` ;
 - `overview-events` ;
@@ -602,11 +603,39 @@ Pendant une absence confirmée, les heures de départ et d’arrivée modifiable
 
 Les équipements adaptatifs éligibles ont des points colorés et une légende correspondante avec noms et heures de début estimées visibles, plus une aide complète. Les points superposés partagent un cercle segmenté. Les pièces suspendues, prêtes, indisponibles ou à l’arrivée uniquement n’ont pas de point. La légende du foyer commence sur une ligne ; +N développe les autres pièces dans la carte et Afficher moins la replie. Les mises à jour ordinaires conservent l’ouverture ; un changement d’arrivée enregistrée, de destination ou d’épisode la réinitialise. Les pastilles de préparation gardent leurs nombres et détails d’arrivée/premier début dans leurs aides. Les compteurs de présence, le délai et la phase ont aussi des aides clavier et mobiles. La configuration hebdomadaire, les sources et la préparation détaillée restent dans la barre latérale. Préparation estimée et temps écoulé ne confirment ni activité HVAC physique ni progression thermique.
 
+<a id="everyday-climate-card"></a>
+### Carte de thermostat pour un usage quotidien
+
+Dans l’éditeur de cartes Velair, choisissez **Thermostat : usage quotidien** et sélectionnez les thermostats gérés à afficher. Le premier de la liste s’ouvre par défaut. Dès qu’il y en a au moins deux, la liste utilise par défaut une seule ligne défilante. Lorsque les noms débordent, le thermostat actif est centré dans la carte. Faites défiler la liste d’un geste ou en la faisant glisser pour sélectionner le thermostat le plus proche du centre à l’arrêt du défilement, ou utilisez les flèches pour passer d’un thermostat à l’autre. Avec la disposition sur plusieurs lignes, sélectionnez un thermostat en appuyant sur son nom. S’il n’y en a qu’un, son nom est centré au-dessus de la consigne. Utilisez **Noms des thermostats sur cette carte** pour donner un nom plus court à chaque thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+Le grand nombre indique la température cible. Les relevés en plus petit affichent la température et l’humidité communiquées par le thermostat sélectionné, lorsqu’elles sont disponibles. Si le Confort est activé pour ce thermostat, une icône de canapé colorée apparaît à côté des relevés. Survolez-la ou touchez-la pour consulter l’état actuel du Confort. Faites de même avec les icônes d’état pour consulter les détails. Dans **Informations visibles**, vous pouvez afficher ou masquer séparément la température, l’humidité, le Confort, Room Assist, l’anticipation, les indicateurs d’erreur et de dérogation active, la chronologie et le prochain événement. Les indicateurs d’une fonction apparaissent lorsque celle-ci est activée pour le thermostat sélectionné et qu’un état est disponible.
+
+Activez **Animer l’arrière-plan** dans **Informations visibles** pour afficher de lentes vagues de chaleur pendant le chauffage et des flocons mobiles pendant le refroidissement. L’animation est désactivée par défaut et respecte la préférence de réduction des animations de l’appareil. Le halo de pause reste fixe et conserve sa couleur ambre.
+
+Le bouton **Commandes**, à côté du mode, propose par défaut **Manuel**, **Forçage** et **Mettre en pause**. Dans **Actions Velair**, choisissez les commandes à afficher, ajoutez des scripts Home Assistant et définissez leur ordre dans le menu. Les actions de script acceptent un nom, une icône, une couleur et une confirmation facultative. Le bouton **Commandes** apparaît lorsque le menu contient des actions. Le logo monochrome Velair est centré en bas de la carte. Activez **Ouvrir le panneau Velair depuis le logo en bas de la carte** dans **Actions Velair** pour utiliser le logo comme raccourci vers le panneau. Cette option est désactivée par défaut.
+
+Le forçage et la pause minutée acceptent une durée en heures ou en minutes. Choisissez **Consigne fixe** pour saisir une cible ou **Ajustement relatif** pour augmenter ou diminuer la consigne actuelle de l’équipement. Sur un thermostat qui accepte une plage de températures, un forçage relatif déplace les deux limites ensemble.
+
+Utilisez **+** et **−** pour régler la consigne de l’équipement. En mode automatique, ces commandes passent au réglage manuel selon la règle enregistrée dans [Réglages externes](#external-adjustments-and-manual-adjustment). Si le thermostat est en mode automatique et que **Maintenir automatique** est sélectionné, survolez ou touchez l’un des boutons grisés pour savoir où modifier le réglage. Les deux boutons ajustent la consigne lorsque le réglage manuel est déjà actif. Choisir le chauffage ou le refroidissement en mode automatique ouvre un changement minuté dont le titre indique le mode choisi et qui affiche l’heure de reprise de la programmation. Si le thermostat appartient à un groupe de pièce, les réglages manuels utilisent les commandes du groupe et les relevés proviennent du thermostat sélectionné.
+
+La chronologie affiche la programmation effective du jour. Les blocs utilisent le format numérique de la carte. Les blocs étroits donnent la priorité à la consigne. Sélectionnez un bloc pour afficher sa plage horaire et son mode. Le résumé indique quand une dérogation temporaire prend fin et ce que Velair prévoit d’appliquer à ce moment-là, s’il peut le déterminer.
+
 <a id="climate-status-and-control-card"></a>
 ### Carte d’état et de contrôle climatique
 
-Utilisez `view: climate` pour une carte compacte consacrée à une entité
-`climate.*` gérée par Velair. Elle suit le thème actif de Home Assistant grâce à
+Choisissez **Thermostat : vue technique** dans l’éditeur de cartes ou utilisez
+`view: climate` pour une carte compacte consacrée à une entité `climate.*` gérée
+par Velair. Elle suit le thème actif de Home Assistant grâce à
 ses variables de couleurs et de surfaces et s’adapte aux thèmes clair et sombre
 ainsi qu’aux dispositions sur mobile, tablette et ordinateur.
 

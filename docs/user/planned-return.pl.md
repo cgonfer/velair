@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](planned-return.md) · [Español](
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.9 |
-| Ostatnia synchronizacja | 2026-12-08 |
+| Wersja odniesienia | 1.9.3-beta.10 |
+| Ostatnia synchronizacja | 2026-12-12 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -290,7 +290,7 @@ view: planned-return
 
 W edytorze wizualnym wybierz **Planowany powrót**. Karta używa tego samego zapisanego epizodu co panel i inne karty. Obsługuje przyszłe daty/godziny. Aktywne epizody dają anulowanie i zmianę przyjazdu: anulowanie po potwierdzonym wyjściu lub natychmiastowej ręcznej Nieobecności przywraca poprzedni Tryb/Profile nawet przed potwierdzeniem monitorowanego wyjścia; zwykłe oczekujące potwierdzenie zachowuje wybór. Po zakończeniu, anulowaniu lub innym nieaktywnym epizodzie karta pokazuje nowy formularz bez czekania na zmianę obecności. Błędna zapisana konfiguracja lub zatrzymany harmonogram blokują planowanie i zmiany, ale aktywny powrót nadal można anulować. Panel ma te same przyciski i cykl; konfiguracja tygodnia i przełącznik pozostają tam. Tylko wskaźniki źródeł obecności i opóźnienia po prawej stronie nagłówka występują wyłącznie na karcie; panel i karta mają wspólny podtytuł fazy przy tytule, edytor przyjazdu i oś czasu. Podczas potwierdzania blok opisujący odliczanie do terminu zastępuje podtytuł. Widok domu nie filtruje termostatów.
 
-Karta **Termostat: stan i sterowanie** może też udostępniać jednorazowy powrót jako szybkie działanie obok Wzmocnienia i Pauzy. Włącz je w edytorze działań, wybierz nazwę lub umieść w menu **Więcej**. Edytor grupuje te trzy najpierw, nawet wyłączone. Otwiera te same zwarte pola w dolnym panelu z prostym nagłówkiem jak Wzmocnienie/Pauza. Wszystkie używają wysokości pól 38 pikseli. Aktywne wyjście pokazuje istniejącą oś i edytor. X zamyka panel bez anulowania wyjścia. Zamknięcie z niezapisanym przyjazdem pyta o odrzucenie; trwające działanie blokuje zamknięcie. Działanie zawsze steruje całym domem, niezależnie od encji. Stare konfiguracje je ukrywają. Nowe karty z wyboru HA je włączają; YAML wymaga `type: planned-return` w `climate_actions`.
+Karta **Termostat: widok techniczny** może też udostępniać jednorazowy powrót jako szybkie działanie obok Wzmocnienia i Pauzy. Włącz je w edytorze działań, wybierz nazwę lub umieść w menu **Więcej**. Edytor grupuje te trzy najpierw, nawet wyłączone. Otwiera te same zwarte pola w dolnym panelu z prostym nagłówkiem jak Wzmocnienie/Pauza. Wszystkie używają wysokości pól 38 pikseli. Aktywne wyjście pokazuje istniejącą oś i edytor. X zamyka panel bez anulowania wyjścia. Zamknięcie z niezapisanym przyjazdem pyta o odrzucenie; trwające działanie blokuje zamknięcie. Działanie zawsze steruje całym domem, niezależnie od encji. Stare konfiguracje je ukrywają. Nowe karty z wyboru HA je włączają; YAML wymaga `type: planned-return` w `climate_actions`.
 
 Podczas **Nieobecności** i **Przygotowania na przybycie** karta pokazuje czas zastosowania Nieobecności i zapisany przyjazd z nazwami konfiguracji nieobecności i powrotu epizodu. Przy natychmiastowej ręcznej Nieobecności zastosowanie może poprzedzać potwierdzone fizyczne wyjście. Wskaźnik bieżącego czasu z pomocą **Teraz** postępuje według upływu UTC, także przy zmianach czasu, i pozostaje w pasku. Punkty końcowe zawierają daty, gdy dni kalendarza Home Assistant się różnią. Niezapisane zmiany przyjazdu nie zmieniają paska. Zwykłe oczekujące wyjścia, stany końcowe i epizody bez czasu zastosowania Nieobecności pozostają statyczne bez osi czasu. Panel i karta odświeżają lokalne zegary raz na minutę tylko przy widocznym i aktywnym widoku oraz natychmiast po przywróceniu widoczności; nie żąda to danych backendu.
 

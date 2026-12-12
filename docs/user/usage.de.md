@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.9 |
-| Letzte Synchronisierung | 2026-12-08 |
+| Referenzversion | 1.9.3-beta.10 |
+| Letzte Synchronisierung | 2026-12-12 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -219,6 +219,7 @@ Zeige mit der Maus auf das Symbol, tippe es an oder fokussiere es per Tastatur, 
 Die Lovelace-Karte unterstützt folgende `view`-Werte:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -290,10 +291,37 @@ Während bestätigter Abwesenheit stehen gespeicherte Abreise und bearbeitbare A
 
 Geeignete adaptive Geräte haben individuelle farbige Vorbereitungspunkte mit passender Legende aus Namen und sichtbar geschätzten Startzeiten sowie vollständigen Hilfen. Überlappende Punkte teilen einen segmentierten Kreis. Ausgesetzte, bereits am Ziel befindliche, nicht verfügbare und nur bei Ankunft aktive Räume erhalten keine Punkte. Die Haushaltslegende beginnt einzeilig; +N erweitert weitere Räume innerhalb der Karte, Weniger anzeigen schließt sie. Normale Updates erhalten die Erweiterung; geänderte gespeicherte Ankunft, Ziel oder Episode setzt sie zurück. Haushaltskennzeichnungen behalten Zähler und Ankunfts-/Frühstartdetails in Kontexthilfen. Anwesenheitszähler, Bestätigungsdauer und Phase haben ebenfalls Tastatur-/Mobilhilfen. Wochenkonfiguration, Quellen und vollständige Raumdetails bleiben in der Seitenleiste. Schätzung und verstrichene Zeit bestätigen weder physischen HVAC-Betrieb noch thermischen Fortschritt.
 
+<a id="everyday-climate-card"></a>
+### Klimakarte für den Alltag
+
+Wähle im Velair-Karteneditor **Klimagerät: Alltagsansicht** und dann die verwalteten Thermostate aus, die auf der Karte erscheinen sollen. Beim Öffnen ist das erste Thermostat in der festgelegten Reihenfolge ausgewählt. Ab zwei Thermostaten zeigt die Karte standardmäßig eine scrollbare Zeile. Wenn die Namen nicht nebeneinander passen, befindet sich das ausgewählte Thermostat in der Kartenmitte. Wische oder ziehe die Liste. Sobald das Scrollen endet, wird das Thermostat ausgewählt, dessen Name der Mitte am nächsten ist. Mit den Pfeilen wechselst du jeweils zum nächsten oder vorherigen Thermostat. Bei einer mehrzeiligen Liste wählst du ein Thermostat über seinen Namen aus. Bei nur einem Thermostat steht der Name mittig über der Solltemperatur. Unter **Thermostatnamen auf dieser Karte** kannst du kürzere Namen vergeben.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+Die große Zahl zeigt die Solltemperatur. Darunter erscheinen Temperatur und Luftfeuchtigkeit, sofern das ausgewählte Thermostat diese Werte meldet. Ist Komfort für das Thermostat aktiviert, erscheint in der Messwertzeile ein farbiges Sofasymbol. Zeige darauf oder tippe es an, um den aktuellen Komfortstatus zu sehen. Weitere Statussymbole zeigen auf dieselbe Weise Details. Unter **Sichtbare Informationen** kannst du Temperatur, Luftfeuchtigkeit, Komfort, Room Assist, Vorkonditionierung, Fehler, aktive Abweichungen vom Zeitplan, die Zeitleiste und das nächste Ereignis einzeln ein- oder ausblenden. Ein Statussymbol erscheint, wenn die zugehörige Funktion für das ausgewählte Thermostat aktiviert ist und ein Status vorliegt.
+
+Aktiviere unter **Sichtbare Informationen** die Option **Hintergrund animieren**, um beim Heizen langsame Wärmewellen und beim Kühlen schwebende Schneeflocken anzuzeigen. Die Animation ist standardmäßig ausgeschaltet und berücksichtigt die Geräteeinstellung für reduzierte Bewegung. Das bernsteinfarbene Leuchten bei einer Pause bleibt unbewegt.
+
+**Steuerung** neben dem Modus bietet standardmäßig **Manuell**, **Temporäre Anpassung** und **Pausieren**. Unter **Velair-Aktionen** wählst du die Befehle aus, fügst Skripte von Home Assistant hinzu und legst ihre Reihenfolge fest. Für Skriptaktionen sind Name, Symbol, Farbe und eine optionale Bestätigung einstellbar. **Steuerung** erscheint, sobald das Menü Aktionen enthält. Das einfarbige Velair-Logo steht mittig am unteren Kartenrand. Mit **Velair-Panel über das Logo am Kartenende öffnen** unter **Velair-Aktionen** dient das Logo als Verknüpfung zum Panel. Diese Option ist standardmäßig ausgeschaltet.
+
+Für eine temporäre Anpassung oder eine befristete Pause kannst du die Dauer in Stunden oder Minuten angeben. Wähle **Fester Sollwert**, um einen Zielwert einzugeben, oder **Relative Anpassung**, um den aktuellen Sollwert des Geräts zu erhöhen oder zu senken. Bei einem Thermostat mit Sollwertbereich verschiebt eine relative Anpassung beide Grenzen gemeinsam.
+
+Mit **+** und **−** passt du den Sollwert des Geräts an. Im Modus **Automatisch** starten diese Tasten die manuelle Steuerung nach der unter [Externe Anpassungen](#external-adjustments-and-manual-adjustment) gespeicherten Regel. Ist im automatischen Betrieb **Automatisch beibehalten** ausgewählt, fahre mit dem Mauszeiger über eine der ausgegrauten Tasten oder tippe sie an, um zu erfahren, wo du die Einstellung ändern kannst. Bei bereits aktiver manueller Steuerung ändern beide Tasten den Sollwert. Wenn du im automatischen Betrieb einen Heiz- oder Kühlmodus wählst, öffnet sich ein Dialog für einen befristeten Wechsel. Sein Titel nennt den ausgewählten Modus, und die Vorschau zeigt, wann der Zeitplan fortgesetzt wird. Bei Thermostaten in einer Raumgruppe wirken manuelle Anpassungen über die Steuerung der Gruppe. Die Messwerte stammen vom ausgewählten Thermostat.
+
+Die Zeitleiste zeigt den heute wirksamen Zeitplan. Die Blöcke verwenden das Zahlenformat der Karte. In schmalen Blöcken hat der Sollwert Vorrang. Wählst du einen Block aus, siehst du seinen Zeitraum und Modus. Die Zusammenfassung zeigt das Ende einer befristeten Übersteuerung und, sofern Velair das bestimmen kann, welche Einstellung dann voraussichtlich angewendet wird.
+
 <a id="climate-status-and-control-card"></a>
 ### Karte für Klimastatus und Steuerung
 
-Verwende `view: climate` für eine kompakte Karte einer einzelnen von Velair verwalteten `climate.*`-Entität. Sie folgt dem aktiven Home-Assistant-Theme über dessen Farb- und Oberflächenvariablen und passt sich an helle und dunkle Themes sowie Mobil-, Tablet- und Desktopansichten an.
+Wähle im Karteneditor **Klimagerät: Technische Ansicht** oder verwende `view: climate` für eine kompakte Karte einer einzelnen von Velair verwalteten `climate.*`-Entität. Sie folgt dem aktiven Home-Assistant-Theme über dessen Farb- und Oberflächenvariablen und passt sich an helle und dunkle Themes sowie Mobil-, Tablet- und Desktopansichten an.
 
 Die Karte kombiniert vom Gerät gemeldete Temperatur, Luftfeuchtigkeit, HVAC-Modus und `hvac_action` mit Velairs aktueller Steuerungsverantwortung und Laufzeitdaten. Sie verwendet dieselbe wirksame Tageszeitleiste, dasselbe Profilsymbol und dieselbe Profilfarbe wie die Übersicht. Modus-, Profil-, Komfort-, Room-Assist- und Vorkonditionierungsinformationen erscheinen nur, wenn sie konfiguriert und relevant sind. Eine extern ausgeführte Klimaentität zeigt Anbieter und Veröffentlichungsstatus statt rein lokaler Velair-Funktionen oder klimabezogener Aktionen. Die optionale einmalige Rückkehraktion steuert den Haushalt unabhängig davon, wer die ausgewählte Klimaentität steuert.
 

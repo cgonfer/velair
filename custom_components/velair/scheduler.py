@@ -2856,7 +2856,7 @@ class VelairScheduler:
                 "manual_control": manual,
             }
         else:
-            runtime = self._zone_runtime_status(entity_id)
+            runtime = self._zone_runtime_status(entity_id, include_override_transition=False)
             manual = runtime.get("manual_control")
         setup = self.get_zone_effective_setup(entity_id)
         if self._is_external_execution(entity_id):
@@ -2929,7 +2929,9 @@ class VelairScheduler:
             entity_id, event.weekday, event.start, profile_id=profile_id,
         )
 
-    def _zone_runtime_status(self, entity_id: str) -> dict[str, object]:
+    def _zone_runtime_status(
+        self, entity_id: str, *, include_override_transition: bool = True
+    ) -> dict[str, object]:
         """Project the current scheduler intent and effective climate target."""
         now = self._observation_at if self._observation_values is not None else dt_util.now()
         zone = self._data["zones"][entity_id]
@@ -3082,6 +3084,22 @@ class VelairScheduler:
                 result["manual_pause"] = any("pause_id" not in item for item in reasons)
         elif self.mode == MODE_PAUSED:
             result["until"] = self._data["global_"].get("paused_until")
+        until = result.get("until")
+        transition_override = override
+        if include_override_transition and state == "paused":
+            until = None
+            if profile_behavior != "pause":
+                until, transition_override = self._zone_pause_end(override, now)
+            result["pause_ends_at"] = until
+        if (
+            include_override_transition
+            and state in ("boost", "paused")
+            and profile_behavior != "pause"
+            and isinstance(until, str)
+        ):
+            transition = self._zone_override_transition(entity_id, transition_override, until, now)
+            if transition is not None:
+                result["override_transition"] = transition
         if manual_control is not None:
             result["manual_control"] = manual_control
         planned_context = self._planned_return.zone_context(
@@ -3091,6 +3109,114 @@ class VelairScheduler:
         if planned_context is not None:
             result["planned_return"] = planned_context
         return result
+
+    def _zone_pause_end(
+        self, override: ZoneOverride | None, now: datetime
+    ) -> tuple[str | None, ZoneOverride | None]:
+        """Find the final pause deadline and the override expiring at that point."""
+        zone_until = override.get("until") if _is_pause_override(override) else None
+        zone_end = dt_util.parse_datetime(zone_until) if isinstance(zone_until, str) else None
+        if _is_pause_override(override) and zone_end is None:
+            return None, override
+        if self.mode != MODE_PAUSED:
+            return zone_until, override
+        global_end = self._get_global_mode_expiration()
+        if global_end is None or dt_util.as_utc(global_end) <= dt_util.as_utc(now):
+            return None, override
+        if zone_end is not None and dt_util.as_utc(zone_end) >= dt_util.as_utc(global_end):
+            return zone_until, override
+        # A local pause that ends first cannot apply its return while globally paused.
+        global_until = self._data["global_"].get("paused_until")
+        return global_until, None if _is_pause_override(override) else override
+
+    def _zone_override_transition(
+        self, entity_id: str, override: ZoneOverride | None, until: str, now: datetime
+    ) -> dict[str, object] | None:
+        """Preview what can take authority when a finite override ends."""
+        expiration = dt_util.parse_datetime(until)
+        if expiration is None or dt_util.as_utc(expiration) <= dt_util.as_utc(now):
+            return None
+        when = dt_util.as_local(expiration)
+        boost = _is_boost_override(override)
+        if _is_pause_override(override) and self._active_zone_pause_reasons(entity_id, when):
+            return None
+        if self.mode == MODE_PAUSED:
+            global_expiration = self._get_global_mode_expiration()
+            if (
+                boost
+                or global_expiration is None
+                or dt_util.as_utc(global_expiration) > dt_util.as_utc(when)
+            ):
+                return None
+
+        projection = self._schedule_projection
+        if (
+            self._stopped
+            or self._temperature_migration_blocked
+            or self._projection_authority_entities(entity_id) & self._projection_pending_entities.keys()
+            or (self._planned_return.episode or {}).get("state") in ("away", "skipped")
+            or projection.schedule_resolution.get(entity_id, {}).get("status") != "ready"
+            or not projection.capabilities_current(entity_id)
+            or self._completed_preconditioning_pending(entity_id, when)
+        ):
+            return None
+
+        event = projection.current(entity_id, when, copy=False)
+        if event is None:
+            # Long overrides can extend past the index's current lookup horizon.
+            event = self._current_schedule_event_for_schedule(
+                entity_id, projection.schedule(entity_id), when
+            )
+        if boost:
+            try:
+                event = self._boost_restoration_event(event, {"boost": override})
+            except ValueError:
+                # The saved Keep mode may no longer be supported.
+                return None
+            if event is None:
+                return self._boost_snapshot_transition(until, override.get("previous_state"))
+        else:
+            event = self._completed_preconditioning_event(entity_id, when) or event
+        if event is None:
+            return None
+        if override is None and dt_util.as_utc(event.when) != dt_util.as_utc(when):
+            # A global pause expiry resumes scheduling. Delivery needs a block due at that instant.
+            return None
+
+        transition: dict[str, object] = {
+            "when": until,
+            "action": event.action,
+            **_event_target_mapping(event),
+        }
+        if event.action == ACTION_TURN_OFF:
+            transition["hvac_mode"] = "off"
+        elif event.hvac_mode is not None and not event.temperature_only:
+            transition["hvac_mode"] = event.hvac_mode
+        return transition
+
+    @staticmethod
+    def _boost_snapshot_transition(
+        until: str, snapshot: dict | None
+    ) -> dict[str, object] | None:
+        """Expose the restorable part of a Boost snapshot as a destination."""
+        if not isinstance(snapshot, dict) or not snapshot:
+            return None
+        if "group_members" in snapshot:
+            # Physical group restoration can assign different member targets.
+            return None
+        mode = None if snapshot.get("temperature_only") is True else snapshot.get(ATTR_HVAC_MODE)
+        if mode == "off":
+            return {"when": until, "action": ACTION_TURN_OFF, "hvac_mode": mode}
+        try:
+            target = temperature_target_from_mapping(snapshot)
+        except ValueError:
+            if not isinstance(mode, str) or not mode:
+                return None
+            return {"when": until, "action": ACTION_SET_HVAC_MODE, "hvac_mode": mode}
+        transition: dict[str, object] = {"when": until, "action": ACTION_SET_TEMPERATURE, **target}
+        if isinstance(mode, str) and mode:
+            transition["hvac_mode"] = mode
+        return transition
 
     def _manual_adjustment_availability(
         self,
@@ -8313,10 +8439,10 @@ class VelairScheduler:
         if self.mode == MODE_AUTO:
             events = self._iter_current_events(now, entity_id)
             event = events[0] if events else None
-            if event is not None and (_event_has_explicit_target(event) or is_thermal_keep(event)):
-                effective = keep_return_event(
-                    event, self._data["zones"][entity_id].get("pending_boost_return"),
-                    self._climate_manager)
+            effective = self._boost_restoration_event(
+                event, self._data["zones"][entity_id].get("pending_boost_return")
+            )
+            if event is not None and effective is not None:
                 return (
                     {
                         "type": "schedule",
@@ -8344,6 +8470,14 @@ class VelairScheduler:
                 None,
             )
         return ({"type": "none"}, None)
+
+    def _boost_restoration_event(
+        self, event: ClimateEvent | None, pending: dict | None
+    ) -> ClimateEvent | None:
+        """Select the schedule intents allowed to replace a Boost snapshot."""
+        if event is None or not (_event_has_explicit_target(event) or is_thermal_keep(event)):
+            return None
+        return keep_return_event(event, pending, self._climate_manager)
 
     async def _async_apply_ended_zone_boost(
         self,

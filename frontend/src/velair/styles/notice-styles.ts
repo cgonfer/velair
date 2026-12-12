@@ -10,13 +10,14 @@ export const noticeStyles = css`
   }
 
   .notice-stack.floating {
+    --notice-sidebar-width: var(--ha-sidebar-width, var(--mdc-drawer-width, 0px));
     bottom: max(calc(16px + var(--velair-draft-action-clearance, 0px)), env(safe-area-inset-bottom));
-    left: 50%;
+    inset-inline: var(--notice-sidebar-width) 0;
+    margin-inline: auto;
     max-height: calc(100dvh - 32px - env(safe-area-inset-bottom) - var(--velair-draft-action-clearance, 0px));
-    max-width: min(348px, calc(100vw - 32px));
     overflow: auto;
     position: fixed;
-    transform: translateX(-50%);
+    width: min(348px, calc(100% - var(--notice-sidebar-width) - 32px));
     z-index: 1000;
   }
 

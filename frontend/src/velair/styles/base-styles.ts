@@ -12,8 +12,16 @@ export const cardSurfaceStyles = css`
     position: relative;
   }
 
+  .card:has(> velair-everyday-climate) {
+    padding: 0;
+  }
+
+  .card:has(> velair-everyday-climate) > :not(velair-everyday-climate) {
+    margin-inline: 12px;
+  }
+
   @media (max-width: 600px) {
-    ha-card {
+    ha-card:not(:has(velair-everyday-climate)) {
       --ha-card-background: transparent;
       --ha-card-border-width: 0;
       --ha-card-box-shadow: none;

@@ -383,7 +383,7 @@ function renderIssue(host: VelairViewHost, issue: DiagnosticIssue, text = issueT
   return html`<p class=${`diagnostics-issue ${issue.severity}`}><ha-icon icon=${issue.severity === "error" ? "mdi:alert-circle" : "mdi:alert"}></ha-icon><span>${text}</span></p>`;
 }
 
-function issueText(host: VelairViewHost, code: string): string {
+export function issueText(host: VelairViewHost, code: string): string {
   const keys: Record<string, TranslationKey> = {
     invalid_target_range_modes: "targetRangeInvalidModes",
     command_settling_mismatch: "diagnosticsMismatchTitle",

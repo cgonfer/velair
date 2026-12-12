@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](usage.md) · [Español](usage.es.md) · [Fran
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.9 |
-| Ultima sincronizzazione | 2026-12-08 |
+| Versione di riferimento | 1.9.3-beta.10 |
+| Ultima sincronizzazione | 2026-12-12 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -218,6 +218,7 @@ Passa con il puntatore sull’icona, toccala o selezionala con la tastiera per a
 La scheda Lovelace supporta questi valori `view`:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -284,10 +285,37 @@ Durante un’assenza confermata, gli orari di partenza e arrivo modificabile son
 
 I dispositivi adattivi idonei hanno punti colorati e legende corrispondenti con nomi e orari di inizio stimati visibili, oltre alle guide complete. I punti sovrapposti condividono un cerchio segmentato. Stanze sospese, pronte, non disponibili o solo all’arrivo non ricevono punti. La legenda della casa parte su una riga; +N espande le altre stanze nella scheda e Mostra meno le richiude. Gli aggiornamenti ordinari conservano l’espansione; cambi di arrivo salvato, destinazione o episodio la azzerano. Le etichette di preparazione conservano conteggi e dettagli di arrivo/primo inizio nelle guide. Anche contatori di presenza, ritardo e fase hanno guide da tastiera e mobile. Configurazione settimanale, fonti e preparazione dettagliata restano nella barra laterale. Preparazione stimata e tempo trascorso non confermano attività HVAC fisica né progresso termico.
 
+<a id="everyday-climate-card"></a>
+### Scheda termostato per l’uso quotidiano
+
+Nell’editor delle schede di Velair, scegli **Termostato: uso quotidiano** e seleziona i termostati gestiti da mostrare. Per impostazione predefinita si apre il primo della lista. Con due o più termostati, l’elenco compare su una sola riga scorrevole. Se i nomi non rientrano nella scheda, il termostato attivo resta al centro. Scorri o trascina l’elenco per selezionare il termostato più vicino al centro al termine dello scorrimento, oppure usa le frecce per passare da un termostato all’altro. Nella disposizione su più righe, seleziona un termostato premendo sul suo nome. Se c’è un solo termostato, il nome compare al centro sopra la temperatura impostata. Usa **Nomi dei termostati in questa scheda** per assegnare un nome più breve a ogni termostato.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_thermostat_names:
+  climate.living_room: Living room
+```
+
+Il numero grande indica la temperatura impostata. Le letture più piccole mostrano la temperatura e l’umidità comunicate dal termostato selezionato, se disponibili. Se il Comfort è attivo per quel termostato, accanto alle letture compare un’icona colorata a forma di divano. Passa con il puntatore sull’icona o toccala per vedere lo stato attuale del Comfort. Fai lo stesso con le icone di stato per leggerne i dettagli. In **Informazioni visibili**, puoi mostrare o nascondere singolarmente la temperatura, l’umidità, il Comfort, Room Assist, il precondizionamento, gli indicatori di errore e di intervento temporaneo attivo, la cronologia e il prossimo evento. Gli indicatori delle singole funzioni compaiono quando la funzione corrispondente è attiva per il termostato selezionato e c’è uno stato da mostrare.
+
+Attiva **Anima lo sfondo** in **Informazioni visibili** per mostrare lente onde di calore durante il riscaldamento e fiocchi di neve in movimento durante il raffrescamento. L’animazione è disattivata per impostazione predefinita e rispetta la preferenza del dispositivo per il movimento ridotto. L’alone di pausa rimane fisso e conserva il colore ambra.
+
+Per impostazione predefinita, il pulsante **Comandi** accanto alla modalità propone **Manuale**, **Incremento** e **Pausa**. In **Azioni di Velair** scegli quali comandi mostrare, aggiungi script Home Assistant e disponili nell’ordine desiderato nel menu. Le azioni per gli script supportano nome, icona, colore e conferma facoltativa. Il pulsante **Comandi** compare quando il menu contiene azioni. Il logo monocromatico di Velair è centrato in fondo alla scheda. Attiva **Apri il pannello Velair dal logo in fondo alla scheda** in **Azioni di Velair** per usare il logo come collegamento al pannello. L’opzione è disattivata per impostazione predefinita.
+
+Puoi impostare la durata di un incremento o di una pausa temporizzata in ore o minuti. Scegli **Temperatura impostata fissa** per inserire un obiettivo oppure **Regolazione relativa** per alzare o abbassare l’obiettivo attuale del dispositivo. Su un termostato con intervallo di temperature, un incremento relativo sposta insieme entrambi i limiti.
+
+Usa **+** e **−** per regolare la temperatura impostata del dispositivo. In modalità automatica, questi comandi attivano la regolazione manuale secondo il criterio salvato in [Modifiche esterne](#external-adjustments-and-manual-adjustment). Se il termostato è in modalità automatica con **Mantieni l'automatico** selezionato, passa con il puntatore su uno dei pulsanti attenuati o toccalo per sapere dove cambiare l’impostazione. Entrambi i pulsanti regolano la temperatura quando il controllo manuale è già attivo. Scegliendo il riscaldamento o il raffrescamento in modalità automatica si apre una modifica temporizzata con la modalità scelta nel titolo e un’anteprima dell’orario di ripresa della programmazione. Se un termostato appartiene a un gruppo stanza, le regolazioni manuali usano i controlli del gruppo e le letture provengono dal termostato selezionato.
+
+La cronologia mostra la programmazione effettiva di oggi. I blocchi usano il formato numerico della scheda. Nei blocchi più stretti, la temperatura impostata ha la precedenza. Seleziona un blocco per visualizzarne l’intervallo orario e la modalità. Il riepilogo indica quando termina un intervento temporaneo e cosa prevede di applicare Velair in quel momento, quando è possibile determinarlo.
+
 <a id="climate-status-and-control-card"></a>
 ### Scheda di stato e controllo climatico
 
-Usa `view: climate` per una scheda compatta dedicata a un’entità `climate.*` gestita. Segue il tema Home Assistant tramite variabili di colori e superfici e si adatta a chiaro, scuro, mobile, tablet e desktop.
+Scegli **Termostato: vista tecnica** nell’editor delle schede o usa `view: climate` per una scheda compatta dedicata a un’entità `climate.*` gestita. Segue il tema Home Assistant tramite variabili di colori e superfici e si adatta a chiaro, scuro, mobile, tablet e desktop.
 
 La scheda combina temperatura, umidità, modalità HVAC e `hvac_action` comunicati con dati attuali di controllo ed esecuzione Velair. Riutilizza sequenza giornaliera effettiva, icona e colore del profilo della panoramica. Modalità, profilo, Comfort, Room Assist e precondizionamento compaiono solo se configurati e pertinenti. Un dispositivo eseguito esternamente mostra fornitore e pubblicazione anziché funzioni locali o azioni specifiche. L’azione facoltativa di rientro occasionale controlla la casa ed è indipendente dal responsabile del dispositivo selezionato.
 
