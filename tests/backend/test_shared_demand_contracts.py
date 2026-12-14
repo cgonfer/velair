@@ -21,7 +21,6 @@ def supply_group():
 
 class SharedDemandContractTest(unittest.TestCase):
     def test_model_24_roundtrips_on_delay_and_import_replaces_pause_provenance(self):
-        self.assertEqual(api.EXPORT_MODEL_VERSION, 33)
         data = normalize_schedule_data({}, ["climate.room"])
         raw = supply_group()
         raw.update(on_delay_seconds=37, suspended=True, suspension_reason="external_off")
@@ -39,6 +38,24 @@ class SharedDemandContractTest(unittest.TestCase):
         self.assertTrue(result["suspended"])
         self.assertFalse(result["enabled"])
         self.assertEqual(raw["suspension_reason"], "external_off")
+
+    def test_only_exports_with_a_configured_demand_source_require_model_34(self):
+        data = normalize_schedule_data({}, ["climate.room"])
+        supply = supply_group()
+        data["settings"]["shared_demand_groups"] = [supply]
+        runtime = {"storage": SimpleNamespace(data=data, effective_temperature_unit="°C"),
+                   "scheduler": SimpleNamespace(), "entry": SimpleNamespace(options={}, data={})}
+        self.assertEqual(api._build_export_payload(runtime, ["settings"])["model_version"], 33)
+        for configured in (supply, supply["zones"]["climate.room"]):
+            configured["demand_source"] = "thermostat_activity"
+            payload = api._build_export_payload(runtime, ["settings"])
+            self.assertEqual(payload["model_version"], 34)
+            self.assertEqual(api._build_export_payload(runtime, ["zones"])["model_version"], 33)
+            imported = api._build_import_data(runtime, payload, ["settings"])
+            restored = imported["settings"]["shared_demand_groups"][0]
+            self.assertEqual(restored.get("demand_source"), supply.get("demand_source"))
+            self.assertEqual(restored["zones"], supply["zones"])
+            del configured["demand_source"]
 
     def test_import_rejects_fractional_timing_without_mutating_payload_or_storage(self):
         data = normalize_schedule_data({}, ["climate.room"])

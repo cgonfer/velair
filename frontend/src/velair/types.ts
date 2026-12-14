@@ -131,21 +131,38 @@ export type EverydayClimateAction =
   | { type: "manual"; enabled?: boolean }
   | Exclude<ClimateCardAction, { type: "planned-return" }>;
 
+export type EverydayThermostatTransition = "continuous" | "cross-slide" | "scale" | "instant";
+export type EverydayTimelineLabels = "temperature" | "mode" | "both";
+export type EverydayTimelineTemperatureUnit = "°C" | "°F";
+export type EverydayTimelineTemperatureRange = { max: number | null; color: string };
+export type EverydayTimelineTemperatureColors = {
+  enabled: boolean;
+  unit: EverydayTimelineTemperatureUnit;
+  ranges: EverydayTimelineTemperatureRange[];
+};
+
 export type VelairCardConfig = {
   everyday_thermostat_layout?: "wrap" | "scroll";
+  everyday_show_thermostat_activity?: boolean;
+  everyday_thermostat_transition?: EverydayThermostatTransition;
   everyday_thermostat_names?: Record<string, string>;
   everyday_animate_background?: boolean;
   everyday_logo_opens_panel?: boolean;
   everyday_show_temperature?: boolean;
   everyday_show_humidity?: boolean;
+  everyday_humidity_entities?: Record<string, string>;
   everyday_show_comfort?: boolean;
   everyday_show_room_assist?: boolean;
   everyday_show_preconditioning?: boolean;
   everyday_show_diagnostics?: boolean;
   everyday_show_override?: boolean;
   everyday_show_timeline?: boolean;
+  everyday_show_current_time?: boolean;
+  everyday_timeline_labels?: EverydayTimelineLabels;
+  everyday_timeline_temperature_colors?: EverydayTimelineTemperatureColors;
   everyday_show_next_event?: boolean;
   everyday_actions?: EverydayClimateAction[];
+  everyday_boost_from_temperature_buttons?: boolean;
   supply_id?: string;
   supply_show_header?: boolean;
   supply_show_connection?: boolean;
@@ -1099,19 +1116,22 @@ export type EffectiveNextEvent = {
   return_at?: string | null;
 };
 
+export type SharedSupplyDemandSource = "hysteresis" | "thermostat_activity";
+
 export type SharedSupply = {
   id: string;
   name: string;
   enabled: boolean;
   switch_entity_id: string;
   direction: "heat" | "cool";
+  demand_source?: SharedSupplyDemandSource;
   hysteresis: number;
   hysteresis_mode?: "at_target" | "symmetric" | "custom";
   hysteresis_stop?: number;
   minimum_off_seconds: number;
   on_delay_seconds?: number;
   off_delay_seconds: number;
-  zones: Record<string, { hysteresis?: number; hysteresis_stop?: number }>;
+  zones: Record<string, { demand_source?: SharedSupplyDemandSource; hysteresis?: number; hysteresis_stop?: number }>;
   suspended: boolean;
   suspension_reason?: "external_off" | "imported" | null;
 };
@@ -1122,6 +1142,8 @@ export type SharedDemandZoneStatus = {
   reason?: string | null;
   temperature?: number;
   target?: number;
+  target_low?: number;
+  target_high?: number;
   temperature_unit?: string;
   sensor_entity_id?: string | null;
   start_temperature?: number;
@@ -1130,6 +1152,7 @@ export type SharedDemandZoneStatus = {
 
 export type SharedDemandStatus = {
   status: string;
+  direction?: SharedSupply["direction"];
   enabled?: boolean;
   suspended?: boolean;
   suspension_reason?: "external_off" | "imported" | null;

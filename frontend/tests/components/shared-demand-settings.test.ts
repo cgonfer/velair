@@ -276,6 +276,56 @@ describe("shared demand settings", () => {
     expect(send.mock.calls[0][0].groups[0]).toMatchObject({ hysteresis: 0, zones: { "climate.room": {}, "climate.office": {} } });
   });
 
+  it("saves the chosen supply source once and keeps zone hysteresis values independent of source", async () => {
+    const { element, data, send } = await setup();
+    const source = '[data-field="demand-source"]';
+    const room = '[data-zone-id="climate.room"]';
+    const office = '[data-zone-id="climate.office"]';
+    const root = element.shadowRoot!;
+    const selectValue = (selector: string) => root.querySelector<HTMLSelectElement>(selector)?.value;
+    expect(selectValue(source)).toBe("hysteresis");
+
+    await input(element, source, "thermostat_activity", "change");
+    const helpId = root.querySelector(source)!.getAttribute("aria-describedby")!;
+    expect(root.getElementById(helpId)?.textContent).toBe("sharedDemandSourceActivityHelp");
+    expect(selectValue(`${room} [data-field="zone-demand-source"]`)).toBe("inherit");
+    expect(root.querySelector("[data-hysteresis-preview]")).toBeNull();
+    expect(root.querySelector(`${office} [data-field="override"]`)).toBeNull();
+
+    await input(element, `${office} [data-field="zone-demand-source"]`, "hysteresis", "change");
+    expect(root.querySelector("[data-hysteresis-preview]")).not.toBeNull();
+    expect(root.querySelector<HTMLInputElement>(`${office} [data-field="override"]`)?.value).toBe("0.5");
+    await input(element, `${office} [data-field="inherit"]`, "inherit", "change");
+    expect(selectValue(`${office} [data-field="zone-demand-source"]`)).toBe("hysteresis");
+    expect(send).not.toHaveBeenCalled();
+
+    const saved = { ...supply(), demand_source: "thermostat_activity", zones: {
+      "climate.room": {}, "climate.office": { demand_source: "hysteresis" },
+    } } satisfies SharedSupply;
+    send.mockResolvedValueOnce({ ...data, settings: { ...data.settings, shared_demand_groups: [saved] } });
+    await click(element, "save");
+    expect(send).toHaveBeenCalledWith({ type: "velair/update_shared_demand", expected_revision: 3, groups: [saved] });
+    const reopened = await reopen(element);
+    expect(reopened.shadowRoot!.querySelector<HTMLSelectElement>(source)?.value).toBe("thermostat_activity");
+    expect(reopened.shadowRoot!.querySelector<HTMLSelectElement>(`${office} [data-field="zone-demand-source"]`)?.value).toBe("hysteresis");
+  });
+
+  it("allows an explicit thermostat activity override with compatibility guidance and preserves dormant offsets", async () => {
+    const { element, send } = await setup();
+    const office = '[data-zone-id="climate.office"]';
+    const source = `${office} [data-field="zone-demand-source"]`;
+    await input(element, source, "thermostat_activity", "change");
+    const root = element.shadowRoot!;
+    const helpId = root.querySelector(source)!.getAttribute("aria-describedby")!;
+    expect(root.getElementById(helpId)?.textContent).toBe("sharedDemandSourceActivityHelp");
+    expect(root.querySelector(`${office} [data-field="override"]`)).toBeNull();
+    expect(root.querySelector("[data-hysteresis-preview]")).not.toBeNull();
+    await click(element, "save");
+    expect(send.mock.calls[0][0].groups[0].zones["climate.office"]).toEqual({
+      demand_source: "thermostat_activity", hysteresis: 0.5,
+    });
+  });
+
   it("preserves edited drafts on backend failure and reloads saved settings when reopened", async () => {
     const { element, send } = await setup();
     send.mockRejectedValueOnce(new Error("Backend refused output"));

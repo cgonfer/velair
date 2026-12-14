@@ -11,14 +11,14 @@ const scalar = 'input[aria-label="Target temperature"]';
 const low = 'input[aria-label="Lower target"]';
 const high = 'input[aria-label="Upper target"]';
 
-function backend(range = false, language = "en") {
+function backend(range = false, language = "en", policy: "keep_automatic" | "for_duration" = "keep_automatic") {
   const schedule = {
     configured_entities: [entityId], configuration_revision: 1,
     global: { mode: "auto" }, operational_status: "running", active_overrides: {},
     next_event: null, next_events: [],
     settings: { first_weekday: "monday", zone_order: [entityId] },
     temperature_unit: "°C", home_assistant_temperature_unit: "°C", temperature_migration: { required: false },
-    zones: { [entityId]: { enabled: true, schedule: {} } },
+    zones: { [entityId]: { enabled: true, schedule: {}, external_change_policy: { action: policy, duration_minutes: 60 } } },
     zone_runtime: {
       [entityId]: { state: "scheduled", control_mode: "automatic", manual_adjustment_allowed: true,
         target_action: "set_temperature", target_temperature: 22 },
@@ -156,13 +156,14 @@ describe("Everyday Use selection and draft acceptance", () => {
   });
 
   it("retains separate fixed targets and a shared duration through the Boost selectors", async () => {
-    const mock = backend(true);
+    const mock = backend(true, "en", "for_duration");
     const ui = await mount(mock);
     checkChoice(ui.view, "mode", "heat");
     choose(ui.view, "mode", "cool");
     await ui.settle();
     const dialog = find<HTMLElement>(ui.view, '[role="dialog"]');
     expect(find(dialog, "#dialog-title").textContent).toBe("Temporarily switch to cool");
+    expect(dialog.querySelector(".boost-mode")).toBeNull();
     checkChoice(dialog, "mode", "cool");
     checkChoice(dialog, "boost-type", "fixed");
     input(dialog, scalar, "23.5");
@@ -213,7 +214,7 @@ describe("Everyday Use selection and draft acceptance", () => {
   });
 
   it("explains the timed mode change and keeps the normal title for a Boost opened from Controls", async () => {
-    const mock = backend(true, "es");
+    const mock = backend(true, "es", "for_duration");
     const ui = await mount(mock);
     choose(ui.view, "mode", "cool");
     await ui.settle();
@@ -247,6 +248,33 @@ describe("Everyday Use selection and draft acceptance", () => {
     expect(find(boost, "#dialog-title").textContent).toBe("Refuerzo");
     expect(find(boost, ".end-preview").textContent).not.toContain("se retoma el horario");
     expect(mock.callService).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { mode: "heat", state: "heat", label: "Heat", target: { temperature: 22 } },
+    { mode: "cool", state: "cool", label: "Cool", target: { temperature: 22 } },
+    { mode: "heat_cool", state: "heat_cool", label: "Heat/cool", target: { target_temp_low: 19, target_temp_high: 24 } },
+    { mode: "cool", state: "off", label: "Cool", target: { temperature: 22 } },
+  ])("shows the only Boost mode ($mode) as text when the thermostat is $state", async ({ mode, state, label, target }) => {
+    const mock = backend(mode === "heat_cool");
+    const climate = mock.hass.states[entityId];
+    climate.state = state;
+    climate.attributes.hvac_modes = ["off", mode];
+
+    const ui = await mount(mock);
+    const { dialog } = await command(ui, "boost");
+    expect(dialog.querySelector('[data-picker="mode"]')).toBeNull();
+    const display = find<HTMLElement>(dialog, ".boost-mode");
+    expect(display.textContent?.trim()).toBe(label);
+    expect(display.previousElementSibling?.textContent).toBe("Mode");
+    expect(find(display, "ha-icon").getAttribute("data-value")).toBe(mode);
+    expect(mock.callService).not.toHaveBeenCalled();
+
+    find<HTMLButtonElement>(dialog, 'button[type="submit"]').click();
+    await ui.settle();
+    expect(mock.callService.mock.calls).toEqual([["velair", "boost", {
+      entity_id: entityId, duration_minutes: 60, hvac_mode: mode, ...target,
+    }]]);
   });
 
   it("closes only the open choice on Escape and returns from a canceled Boost without writing", async () => {

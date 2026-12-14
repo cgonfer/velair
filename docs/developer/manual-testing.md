@@ -2852,6 +2852,18 @@ value and verify the message explains how to return and correct it. Repeat at
     inheritance selector, independently of custom-field height. Narrow rows stack
     controls aligned to the thermostat text. Verify long names, custom start/stop
     values, the read-only effective limits and both touch/keyboard interaction.
+16. Choose **Thermostat activity** only after observing Heating or Cooling with the
+    shared supply off. Check inheritance and individual overrides. Change only
+    `hvac_action` in each direction and verify the configured timing. Remove the
+    activity report and verify that the zone stops requesting supply while
+    other requesting zones still work. Check that portable model v34 retains the
+    configured sources and that exports without those fields still use model 33.
+17. In the activity monitor and dashboard card, check the reported temperature
+    and scalar or range targets. Observe a heating and a cooling request each
+    start with one pulse, then remain still through timer and temperature
+    updates. Reopening on existing demand shows steady waves. Switch on reduced
+    motion during a pulse and verify it stops while the steady waves remain.
+    Compare with a hysteresis zone using the same view at mobile and tablet widths.
 
 
 ## Room group beta acceptance

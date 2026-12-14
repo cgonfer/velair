@@ -16,7 +16,7 @@ const gestureAnchors = new WeakSet<HTMLElement>();
 const suppressedClicksUntil = new WeakMap<HTMLElement, number>();
 
 function tooltipFor(button: HTMLElement): HTMLElement | null {
-  const id = button.getAttribute("aria-controls");
+  const id = button.getAttribute("aria-controls") ?? button.getAttribute("aria-describedby");
   const root = button.getRootNode();
   if (id && "querySelectorAll" in root) {
     return [...(root as ParentNode).querySelectorAll<HTMLElement>(".inline-help-tooltip")].find((tooltip) => tooltip.id === id) ?? null;
@@ -61,7 +61,7 @@ function scheduleHover(event: PointerEvent): void {
   cancelHover();
   pendingHover = { button, timer: window.setTimeout(() => {
     pendingHover = undefined;
-    if (button.isConnected && tooltip.isConnected && !gestureAnchors.has(button)) showTooltip(button, "hover");
+    if (button.isConnected && tooltip.isConnected && !gestureAnchors.has(button)) showInlineHelp(button, "hover");
     else if (!activeHelp) detachGlobalListeners();
   }, HOVER_DELAY_MS) };
   attachGlobalListeners();
@@ -105,7 +105,7 @@ function hideTooltip(tooltip: HTMLElement): void {
   const button = activeHelp?.tooltip === tooltip
     ? activeHelp.button
     : tooltip.parentElement?.querySelector<HTMLButtonElement>(".inline-help");
-  button?.setAttribute("aria-expanded", "false");
+  if (button && button.localName !== "summary") button.setAttribute("aria-expanded", "false");
   if (activeHelp?.tooltip === tooltip) {
     activeHelp = undefined;
     if (!pendingHover) detachGlobalListeners();
@@ -220,14 +220,14 @@ function attachGlobalListeners(): void {
   listenersAttached = true;
 }
 
-function showTooltip(button: HTMLElement, cause: OpenCause): void {
+export function showInlineHelp(button: HTMLElement, cause: OpenCause = "click"): void {
   cancelHover();
   const tooltip = tooltipFor(button);
   if (!tooltip) return;
   if (activeHelp?.tooltip !== tooltip) closeActive();
   tooltip.dataset.openCause = cause;
   tooltip.classList.add("visible");
-  button.setAttribute("aria-expanded", "true");
+  if (button.localName !== "summary") button.setAttribute("aria-expanded", "true");
   activeHelp = { button, tooltip };
   attachGlobalListeners();
   positionTooltip(button, tooltip);
@@ -237,7 +237,7 @@ function showTooltip(button: HTMLElement, cause: OpenCause): void {
 export const inlineHelpAnchorHandlers = {
   focus: (event: FocusEvent) => {
     const anchor = event.currentTarget as HTMLElement;
-    if (!gestureAnchors.has(anchor)) showTooltip(anchor, "focus");
+    if (!gestureAnchors.has(anchor)) showInlineHelp(anchor, "focus");
   },
   focusout: (event: FocusEvent) => {
     const anchor = event.currentTarget as HTMLElement;
@@ -254,7 +254,7 @@ export const inlineHelpAnchorHandlers = {
     if ((suppressedClicksUntil.get(anchor) ?? 0) > Date.now()) return;
     const tooltip = tooltipFor(anchor);
     if (tooltip?.classList.contains("visible") && tooltip.dataset.openCause === "click") hideTooltip(tooltip);
-    else showTooltip(anchor, "click");
+    else showInlineHelp(anchor);
   },
   keydown: (event: KeyboardEvent) => {
     if (event.key === "Escape") { handleGlobalKeyDown(event); return; }
@@ -302,7 +302,7 @@ function handleClick(event: MouseEvent): void {
     hideTooltip(tooltip);
     return;
   }
-  showTooltip(button, "click");
+  showInlineHelp(button);
 }
 
 export function renderInlineHelp(
@@ -322,7 +322,7 @@ export function renderInlineHelp(
         aria-controls=${id}
         aria-describedby=${id}
         aria-expanded="false"
-        @focus=${(event: FocusEvent) => showTooltip(event.currentTarget as HTMLButtonElement, "focus")}
+        @focus=${(event: FocusEvent) => showInlineHelp(event.currentTarget as HTMLButtonElement, "focus")}
         @focusout=${(event: FocusEvent) => {
           const button = event.currentTarget as HTMLButtonElement;
           cancelHover(button);

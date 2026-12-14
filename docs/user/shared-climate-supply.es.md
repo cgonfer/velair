@@ -8,8 +8,8 @@ Traducciones: [Original en inglés](shared-climate-supply.md) · [Español](shar
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.9 |
-| Última sincronización | 2026-12-08 |
+| Versión de referencia | 1.9.3-beta.11 |
+| Última sincronización | 2026-12-14 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -18,7 +18,7 @@ Traducciones: [Original en inglés](shared-climate-supply.md) · [Español](shar
 ---
 <!-- velair-docs:end -->
 
-El suministro climático compartido estima si los termostatos asociados necesitan calefacción o refrigeración y controla un `switch` común, por ejemplo un relé de demanda de caldera. Es opcional y permanece deshabilitado hasta que habilites expresamente un suministro en **Control de suministro**. La estimación no confirma la apertura de válvulas, el caudal de agua ni la calefacción física.
+El suministro climático compartido controla un `switch` común, por ejemplo, un relé de demanda de caldera, a partir de la demanda de los termostatos asociados. Velair puede estimarla según la temperatura de las habitaciones o usar la actividad que indican los termostatos. Habilita el suministro en **Control de suministro** cuando hayas terminado de configurarlo.
 
 <a id="configure-a-supply"></a>
 ## Configurar un suministro
@@ -35,9 +35,16 @@ Cada entrada muestra la función, el número de termostatos, el interruptor eleg
 
 Usa **Eliminar suministro** (la papelera) en su entrada del listado; la eliminación es un borrador hasta guardar los suministros. Despliega **Opciones de temporización**, **Demanda e histéresis** o **Termostatos asociados** para editar esa parte. La ayuda junto al título abre un resumen y esta guía. Cambiar de suministro conserva los cambios sin guardar. **Guardar suministros**, al pie del editor, aplica el listado editado completo, incluidas las eliminaciones. La acción permanece visible al editar un borrador si el pie queda fuera de la vista. Sigue disponible en el estado vacío tras eliminar el último suministro. Como en Plantillas y Presets, no hay un botón separado para descartar. Salir de la pestaña con cambios solicita confirmación para descartarlos; al regresar se recupera el listado guardado. La navegación espera mientras se guarda o reanuda el control.
 
-Devolver todos los valores editados a sus valores guardados elimina el borrador, permitiendo de nuevo las actualizaciones de configuración y **Reanudar control automático**. Los cambios guardados llegan a otros paneles conectados aunque no cambie la demanda estimada.
+Devolver todos los valores editados a sus valores guardados elimina el borrador, permitiendo de nuevo las actualizaciones de configuración y **Reanudar control automático**. Los cambios guardados llegan a otros paneles conectados aunque no cambie la demanda.
 
-Elige el comportamiento de histéresis y sus valores. Cada termostato asociado hereda el comportamiento; puedes sobrescribir sus valores numéricos sin configurar otro comportamiento. En la fila de cada termostato seleccionado, **Histéresis del termostato** permite elegir **Usar histéresis del suministro** o **Valores de histéresis personalizados**. El selector se alinea con la casilla y el nombre; las excepciones y límites efectivos aparecen debajo. En **Histéresis personalizada**, ambos valores pueden heredarse de forma independiente. Son diferencias de temperatura en la unidad actual del panel; cambiar de unidad convierte estas diferencias sin tratarlas como temperaturas absolutas.
+Elige la **Fuente de demanda** del suministro en **Demanda e histéresis**.
+
+- **Histéresis** es la opción predeterminada. Velair compara la temperatura de la habitación con la consigna para estimar cuándo solicitar calefacción o refrigeración y cuándo dejar de hacerlo.
+- **Actividad del termostato** sigue la actividad de calefacción o refrigeración que indica el termostato. Elige esta opción solo después de comprobar que el termostato indica que está calentando o enfriando con el suministro compartido todavía apagado.
+
+Cada termostato asociado tiene seleccionada por defecto la opción **Usar la fuente de demanda del suministro**. Puedes elegir otra fuente en **Termostatos asociados**. Si un termostato no puede indicar demanda antes de que arranque el suministro, elige **Usar histéresis** en su fila.
+
+Para los termostatos que usan **Histéresis**, elige el comportamiento y las distancias de histéresis del suministro. Cada termostato hereda el comportamiento y puede usar distintos valores numéricos. En la fila de cada termostato seleccionado, **Histéresis del termostato** permite elegir **Usar histéresis del suministro** o **Valores de histéresis personalizados**. Las excepciones numéricas y los límites efectivos aparecen debajo de la fuente de demanda del termostato. Con **Histéresis personalizada**, cada valor puede heredarse de forma independiente. Los valores son diferencias de temperatura en la unidad actual del panel. Si cambias de unidad, Velair convierte estas diferencias como tales. Al cambiar a **Actividad del termostato**, sus valores de histéresis quedan guardados para cuando vuelvas a usarlos.
 
 Los campos numéricos indican los valores no válidos mientras editas. La histéresis debe ser finita y no negativa; dejar una excepción vacía hereda el valor del suministro. No se puede guardar mientras algún suministro tenga números no válidos y el listado señala cuál necesita atención.
 
@@ -52,9 +59,11 @@ Elige **Estado en directo** en la cabecera de detalle de un suministro guardado 
 
 El resumen muestra el estado del interruptor comunicado por Home Assistant, cuántos termostatos solicitan suministro y el estado del control automático, incluidas las esperas por tiempo mínimo apagado o retardo de apagado. Una solicitud y un interruptor encendido no confirman calefacción, refrigeración, apertura de válvulas ni caudal físicos.
 
-Cuando se evalúa la demanda y hay lecturas, cada termostato muestra una línea de temperatura con lectura actual, objetivo efectivo y umbrales de inicio y parada. Una banda rayada con el mismo color del tema que Room Assist marca el intervalo entre límites, haya o no solicitud. Si la habitación solicita suministro, una flecha fina de color sobre la línea va desde la lectura actual hacia el límite de parada: naranja para calor y azul para frío. Indica la dirección de temperatura solicitada, no flujo de calor ni funcionamiento físico confirmado. Sin demanda desaparece la flecha y el marcador actual es neutro; la banda estática sigue visible. La temperatura aumenta de izquierda a derecha en calor y frío. Valores y etiquetas siguen visibles sin pasar el cursor, también en móvil. Las lecturas actual y objetivo se centran sobre sus posiciones reales; las etiquetas próximas usan filas distintas. Cada marcador de inicio/parada reúne temperatura y distancia con signo al objetivo, sin necesitar otra tabla de límites.
+Cuando la demanda se evalúa a partir de la temperatura y hay lecturas, el termostato muestra una línea de temperatura con la lectura actual, la consigna efectiva y los umbrales de inicio y parada. Una banda rayada con el mismo color del tema que Room Assist marca el intervalo entre límites, haya o no solicitud. Si la habitación solicita suministro, una flecha fina de color sobre la línea va desde la lectura actual hacia el límite de parada: naranja para calor y azul para frío. Indica la dirección de temperatura solicitada, no flujo de calor ni funcionamiento físico confirmado. Sin demanda desaparece la flecha y el marcador actual es neutro; la banda estática sigue visible. La temperatura aumenta de izquierda a derecha en calor y frío. Valores y etiquetas siguen visibles sin pasar el cursor, también en móvil. Las lecturas actual y objetivo se centran sobre sus posiciones reales; las etiquetas próximas usan filas distintas. Cada marcador de inicio/parada reúne temperatura y distancia con signo al objetivo, sin necesitar otra tabla de límites.
 
 Las etiquetas destacan el siguiente límite relevante. Durante la demanda, **Termina en** identifica la parada. Antes de que la lectura cruce el umbral de inicio, este es simplemente el **Límite inferior** para calor o **Límite superior** para frío. Tras cruzarlo hacia la banda retenida, **Se reinicia en** identifica el límite del siguiente ciclo. Sin demanda se destaca **Comienza en** y el otro límite usa una etiqueta neutra. Los límites coincidentes comparten un marcador. La demanda desconocida permanece neutra sin suponer una solicitud.
+
+En los termostatos que usan **Actividad del termostato**, la línea de temperatura muestra la lectura actual y la consigna o el intervalo que indica el termostato, cuando están disponibles. Las ondas naranjas señalan una solicitud de calefacción y las azules, una de refrigeración. Si llega una solicitud nueva mientras consultas el monitor, las ondas pulsan una vez y permanecen estáticas hasta que termina la solicitud. Si está activada la reducción de movimiento, siempre permanecen estáticas. El resumen del suministro muestra por separado el estado observado del interruptor y cualquier retardo. Si falta la actividad, la demanda figura como desconocida.
 
 Cuando Room Assist controla la demanda, el monitor identifica su origen y usa su sensor de habitación y límites de control confirmados, sin tratar la consigna corregida del termostato como objetivo ambiente. La pregunta **¿Por qué no se usa la histéresis del suministro?** abre una explicación de su prioridad y los ajustes guardados inactivos. Permanece cerrada hasta seleccionarla y conserva su estado durante las actualizaciones. Las instrucciones normales de inicio/parada no se repiten debajo del gráfico; los datos no disponibles o no evaluados sí tienen explicación. Por ejemplo, un objetivo de 17 °C con límites Room Assist de 16 y 18 °C implica una distancia de inicio de 1 °C por debajo y parada de 1 °C por encima, aunque la distancia de inicio de suministro inactiva sea 0.2 °C. Los intervalos nativos de Room Assist pueden usar un único umbral: los marcadores coincidentes no significan distancia cero al objetivo. Las lecturas ausentes o la demanda sin evaluar se muestran expresamente, sin conservar una solicitud antigua como dato en directo. Los termostatos apagados y los suministros deshabilitados o suspendidos mantienen visibles las lecturas actuales disponibles sin presentar objetivos ni límites no evaluados.
 
@@ -65,7 +74,7 @@ El monitor recibe actualizaciones mientras está abierto y cancela la suscripci�
 
 Los suministros nuevos creados en el panel usan **Parar en la consigna**, con **Histéresis de activación** de **0.3 °C** o **0.54 °F** e **Histéresis de desactivación** cero. Son diferencias equivalentes; las excepciones heredan los valores del suministro salvo que elijas valores personalizados. Los ejemplos siguientes usan otros valores para explicar cada comportamiento.
 
-Para termostatos ordinarios, la histéresis define un umbral de arranque y otro de parada. Entre ambos se conserva la demanda anterior. Todas las comparaciones incluyen el propio umbral. Estos ejemplos usan una consigna de 22 °C:
+Cuando la fuente de demanda es **Histéresis**, esta define un umbral de arranque y otro de parada. Entre ambos se conserva la demanda anterior. Todas las comparaciones incluyen el propio umbral. Estos ejemplos usan una consigna de 22 °C:
 
 Los valores de histéresis son diferencias de temperatura respecto a la consigna. La histéresis de activación determina cuándo comienza la demanda. La de desactivación indica cuánto debe rebasarse la consigna, en la dirección de calor o frío, para finalizarla. Parar en la consigna usa cero para desactivación. Simétrica aplica el mismo valor a cada lado; Histéresis personalizada permite ajustar ambos por separado.
 
@@ -87,12 +96,21 @@ Se solicita la fuente cuando al menos un termostato asociado tiene demanda váli
 
 Se usan los objetivos actuales, incluidos los cambios manuales y los de Preacondicionamiento adaptativo o Regreso a casa. Pausar un horario no deshabilita el control del suministro. Un intervalo válido usa por defecto el límite inferior para calefacción y el superior para refrigeración. Para un intervalo fijo de Calor o Frío con **Consigna de referencia** en **Ajustes → Equipos y grupos**, se usa ese límite y la dirección del modo fijo. Un objetivo ambiguo no solicita suministro.
 
+<a id="how-thermostat-activity-works"></a>
+## Cómo funciona la actividad del termostato
+
+En Home Assistant, abre **Herramientas para desarrolladores → Estados** y busca la entidad `climate` del termostato. Comprueba que su atributo `hvac_action` pasa a `heating` para calefacción o a `cooling` para refrigeración cuando el suministro compartido aún está apagado. Haz esta comprobación antes de elegir **Actividad del termostato**. Un termostato que solo indica actividad después de arrancar el suministro necesita otra fuente de demanda para iniciarlo.
+
+Un termostato disponible y en un modo HVAC compatible solicita suministro cuando su actividad coincide con la función del suministro. Un termostato en espera no lo solicita. Si el valor de actividad falta o no se reconoce, la demanda es desconocida y no puede activar el suministro. Velair sigue usando la fuente seleccionada. Para usar la temperatura de ese termostato, elige **Usar histéresis** en su fila. Los demás termostatos con demanda válida pueden seguir solicitando suministro.
+
+Si un grupo de habitación usa **Actividad del termostato**, Velair comprueba el termostato seleccionado para recibir las órdenes o todos los termostatos del grupo, según el ajuste **Envío de órdenes**. Cualquier miembro activo con una actividad compatible puede solicitar suministro. Si ninguno lo solicita y la actividad de alguno es desconocida, la demanda del grupo es desconocida.
+
 <a id="room-assist"></a>
 ## Room Assist
 
 Un panel informativo azul al principio de **Demanda e histéresis**, antes del selector, explica la prioridad de Room Assist y cuándo se aplica la histéresis del suministro.
 
-Cuando Room Assist controla el objetivo activo de una habitación, el suministro compartido sigue su demanda efectiva confirmada. Durante la regulación ordinaria, la fase `towards_upper` en calefacción fija solicita calor y `towards_lower` en refrigeración fija solicita frío. El control de intervalo nativo sigue su dirección confirmada. Los límites de conmutación de Room Assist siguen siendo los que mandan; la histéresis del suministro y las excepciones de habitación no se aplican por segunda vez.
+Cuando Room Assist controla el objetivo activo de una habitación, el suministro compartido sigue su demanda efectiva confirmada con independencia de la fuente configurada. Durante la regulación ordinaria, la fase `towards_upper` en calefacción fija solicita calor y `towards_lower` en refrigeración fija solicita frío. El control de intervalo nativo sigue su dirección confirmada. Los límites de conmutación de Room Assist siguen siendo los que mandan; la histéresis del suministro y las excepciones de habitación no se aplican por segunda vez.
 
 Durante la preparación anticipada con una compensación de consigna positiva configurada, Room Assist también incluye la solicitud temporal de calefacción o refrigeración de esa preparación en su demanda efectiva. Su fase ordinaria de histéresis se conserva por separado. Por ejemplo, un objetivo de calefacción de `21 °C` con margen de preparación `0.1 °C` puede solicitar calor hasta `20.9 °C`, aunque la fase ordinaria estuviera en reposo. En refrigeración hacia `24 °C` sucede lo equivalente en `24.1 °C`. La consigna temporal del equipo no es un nuevo objetivo de habitación. Cuando termina el extra, Room Assist retoma su demanda ordinaria, que puede detener o continuar la solicitud. El suministro sigue aplicando sus retardos, tiempos mínimos y agregación entre habitaciones existentes, sin una regla de preparación independiente.
 
@@ -100,7 +118,7 @@ Solo se utiliza la intención de control actual confirmada. Un objetivo asistido
 
 El objetivo corregido del termostato no se compara con un sensor externo de habitación. Room Assist puede dejar de solicitar suministro aunque el termostato siga comunicando el mismo objetivo ajustado.
 
-Sin Room Assist, el suministro sigue usando el objetivo comunicado por el termostato y su histéresis normal. Una compensación de preparación puede cambiar ese objetivo comunicado; al retirarla, el suministro evalúa el objetivo resultante de forma normal. Esta vía no añade prioridad de preparación ni retención especial de demanda.
+Sin Room Assist, el suministro usa la fuente de demanda configurada. Con **Histéresis**, una compensación de preparación puede cambiar la consigna del termostato que se usa para estimar la demanda. Con **Actividad del termostato**, la solicitud sigue la actividad que indica el termostato durante la preparación.
 
 <a id="equipment-shutdown"></a>
 
@@ -116,14 +134,14 @@ Cuando termina la demanda térmica conjunta, la **Retardo de apagado** empieza m
 
 Las salidas protegen equipos distintos. Sus mínimos de apagado empiezan en sus propias transiciones de modo o interruptor, por lo que las esperas coordinadas no siempre son un único máximo universal. El control automático no acorta una protección válida de una salida física porque otra haya terminado de esperar.
 
-Si se pierde el sensor de habitación, Room Assist devuelve el equipo al modo y objetivo programados actuales cuando lo permite la protección de arranque. El Suministro solo vuelve a su estimación nativa normal tras aceptarse esa restauración. Si tampoco hay lecturas nativas utilizables, la demanda es desconocida. Una suspensión manual del Suministro permanece suspendida durante todo el proceso.
+Si se pierde el sensor de habitación, Room Assist devuelve el equipo al modo y la consigna programados cuando lo permite la protección de arranque. El suministro vuelve a usar la fuente de demanda configurada al aceptarse ese restablecimiento. Si sus lecturas no son utilizables, la demanda es desconocida. Si el suministro estaba suspendido manualmente, sigue suspendido durante todo el proceso.
 
 Usa el interruptor para una **fuente compartida distinta**, como un relé de solicitud de caldera. Un interruptor que apaga indirectamente el mismo equipo gestionado crea dos vías de órdenes para un dispositivo y no se admite como segundo actuador de apagado. Velair no puede deducir relaciones físicas arbitrarias entre un interruptor y un equipo. El gráfico de Room Assist separa las solicitudes del equipo y los estados de las fuentes asociadas; una orden aceptada o un estado encendido no prueban flujo de calor, apertura de válvula ni funcionamiento físico del compresor.
 
 <a id="timing-and-manual-control"></a>
 ## Temporización y control manual
 
-**Retardo de encendido** requiere demanda estimada continua antes de arrancar. Si desaparece o se vuelve desconocida, se reinicia la cuenta. Pertenece al suministro: una habitación puede dejar de solicitar mientras otra continúa sin reiniciarla. **Tiempo mínimo apagado** retrasa el arranque desde que se apaga el interruptor. Cuando aparece demanda, se espera el mayor de estos tiempos: el **tiempo mínimo apagado restante** o el **retardo de encendido completo**. No se suman.
+**Retardo de encendido** requiere demanda continua antes de arrancar. Si desaparece o se vuelve desconocida, se reinicia la cuenta. Pertenece al suministro: una habitación puede dejar de solicitar mientras otra continúa sin reiniciarla. **Tiempo mínimo apagado** retrasa el arranque desde que se apaga el interruptor. Cuando aparece demanda, se espera el mayor de estos tiempos: el **tiempo mínimo apagado restante** o el **retardo de encendido completo**. No se suman.
 
 Por ejemplo, con un mínimo apagado de 60 segundos y un retardo de encendido de 20:
 
@@ -143,12 +161,12 @@ Un apagado manual más reciente tiene prioridad frente a un guardado o reanudaci
 
 Un interruptor no disponible o una orden fallida aparecen en el suministro. Los intentos de entrega están limitados y no se repiten con cada actualización de sensor. Que Home Assistant acepte una orden no demuestra que el equipo físico haya funcionado.
 
-Los suministros importados quedan deshabilitados y suspendidos. Revisa salida y habitaciones, habilita el suministro, guarda y reanuda expresamente el control cuando corresponda.
+Los suministros importados quedan deshabilitados y suspendidos. Revisa la salida, las habitaciones y las fuentes de demanda, habilita el suministro, guarda y reanuda expresamente el control automático cuando corresponda. Las copias que incluyen fuentes de demanda configuradas usan el modelo portátil 34.
 
 <a id="supply-correction-notices"></a>
 ## Avisos de corrección del suministro
 
-Si el control automático está activo, Home Assistant informa que el interruptor está encendido y no hay demanda estimada, Velair solicita el apagado tras aplicar el retardo configurado. Si el encendido comunicado no tiene una orden de Velair asociada y Home Assistant informa de una transición a apagado que corresponde a su solicitud, Velair emite un aviso individual. La corrección solo cuenta si el contexto de Home Assistant vincula el apagado comunicado con la solicitud y se sabe que no hay demanda.
+Si el control automático está activo, Home Assistant informa que el interruptor está encendido y no hay demanda, Velair solicita el apagado tras aplicar el retardo configurado. Si el encendido comunicado no tiene una orden de Velair asociada y Home Assistant informa de una transición a apagado que corresponde a su solicitud, Velair emite un aviso individual. La corrección solo cuenta si el contexto de Home Assistant vincula el apagado comunicado con la solicitud y se sabe que no hay demanda.
 
 Tres correcciones del mismo suministro e interruptor en diez minutos generan un aviso de correcciones repetidas. Los avisos de corrección individual, correcciones repetidas y pausa tienen cada uno su propia notificación y un límite independiente de una cada 15 minutos por suministro e interruptor. Reasignar el interruptor reinicia el recuento de correcciones repetidas. Velair publica una notificación persistente de Home Assistant. Si la integración de Actividad está disponible, también añade una entrada del interruptor en **Actividad**.
 

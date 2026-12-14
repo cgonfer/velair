@@ -1,14 +1,15 @@
 import { presetActionLabel, renderPresetReference, type PresetIdentity } from "./preset-reference";
 import { renderPreconditioningOffset } from "./preconditioning-offset";
-import { controlUnitId, controlUnitZone, controlUnitNameContext } from "../domain/control-units";
+import { controlUnitId, controlUnitZone, controlUnitNameContext, controlUnitState } from "../domain/control-units";
+import { overviewEquipmentIndicator } from "../domain/overview-equipment";
 import { renderEntityNameContext } from "./entity-name";
 import { climateRequiresRangeTarget } from "../domain/climate";
 import { dateLocale } from "../domain/formatters";
-import { asClimateDisplayHost, formatEventActionForHost } from "../controllers/climate-display";
 import { renderOverviewTimelineGraphic, overviewTimelineGraphicClasses } from "./timeline-block-graphic";
 import { dependencyReasonDetailKeys, dependencyReasonKeys, renderPreconditioningDependency } from "./preconditioning-dependency";
 import { html, nothing } from "lit";
-import { ACTION_TURN_OFF } from "../constants";
+import { ACTION_SET_CLIMATE_OPTIONS, ACTION_SET_HVAC_MODE, ACTION_TURN_OFF } from "../constants";
+import { everydayTimelineSetpoint, everydayTimelineSetpointColor } from "../domain/everyday-timeline";
 import {
   activePauseOverrideForEntity,
   activeOverrideEntityIds,
@@ -52,7 +53,10 @@ import { renderPlannedReturnOverview, renderPlannedReturnZoneSignal } from "./pl
 import { plannedReturnSetupName } from "./planned-return-visibility";
 import { plannedReturnPreparationReasons } from "./planned-return-preparation-view";
 import type { VelairViewHost } from "../host-types";
-import type { ComfortAssessment, EffectiveNextEvent, ExternalExecutionInfo, RoomSensorAssistStatus, ScheduleBlock, ScheduleEvent, ScheduleZone, ZoneRuntimeStatus } from "../types";
+import type {
+  ComfortAssessment, EffectiveNextEvent, EverydayTimelineLabels, EverydayTimelineTemperatureColors, ExternalExecutionInfo,
+  RoomSensorAssistStatus, ScheduleBlock, ScheduleEvent, ScheduleZone, ZoneRuntimeStatus,
+} from "../types";
 
 type OverviewViewHost = VelairViewHost;
 type OverviewSchedulerState = "running" | "paused" | "stopped";
@@ -558,6 +562,7 @@ function renderOverviewZoneProfile(host: OverviewViewHost, entityId: string) {
 }
 
 function renderOverviewStateBadge(host: OverviewViewHost, entityId: string, status: ZoneRuntimeStatus, presentation: { icon: string; key: string }) {
+  const manual = status.control_mode === "manual" || status.manual_control?.active === true;
   let detail = "";
   if (status.state === "paused") detail = status.until ? host._t("overviewZoneResumes", { time: host._formatDateTime(status.until) }) : host._t("overviewZoneUntilResumed");
   if (status.state === "boost" && status.until) detail = host._t("overviewZoneUntil", { time: host._formatDateTime(status.until) });
@@ -566,33 +571,59 @@ function renderOverviewStateBadge(host: OverviewViewHost, entityId: string, stat
     const next = host._data?.next_events?.find((event) => event.entity_id === controlUnitId(host._data, entityId));
     detail = next?.when ? host._t("overviewZoneNextAt", { time: host._formatDateTime(next.when) }) : "";
   }
-  const stateLabel = host._t(presentation.key as never);
+  const stateLabel = host._t(status.state === "idle" && !manual ? "overviewEquipmentNoSchedule" : presentation.key as never);
   const physical = host.hass?.states?.[entityId];
   const memberUnavailable = controlUnitId(host._data, entityId) !== entityId
     && (!physical || ["unknown", "unavailable"].includes(physical.state ?? ""));
-  const action = status.state === "externally_managed" || memberUnavailable
+  const climate = controlUnitState(host._data, host.hass, entityId);
+  const unavailable = memberUnavailable || Boolean(climate && ["unknown", "unavailable"].includes(climate.state ?? ""));
+  const external = controlUnitZone(host._data, entityId)?.execution?.type === "external";
+  const equipment = external || unavailable ? undefined : overviewEquipmentIndicator(
+    status, climate, host._data?.room_sensor_assist?.[controlUnitId(host._data, entityId)],
+    (host._data?.global?.mode === undefined || host._data.global.mode === "auto")
+      && controlUnitZone(host._data, entityId)?.enabled !== false, Date.now(),
+  );
+  const action = status.state === "externally_managed" || unavailable
     ? undefined
-    : climateHvacAction(asOverviewDataHost(host), entityId);
+    : climate?.state === "off" ? "off" : climateHvacAction(asOverviewDataHost(host), entityId);
   const actionPresentation = action ? hvacActionPresentation[action] : undefined;
-  const activityIcon = memberUnavailable ? "mdi:alert-circle-outline" : action === "idle"
+  const activityIcon = unavailable ? "mdi:alert-circle-outline" : equipment?.icon ?? (action === "idle"
     ? presentation.icon
-    : actionPresentation?.icon ?? presentation.icon;
-  const primaryLabel = memberUnavailable ? host._t("roomGroupUnavailable") : action ? asOverviewDataHost(host)._hvacActionLabel(action) : stateLabel;
+    : actionPresentation?.icon ?? presentation.icon);
+  const primaryLabel = unavailable ? host._t(memberUnavailable ? "roomGroupUnavailable" : "overviewEquipmentUnavailable")
+    : equipment ? host._t(equipment.key, equipment.mode ? { mode: host._modeLabel(equipment.mode) } : {})
+    : action ? asOverviewDataHost(host)._hvacActionLabel(action) : stateLabel;
+  const reportedMode = !external && controlUnitId(host._data, entityId) !== entityId
+    ? unavailable ? undefined : climate?.state : status.hvac_mode;
   const contextParts = [
-    ...(action || memberUnavailable ? [stateLabel] : []),
-    ...(status.hvac_mode ? [host._modeLabel(status.hvac_mode)] : []),
+    ...(action || equipment || unavailable ? [stateLabel] : []),
+    ...(equipment?.tone === "wait" && action && action !== "off" && action !== "idle"
+      ? [asOverviewDataHost(host)._hvacActionLabel(action)]
+      : reportedMode ? [host._modeLabel(reportedMode)] : []),
   ];
   const context = contextParts.join(" · ");
-  const accessibleParts = [primaryLabel, context, detail].filter(Boolean);
+  let timing = "";
+  if (equipment?.detailKey) {
+    detail = equipment.key === "overviewEquipmentOffManual"
+      ? manualControlSessionDetail(host, status)
+      : [host._t(equipment.detailKey), equipment.key === "overviewEquipmentOff" ? detail : ""].filter(Boolean).join(" · ");
+  }
+  if (equipment?.pendingUntil) timing = host._t("overviewEquipmentEligibleIn", {
+    time: host._formatRemaining(Math.max(0, Date.parse(equipment.pendingUntil) - Date.now())),
+  });
+  if (equipment?.resumeTemperature !== undefined) timing = host._t("overviewEquipmentResumeAt", {
+    temperature: host._formatTemperature(equipment.resumeTemperature, entityId),
+  });
+  const accessibleParts = [primaryLabel, context, detail, timing].filter(Boolean);
   const actionClasses = action
     ? ` action-${action}${actionPresentation?.styleAction ? ` action-${actionPresentation.styleAction}` : ""}`
     : "";
   return html`<section
     class=${`overview-zone-activity state-${status.state}${actionClasses}`}
+    data-equipment-tone=${equipment?.tone ?? nothing}
     aria-label=${accessibleParts.join(". ")}
     title=${accessibleParts.join(" · ")}
   >
-    <span class="overview-zone-activity-icon"><ha-icon icon=${activityIcon}></ha-icon></span>
     <span class="overview-zone-activity-copy">
       <span class=${`overview-zone-activity-summary${contextParts.length > 1 ? " stacked" : ""}`}>
         <strong>${primaryLabel}</strong>
@@ -602,7 +633,9 @@ function renderOverviewStateBadge(host: OverviewViewHost, entityId: string, stat
         ` : nothing}
       </span>
       ${detail ? html`<small class="overview-zone-activity-detail">${detail}</small>` : nothing}
+      ${timing ? html`<small class="overview-zone-activity-timing">${timing}</small>` : nothing}
     </span>
+    <span class="overview-zone-activity-icon"><ha-icon icon=${activityIcon} aria-hidden="true"></ha-icon></span>
   </section>`;
 }
 
@@ -1017,7 +1050,12 @@ export function renderOverviewTimelines(host: OverviewViewHost, zoneIds: string[
   `;
 }
 
-type EverydayTimelinePresentation = { formatTemperature: (value: number) => string };
+type EverydayTimelinePresentation = {
+  formatTemperature: (value: number) => string;
+  labels: EverydayTimelineLabels;
+  unit: string;
+  colors?: EverydayTimelineTemperatureColors;
+};
 
 export function renderOverviewTimelineTrack(
   host: OverviewViewHost,
@@ -1149,18 +1187,20 @@ export function renderOverviewTimelineBlock(
   timelineBlock: ReadonlyTimelineBlock,
   everyday?: EverydayTimelinePresentation,
 ) {
-  const label = overviewTimelineBlockLabel(host, entityId, timelineBlock.block, everyday);
-  const modeLabel = overviewTimelineBlockModeLabel(host, entityId, timelineBlock.block);
-  const detail = everyday
-    ? [modeLabel, timelineInterval(host, timelineBlock), label].filter(Boolean).join(" · ")
-    : overviewTimelineBlockDetail(host, entityId, timelineBlock.block);
+  const { block } = timelineBlock;
+  const presentation = everyday && everydayTimelineBlockPresentation(host, entityId, timelineBlock, everyday);
+  const label = presentation ? presentation.label : overviewTimelineBlockLabel(host, entityId, block);
+  const modeLabel = presentation ? presentation.secondary : overviewTimelineBlockModeLabel(host, entityId, block);
+  const detail = presentation ? presentation.detail : overviewTimelineBlockDetail(host, entityId, block);
+  const color = presentation && presentation.color;
   const blockClass = overviewTimelineGraphicClasses(timelineBlock.block, timelineBlock.left, timelineBlock.width);
 
   return html`
     <button
       class=${blockClass}
       type="button"
-      style=${`left: ${timelineBlock.left}%; width: ${timelineBlock.width}%;`}
+      data-setpoint-color=${color || nothing}
+      style=${`left: ${timelineBlock.left}%; width: ${timelineBlock.width}%;${color ? `--everyday-timeline-color: ${color};` : ""}`}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
@@ -1182,10 +1222,19 @@ export function renderOverviewTimelineBoost(
     hvac_mode: boostBlock.block.hvac_mode ?? host.hass?.states?.[entityId]?.state,
   });
   const formatTemperature = everyday?.formatTemperature ?? ((value: number) => host._formatTemperature(value, entityId));
-  const boostDetail = boostDetailText(asOverviewDataHost(host), entityId, override, everyday?.formatTemperature);
+  const setpoint = everydayTimelineSetpoint(boostBlock.block);
+  const target = setpoint ? (setpoint[1] === undefined ? formatTemperature(setpoint[0])
+    : formatOverviewRange(host, setpoint[0], setpoint[1], entityId, formatTemperature)) : "";
+  const mode = boostBlock.block.hvac_mode ? host._modeLabel(boostBlock.block.hvac_mode) : "";
+  const until = typeof override.until === "string" ? Date.parse(override.until) : NaN;
+  const remaining = Number.isFinite(until) ? host._formatRemaining(Math.max(0, until - host._currentTimelineNow().getTime())) : "";
   const detail = everyday
-    ? [host._t("boostActive"), timelineInterval(host, boostBlock), boostDetail].join(" · ")
-    : `${host._t("boostActive")} - ${host._formatScheduleTime(boostBlock.block.start)} - ${host._formatScheduleTime(timelineClockTime(boostBlock.endMinute))} - ${boostDetail}`;
+    ? [timelineInterval(host, boostBlock), host._t("boostActive"), mode, target,
+      remaining ? `${host._t("boostUntil")}: ${remaining}` : ""].filter(Boolean).join(" · ")
+    : `${host._t("boostActive")} - ${host._formatScheduleTime(boostBlock.block.start)} - ${host._formatScheduleTime(timelineClockTime(boostBlock.endMinute))} - ${boostDetailText(asOverviewDataHost(host), entityId, override)}`;
+  const everydayLabel = !target ? host._t("boostActive")
+    : everyday?.labels === "mode" ? mode || host._t("keepMode") : target;
+  const everydaySecondary = target && everyday?.labels === "both" ? mode : "";
 
   return html`
     <button
@@ -1199,7 +1248,8 @@ export function renderOverviewTimelineBoost(
     >
       <span class="overview-timeline-block-main">
         <ha-icon icon="mdi:lightning-bolt"></ha-icon>
-        ${Number.isFinite(boostBlock.block.temperature)
+        ${everyday ? html`<span>${everydayLabel}</span>${everydaySecondary ? html`<small>${everydaySecondary}</small>` : nothing}`
+          : Number.isFinite(boostBlock.block.temperature)
           ? html`<span>${formatTemperature(Number(boostBlock.block.temperature))}</span>`
           : Number.isFinite(boostBlock.block.target_temp_low) && Number.isFinite(boostBlock.block.target_temp_high)
             ? html`<span>${formatOverviewRange(
@@ -1224,10 +1274,11 @@ export function renderOverviewTimelinePause(
   everyday = false,
 ) {
   const detail = [
+    everyday ? timelineInterval(host, pauseBlock) : "",
     host._t("pauseActive"),
     manualZonePause ? host._t("manualAdjustment") : "",
     pauseDetailText(asOverviewDataHost(host), override),
-  ].filter(Boolean).join(" - ");
+  ].filter(Boolean).join(everyday ? " · " : " - ");
 
   return html`
     <button
@@ -1254,11 +1305,36 @@ export function overviewTimelineBlockLabel(
   host: OverviewViewHost,
   entityId: string,
   block: ScheduleBlock,
-  everyday?: EverydayTimelinePresentation,
 ): string {
-  const event = overviewTimelineEvent(entityId, block);
-  return everyday ? formatEventActionForHost(asClimateDisplayHost(host), event, everyday.formatTemperature)
-    : host._formatEventAction(event);
+  return host._formatEventAction(overviewTimelineEvent(entityId, block));
+}
+
+function everydayTimelineBlockPresentation(
+  host: OverviewViewHost,
+  entityId: string,
+  timelineBlock: ReadonlyTimelineBlock | TimelineCarryOverBlock,
+  everyday: EverydayTimelinePresentation,
+  continuation?: string,
+) {
+  const { block } = timelineBlock;
+  const off = block.action === ACTION_TURN_OFF || block.hvac_mode === "off";
+  const mode = !off && !block.temperature_only && block.hvac_mode ? host._modeLabel(block.hvac_mode) : "";
+  const setpoint = everydayTimelineSetpoint(block);
+  const target = setpoint ? (setpoint[1] === undefined ? everyday.formatTemperature(setpoint[0])
+    : formatOverviewRange(host, setpoint[0], setpoint[1], entityId, everyday.formatTemperature)) : "";
+  const action = off ? host._t("plannedReturnEffectTurnOff")
+    : block.action === ACTION_SET_HVAC_MODE ? host._t("everydayTimelineChangeMode")
+    : block.action === ACTION_SET_CLIMATE_OPTIONS ? overviewTimelineBlockLabel(host, entityId, block)
+    : host._t(block.temperature_only ? "temperatureOnly" : "setTemperature");
+  const modeLabel = mode || host._t(block.temperature_only ? "temperatureOnly" : "keepMode");
+  const label = target ? (everyday.labels === "mode" ? modeLabel : target)
+    : block.action === ACTION_SET_HVAC_MODE && mode ? host._t("everydayTimelineSwitchMode", { mode }) : action;
+  return {
+    label,
+    secondary: target && everyday.labels === "both" ? modeLabel : "",
+    detail: [timelineInterval(host, timelineBlock), action, mode, target, continuation].filter(Boolean).join(" · "),
+    color: everydayTimelineSetpointColor(setpoint, everyday.unit, everyday.colors),
+  };
 }
 
 export function overviewTimelineBlockModeLabel(host: OverviewViewHost, entityId: string, block: ScheduleBlock): string {
@@ -1301,15 +1377,15 @@ export function renderOverviewTimelineCarryOver(
   carryOver: TimelineCarryOverBlock,
   everyday?: EverydayTimelinePresentation,
 ) {
-  const label = overviewTimelineBlockLabel(host, entityId, carryOver.block, everyday);
-  const modeLabel = overviewTimelineBlockModeLabel(host, entityId, carryOver.block);
   const continuation = host._t("timelineContinuesFrom", {
     day: host._shortWeekdayName(carryOver.sourceWeekday),
     time: host._formatScheduleTime(carryOver.block.start),
   });
-  const detail = everyday
-    ? [modeLabel, timelineInterval(host, carryOver), label, continuation].filter(Boolean).join(" · ")
-    : [continuation, label, modeLabel].filter(Boolean).join(" - ");
+  const presentation = everyday && everydayTimelineBlockPresentation(host, entityId, carryOver, everyday, continuation);
+  const label = presentation ? presentation.label : overviewTimelineBlockLabel(host, entityId, carryOver.block);
+  const modeLabel = presentation ? presentation.secondary : overviewTimelineBlockModeLabel(host, entityId, carryOver.block);
+  const color = presentation && presentation.color;
+  const detail = presentation ? presentation.detail : [continuation, label, modeLabel].filter(Boolean).join(" - ");
   const blockClass = [
     "overview-timeline-block",
     "overview-timeline-carry-over",
@@ -1323,7 +1399,8 @@ export function renderOverviewTimelineCarryOver(
     <button
       class=${blockClass}
       type="button"
-      style=${`left: 0%; width: ${carryOver.width}%;`}
+      data-setpoint-color=${color || nothing}
+      style=${`left: 0%; width: ${carryOver.width}%;${color ? `--everyday-timeline-color: ${color};` : ""}`}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>

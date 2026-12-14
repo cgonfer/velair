@@ -5,10 +5,10 @@ Translations: [English original](shared-climate-supply.md) · [Español](shared-
 ---
 <!-- velair-docs:end -->
 
-Shared climate supply estimates whether associated thermostats need heating or
-cooling and controls one shared `switch`, such as a boiler request relay. It is
-optional and disabled until you explicitly enable a supply in **Supply control**.
-The estimate does not confirm valve opening, water flow, or physical heating.
+Shared climate supply controls one shared `switch`, such as a boiler request relay,
+based on demand from its associated thermostats. Velair can estimate demand from
+room temperatures or use the activity reported by the thermostats. Enable a
+supply in **Supply control** when its configuration is ready.
 
 ## Configure a supply
 
@@ -57,17 +57,31 @@ waits while a save or resume request is in progress.
 
 Returning every edited value to its saved value clears the draft, so live
 configuration updates and **Resume automatic control** become available again.
-Saved edits reach other connected panels even when the estimated demand does
+Saved edits reach other connected panels even when demand does
 not change.
 
-Choose the supply's hysteresis mode and values. Each associated thermostat inherits
-the mode; you can override its numeric values without configuring another mode.
+Set the supply's **Demand source** in **Demand and hysteresis**.
+
+- **Hysteresis** is the default. Velair compares room temperature with the target
+  to estimate when to request or stop heating or cooling.
+- **Thermostat activity** follows reported heating or cooling. Choose this option
+  only after confirming that the thermostat reports **Heating** or **Cooling**
+  while the shared supply is still off.
+
+Each associated thermostat defaults to **Use supply demand source**. You can set
+a different source in **Associated thermostats**. For a thermostat that cannot
+report demand before the supply starts, select **Use hysteresis** for that thermostat.
+
+For thermostats using **Hysteresis**, choose the supply's hysteresis mode and
+distances. Each thermostat inherits the mode and can override its numeric values.
 In each selected thermostat row, **Thermostat hysteresis** chooses **Use supply
-hysteresis** or **Custom hysteresis values**. The selector aligns with the
-thermostat checkbox/name; numeric exceptions and effective limits appear below.
+hysteresis** or **Custom hysteresis values**. The numeric exceptions and effective
+limits appear below the thermostat's demand source.
 In **Custom hysteresis** mode, each of the two values can inherit independently. Values are temperature
 differences in the panel's current temperature unit; changing units converts
 these differences without treating them as absolute temperatures.
+Switching a thermostat to **Thermostat activity** retains its saved hysteresis
+values for later use.
 
 Numeric fields report invalid values as you edit. Hysteresis values must be
 finite and non-negative; leaving a thermostat exception empty inherits the
@@ -96,8 +110,8 @@ of thermostats requesting supply, and the automatic-control state, including
 minimum-off or switch-off waits. A request and an On switch do not confirm
 physical heating, cooling, valve opening or flow.
 
-When demand is evaluated and its readings are available, each thermostat has a
-temperature line showing its current reading, effective target and start/stop
+When demand is evaluated from temperature and its readings are available, the
+thermostat has a line showing its current reading, effective target and start/stop
 thresholds. A hatched band using the same theme colour as Room Assist marks the
 interval between the two limits, independently of whether supply is requested.
 When the room requests supply, a thin coloured arrow lies on the temperature
@@ -119,6 +133,14 @@ cooling. Once the reading passes it into the retained band, **Restarts at**
 identifies the boundary for the next cycle. With no demand, **Starts at** is
 highlighted and the other boundary uses a neutral limit label. Coincident limits
 share a single marker. Unknown demand stays neutral without assuming a request.
+
+For thermostats using **Thermostat activity**, the temperature line shows the
+current reading and the thermostat's reported target or target range when
+available. Orange waves mark a heating request and blue waves mark a cooling
+request. They pulse once when a new request arrives while you are viewing the
+monitor, then stay still until the request ends. With reduced motion enabled,
+the waves are always still. The supply summary separately shows the observed
+switch state and any timing delay. Missing activity is shown as unknown.
 
 When Room Assist owns demand, the monitor identifies that source and uses its
 room sensor and committed control limits instead of treating a corrected
@@ -148,7 +170,7 @@ temperature differences; thermostat overrides inherit the supply values unless
 you choose custom values. The examples below use different values to show
 each mode clearly.
 
-For ordinary thermostats, hysteresis defines a start threshold and a stop
+When **Hysteresis** is the demand source, it defines a start threshold and a stop
 threshold. Between them, previous demand is retained. All comparisons include
 the threshold itself. These examples use a 22 °C target:
 
@@ -208,14 +230,35 @@ with a **Reference setpoint** selected in **Settings → Managed climates**, sup
 control uses that same selected boundary and the fixed mode's direction. An
 ambiguous target cannot request supply.
 
+## How thermostat activity works
+
+In Home Assistant, open **Developer tools → States** and find the thermostat's
+`climate` entity. Check that its `hvac_action` attribute changes to `heating` or
+`cooling`, as appropriate, while the shared supply is still off. Confirm this
+before choosing **Thermostat activity**. A thermostat that only reports the action
+after the supply starts needs a different demand source to start that supply.
+
+An available thermostat in a compatible HVAC mode requests supply when its action
+matches the supply purpose. An idle thermostat does not request supply. A missing
+or unrecognized action is unknown demand and cannot request supply. Velair keeps
+using the chosen source. To use temperature for this thermostat, select
+**Use hysteresis** in its thermostat row. Other thermostats with valid demand can
+still request supply.
+
+When a room group uses **Thermostat activity**, Velair checks the group's selected
+delivery thermostat or all delivery thermostats, according to its delivery mode.
+Any matching active member can request supply. If none requests supply and one
+of those activity readings is unknown, the room group's demand is unknown.
+
 ## Room Assist
 
 A blue information panel at the top of **Demand and hysteresis**, before the mode
 selector, explains Room Assist's priority and when the supply hysteresis applies.
 
 When Room Assist owns a room's active target, shared supply follows its confirmed
-effective demand. During ordinary regulation, fixed heating's `towards_upper`
-phase requests heat and fixed cooling's `towards_lower` phase requests cooling.
+effective demand regardless of the configured source. During ordinary regulation,
+fixed heating's `towards_upper` phase requests heat and fixed cooling's
+`towards_lower` phase requests cooling.
 Native range control follows its committed direction. Room Assist's switching
 limits remain authoritative; supply hysteresis and room overrides are not applied
 a second time.
@@ -238,10 +281,10 @@ The corrected thermostat target is not compared against an external room sensor.
 Room Assist can stop requesting supply even while the thermostat still reports
 the same adjusted target.
 
-Without Room Assist, supply keeps using the thermostat's reported target and its
-normal supply hysteresis. A preparation offset can change that reported target;
-removing it lets supply evaluate the resulting target normally. No preparation
-priority or special demand retention is added to this path.
+Without Room Assist, supply uses the configured demand source. When using
+**Hysteresis**, a preparation offset can change the thermostat target used to
+estimate demand. When using **Thermostat activity**, the request follows the
+thermostat's reported action during preparation.
 
 ### Equipment shutdown
 
@@ -277,9 +320,9 @@ universal maximum. Automatic control does not shorten a valid physical-output
 protection just because another output has finished waiting.
 
 If the room sensor is lost, Room Assist returns the climate to its current
-scheduled mode and target when start protection allows. Supply switches to its
-ordinary native estimate only after that restoration is accepted. If native
-readings are also unusable, demand is unknown. A manual suspension of Supply
+scheduled mode and target when start protection allows. Supply returns to the
+configured demand source only after that restoration is accepted. If the readings
+for that source are unusable, demand is unknown. A manual suspension of Supply
 remains suspended throughout this process.
 
 Use the switch for a **distinct shared source**, such as a boiler request relay.
@@ -292,7 +335,7 @@ opening or physical compressor operation.
 
 ## Timing and manual control
 
-**Switch-on delay** requires continuous estimated demand before starting the supply.
+**Switch-on delay** requires continuous demand before starting the supply.
 If demand disappears or becomes unknown, the countdown resets. The countdown
 belongs to the supply: one room can stop requesting while another continues
 without restarting it. **Minimum time off** delays a new start after the switch
@@ -342,13 +385,14 @@ An unavailable switch or failed command is displayed in the supply. Delivery
 attempts are bounded and do not repeat on every sensor update. Home Assistant
 accepting a command does not prove that the physical equipment operated.
 
-Imported supplies are disabled and suspended. Review the output and rooms, enable
-the supply, save it, and explicitly resume automatic control when appropriate.
+Imported supplies are disabled and suspended. Review the output, rooms and demand
+sources, enable the supply, save it, and explicitly resume automatic control when
+appropriate. Backups that include configured demand sources use portable model 34.
 
 ## Supply correction notices
 
 When automatic control is active and Home Assistant reports the switch on while
-there is no estimated demand, Velair requests switch-off after applying the
+there is no demand, Velair requests switch-off after applying the
 configured delay. If the on report had no matching Velair command and Home
 Assistant reports an off transition that matches Velair's request, Velair posts
 an individual correction notice. A correction counts only when Home Assistant's

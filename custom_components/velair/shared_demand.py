@@ -23,12 +23,15 @@ from homeassistant.util import dt as dt_util
 from .const import SIGNAL_SCHEDULER_UPDATED
 from .shared_demand_config import normalize_groups
 from .shared_supply_notifications import SharedSupplyNotifications
-from .target_format_policy import selected_range_boundary
+from .target_format_policy import resolve_target_format_policy, selected_range_boundary
 
 _LOGGER = logging.getLogger(__name__)
 SIGNAL_SHARED_DEMAND_UPDATED = "velair_shared_demand_updated"
 SIGNAL_SHARED_DEMAND_LIVE_UPDATED = "velair_shared_demand_live_updated"
-_RELEVANT = ("current_temperature", "temperature", "target_temp_low", "target_temp_high", "temperature_unit", "supported_features", "hvac_modes")
+_RELEVANT = ("current_temperature", "temperature", "target_temp_low", "target_temp_high",
+             "temperature_unit", "supported_features", "hvac_modes", "hvac_action")
+_THERMAL_ACTION = {"heat": "heating", "cool": "cooling"}
+_HVAC_ACTIONS = ("heating", "cooling", "idle", "off", "fan", "drying", "preheating", "defrosting")
 
 
 def _utc_now() -> datetime:
@@ -61,15 +64,39 @@ def _control_settings(group: dict | None) -> dict | None:
     """Exclude metadata and dormant values from runtime invalidation."""
     if group is None:
         return None
-    control = {**group, "hysteresis_mode": group.get("hysteresis_mode", "at_target")}
-    control.pop("name", None)
-    if control["hysteresis_mode"] != "custom":
+    control = {key: value for key, value in group.items() if key not in ("name", "demand_source", "zones")}
+    mode = group.get("hysteresis_mode", "at_target")
+    control["hysteresis_mode"] = mode
+    zones = {}
+    uses_hysteresis = False
+    for entity, settings in group["zones"].items():
+        source = settings.get("demand_source", group.get("demand_source", "hysteresis"))
+        zones[entity] = {"demand_source": source}
+        if source == "hysteresis":
+            uses_hysteresis = True
+            fields = ("hysteresis", "hysteresis_stop") if mode == "custom" else ("hysteresis",)
+            zones[entity].update({field: settings[field] for field in fields if field in settings})
+    control["zones"] = zones
+    if mode != "custom" or not uses_hysteresis:
         control.pop("hysteresis_stop", None)
-        control["zones"] = {
-            entity: {key: value for key, value in settings.items() if key != "hysteresis_stop"}
-            for entity, settings in group["zones"].items()
-        }
+    if not uses_hysteresis:
+        control.pop("hysteresis", None)
+        control.pop("hysteresis_mode", None)
     return control
+
+
+def _reported_demand(state, direction: str) -> tuple[bool | None, str | None]:
+    """Interpret a physical thermostat's reported action for this supply."""
+    if state is None or state.state in ("unknown", "unavailable"):
+        return None, "unavailable"
+    if state.state == "off":
+        return False, "off"
+    action = state.attributes.get("hvac_action")
+    if action not in _HVAC_ACTIONS:
+        return None, "missing_hvac_action"
+    if state.state not in (direction, "heat_cool", "auto"):
+        return False, "incompatible_mode"
+    return action == _THERMAL_ACTION[direction], None
 
 
 class SharedDemandController:
@@ -524,7 +551,9 @@ class SharedDemandController:
                                 if zone is None:
                                     zone = {"demand": None, "source": "estimated", "reason": status["status"]}
                                 if "temperature" not in zone:
-                                    zone = {**zone, **self._zone_observation(entity)}
+                                    zone = {**zone, **self._zone_observation(
+                                        entity, include_thermostat_target=zone.get("source") == "thermostat_activity",
+                                    )}
                                 zones[entity] = zone
                             live_statuses[group_id] = {**status, "zones": zones}
                     live_changed = live_statuses != self._live_status or not self._live_initialized
@@ -634,7 +663,7 @@ class SharedDemandController:
         reader = getattr(self._scheduler, "climate_state", None)
         return reader(entity_id) if callable(reader) else self._hass.states.get(entity_id)
 
-    def _zone_observation(self, entity_id: str) -> dict:
+    def _zone_observation(self, entity_id: str, *, include_thermostat_target: bool = False) -> dict:
         """Observe real readings without evaluating demand or corrected targets."""
         state = self._zone_state(entity_id)
         if entity_id not in self._data.get("zones", {}) or state is None or state.state in ("unknown", "unavailable"):
@@ -644,16 +673,50 @@ class SharedDemandController:
             return {"source": "room_assist", **{
                 key: assist[key] for key in ("temperature", "temperature_unit", "sensor_entity_id")
                 if key in assist}} if assist.get("valid") else {}
+        observations = self._thermostat_targets(entity_id, state) if include_thermostat_target else {}
         current = _finite(state.attributes.get("current_temperature"))
-        if current is None:
+        if current is not None:
+            rooms = self._data.get("room_groups", {})
+            observations["temperature"] = current
+            observations["sensor_entity_id"] = rooms.get(entity_id, {}).get("temperature_entity_id", entity_id)
+        if observations:
+            observations["temperature_unit"] = state.attributes.get("temperature_unit", getattr(
+                getattr(getattr(self._hass, "config", None), "units", None), "temperature_unit", None))
+        return observations
+
+    def _thermostat_targets(self, entity_id: str, state) -> dict:
+        """Expose the reported setpoint shape for display on the activity graph."""
+        scalar = _finite(state.attributes.get("temperature"))
+        low = _finite(state.attributes.get("target_temp_low"))
+        high = _finite(state.attributes.get("target_temp_high"))
+        policy = resolve_target_format_policy(entity_id, state.attributes, self._data["zones"][entity_id])
+        if state.state in policy.get("invalid_modes", []):
             return {}
-        unit = state.attributes.get("temperature_unit", getattr(
-            getattr(getattr(self._hass, "config", None), "units", None), "temperature_unit", None))
-        source = self._data.get("room_groups", {}).get(entity_id, {}).get("temperature_entity_id", entity_id)
-        return {"temperature": current, "temperature_unit": unit, "sensor_entity_id": source}
+        target_format = policy.get("formats_by_mode", {}).get(state.state)
+        if target_format == "range" or (target_format != "single" and scalar is None):
+            return {"target_low": low, "target_high": high} if low is not None and high is not None and low <= high else {}
+        if scalar is not None and (target_format == "single" or (low is None and high is None)):
+            return {"target": scalar}
+        return {}
+
+    def _activity_demand(self, entity_id: str, direction: str) -> dict:
+        """Aggregate actual delivery members without using synthetic group action."""
+        members = (
+            self._scheduler.physical_members(entity_id)
+            if entity_id in self._data.get("room_groups", {}) else [entity_id]
+        )
+        reports = [_reported_demand(self._hass.states.get(member), direction) for member in members]
+        if any(demand is True for demand, _ in reports):
+            demand, reason = True, None
+        elif not reports or any(demand is None for demand, _ in reports):
+            demand = None
+            reason = "missing_hvac_action" if (None, "missing_hvac_action") in reports else "unavailable"
+        else:
+            reasons = {reason for _, reason in reports}
+            demand, reason = False, reasons.pop() if len(reasons) == 1 else None
+        return {"demand": demand, "source": "thermostat_activity", "reason": reason}
 
     def _zone_demand(self, group: dict, entity_id: str, settings: dict) -> dict:
-        state = self._zone_state(entity_id)
         direction = group["direction"]
         key = (group["id"], entity_id)
         def unknown(reason):
@@ -685,6 +748,11 @@ class SharedDemandController:
                     "hold_until": assist.get("hold_until") if compatible and not thermal else None,
                     "equipment_state": assist.get("equipment_state"),
                     **reference, **thresholds}
+        source = settings.get("demand_source", group.get("demand_source", "hysteresis"))
+        if not assist.get("active") and source == "thermostat_activity":
+            self._phases.pop(key, None)
+            return self._activity_demand(entity_id, direction)
+        state = self._zone_state(entity_id)
         if state is None or state.state in ("unknown", "unavailable"):
             return unknown("unavailable")
         if state.state == "off":
@@ -860,7 +928,7 @@ class SharedDemandController:
         if group_id in self._external_ons and not self._notice_eligible(group):
             self._external_ons.pop(group_id, None)
         status = {"enabled": group["enabled"], "suspended": group["suspended"] or group_id in self._safety_suspended,
-                  "switch_entity_id": output, "output_state": actual, "demand": False,
+                  "switch_entity_id": output, "direction": group["direction"], "output_state": actual, "demand": False,
                   "status": "disabled", "zones": {}, "pending_until": None}
         if status["suspended"]:
             reason = "external_off" if group_id in self._safety_suspended else group.get("suspension_reason")

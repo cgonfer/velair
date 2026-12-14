@@ -600,7 +600,7 @@ its absence when using an older backend.
     "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.10"
+    "integration": "1.9.3-beta.11"
   }
 }
 ```
@@ -2362,6 +2362,22 @@ mode changes. Heating starts at target minus start and stops at target plus stop
 cooling reverses the signs. Stop wins at equality when both offsets are zero.
 Room Assist's committed intent takes precedence over all three modes.
 
+Portable model 34 adds the optional `demand_source` field to supplies and
+thermostat overrides. Its values are `hysteresis` and `thermostat_activity`. A
+supply with no selection defaults to `hysteresis`. A thermostat with no selection
+inherits its supply's source. Numeric hysteresis overrides still apply when that
+thermostat uses `hysteresis` and are preserved while it uses activity. Exports
+without these fields continue to use model 33.
+
+With `thermostat_activity`, the controller uses the physical climate's
+`hvac_action` for the compatible supply direction. Room groups evaluate their
+delivery members and request supply if any member reports matching activity.
+The zone status source is `thermostat_activity`. An absent or unrecognized action
+produces `demand: null` with `reason: "missing_hvac_action"`. That zone makes no
+request and retains its configured source. Room Assist's committed demand still
+takes precedence. Attribute changes are processed through Home Assistant events
+and use the existing supply delays and output protection.
+
 `velair/update_shared_demand` accepts a complete `groups` array and optional
 `expected_revision`. `velair/resume_shared_demand` accepts `group_id` and optional
 `expected_revision`. Both require administrator access, reject data-operation or
@@ -2369,11 +2385,17 @@ temperature-migration blocks, validate backend-owned state and return the schedu
 response. Supply edits preserve an existing suspension; only resume clears it.
 
 The schedule response includes `shared_demand_status` keyed by supply ID, with
-`status`, `output_state`, `demand`, `suspended`, room demand explanations and any
-`pending_until` deadline. `cleanup:<switch>` entries expose pending retired-output
+`status`, `direction`, `output_state`, `demand`, `suspended`, room demand
+explanations and any `pending_until` deadline. `cleanup:<switch>` entries expose pending retired-output
 failures; `_configuration` exposes malformed stored setup. These are estimates
 and accepted service actions, not physical supply measurements. Status updates
 exclude measured-temperature-only notification changes and introduce no polling.
+
+For `thermostat_activity` zones, `velair/subscribe_shared_demand` may include the
+observed `temperature` and the thermostat's scalar `target` or complete native
+range (`target_low` and `target_high`). Each reading uses `temperature_unit`.
+The live monitor uses these values to position the readings while supply demand
+follows the reported HVAC activity.
 
 `status: "on_delay"` identifies demand confirmation; `minimum_off` identifies the
 minimum-off protection when that deadline is later. For either wait,

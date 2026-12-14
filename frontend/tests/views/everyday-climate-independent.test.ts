@@ -170,7 +170,7 @@ describe("Everyday climate dashboard acceptance", () => {
     expect(text(query(view, ".overview-timeline-tap-detail"))).toMatch(/0?0:00–0?9:30.*18,5 °C/);
     blocks[1].click();
     await settle(card);
-    expect(text(query(view, ".overview-timeline-tap-detail"))).toMatch(/Calor.*0?9:30–19:30.*21,5 °C/);
+    expect(text(query(view, ".overview-timeline-tap-detail"))).toMatch(/0?9:30–19:30.*Calor.*21,5 °C/);
     blocks[2].click();
     await settle(card);
     expect(text(query(view, ".overview-timeline-tap-detail"))).toContain("19:30–24:00");
@@ -255,6 +255,41 @@ describe("Everyday climate dashboard acceptance", () => {
     expect(activity().ariaLabel).toBe("Idle");
     expect(activity().dataset.tone).toBe("muted");
     expect(query<HTMLElement>(view, ".everyday").dataset.halo).toBe("idle");
+  });
+
+  it("opens Boost as a native modal and restores the trigger on browser cancel", async () => {
+    const prototype = HTMLDialogElement.prototype;
+    const originalShowModal = Object.getOwnPropertyDescriptor(prototype, "showModal");
+    const originalClose = Object.getOwnPropertyDescriptor(prototype, "close");
+    const showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+    const close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
+    Object.defineProperty(prototype, "showModal", { configurable: true, value: showModal });
+    Object.defineProperty(prototype, "close", { configurable: true, value: close });
+    try {
+      const mock = backend();
+      const { card, view } = await mount(mock, { selected_entity: bedroom, everyday_actions: [{ type: "boost" }] });
+      const trigger = query<HTMLButtonElement>(view, ".direct-command");
+      trigger.click();
+      await settle(card);
+      const dialog = query<HTMLDialogElement>(view, "dialog.dialog");
+      expect(showModal).toHaveBeenCalledOnce();
+      expect(dialog.open).toBe(true);
+      expect(view.activeElement).toBe(query(dialog, "h3"));
+      expect(query(dialog, ".dialog-fields").nextElementSibling).toBe(query(dialog, ".form-actions"));
+      const cancel = new Event("cancel", { cancelable: true });
+      dialog.dispatchEvent(cancel);
+      await settle(card);
+      expect(cancel.defaultPrevented).toBe(true);
+      expect(close).toHaveBeenCalledOnce();
+      expect(view.querySelector("dialog")).toBeNull();
+      expect(view.activeElement).toBe(trigger);
+      expect(mock.callService).not.toHaveBeenCalled();
+    } finally {
+      if (originalShowModal) Object.defineProperty(prototype, "showModal", originalShowModal);
+      else Reflect.deleteProperty(prototype, "showModal");
+      if (originalClose) Object.defineProperty(prototype, "close", originalClose);
+      else Reflect.deleteProperty(prototype, "close");
+    }
   });
 
   it("uses the backend expiry target instead of the current override and gives indefinite pauses no date", async () => {

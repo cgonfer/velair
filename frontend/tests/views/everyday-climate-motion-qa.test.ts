@@ -285,19 +285,24 @@ describe("Everyday climate background motion acceptance", () => {
     expect(cooling.querySelector("canvas")).toBeNull();
 
     const preconditioning = { state: "preconditioning", target_hvac_mode: "cool" } as const;
-    const view = await state("heat_cool", undefined, preconditioning);
-    expect(find(view, ".everyday").hasAttribute("data-preparing")).toBe(true);
+    const view = await state("heat_cool", "cooling", preconditioning);
+    const surface = find(view, ".everyday");
+    expect(surface.hasAttribute("data-preparing")).toBe(true);
     const preparing = find<LitView>(view, "velair-everyday-motion").shadowRoot;
     expect(preparing.querySelector(".snow[data-preparing]")).not.toBeNull();
+    await state("heat_cool", undefined, preconditioning);
+    expect(surface.getAttribute("data-halo")).toBe("idle");
+    expect(surface.hasAttribute("data-preparing")).toBe(true);
+    expect(motionView(view)).toBeNull();
     await state("heat_cool", "idle", preconditioning);
     expect(motionView(view)).toBeNull();
     expectPaint(false);
 
     const boost = { state: "boost", hvac_mode: "heat" } as const;
     await state("heat_cool", undefined, boost);
-    expectPaint(true);
+    expectPaint(false);
     await state("heat", undefined, { state: "boost" });
-    expectPaint(true);
+    expectPaint(false);
     await state("heat_cool", undefined, { state: "boost" });
     expect(motionView(view)).toBeNull();
     expectPaint(false);
@@ -316,6 +321,42 @@ describe("Everyday climate background motion acceptance", () => {
     expectPaint(false);
     await state("cool", undefined, { state: "scheduled", target_hvac_mode: "cool" });
     expectPaint(false);
+  });
+
+  it("keeps the active Boost and expiry visible when the thermostat stops heating or cooling", async () => {
+    const fixture = climateFixture();
+    const card = mount(fixture);
+    const view = await everydayView(card);
+    const surface = find(view, ".everyday");
+    const until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+    fixture.runtime({
+      state: "boost", until, target_hvac_mode: "heat",
+      override_transition: { when: until, action: "set_temperature", temperature: 20 },
+    });
+    await everydayView(card);
+    expect(surface.getAttribute("data-halo")).toBe("heat");
+
+    card.hass = fixture.hass("heat", "idle");
+    await everydayView(card);
+    expect(surface.getAttribute("data-halo")).toBe("idle");
+    expect(find(view, '.override[data-kind="boost"] ha-icon').getAttribute("icon")).toBe("mdi:lightning-bolt");
+    expect(find<HTMLTimeElement>(view, ".next time").dateTime).toBe(until);
+
+    fixture.runtime({ state: "boost", until, target_hvac_mode: "cool" });
+    await everydayView(card);
+    expect(surface.hasAttribute("data-boost-cooling")).toBe(true);
+    expect(surface.getAttribute("data-halo")).toBe("idle");
+
+    card.hass = fixture.hass("cool", "cooling");
+    await everydayView(card);
+    expect(surface.getAttribute("data-halo")).toBe("cool");
+    card.hass = fixture.hass("cool");
+    await everydayView(card);
+    expect(surface.getAttribute("data-halo")).toBe("idle");
+    expect(surface.hasAttribute("data-boost-cooling")).toBe(true);
+    expect(find<HTMLTimeElement>(view, ".next time").dateTime).toBe(until);
+    expect(fixture.callService).not.toHaveBeenCalled();
   });
 
   it("caps high-refresh drawing and suspends the frame loop until every blocker clears", async () => {

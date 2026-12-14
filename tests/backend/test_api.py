@@ -991,7 +991,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
 
         payload = api_module._build_export_payload(export_runtime, ["zones"])
 
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertEqual(
             payload["sections"]["zones"]["climate.salon"]["preconditioning"][
                 "room_sensor_assist_deadband"
@@ -1020,7 +1020,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
             self._runtime(api_module.CELSIUS), payload, ["zones"]
         )
 
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertEqual(
             payload["sections"]["zones"]["climate.salon"]["preconditioning"][
                 "room_sensor_assist_deadband"
@@ -1137,7 +1137,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
             "monday"
         ] = [block]
         payload = api_module._build_export_payload(export_runtime, ["zones"])
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         imported = api_module._build_import_data(
             self._runtime(api_module.FAHRENHEIT), payload, ["zones"]
         )
@@ -1180,7 +1180,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
         )
         comfort = imported["zones"]["climate.salon"]["comfort"]
 
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertTrue(comfort["outdoor_comparison_enabled"])
         self.assertEqual(
             comfort["outdoor_temperature_entity_id"],

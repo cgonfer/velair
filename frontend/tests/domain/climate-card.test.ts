@@ -87,6 +87,17 @@ describe("climate card domain", () => {
     expect(numericEntityState(hass, "sensor.outdoor")).toBe(18.5);
   });
 
+  it("distinguishes a zero sensor reading from an empty or unavailable one", () => {
+    const hass = { states: {
+      "sensor.zero": { state: "0" },
+      "sensor.empty": { state: " " },
+      "sensor.unavailable": { state: "unavailable" },
+    } } as never;
+    expect(numericEntityState(hass, "sensor.zero")).toBe(0);
+    expect(numericEntityState(hass, "sensor.empty")).toBeUndefined();
+    expect(numericEntityState(hass, "sensor.unavailable")).toBeUndefined();
+  });
+
   it("keeps unavailable climate and comfort states explicit", () => {
     expect(climateCardAction({ state: "unavailable" })).toBe("unavailable");
     expect(comfortAccent({ enabled: true, condition: "comfortable", air_quality: "good", data_quality: "complete", data_issues: [] })).toBe("good");

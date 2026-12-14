@@ -5,6 +5,7 @@ import type { ScheduleResponse, ScheduleZone, VelairCardView } from "../types";
 import type { ActiveSetupControls } from "../types";
 import { VELAIR_LOADING_ICON_URL } from "../constants";
 import { incompatibleScheduleTargetCount } from "../domain/schedule-compatibility";
+import { everydayThermostatTransition } from "../domain/everyday-climate";
 import { renderNoticeStack } from "./notice-view";
 import { operationStatusIsVisible, renderOperationStatus } from "./operation-status-view";
 import { renderComfortView, type ComfortViewOptions } from "./comfort-view";
@@ -178,6 +179,7 @@ function renderViewContent(
       .hass=${host.hass}
       .data=${host._data}
       .entityIds=${everydayClimateEntityIds(host._data, host._config)}
+      .thermostatTransition=${everydayThermostatTransition(host._config.everyday_thermostat_transition)}
       .now=${host._currentTimelineNow()}
     ></velair-everyday-climate>`;
   }

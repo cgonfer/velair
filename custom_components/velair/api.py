@@ -112,7 +112,8 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 33
+EXPORT_MODEL_VERSION = 34
+DEFAULT_EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
     "room_groups",
@@ -2904,9 +2905,23 @@ def _build_export_payload(
     if "planned_return" in sections:
         exported_sections["planned_return"] = deepcopy(stored_data.get("planned_return", {}))
 
+    # Older importers reject the new supply fields. Preserve their ability to
+    # open exports that do not contain a configured demand source.
+    model_version = DEFAULT_EXPORT_MODEL_VERSION
+    supplies = exported_sections.get("settings", {}).get("shared_demand_groups", [])
+    for supply in supplies if isinstance(supplies, list) else ():
+        if not isinstance(supply, dict):
+            continue
+        zones = supply.get("zones")
+        if "demand_source" in supply or (
+            isinstance(zones, dict)
+            and any(isinstance(zone, dict) and "demand_source" in zone for zone in zones.values())
+        ):
+            model_version = EXPORT_MODEL_VERSION
+            break
     return {
         "format": EXPORT_FORMAT,
-        "model_version": EXPORT_MODEL_VERSION,
+        "model_version": model_version,
         "temperature_unit": getattr(storage, "effective_temperature_unit", CELSIUS),
         "exported_at": datetime.now(UTC).isoformat(),
         "sections": exported_sections,

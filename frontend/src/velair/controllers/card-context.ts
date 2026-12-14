@@ -9,11 +9,13 @@ import {
   weekdayName,
 } from "../i18n";
 import { climateStateSignature } from "../domain/climate";
+import { everydayHumidityEntity } from "../domain/everyday-climate";
 import {
   climateCardAvailabilitySignature,
   climateCardEntityIds,
   climateCardScriptEntityIds,
   climateCardStateSignature,
+  numericEntityState,
 } from "../domain/climate-card";
 import {
   firstWeekdayFromConfig,
@@ -88,15 +90,18 @@ export function shouldUpdateForHass(
     return true;
   }
   if (host._config.view === "climate-everyday") {
+    const config = host._config;
     return value.connection !== oldValue.connection
       || value.config?.time_zone !== oldValue.config?.time_zone
       || value.locale?.time_format !== oldValue.locale?.time_format
       || value.config?.unit_system?.temperature !== oldValue.config?.unit_system?.temperature
       || preconditioningInputsChanged(host, value, oldValue)
-      || everydayClimateEntityIds(host._data, host._config).some(
-        id => climateCardStateSignature(value.states?.[id]) !== climateCardStateSignature(oldValue.states?.[id]),
-      )
-      || everydayClimateConfiguredActions(host._config).some(
+      || everydayClimateEntityIds(host._data, config).some(id => {
+        const humidity = config.everyday_show_humidity !== false ? everydayHumidityEntity(config, id) : undefined;
+        return climateCardStateSignature(value.states?.[id]) !== climateCardStateSignature(oldValue.states?.[id])
+          || numericEntityState(value, humidity) !== numericEntityState(oldValue, humidity);
+      })
+      || everydayClimateConfiguredActions(config).some(
         action => action.type === "script" && climateCardAvailabilitySignature(value.states?.[action.script])
           !== climateCardAvailabilitySignature(oldValue.states?.[action.script]),
       );

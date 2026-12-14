@@ -1,4 +1,4 @@
-import type { VelairCardConfig } from "../types";
+import type { EverydayThermostatTransition, VelairCardConfig } from "../types";
 
 export type EverydayDurationUnit = "hours" | "minutes";
 
@@ -8,10 +8,19 @@ export function everydayThermostatLayout(config: Pick<VelairCardConfig, "everyda
   return config.everyday_thermostat_layout === "wrap" ? "wrap" : "scroll";
 }
 
+export function everydayThermostatTransition(value: unknown): EverydayThermostatTransition {
+  return value === "instant" || value === "cross-slide" || value === "scale" ? value : "continuous";
+}
+
 export function everydayThermostatName(config: VelairCardConfig, entityId: string, single: boolean): string | undefined {
   const name = config.everyday_thermostat_names?.[entityId];
   if (typeof name === "string") return name.trim() || undefined;
   return single && config.climate_name ? config.climate_name : undefined;
+}
+
+export function everydayHumidityEntity(config: VelairCardConfig, entityId: string): string | undefined {
+  const sensor = config.everyday_humidity_entities?.[entityId];
+  return typeof sensor === "string" && sensor.startsWith("sensor.") ? sensor : undefined;
 }
 
 /** Preserve whole minutes when displaying or switching the editable duration. */

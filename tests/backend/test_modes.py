@@ -846,7 +846,7 @@ class VelairModePortableApiTest(unittest.TestCase):
             "entry": SimpleNamespace(options={}),
         }
         payload = api_module._build_export_payload(runtime, ["modes"])
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertEqual(payload["sections"]["modes"], data["modes"])
 
         self.assertEqual(

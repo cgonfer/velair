@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](shared-climate-supply.md) · [Esp
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.9 |
-| Ostatnia synchronizacja | 2026-12-08 |
+| Wersja odniesienia | 1.9.3-beta.11 |
+| Ostatnia synchronizacja | 2026-12-14 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -18,7 +18,7 @@ Tłumaczenia: [Oryginał w języku angielskim](shared-climate-supply.md) · [Esp
 ---
 <!-- velair-docs:end -->
 
-Wspólne zasilanie klimatyzacji szacuje zapotrzebowanie powiązanych termostatów na ogrzewanie lub chłodzenie i steruje jednym wspólnym `switch`, np. przekaźnikiem zapotrzebowania kotła. Funkcja jest opcjonalna i wyłączona, dopóki jawnie nie włączysz zasilania w **Sterowaniu zasilaniem**. Szacunek nie potwierdza otwarcia zaworu, przepływu wody ani fizycznego ogrzewania.
+Wspólne zasilanie klimatyzacji steruje jednym wspólnym `switch`, np. przekaźnikiem kotła, według zapotrzebowania powiązanych termostatów. Velair może szacować zapotrzebowanie na podstawie temperatur w pomieszczeniach albo korzystać z aktywności zgłaszanej przez termostaty. Gdy konfiguracja jest gotowa, włącz zasilanie w sekcji **Sterowanie zasilaniem**.
 
 <a id="configure-a-supply"></a>
 ## Konfiguracja zasilania
@@ -35,9 +35,16 @@ Wpis listy pokazuje przeznaczenie, liczbę termostatów, przełącznik i zapisan
 
 **Usuń zasilanie** to przycisk kosza we wpisie listy. Usunięcie również pozostaje robocze do zapisu. Otwórz **Ustawienia czasowe**, **Zapotrzebowanie i histereza** lub **Powiązane termostaty**, aby zmienić daną część. Ikona pomocy obok tytułu funkcji otwiera podsumowanie i ten poradnik. Przełączanie między zasilaniami zachowuje niezapisane zmiany. Opcja **Zapisz zasilania** u dołu edytora stosuje całą edytowaną listę wraz z usunięciami. Podczas edycji wersji roboczej opcja pozostaje widoczna, gdy dolna część edytora znajduje się poza ekranem. Jest dostępna również na pustej liście po usunięciu ostatniego zasilania. Tak jak w Szablonach i Presetach, nie ma osobnego przycisku odrzucenia. Opuszczenie karty z niezapisanymi zmianami wymaga decyzji o ich odrzuceniu; powrót wczytuje wtedy zapisaną listę. Nawigacja czeka podczas zapisu lub wznowienia.
 
-Przywrócenie wszystkich edytowanych wartości do zapisanych usuwa wersję roboczą. Ponownie dostępne są aktualizacje konfiguracji na żywo i **Wznów sterowanie automatyczne**. Zapisane zmiany docierają do innych połączonych paneli także bez zmiany szacowanego zapotrzebowania.
+Przywrócenie wszystkich edytowanych wartości do zapisanych usuwa wersję roboczą. Ponownie dostępne są aktualizacje konfiguracji na żywo i **Wznów sterowanie automatyczne**. Zapisane zmiany docierają do innych połączonych paneli także bez zmiany zapotrzebowania.
 
-Wybierz sposób działania i wartości histerezy zasilania. Każdy termostat dziedziczy sposób działania, a nadpisać można tylko wartości liczbowe. **Histereza termostatu** w zaznaczonym wierszu oferuje **Użyj histerezy zasilania** lub **Własne wartości histerezy**. Wybór jest wyrównany z polem zaznaczenia i nazwą; wyjątki liczbowe i rzeczywiste granice są poniżej. W trybie własnym obie wartości mogą niezależnie dziedziczyć ustawienie. Są to różnice temperatur w bieżącej jednostce panelu. Zmiana jednostki przelicza je jako różnice, nie temperatury bezwzględne.
+Ustaw **Źródło zapotrzebowania** zasilania w sekcji **Zapotrzebowanie i histereza**.
+
+- **Histereza** jest ustawieniem domyślnym. Velair porównuje temperaturę pomieszczenia z docelową, aby ustalić, kiedy potrzebne jest ogrzewanie lub chłodzenie i kiedy je zakończyć.
+- **Aktywność termostatu** odpowiada zgłaszanemu ogrzewaniu lub chłodzeniu. Wybierz tę opcję po sprawdzeniu, że termostat zgłasza **Ogrzewanie** lub **Chłodzenie**, gdy wspólne zasilanie jest jeszcze wyłączone.
+
+Domyślnie każdy powiązany termostat ma ustawienie **Użyj źródła zapotrzebowania zasilania**. Inne źródło możesz ustawić w sekcji **Powiązane termostaty**. Jeśli termostat zgłasza zapotrzebowanie dopiero po uruchomieniu zasilania, wybierz dla niego **Użyj histerezy**.
+
+Dla termostatów używających **Histerezy** wybierz tryb i wartości histerezy zasilania. Każdy termostat dziedziczy tryb i może mieć własne wartości liczbowe. **Histereza termostatu** w wybranym wierszu oferuje **Użyj histerezy zasilania** lub **Własne wartości histerezy**. Wyjątki i obowiązujące progi znajdują się pod źródłem zapotrzebowania termostatu. Dla niestandardowej histerezy każda wartość może osobno dziedziczyć ustawienie. Są to różnice temperatur w bieżącej jednostce panelu. Zmiana jednostki przelicza je jako różnice. Po przełączeniu na **Aktywność termostatu** zapisane wartości histerezy zostają zachowane.
 
 Pola liczbowe zgłaszają błędy podczas edycji. Histereza musi być skończona i nieujemna; pusty wyjątek termostatu dziedziczy wartość zasilania. Zapis jest niedostępny, dopóki którekolwiek zasilanie ma nieprawidłowe liczby, a lista oznacza wpis wymagający uwagi.
 
@@ -52,9 +59,11 @@ Wybierz **Stan na żywo** w nagłówku zapisanego zasilania, aby otworzyć monit
 
 Podsumowanie pokazuje stan przełącznika raportowany przez Home Assistant, liczbę zgłaszających termostatów i stan automatyki wraz z oczekiwaniem minimalnego wyłączenia lub opóźnienia wyłączenia. Żądanie i włączony przełącznik nie potwierdzają fizycznego ogrzewania, chłodzenia, otwarcia zaworu ani przepływu.
 
-Przy ocenionym zapotrzebowaniu i dostępnych odczytach każdy termostat ma linię z bieżącą temperaturą, efektywnym celem i progami włączenia/wyłączenia. Kreskowane pasmo w tym samym kolorze motywu co Room Assist oznacza odstęp między granicami niezależnie od żądania. Przy zapotrzebowaniu cienka strzałka biegnie po linii temperatury od bieżącego odczytu do granicy zatrzymania: pomarańczowa dla ogrzewania, niebieska dla chłodzenia. Pokazuje żądany kierunek temperatury, nie przepływ ciepła ani potwierdzoną pracę. Bez zapotrzebowania znika, znacznik odczytu jest neutralny, a pasmo pozostaje. Temperatura rośnie w prawo dla obu kierunków. Wartości i opisy są widoczne bez najeżdżania, także mobilnie. Odczyt i cel są wyśrodkowane nad rzeczywistą pozycją; bliskie opisy mają osobne wiersze. Znacznik każdej granicy łączy temperaturę progu i odległość ze znakiem od celu, bez osobnej tabeli limitów.
+Gdy zapotrzebowanie jest oceniane na podstawie temperatury, a odczyty są dostępne, linia temperatury pokazuje bieżący odczyt, obowiązującą temperaturę docelową oraz progi włączenia i wyłączenia. Kreskowane pasmo w tym samym kolorze motywu co Room Assist oznacza odstęp między granicami niezależnie od żądania. Przy zapotrzebowaniu cienka strzałka biegnie po linii temperatury od bieżącego odczytu do granicy zatrzymania: pomarańczowa dla ogrzewania, niebieska dla chłodzenia. Pokazuje żądany kierunek temperatury, nie przepływ ciepła ani potwierdzoną pracę. Bez zapotrzebowania znika, znacznik odczytu jest neutralny, a pasmo pozostaje. Temperatura rośnie w prawo dla obu kierunków. Wartości i opisy są widoczne bez najeżdżania, także mobilnie. Odczyt i cel są wyśrodkowane nad rzeczywistą pozycją; bliskie opisy mają osobne wiersze. Znacznik każdej granicy łączy temperaturę progu i odległość ze znakiem od celu, bez osobnej tabeli limitów.
 
 Opisy wyróżniają następną istotną granicę. Przy żądaniu **Wyłącza się przy** oznacza zatrzymanie. Zanim odczyt przejdzie próg włączenia, jest to **Dolna granica** ogrzewania lub **Górna granica** chłodzenia. Po przejściu do pasma podtrzymania **Uruchamia się ponownie przy** oznacza granicę następnego cyklu. Bez żądania wyróżnia się **Włącza się przy**, a druga granica jest neutralna. Zbieżne granice dzielą znacznik. Nieznane zapotrzebowanie pozostaje neutralne bez zakładania żądania.
+
+Przy **Aktywności termostatu** linia temperatury pokazuje bieżący odczyt oraz, jeśli jest dostępny, zgłaszany przez termostat cel lub zakres. Pomarańczowe fale oznaczają zapotrzebowanie na ogrzewanie, a niebieskie na chłodzenie. Nowe żądanie przy otwartym monitorze powoduje pojedynczy impuls. Potem fale pozostają nieruchome aż do ustania żądania. Po włączeniu ograniczenia ruchu fale przez cały czas są nieruchome. Podsumowanie zasilania pokazuje oddzielnie zgłoszony stan przełącznika i ewentualne opóźnienie. Brak danych o aktywności jest oznaczany jako stan nieznany.
 
 Gdy Room Assist określa zapotrzebowanie, monitor wskazuje źródło i używa jego czujnika pokojowego oraz zatwierdzonych granic zamiast traktować skorygowany cel termostatu jako cel pokoju. **Dlaczego histereza zasilania nie jest używana?** otwiera wyjaśnienie priorytetu Room Assist i nieaktywnych ustawień zasilania. Pozostaje zamknięte do wybrania i zachowuje stan podczas aktualizacji. Zwykłe instrukcje startu/stopu nie są powtarzane pod wykresem; dane niedostępne lub nieocenione nadal mają opis. Przykład: cel 17 °C i granice Room Assist 16/18 °C oznaczają odległość włączenia 1 °C poniżej i wyłączenia 1 °C powyżej celu, nawet gdy nieużywana odległość zasilania to 0.2 °C. Natywne zakresy mogą używać jednej granicy: zbieżne znaczniki nie oznaczają zerowej odległości od celu komfortu. Brakujące odczyty i nieocenione zapotrzebowanie są jawne, zamiast pokazywać dawne żądanie jako aktualne. Wyłączone termostaty oraz wyłączone/zawieszone zasilania zachowują dostępne odczyty, bez nieocenionych celów i granic.
 
@@ -65,7 +74,7 @@ Monitor otrzymuje aktualizacje, gdy jest otwarty, i kończy subskrypcję przy za
 
 Nowe zasilania używają **Zatrzymania przy celu**, z **Histerezą włączenia** **0,3 °C** lub **0,54 °F** i zerową **Histerezą wyłączenia**. To równoważne różnice temperatur. Wyjątki termostatów dziedziczą wartości zasilania, chyba że wybierzesz własne. Poniższe przykłady używają innych wartości dla pokazania trybów.
 
-Dla zwykłych termostatów histereza określa próg startu i zatrzymania. Między nimi pozostaje poprzednie zapotrzebowanie. Wszystkie porównania uwzględniają sam próg. Przykłady dla celu 22 °C:
+Gdy źródłem zapotrzebowania jest **Histereza**, wyznacza ona progi włączenia i wyłączenia. Między nimi pozostaje poprzednie zapotrzebowanie. Wszystkie porównania uwzględniają sam próg. Przykłady dla celu 22 °C:
 
 Wartości histerezy to różnice temperatur względem celu. Histereza włączenia określa początek zapotrzebowania. Histereza wyłączenia określa, o ile temperatura ma przekroczyć cel w kierunku ogrzewania lub chłodzenia, aby zakończyć zapotrzebowanie. Zatrzymanie przy celu używa zerowej histerezy wyłączenia. Tryb symetryczny stosuje tę samą wartość po obu stronach; Niestandardowa histereza pozwala ustawić obie osobno.
 
@@ -87,12 +96,21 @@ Rozdziel progi osobnych zasilań ogrzewania i chłodzenia współdzielących ter
 
 Obowiązują aktualne cele termostatów, także ręczne i zastosowane przez przygotowanie lub Planowany powrót. Pauza harmonogramu nie wyłącza automatyki zasilania. Prawidłowy zakres używa domyślnie dolnej granicy dla ogrzewania i górnej dla chłodzenia. Dla stałego trybu z **Wartością zadaną odniesienia** w **Ustawienia → Urządzenia klimatyczne i grupy** zasilanie używa tej samej granicy i kierunku trybu. Niejednoznaczny cel nie może zgłaszać zapotrzebowania.
 
+<a id="how-thermostat-activity-works"></a>
+## Jak działa aktywność termostatu
+
+W Home Assistant otwórz **Narzędzia deweloperskie → Stany** i znajdź encję `climate` termostatu. Sprawdź, czy atrybut `hvac_action` zmienia się na `heating` albo `cooling`, gdy wspólne zasilanie jest jeszcze wyłączone. Zrób to przed wybraniem opcji **Aktywność termostatu**. Urządzenie, które zgłasza aktywność dopiero po włączeniu zasilania, potrzebuje innego źródła zapotrzebowania, aby je uruchomić.
+
+Dostępny termostat w zgodnym trybie HVAC zgłasza zapotrzebowanie, gdy jego aktywność odpowiada przeznaczeniu zasilania. Termostat w stanie bezczynności nie zgłasza zapotrzebowania. Brak aktywności lub nierozpoznana wartość oznacza nieznane zapotrzebowanie i nie wywołuje żądania. Velair dalej korzysta z wybranego źródła. Aby oprzeć działanie tego termostatu na temperaturze, wybierz **Użyj histerezy** w jego wierszu. Inne termostaty z prawidłowym zapotrzebowaniem nadal mogą je zgłaszać.
+
+Jeśli grupa pomieszczeń używa **Aktywności termostatu**, Velair sprawdza wybrany termostat wykonawczy albo wszystkie termostaty wykonawcze, zależnie od trybu sterowania grupą. Każdy aktywny członek o zgodnym działaniu może zgłosić zapotrzebowanie. Jeśli żaden go nie zgłasza i aktywność przynajmniej jednego sprawdzanego termostatu jest nieznana, zapotrzebowanie grupy pozostaje nieznane.
+
 <a id="room-assist"></a>
 ## Room Assist
 
 Niebieski panel informacji na początku **Zapotrzebowania i histerezy**, przed wyborem sposobu działania, wyjaśnia pierwszeństwo Room Assist i to, kiedy obowiązuje histereza zasilania.
 
-Gdy Room Assist steruje aktywnym celem pomieszczenia, wspólne zasilanie podąża za jego potwierdzonym efektywnym zapotrzebowaniem. Podczas zwykłej regulacji faza `towards_upper` żąda ciepła przy stałym ogrzewaniu, a `towards_lower` — chłodzenia przy stałym chłodzeniu. Natywna regulacja zakresu podąża za zatwierdzonym kierunkiem. Progi przełączania Room Assist pozostają nadrzędne; histereza zasilania i wyjątki pomieszczeń nie są stosowane drugi raz.
+Gdy Room Assist steruje aktywnym celem pomieszczenia, wspólne zasilanie podąża za jego potwierdzonym efektywnym zapotrzebowaniem, niezależnie od skonfigurowanego źródła. Podczas zwykłej regulacji faza `towards_upper` żąda ciepła przy stałym ogrzewaniu, a `towards_lower` — chłodzenia przy stałym chłodzeniu. Natywna regulacja zakresu podąża za zatwierdzonym kierunkiem. Progi przełączania Room Assist pozostają nadrzędne; histereza zasilania i wyjątki pomieszczeń nie są stosowane drugi raz.
 
 Podczas przygotowania z wyprzedzeniem z dodatnio ustawionym przesunięciem nastawy Room Assist uwzględnia również tymczasowe żądanie ogrzewania lub chłodzenia w efektywnym zapotrzebowaniu. Zwykła faza histerezy jest zachowywana osobno. Na przykład cel ogrzewania `21 °C` z marginesem przygotowania `0.1 °C` może żądać ciepła do `20.9 °C`, nawet gdy zwykła faza odpoczywała. Chłodzenie do `24 °C` działa symetrycznie przy `24.1 °C`. Tymczasowa nastawa urządzenia nie jest nowym celem pokoju. Po zakończeniu dodatku Room Assist wraca do zwykłego zapotrzebowania, które może zakończyć lub podtrzymać żądanie. Zasilanie nadal stosuje dotychczasowe opóźnienia, minimalne czasy i agregację pomieszczeń, bez osobnej reguły przygotowania.
 
@@ -100,7 +118,7 @@ Używany jest wyłącznie potwierdzony, bieżący zamiar sterowania. Nieprawidł
 
 Skorygowany cel termostatu nie jest porównywany z osobnym czujnikiem pokojowym. Room Assist może zakończyć zapotrzebowanie na zasilanie, mimo że termostat nadal zgłasza tę samą skorygowaną nastawę.
 
-Bez Room Assist zasilanie nadal używa celu zgłaszanego przez termostat i zwykłej histerezy zasilania. Przesunięcie przygotowania może zmienić zgłaszaną nastawę; po jego usunięciu zasilanie zwyczajnie ocenia wynikowy cel. Ta ścieżka nie otrzymuje priorytetu przygotowania ani specjalnego podtrzymania zapotrzebowania.
+Bez Room Assist zasilanie korzysta ze skonfigurowanego źródła zapotrzebowania. Przy **Histerezie** przesunięcie przygotowania może zmienić temperaturę docelową używaną do szacowania zapotrzebowania. Przy **Aktywności termostatu** zapotrzebowanie podczas przygotowania wynika z aktywności zgłoszonej przez termostat.
 
 <a id="equipment-shutdown"></a>
 
@@ -116,14 +134,14 @@ Gdy ustaje łączne zapotrzebowanie termiczne, **Opóźnienie wyłączenia** zac
 
 Wyjścia chronią różne urządzenia. Minimalne okresy postoju liczą od własnych zmian trybu lub przełącznika, więc skoordynowane oczekiwania nie zawsze są jednym uniwersalnym maksimum. Automatyczne sterowanie nie skraca prawidłowej ochrony fizycznego wyjścia tylko dlatego, że inne skończyło czekać.
 
-Przy utracie czujnika pomieszczenia Room Assist przywraca aktualnie zaplanowany tryb i cel, gdy pozwala ochrona rozruchu. Zasilanie przechodzi do zwykłego natywnego szacowania dopiero po zaakceptowaniu przywrócenia. Jeśli odczyty natywne też są nieużyteczne, zapotrzebowanie jest nieznane. Ręczne wstrzymanie Zasilania pozostaje aktywne przez cały ten proces.
+Przy utracie czujnika pomieszczenia Room Assist przywraca aktualnie zaplanowany tryb i cel, gdy pozwala ochrona rozruchu. Zasilanie wraca do wybranego źródła zapotrzebowania dopiero po zaakceptowaniu przywrócenia. Jeśli odczyty z tego źródła są nieprzydatne, zapotrzebowanie jest nieznane. Ręczne wstrzymanie Zasilania pozostaje aktywne przez cały ten proces.
 
 Używaj przełącznika dla **odrębnego wspólnego źródła**, np. przekaźnika żądania kotła. Przełącznik pośrednio wyłączający to samo zarządzane urządzenie tworzy dwie drogi poleceń do jednego urządzenia i nie jest obsługiwany jako drugi element wykonawczy wyłączenia. Velair nie może wywnioskować dowolnych fizycznych powiązań przełącznika i urządzenia. Wykres Room Assist oddziela żądania urządzeń od stanów powiązanych źródeł; zaakceptowane polecenie lub zgłoszony stan włączenia nie dowodzi przepływu ciepła, otwarcia zaworu ani fizycznej pracy sprężarki.
 
 <a id="timing-and-manual-control"></a>
 ## Czas i sterowanie ręczne
 
-**Opóźnienie włączenia** wymaga ciągłego szacowanego zapotrzebowania przed startem. Gdy znika lub jest nieznane, odliczanie zeruje się. Należy do zasilania: zmiana pokoju zgłaszającego przy ciągłym zapotrzebowaniu nie zeruje go. **Minimalny czas wyłączenia** chroni po wyłączeniu. Przy zapotrzebowaniu obowiązuje dłuższy czas: **pozostały minimalny czas wyłączenia** lub **pełne opóźnienie włączenia**. Nie są sumowane.
+**Opóźnienie włączenia** wymaga ciągłego zapotrzebowania przed startem. Gdy znika lub jest nieznane, odliczanie zeruje się. Należy do zasilania: zmiana pokoju zgłaszającego przy ciągłym zapotrzebowaniu nie zeruje go. **Minimalny czas wyłączenia** chroni po wyłączeniu. Przy zapotrzebowaniu obowiązuje dłuższy czas: **pozostały minimalny czas wyłączenia** lub **pełne opóźnienie włączenia**. Nie są sumowane.
 
 Przykład dla 60 sekund minimalnego wyłączenia i 20 sekund opóźnienia:
 
@@ -143,12 +161,12 @@ Nowsze ręczne wyłączenie ma pierwszeństwo przed trwającym zapisem lub wznow
 
 Niedostępny przełącznik lub nieudane polecenie są pokazane przy zasilaniu. Próby dostarczenia są ograniczone i nie powtarzają się po każdej aktualizacji czujnika. Przyjęcie polecenia przez Home Assistant nie dowodzi fizycznej pracy urządzenia.
 
-Importowane zasilania są wyłączone i zawieszone. Sprawdź wyjście i pomieszczenia, włącz zasilanie, zapisz i jawnie wznów sterowanie automatyczne, gdy będzie to właściwe.
+Importowane zasilania są wyłączone i zawieszone. Sprawdź wyjście, pomieszczenia i źródła zapotrzebowania, włącz zasilanie, zapisz i jawnie wznów sterowanie automatyczne, gdy będzie to właściwe. Kopie zapasowe zawierające skonfigurowane źródła zapotrzebowania korzystają z przenośnego modelu 34.
 
 <a id="supply-correction-notices"></a>
 ## Powiadomienia o korektach zasilania
 
-Gdy sterowanie automatyczne jest aktywne, Home Assistant zgłasza włączenie przełącznika i nie ma szacowanego zapotrzebowania, Velair żąda wyłączenia po uwzględnieniu ustawionego opóźnienia. Jeśli zgłoszeniu włączenia nie odpowiada polecenie Velair, a Home Assistant zgłosi przejście do stanu wyłączonego powiązane z żądaniem, Velair wysyła pojedyncze powiadomienie o korekcie. Korekta jest liczona tylko wtedy, gdy kontekst Home Assistant wiąże zgłoszenie wyłączenia z żądaniem i wiadomo, że nie ma zapotrzebowania.
+Gdy sterowanie automatyczne jest aktywne, Home Assistant zgłasza włączenie przełącznika i nie ma zapotrzebowania, Velair żąda wyłączenia po uwzględnieniu ustawionego opóźnienia. Jeśli zgłoszeniu włączenia nie odpowiada polecenie Velair, a Home Assistant zgłosi przejście do stanu wyłączonego powiązane z żądaniem, Velair wysyła pojedyncze powiadomienie o korekcie. Korekta jest liczona tylko wtedy, gdy kontekst Home Assistant wiąże zgłoszenie wyłączenia z żądaniem i wiadomo, że nie ma zapotrzebowania.
 
 Trzy korekty dotyczące tego samego zasilania i przełącznika w ciągu dziesięciu minut wywołują powiadomienie o powtarzających się korektach. Korekty pojedyncze, powtarzające się korekty i wstrzymania mają osobne powiadomienia i osobne limity jednego powiadomienia na 15 minut dla danego zasilania i przełącznika. Przypisanie innego przełącznika zeruje licznik powtarzających się korekt. Velair tworzy trwałe powiadomienie Home Assistant. Gdy integracja Aktywność jest dostępna, Velair dodaje też wpis przełącznika w sekcji **Aktywność**.
 

@@ -156,7 +156,7 @@ describe("portable preconditioning learning", () => {
     };
     const roundTrip = JSON.parse(JSON.stringify(current)) as VelairPortablePayload;
 
-    expect(PORTABLE_MODEL_VERSION).toBe(33);
+    expect(PORTABLE_MODEL_VERSION).toBe(34);
     expect(validatePortablePayload(roundTrip)).toEqual({ ok: true, sections: ["zones"] });
     expect(roundTrip.sections.zones).toEqual(current.sections.zones);
     expect(validatePortablePayload({ ...roundTrip, model_version: 13 })).toEqual({ ok: true, sections: ["zones"] });
@@ -178,6 +178,14 @@ describe("portable preconditioning learning", () => {
       settings: { shared_demand_groups: [{ id: "boiler", on_delay_seconds: 30 }] },
     } };
     expect(validatePortablePayload(JSON.parse(JSON.stringify(withSupplyDelay)))).toEqual({ ok: true, sections: ["settings"] });
+    const withDemandSource = { ...withSupplyDelay, model_version: 34, sections: {
+      settings: { shared_demand_groups: [{
+        id: "boiler",
+        demand_source: "thermostat_activity",
+        zones: { "climate.room": { demand_source: "hysteresis" } },
+      }] },
+    } };
+    expect(validatePortablePayload(JSON.parse(JSON.stringify(withDemandSource)))).toEqual({ ok: true, sections: ["settings"] });
     expect(validatePortablePayload({ ...roundTrip, model_version: PORTABLE_MODEL_VERSION + 1 })).toEqual({
       ok: false,
       errorKey: "invalidImportFile",

@@ -204,6 +204,19 @@ match the maintained panel controls. Backend identifiers such as
 | Portuguese (Portugal) | Usar histerese do fornecimento | Valores de histerese personalizados |
 | Russian | Использовать гистерезис источника подачи | Свои значения гистерезиса |
 
+| Language | Demand source | Hysteresis | Thermostat activity | Use supply demand source | Use hysteresis |
+| --- | --- | --- | --- | --- | --- |
+| English | Demand source | Hysteresis | Thermostat activity | Use supply demand source | Use hysteresis |
+| Spanish | Fuente de demanda | Histéresis | Actividad del termostato | Usar la fuente de demanda del suministro | Usar histéresis |
+| French | Source de demande | Hystérésis | Activité du thermostat | Utiliser la source de demande de l’alimentation | Utiliser l’hystérésis |
+| German | Bedarfsquelle | Hysterese | Thermostataktivität | Bedarfsquelle der Versorgung verwenden | Hysterese verwenden |
+| Italian | Fonte della richiesta | Isteresi | Attività del termostato | Usa la fonte della richiesta dell’alimentazione | Usa l’isteresi |
+| Dutch | Bron van de vraag | Hysterese | Thermostaatactiviteit | Vraagbron van de toevoer gebruiken | Hysterese gebruiken |
+| Polish | Źródło zapotrzebowania | Histereza | Aktywność termostatu | Użyj źródła zapotrzebowania zasilania | Użyj histerezy |
+| Portuguese (Brazil) | Fonte de demanda | Histerese | Atividade do termostato | Usar a fonte de demanda do fornecimento | Usar histerese |
+| Portuguese (Portugal) | Fonte da procura | Histerese | Atividade do termóstato | Usar a fonte da procura do fornecimento | Usar histerese |
+| Russian | Источник данных о потребности | Гистерезис | Работа термостата | Как у источника подачи | Использовать гистерезис |
+
 The following field and mode names are literal panel labels. Their values are
 temperature differences from the target. Symmetric hysteresis is the magnitude
 on each side; deactivation hysteresis extends past the target in the heating or

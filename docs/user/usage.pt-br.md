@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.10 |
-| Última sincronização | 2026-12-12 |
+| Versão de referência | 1.9.3-beta.11 |
+| Última sincronização | 2026-12-14 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -233,7 +233,9 @@ grid_options:
 
 A lista de próximos eventos de Visão geral e os cartões de próximos eventos do dashboard mostram a próxima mudança de controle projetada para cada equipamento gerenciado, incluindo preparação estimada e transições de chegada durante um Retorno planejado confirmado. Todas as linhas compartilham um layout compacto de nome/origem/horário/ação/HVAC, sem subtítulo de estado abaixo do nome. A ajuda informativa final explica a fase e, quando o retorno tem prioridade, mostra o Modo de chegada, detalhes de suspensão e referência semanal atual. A ajuda abre por mouse, foco ou toque. Suspensões explicam bloqueios de maior prioridade em vez de prometer um início bloqueado. Sensores existentes de próximo evento e vistas dedicadas de antecipação semanal mantêm seu significado semanal. Essa previsão é informativa; não muda a execução do agendador nem confirma o envio aos dispositivos.
 
-A visão geral das zonas usa cartões compactos e responsivos para mostrar o que o Velair e o equipamento fazem agora em cada ambiente. Quando a entidade informa `hvac_action`, o resumo usa seu valor atual de aquecimento, resfriamento, desumidificação, ventilação, ocioso, desligado, pré-aquecimento ou descongelamento como estado principal. O mesmo resumo identifica então o estado do Velair — programado, manual, reforço, pausa, pré-condicionamento ou automação desligada —, modo HVAC informado e horários relevantes, sem repetir a atividade em outro indicador. Se `hvac_action` estiver ausente ou inválido, mostra o próprio estado de execução sem deduzir o que o aparelho faz. Cada cartão apresenta primeiro nome e ID da entidade, seguidos de Perfil ativo e indicadores de Room Assist/Conforto/ar/dados, nessa ordem. Em cartões muito largos, esses indicadores e o resumo compacto compartilham o cabeçalho. Em cartões estreitos, incluindo celular e Lovelace compacto, identidade e estado compacto continuam lado a lado, e indicadores de Perfil/Conforto ocupam toda a linha abaixo. Etiquetas de Perfil, retorno, Room Assist e Conforto/ar/dados compartilham tipografia compacta e uma divisão entre ícone/rótulo e valor. Retorno usa roxo discreto; destaques de Conforto continuam distinguindo normal, informação, aviso e erro. Valores longos podem ser encurtados visualmente para preservar a altura compacta; o texto completo permanece disponível por ajuda de mouse, foco ou toque. O resumo usa ícone consistente, texto equilibrado e destaque discreto de atividade, sem título fixo ou selo decorativo externo. Quando Room Assist está ativo ou mantendo a temperatura, os detalhes se agrupam em Temperatura (termostato e depois sensor), Ponto de ajuste (termostato e depois programação) e Desvio, considerando a direção. Valores ausentes são omitidos. Indicadores neutros são discretos; a cor de aviso é reservada para condições que exigem atenção.
+A visão geral das zonas usa cartões compactos e responsivos para mostrar o que o Velair e o equipamento fazem agora em cada ambiente. Quando a entidade informa `hvac_action`, o resumo usa seu valor atual de aquecimento, resfriamento, desumidificação, ventilação, ocioso, desligado, pré-aquecimento ou descongelamento como estado principal. O mesmo resumo identifica então o estado do Velair — programado, manual, reforço, pausa, pré-condicionamento ou automação desligada —, modo HVAC informado e horários relevantes, sem repetir a atividade em outro indicador. Se `hvac_action` estiver ausente ou inválido, o cartão identifica um modo ativo de aquecimento ou resfriamento como solicitado e indica **Atividade não informada**. Se o equipamento informar que está desligado, essa informação prevalece sobre uma atividade antiga. O título mostra **Desligado · Room Assist**, **Desligado · Manual** ou **Desligado · Programação** quando os dados de controle confirmam o motivo. Nos demais casos, mostra **Desligado** com **Motivo não identificado**. Ao desligar pelo Room Assist, o cartão mostra o limite de reativação quando disponível. As proteções de tempo mínimo ligado ou desligado exibem **Aguardando desligamento** ou **Aguardando religamento**, com o tempo restante até que uma nova ação de controle seja permitida. O aquecimento ou resfriamento informado continua visível durante a espera. O tempo se refere à proteção do modo comandado. A operação do compressor e a partida dependem do equipamento.
+
+Cada cartão mostra primeiro o nome e o ID da entidade, seguidos pelo Perfil ativo e pelos indicadores de Room Assist, Conforto, ar e dados. Em cartões muito largos, esses indicadores e o resumo compacto compartilham o cabeçalho. Em telas de celular e de Lovelace compacto, o nome e o estado ficam lado a lado enquanto houver espaço. Em cartões muito estreitos, o estado passa para baixo do nome. Os indicadores de Perfil e Conforto ocupam a linha inteira abaixo. Etiquetas de Perfil, retorno, Room Assist e Conforto/ar/dados compartilham tipografia compacta e uma divisão entre ícone/rótulo e valor. Retorno usa roxo discreto; destaques de Conforto continuam distinguindo normal, informação, aviso e erro. Valores longos podem ser encurtados visualmente para preservar a altura compacta; o texto completo permanece disponível por ajuda de mouse, foco ou toque. O resumo usa ícone consistente, texto equilibrado e destaque discreto de atividade, sem título fixo ou selo decorativo externo. Quando Room Assist está ativo ou mantendo a temperatura, os detalhes se agrupam em Temperatura (termostato e depois sensor), Ponto de ajuste (termostato e depois programação) e Desvio, considerando a direção. Valores ausentes são omitidos. Indicadores neutros são discretos; a cor de aviso é reservada para condições que exigem atenção.
 
 Quando uma predefinição salva do Velair define o objetivo atual, **Visão geral**
 mostra um ícone de termômetro neutro ao lado desse objetivo. O ícone identifica
@@ -337,15 +339,40 @@ Equipamentos adaptativos elegíveis têm pontos coloridos individuais de prepara
 ### Cartão de termostato para o dia a dia
 
 No editor de cartões do Velair, escolha **Termostato: uso cotidiano** e selecione
-os termostatos gerenciados que quer exibir. O primeiro termostato da lista abre
-por padrão. Com dois ou mais, a lista ocupa uma linha rolável por padrão. Se
-os nomes não couberem na linha, o termostato ativo fica no centro do cartão.
-Deslize ou arraste a lista para selecionar o termostato mais próximo do centro
-quando a rolagem parar. As setas permitem avançar ou voltar um termostato por
-vez. No layout de várias linhas, toque ou clique no nome para selecionar um
-termostato. Com apenas um termostato, o nome aparece centralizado acima da
-temperatura-alvo. Use **Nomes dos termostatos neste cartão** para dar a cada
-termostato um nome mais curto.
+os termostatos gerenciados que quer exibir. O primeiro da lista abre por padrão.
+Com dois ou mais, a lista ocupa uma linha rolável por padrão. Se os nomes não
+couberem na linha, o termostato ativo fica no centro do cartão. Deslize ou arraste
+a lista para selecionar o termostato mais próximo do centro quando a rolagem parar.
+As setas permitem avançar ou voltar um termostato por vez. No layout de várias
+linhas, toque ou clique no nome para selecionar um termostato.
+
+Nos dois layouts, deslize para o lado sobre a temperatura, os controles ou a
+linha do próximo evento na tela sensível ao toque para alternar um termostato por
+vez. Um toque ativa o controle e um deslize vertical rola o painel. Com o mouse,
+mantenha o botão esquerdo pressionado sobre a temperatura-alvo ou as leituras e
+arraste para o lado. A troca ocorre ao soltar o botão. Quando há apenas um
+termostato, seu nome fica centralizado acima da temperatura-alvo.
+
+Com dois ou mais termostatos, habilite **Mostrar atividade ao lado dos nomes
+dos termostatos** para ver quais estão aquecendo, resfriando ou em repouso. Os
+pontos seguem a mesma atividade informada que determina o halo de temperatura.
+Aquecimento e pré-aquecimento aparecem em laranja, resfriamento em azul e repouso
+em cinza. Um ponto vazado indica um termostato desligado ou indisponível.
+
+Com dois ou mais termostatos, use **Transição entre termostatos** ao lado de
+**Layout da lista de termostatos**. Por padrão, no **Deslizamento com arraste**,
+o termostato vizinho acompanha o gesto de deslizar ou arrastar. Percorra pelo
+menos 24% da largura do corpo do cartão antes de soltar para concluir a troca,
+ou selecione um nome para executar o deslizamento completo. Em **Deslizamento em
+sentidos opostos**, os dois termostatos deslizam em direções opostas e mudam de
+opacidade. **Zoom suave** exibe o termostato selecionado com uma pequena variação
+de tamanho. **Sem animação** troca imediatamente, assim como a preferência do
+dispositivo por movimento reduzido. Cartões salvos com **Sutil** ou **Mais
+visível** usam **Deslizamento com arraste**. Os salvos com **Instantâneo** usam
+**Sem animação**.
+
+Use **Nomes dos termostatos neste cartão** para dar a cada termostato um nome
+mais curto.
 
 ```yaml
 type: custom:velair-card
@@ -353,15 +380,22 @@ view: climate-everyday
 entities:
   - climate.living_room
   - climate.bedroom
+everyday_show_thermostat_activity: true
 everyday_thermostat_names:
   climate.living_room: Living room
+everyday_humidity_entities:
+  climate.living_room: sensor.living_room_humidity
 ```
 
-O número maior mostra a temperatura-alvo. Os números menores mostram a
-temperatura e a umidade informadas pelo termostato selecionado, quando
-disponíveis. Se o Conforto estiver habilitado para o termostato, um ícone
-colorido de sofá aparece na linha das leituras. Passe o mouse sobre ele ou
-toque nele para ver o estado atual do Conforto.
+O número maior mostra a temperatura-alvo. Por padrão, os números menores mostram
+a temperatura e a umidade informadas pelo termostato selecionado. Em
+**Informações visíveis**, cada termostato pode usar uma **Fonte de umidade**
+opcional do Home Assistant. O sensor passa a fornecer a leitura de umidade
+neste cartão. Selecione **Umidade fornecida pelo termostato** para voltar a usar a
+leitura integrada. Quando o sensor está indisponível, aparece um traço. Se o
+Conforto estiver habilitado para o termostato, um ícone colorido de sofá aparece
+na linha das leituras. Passe o mouse sobre ele ou toque nele para ver o estado
+atual do Conforto.
 
 Passe o mouse sobre um indicador ou toque nele para ver os detalhes. Em
 **Informações visíveis**, você pode mostrar ou ocultar de forma independente
@@ -369,6 +403,11 @@ temperatura, umidade, Conforto, Room Assist, pré-condicionamento, os indicadore
 de erro e de ajuste temporário ativo, a linha do tempo e o próximo evento.
 Cada indicador aparece quando o recurso correspondente está habilitado para o
 termostato selecionado e há um estado a exibir.
+
+O halo atrás da temperatura-alvo segue a atividade informada pelo termostato
+selecionado. O tom de aquecimento ou resfriamento desaparece quando o termostato
+está em repouso ou deixa de informar a atividade. Durante um Reforço, o
+indicador e a hora de término continuam visíveis mesmo em repouso.
 
 Habilite **Animar fundo** em **Informações visíveis** para mostrar ondas lentas
 de calor durante o aquecimento e flocos de neve em movimento durante o
@@ -378,34 +417,74 @@ por movimento reduzido. O halo de pausa permanece âmbar e estático.
 O botão **Controles**, ao lado do modo, abre por padrão as opções Manual,
 Reforço e Pausa. Em **Ações do Velair**, escolha os comandos a exibir,
 adicione scripts do Home Assistant e defina a ordem dos itens no menu. As
-ações de script aceitam nome, ícone, cor e confirmação opcional. O botão
-**Controles** aparece quando há ações no menu. A marca d’água monocromática
-do Velair fica centralizada na parte inferior do cartão. Habilite **Abrir o
-painel do Velair pelo logotipo no rodapé** em **Ações do Velair** para usar o
-logotipo como atalho para o painel. A opção vem desabilitada.
+ações de script aceitam nome, ícone, cor e confirmação opcional. Se apenas
+uma ação estiver habilitada, o botão dela aparece ao lado do modo. Com várias
+ações, **Controles** abre o menu. A marca d’água monocromática do Velair fica
+centralizada na parte inferior do cartão. Habilite **Abrir o painel do Velair
+pelo logotipo no rodapé** em **Ações do Velair** para usar o logotipo como atalho
+para o painel. A opção vem desabilitada.
+
+Manual, Reforço e Pausa abrem uma caixa de diálogo sobre o painel, inclusive
+quando o cartão está em um pop-up do Bubble Card. Em telas de pouca altura, os
+campos rolam dentro da caixa de diálogo e o título e os botões permanecem
+visíveis. Os menus suspensos abrem sobre o formulário e suas opções têm
+rolagem independente.
 
 Reforço e Pausa temporizada aceitam uma duração em horas ou minutos. Escolha
 **Temperatura-alvo fixa** para definir um alvo ou **Ajuste relativo** para elevar
 ou reduzir a temperatura-alvo atual do equipamento. Em um termostato com faixa
-de temperaturas-alvo, o reforço relativo desloca os dois limites juntos.
+de temperaturas-alvo, o Reforço relativo desloca os dois limites juntos.
 
 Use **+** e **−** para ajustar a temperatura-alvo do equipamento. No modo
-Automático, esses botões iniciam o controle Manual conforme a política
-salva em [Ajustes externos](#external-adjustments-and-manual-adjustment). Se o
-termostato estiver em Automático com **Manter automático** selecionado, passe o
-mouse sobre um dos botões esmaecidos ou toque nele para saber onde alterar a
-configuração. Os dois botões ajustam a temperatura-alvo quando o controle Manual
-já está ativo. Ao escolher aquecimento ou resfriamento no modo Automático, o
-cartão abre uma alteração temporária, com o modo selecionado no título e uma
-previsão da hora em que a programação será retomada. Se o termostato pertencer
-a um grupo de cômodo, os ajustes manuais usam os controles do grupo e as
-leituras pertencem ao termostato selecionado.
+Automático, esses botões iniciam o controle Manual conforme a política salva
+em [Ajustes externos](#external-adjustments-and-manual-adjustment). Com **Manter
+automático**, os botões esmaecidos indicam onde mudar a política. Quando o
+controle Manual está ativo, os botões ajustam a temperatura-alvo diretamente.
 
-A linha do tempo mostra a programação efetiva de hoje. Os blocos usam o formato
-numérico do cartão. Blocos estreitos dão prioridade à temperatura-alvo.
-Selecione um bloco para ver seu intervalo de tempo e seu modo. O resumo mostra
-quando termina o ajuste temporário e o que o Velair prevê aplicar nesse momento,
-quando for possível determinar o resultado.
+Para preparar uma alteração temporária com os botões de temperatura, abra
+**Ações do Velair → Reforço** no editor do cartão e habilite **Iniciar Reforço
+com + e −**. A opção vem desabilitada. Quando o termostato usa **Manter
+automático** e é possível iniciar um Reforço, toque em **+** ou **−** para
+abri-lo com a temperatura-alvo sugerida. Escolha uma duração e selecione
+**Aplicar** para enviar a alteração.
+
+Por exemplo, com a temperatura-alvo de 21 °C e um passo de 0,5 °C, **+** sugere
+21,5 °C. Se o termostato usa a faixa de 20 a 24 °C, o **+** ao lado do limite
+inferior sugere uma faixa de 20,5 a 24 °C. Cada botão segue o passo e os limites
+do termostato. Para editar um Reforço já em andamento, use o indicador de
+Reforço ativo.
+
+Com **Manter automático**, escolher outro modo no seletor principal do cartão
+mostra como acessar **Ajuste manual** ou alterar a política do termostato em
+**Ajustes externos**. O seletor mantém o modo atual. Para fazer uma mudança
+temporária de modo com essa política, abra **Reforço** e escolha um modo
+compatível e a duração. Com uma política que permite ajustes, escolher
+aquecimento ou resfriamento no modo Automático abre uma alteração temporária,
+com o modo selecionado no título e a previsão de quando a programação será
+retomada. Para termostatos de um grupo de cômodo, os ajustes manuais usam os
+controles do grupo e as leituras pertencem ao termostato selecionado.
+
+A linha do tempo mostra a programação efetiva de hoje. Desabilite **Mostrar a
+hora atual** em **Informações visíveis** para ocultar a linha da hora atual e
+seu rótulo. O marcador vem habilitado. **Rótulos dos blocos da linha do tempo**
+oferece **Temperatura**, **Modo** e **Temperatura e modo**. Se os dois forem
+exibidos, blocos estreitos dão prioridade à temperatura-alvo. Blocos sem
+temperatura-alvo mostram a ação. Selecione um bloco para ver seu intervalo
+de tempo, sua ação e, quando definidos, o modo HVAC e a temperatura-alvo.
+
+Habilite **Colorir blocos conforme a temperatura programada** para definir
+cores para até 12 faixas no cartão. A opção vem desabilitada. Cada limite
+separa duas faixas vizinhas. Uma temperatura-alvo igual ao limite usa a faixa
+inferior. Por exemplo, com um limite de 17 °C, 17 °C usa a cor inferior e
+17,5 °C usa a cor seguinte. **Adicionar faixa** divide uma faixa existente num
+novo limite. Ao remover uma faixa, você vê a faixa resultante e sua cor antes
+de confirmar. Escolha uma cor por faixa e use a amostra ao lado do seletor
+para conferir sua borda e seu fundo no tema ativo. Um par de temperaturas-alvo
+programadas recebe a cor personalizada quando ambas pertencem à mesma faixa.
+Blocos sem temperatura-alvo, Reforço e Pausa mantêm suas cores habituais.
+
+O resumo do próximo evento mostra quando termina o ajuste temporário e o que
+o Velair prevê aplicar nesse momento, quando for possível determinar o resultado.
 
 <a id="climate-status-and-control-card"></a>
 ### Cartão de status e controle do termostato
@@ -897,7 +976,17 @@ O arquivo pode conter:
 - definições de perfis de climatização;
 - definições de modos.
 
-As exportações atuais do modelo 33 preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração compartilhada dos grupos de cômodo. As configurações de zona também preservam programações opcionais de sensores do Room Assist, o nível de frenagem selecionado, a quantidade de passos da frenagem Alta por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como seções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizado. Importações validam a configuração combinada, incluindo consumidores existentes de recursos compartilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do arquivo permanecem. Backups existentes continuam importáveis; versões antigas do Velair não importam arquivos do modelo 33. Mantenha um backup da versão anterior caso precise voltar a ela. Consulte [o exemplo de backup](linked-schedule-examples.pt-br.md#back-up-the-whole-setup). Os ajustes de zona também preservam o Desligamento do equipamento e seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis. Importações antigas compatíveis sem esses ajustes deixam a opção desativada com ambos os tempos em zero.
+As exportações portáteis preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração compartilhada dos grupos de cômodo. As configurações de zona também preservam programações opcionais de sensores do Room Assist, o nível de frenagem selecionado, a quantidade de passos da frenagem Alta por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como seções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizado. Importações validam a configuração combinada, incluindo consumidores existentes de recursos compartilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do arquivo permanecem. Os ajustes de zona também preservam o Desligamento do equipamento e seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis.
+
+As exportações usam o modelo 34 quando incluem uma fonte de demanda configurada
+para um fornecimento compartilhado ou termostato. Esses arquivos exigem o Velair
+1.9.3-beta.11 ou uma versão posterior compatível. As exportações sem configurações
+de fonte de demanda usam o modelo 33, que o Velair 1.9.3-beta.9 e versões posteriores
+compatíveis podem importar. Importações antigas compatíveis usam histerese quando
+nenhuma fonte de demanda está configurada. Quando faltam os ajustes de
+**Desligamento do equipamento**, a opção permanece desabilitada e os dois tempos
+mínimos ficam em zero. Guarde uma exportação da versão anterior se precisar voltar
+a ela. Consulte [o exemplo de cópia de segurança](linked-schedule-examples.pt-br.md#back-up-the-whole-setup).
 
 Ao importar, o Velair permite escolher quais seções sobrescrever. A importação substitui os dados selecionados; exporte antes se precisar de um ponto de recuperação. Definições de perfis e modos são portáteis, mas sua seleção ativa não é. O Velair mantém IDs de perfis ativos que ainda existam e volta às programações padrão apenas quando nenhum deles permanece.
 

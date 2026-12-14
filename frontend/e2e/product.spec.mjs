@@ -258,6 +258,42 @@ test("committed frontend registers and controls a real Lovelace climate card", a
   }
 });
 
+test("the Everyday thermostat halo keeps its full height during a drag", async ({ page }) => {
+  const api = await connect(state);
+  const [first, second] = state.climate_entities;
+  const urlPath = "quality-everyday";
+  let dashboard;
+  try {
+    dashboard = await api.call({ type: "lovelace/dashboards/create", url_path: urlPath, title: "Velair Everyday", mode: "storage", show_in_sidebar: false, require_admin: true });
+    await api.call({ type: "lovelace/config/save", url_path: urlPath, config: { views: [{ title: "Everyday", path: "quality", cards: [{
+      type: "custom:velair-card", view: "climate-everyday", entities: [first, second],
+      everyday_thermostat_transition: "continuous",
+    }] }] } });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(`/${urlPath}/quality`, { waitUntil: "domcontentloaded" });
+    const viewport = page.locator("velair-everyday-climate .thermostat-viewport");
+    const setpoint = viewport.locator(".setpoint").first();
+    await expect(setpoint).toBeVisible({ timeout: 45_000 });
+    const { x, y, width, height } = await setpoint.boundingBox();
+    const startX = x + width / 2;
+    const startY = y + height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(startX - 40, startY, { steps: 4 });
+      await expect(viewport).toHaveAttribute("data-thermostat-motion", "");
+      await expect(viewport.locator(".thermostat-preview")).toBeVisible();
+      await expect(viewport).toHaveCSS("overflow-x", "clip");
+      await expect(viewport).toHaveCSS("overflow-y", "visible");
+    } finally {
+      await page.mouse.up();
+    }
+  } finally {
+    if (dashboard) await api.call({ type: "lovelace/dashboards/delete", dashboard_id: dashboard.id });
+    api.close();
+  }
+});
+
 test("an unavailable climate does not prevent editing another zone", action("schedule.other-zone-unavailable"), async ({ page }) => {
   const api = await connect(state);
   const entity = state.climate_entities[0];

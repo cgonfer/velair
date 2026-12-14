@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](shared-climate-supply.md) · [Español](shared-c
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.9 |
-| Laatst gesynchroniseerd | 2026-12-08 |
+| Referentieversie | 1.9.3-beta.11 |
+| Laatst gesynchroniseerd | 2026-12-14 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -18,7 +18,7 @@ Vertalingen: [Engels origineel](shared-climate-supply.md) · [Español](shared-c
 ---
 <!-- velair-docs:end -->
 
-Gedeelde klimaattoevoer schat of gekoppelde thermostaten verwarming of koeling nodig hebben en regelt één gedeelde `switch`, bijvoorbeeld een ketelvraagrelais. De functie is optioneel en uitgeschakeld totdat je een toevoer uitdrukkelijk inschakelt in **Toevoerregeling**. De schatting bevestigt geen klepopening, waterstroming of fysieke verwarming.
+Gedeelde klimaattoevoer regelt één gedeelde `switch`, bijvoorbeeld een relais voor ketelvraag, op basis van de vraag van de gekoppelde thermostaten. Velair kan de vraag schatten op basis van de kamertemperatuur of de gemelde thermostaatactiviteit gebruiken. Schakel een toevoer in via **Toevoerregeling** zodra deze is ingesteld.
 
 <a id="configure-a-supply"></a>
 ## Een toevoer instellen
@@ -35,9 +35,16 @@ Elk lijstitem toont het doel, het aantal thermostaten, de schakelaar en de opges
 
 **Toevoer verwijderen** is de prullenbak in het lijstitem. Ook verwijderen blijft een concept totdat je opslaat. Open **Tijdinstellingen**, **Vraag en hysterese** of **Gekoppelde thermostaten** voor de betreffende instellingen. Het hulppictogram naast de functietitel opent een samenvatting en deze gids. Wisselen tussen toevoeren bewaart concepten. **Toevoeren opslaan** onderaan de editor past de volledige bewerkte lijst inclusief verwijderingen toe. Tijdens het bewerken van een concept blijft de actie zichtbaar als de onderkant buiten beeld is. De actie blijft ook in de lege lijst beschikbaar nadat je de laatste toevoer verwijdert. Net als bij Sjablonen en Presets is er geen afzonderlijke verwerpknop. Bij het verlaten met wijzigingen vraagt Velair of je die wilt verwerpen; terugkeren herstelt dan de opgeslagen lijst. Navigatie wacht tijdens opslaan of hervatten.
 
-Alle waarden terugzetten op hun opgeslagen waarde wist het concept. Live configuratie-updates en **Automatische regeling hervatten** zijn dan weer beschikbaar. Opgeslagen wijzigingen bereiken andere verbonden panelen, ook als de geschatte vraag gelijk blijft.
+Alle waarden terugzetten op hun opgeslagen waarde wist het concept. Live configuratie-updates en **Automatische regeling hervatten** zijn dan weer beschikbaar. Opgeslagen wijzigingen bereiken andere verbonden panelen, ook als de vraag gelijk blijft.
 
-Kies het hysteresegedrag en de waarden van de toevoer. Elke thermostaat erft het gedrag; alleen numerieke waarden kunnen afwijken. **Thermostaathysterese** biedt per geselecteerde rij **Toevoerhysterese gebruiken** of **Aangepaste hysteresewaarden**. De keuze staat uitgelijnd met het selectievakje en de naam; afwijkende waarden en effectieve grenzen verschijnen eronder. In aangepast gedrag kunnen beide waarden afzonderlijk worden geërfd. Het zijn temperatuurverschillen in de huidige paneeleenheid. Een eenheidswijziging rekent ze als verschillen om, niet als absolute temperaturen.
+Stel de **Bron van de vraag** voor de toevoer in onder **Vraag en hysterese**.
+
+- **Hysterese** is de standaard. Velair vergelijkt de kamertemperatuur met de doeltemperatuur om te bepalen wanneer verwarming of koeling nodig is.
+- **Thermostaatactiviteit** volgt de gemelde verwarmings- of koelactiviteit. Kies deze optie pas als je hebt gecontroleerd dat de thermostaat **Verwarmen** of **Koelen** meldt terwijl de gedeelde toevoer nog uitstaat.
+
+Voor elke gekoppelde thermostaat is **Vraagbron van de toevoer gebruiken** de standaard. Onder **Gekoppelde thermostaten** kun je per thermostaat een andere bron instellen. Kan een thermostaat pas na het starten van de toevoer vraag aangeven, kies dan voor die thermostaat **Hysterese gebruiken**.
+
+Voor thermostaten met **Hysterese** stel je het gedrag en de afstanden van de toevoer in. Elke thermostaat erft het gedrag en kan eigen numerieke waarden gebruiken. Bij elke geselecteerde thermostaat kies je onder **Thermostaathysterese** tussen **Toevoerhysterese gebruiken** en **Aangepaste hysteresewaarden**. Afwijkende waarden en effectieve grenzen staan onder de vraagbron van de thermostaat. Bij aangepaste hysterese zijn beide waarden afzonderlijk over te nemen. Het zijn temperatuurverschillen in de eenheid van het paneel. Bij een andere eenheid worden ze als verschillen omgerekend. Schakel je over op **Thermostaatactiviteit**, dan bewaart Velair de hysteresewaarden voor later gebruik.
 
 Numerieke velden melden fouten tijdens het typen. Hysteresewaarden moeten eindig en niet-negatief zijn. Een lege thermostaatuitzondering erft de toevoerwaarde. Opslaan is niet beschikbaar zolang een toevoer ongeldige getallen bevat; de lijst markeert de toevoer die aandacht vraagt.
 
@@ -52,9 +59,11 @@ Kies **Live status** in de detailkop van een opgeslagen toevoer om de alleen-lez
 
 De samenvatting toont de door Home Assistant gemelde schakelaarstatus, het aantal vragende thermostaten en de automatische besturingsstatus inclusief minimale-uit- en uitschakelwachttijden. Vraag en een Aan-schakelaar bevestigen geen fysieke verwarming, koeling, klepopening of stroming.
 
-Bij beoordeelde vraag en beschikbare metingen toont elke thermostaat een temperatuurlijn met actuele waarde, effectief doel en start-/stopgrenzen. Een gearceerde band in dezelfde themakleur als Room Assist markeert het interval, onafhankelijk van vraag. Bij vraag loopt een dunne pijl over de temperatuurlijn van huidige waarde naar stopgrens: oranje bij verwarmen, blauw bij koelen. Dit toont gevraagde temperatuurrichting, geen fysieke warmtestroom of bevestigde werking. Zonder vraag verdwijnt de pijl, wordt de actuele markering neutraal en blijft de statische band. Temperatuur stijgt voor verwarmen en koelen naar rechts. Waarden en grenslabels blijven zichtbaar zonder aanwijzen, ook mobiel. Huidige en doelwaarden staan gecentreerd boven hun echte posities; nabije labels krijgen aparte rijen. Elke start-/stopmarkering groepeert grenstemperatuur met getekende afstand tot doel, zonder aparte grenstabel.
+Als de vraag op temperatuur is gebaseerd en de metingen beschikbaar zijn, toont de temperatuurlijn de actuele meting, effectieve doeltemperatuur en start- en stopgrenzen. Een gearceerde band in dezelfde themakleur als Room Assist markeert het interval, onafhankelijk van vraag. Bij vraag loopt een dunne pijl over de temperatuurlijn van huidige waarde naar stopgrens: oranje bij verwarmen, blauw bij koelen. Dit toont gevraagde temperatuurrichting, geen fysieke warmtestroom of bevestigde werking. Zonder vraag verdwijnt de pijl, wordt de actuele markering neutraal en blijft de statische band. Temperatuur stijgt voor verwarmen en koelen naar rechts. Waarden en grenslabels blijven zichtbaar zonder aanwijzen, ook mobiel. Huidige en doelwaarden staan gecentreerd boven hun echte posities; nabije labels krijgen aparte rijen. Elke start-/stopmarkering groepeert grenstemperatuur met getekende afstand tot doel, zonder aparte grenstabel.
 
 Labels benadrukken de volgende relevante grens. Bij vraag geeft **Stopt bij** de stopgrens aan. Voordat de meting de startdrempel passeert, heet deze **Ondergrens** bij verwarmen of **Bovengrens** bij koelen. Na passeren naar de vastgehouden band duidt **Herstart bij** de volgende cyclusgrens aan. Zonder vraag wordt **Start bij** benadrukt en blijft de andere grens neutraal. Samenvallende grenzen delen één markering. Onbekende vraag blijft neutraal zonder vraag aan te nemen.
+
+Bij **Thermostaatactiviteit** toont de temperatuurlijn de huidige meting en, indien beschikbaar, het door de thermostaat gemelde setpoint of bereik. Oranje golven duiden op warmtevraag, blauwe op koelvraag. Komt er een nieuwe vraag terwijl de monitor openstaat, dan pulseren de golven één keer en blijven ze daarna stilstaan tot de vraag eindigt. Met verminderde beweging staan ze altijd stil. Het toevoeroverzicht toont de gemelde schakelaarstatus en eventuele wachttijd afzonderlijk. Ontbrekende activiteit wordt als onbekend weergegeven.
 
 Als Room Assist de vraag bepaalt, benoemt de monitor die bron en gebruikt zijn kamersensor en vastgelegde regelgrenzen in plaats van een gecorrigeerd thermostaatinstelpunt als kamerdoel. **Waarom wordt mijn toevoerhysterese niet gebruikt?** opent uitleg over voorrang en inactieve toevoerinstellingen. De uitleg blijft dicht tot selectie en behoudt zijn open toestand bij updates. Normale start-/stopinstructies worden niet onder de grafiek herhaald; ontbrekende of niet-beoordeelde data krijgt wel uitleg. Bijvoorbeeld: comfortdoel 17 °C en Room Assist-grenzen 16/18 °C betekenen startafstand 1 °C onder en stopafstand 1 °C boven doel, ook als de ongebruikte toevoerstartafstand 0.2 °C is. Oorspronkelijke bereiken kunnen één schakelgrens gebruiken: gedeelde start-/stopmarkeringen betekenen niet nul afstand tot comfortdoel. Ontbrekende metingen en niet-beoordeelde vraag worden expliciet getoond in plaats van oude vraag als live te behouden. Uitgeschakelde thermostaten en uitgeschakelde/opgeschorte toevoeren tonen beschikbare huidige waarden zonder niet-beoordeelde doelen of regelgrenzen.
 
@@ -65,7 +74,7 @@ De monitor ontvangt updates terwijl hij open is en stopt zijn abonnement bij slu
 
 Nieuwe toevoeren gebruiken **Stoppen bij doeltemperatuur**, met **Inschakelhysterese** van **0,3 °C** of **0,54 °F** en nul **Uitschakelhysterese**. Dit zijn gelijkwaardige temperatuurverschillen. Thermostaatuitzonderingen erven de toevoerwaarden tenzij je aangepaste kiest. De voorbeelden hieronder gebruiken andere waarden om elke modus te verduidelijken.
 
-Bij gewone thermostaten bepaalt hysterese een start- en stopgrens. Daartussen blijft de vorige vraag behouden. Alle vergelijkingen omvatten de grens zelf. Voorbeelden met een doel van 22 °C:
+Is **Hysterese** de bron van de vraag, dan bepaalt die een start- en stopgrens. Daartussen blijft de vorige vraag behouden. Alle vergelijkingen omvatten de grens zelf. Voorbeelden met een doel van 22 °C:
 
 Hysteresewaarden zijn temperatuurverschillen ten opzichte van de doeltemperatuur. De inschakelhysterese bepaalt wanneer de vraag begint. De uitschakelhysterese bepaalt hoe ver de temperatuur voorbij het doel moet komen, in de verwarmings- of koelrichting, om de vraag te beëindigen. Stoppen bij doeltemperatuur gebruikt nul voor de uitschakelhysterese. Symmetrisch gebruikt aan beide zijden dezelfde waarde; Aangepaste hysterese stelt beide waarden afzonderlijk in.
 
@@ -87,12 +96,21 @@ De bron wordt gevraagd zodra minstens één gekoppelde thermostaat geldige vraag
 
 Actuele thermostaatdoelen gelden, inclusief handmatige wijzigingen en doelen van voorconditionering of Geplande terugkeer. Een schema pauzeren schakelt automatische toevoer niet uit. Geldige bereiken gebruiken standaard de ondergrens bij verwarmen en bovengrens bij koelen. Met een **Referentie-instelpunt** voor vaste Verwarmen of Koelen bij **Instellingen → Klimaatapparaten en groepen** gebruikt de toevoer dezelfde grens en de vaste modusrichting. Een dubbelzinnig doel kan geen vraag leveren.
 
+<a id="how-thermostat-activity-works"></a>
+## Hoe thermostaatactiviteit werkt
+
+Open in Home Assistant **Ontwikkelaarshulpmiddelen → Statussen** en zoek de `climate`-entiteit van de thermostaat. Controleer of het kenmerk `hvac_action` verandert in `heating` of `cooling` terwijl de gedeelde toevoer nog uitstaat. Controleer dit voordat je **Thermostaatactiviteit** kiest. Een thermostaat die activiteit pas meldt nadat de toevoer is ingeschakeld, heeft een andere bron nodig om de toevoer te starten.
+
+Een beschikbare thermostaat in een geschikte HVAC-modus vraagt toevoer zodra de activiteit overeenkomt met het doel van de toevoer. Een inactieve thermostaat vraagt geen toevoer. Ontbrekende of onbekende activiteit geeft onbekende vraag en schakelt de toevoer niet in. Velair blijft de gekozen bron gebruiken. Kies **Hysterese gebruiken** bij de thermostaat als je voor die thermostaat op temperatuur wilt regelen. Andere thermostaten met geldige vraag kunnen de toevoer blijven aanvragen.
+
+Gebruikt een kamergroep **Thermostaatactiviteit**, dan controleert Velair, afhankelijk van de uitvoeringsmodus, de geselecteerde bedieningsthermostaat of alle uitvoerende thermostaten. Elk actief lid met een passende activiteit kan toevoer aanvragen. Vraagt geen enkel lid om toevoer en is minstens één van de gecontroleerde activiteiten onbekend, dan is de vraag van de kamergroep onbekend.
+
 <a id="room-assist"></a>
 ## Room Assist
 
 Een blauw informatiepaneel bovenaan **Vraag en hysterese**, vóór de gedragskeuze, verklaart de voorrang van Room Assist en wanneer toevoerhysterese geldt.
 
-Wanneer Room Assist het actieve kamerdoel beheert, volgt de gedeelde toevoer de bevestigde effectieve vraag. Bij gewone regeling vraagt de fase `towards_upper` warmte bij vaste verwarming en `towards_lower` koeling bij vaste koeling. Oorspronkelijke bereikregeling volgt de bevestigde richting. De schakelgrenzen van Room Assist blijven leidend; toevoerhysterese en kameroverrides worden niet nogmaals toegepast.
+Wanneer Room Assist het actieve kamerdoel beheert, volgt de gedeelde toevoer de bevestigde effectieve vraag, ongeacht de ingestelde vraagbron. Bij gewone regeling vraagt de fase `towards_upper` warmte bij vaste verwarming en `towards_lower` koeling bij vaste koeling. Oorspronkelijke bereikregeling volgt de bevestigde richting. De schakelgrenzen van Room Assist blijven leidend; toevoerhysterese en kameroverrides worden niet nogmaals toegepast.
 
 Tijdens vroege voorbereiding met een positief ingestelde instelpuntverschuiving neemt Room Assist ook de tijdelijke verwarmings- of koelvraag van die voorbereiding op in de effectieve vraag. De gewone hysteresefase blijft apart behouden. Een verwarmingsdoel `21 °C` met voorbereidingsmarge `0.1 °C` kan bijvoorbeeld warmte vragen tot `20.9 °C`, ook als de gewone fase rustte. Koelen naar `24 °C` werkt spiegelbeeldig bij `24.1 °C`. Het tijdelijke apparaatinstelpunt is geen nieuw kamerdoel. Na de extra hervat Room Assist de gewone vraag; die kan de aanvraag stoppen of voortzetten. De toevoer blijft bestaande vertragingen, minimumtijden en samenvoeging van kamervragen toepassen, zonder aparte voorbereidingsregel.
 
@@ -100,7 +118,7 @@ Alleen bevestigde actuele regelintentie wordt gebruikt. Een ongeldig of nog niet
 
 Het gecorrigeerde thermostaatdoel wordt niet vergeleken met een externe kamersensor. Room Assist kan stoppen toevoer te vragen terwijl de thermostaat nog hetzelfde aangepaste doel meldt.
 
-Zonder Room Assist blijft de toevoer het gemelde thermostaatdoel en de gewone toevoerhysterese gebruiken. Een voorbereidingsverschuiving kan dat gemelde doel veranderen; na verwijderen beoordeelt de toevoer het resulterende doel normaal. Dit pad krijgt geen voorbereidingsvoorrang of bijzonder vasthouden van de vraag.
+Zonder Room Assist gebruikt de toevoer de ingestelde vraagbron. Bij **Hysterese** kan een voorbereidingsverschuiving de doeltemperatuur veranderen waarmee Velair de vraag inschat. Bij **Thermostaatactiviteit** volgt de vraag tijdens de voorbereiding de activiteit die de thermostaat meldt.
 
 <a id="equipment-shutdown"></a>
 
@@ -116,14 +134,14 @@ Als de gezamenlijke thermische vraag stopt, begint de **Uitschakelvertraging** t
 
 De uitgangen beschermen verschillende apparaten. Hun minimale uitschakelintervallen beginnen bij hun eigen modus- of schakelovergangen; gecoördineerde wachttijden zijn dus niet altijd één universeel maximum. Automatische regeling verkort geen geldige beveiliging van een fysieke uitgang omdat een andere al klaar is met wachten.
 
-Bij verlies van de kamersensor herstelt Room Assist de momenteel geplande modus en het doel zodra startbeveiliging dit toestaat. De Toevoer keert pas na geaccepteerd herstel terug naar de gewone eigen apparaatschatting. Zijn ook de eigen metingen onbruikbaar, dan is de vraag onbekend. Een handmatig onderbroken Toevoer blijft gedurende het hele proces onderbroken.
+Bij verlies van de kamersensor herstelt Room Assist de momenteel geplande modus en het doel zodra startbeveiliging dit toestaat. Na aanvaarding van het herstel keert de toevoer terug naar de gekozen vraagbron. Zijn de bijbehorende metingen onbruikbaar, dan is de vraag onbekend. Een handmatig onderbroken Toevoer blijft gedurende het hele proces onderbroken.
 
 Gebruik de schakelaar voor een **afzonderlijke gedeelde bron**, zoals een ketelvraagrelais. Een schakelaar die hetzelfde beheerde klimaatapparaat indirect uitschakelt, maakt twee opdrachtpaden voor één apparaat en wordt niet ondersteund als tweede uitschakelactuator. Velair kan geen willekeurige fysieke relaties tussen schakelaar en apparaat afleiden. De Room Assist-grafiek scheidt klimaataanvragen van toestanden van gekoppelde bronnen; een geaccepteerde opdracht of gemeld Aan bewijst geen warmtestroom, klepopening of fysieke compressorwerking.
 
 <a id="timing-and-manual-control"></a>
 ## Timing en handmatige regeling
 
-**Inschakelvertraging** vereist voortdurende geschatte vraag vóór de start. Bij verdwenen of onbekende vraag begint de bevestiging opnieuw. De timer hoort bij de toevoer: wisselen van vragende kamer terwijl er vraag blijft, herstart deze niet. **Minimale uittijd** beschermt na uitschakelen. Bij vraag geldt de langste tijd: **resterende minimale uittijd** of **volledige inschakelvertraging**. Ze worden niet opgeteld.
+**Inschakelvertraging** vereist voortdurende vraag vóór de start. Bij verdwenen of onbekende vraag begint de bevestiging opnieuw. De timer hoort bij de toevoer: wisselen van vragende kamer terwijl er vraag blijft, herstart deze niet. **Minimale uittijd** beschermt na uitschakelen. Bij vraag geldt de langste tijd: **resterende minimale uittijd** of **volledige inschakelvertraging**. Ze worden niet opgeteld.
 
 Voorbeeld met 60 seconden minimale uittijd en 20 seconden inschakelvertraging:
 
@@ -143,12 +161,12 @@ Een nieuwere handmatige uitschakeling gaat vóór een reeds lopend opslag- of he
 
 Een niet-beschikbare schakelaar of mislukte opdracht staat bij de toevoer. Afleverpogingen zijn begrensd en worden niet bij elke sensorupdate herhaald. Home Assistants acceptatie van een opdracht bewijst geen fysieke werking.
 
-Geïmporteerde toevoeren zijn uitgeschakeld en onderbroken. Controleer uitgang en kamers, schakel de toevoer in, sla op en hervat de automatische regeling uitdrukkelijk wanneer passend.
+Geïmporteerde toevoeren zijn uitgeschakeld en onderbroken. Controleer de uitgang, kamers en vraagbronnen, schakel de toevoer in, sla op en hervat de automatische regeling uitdrukkelijk wanneer passend. Back-ups met ingestelde vraagbronnen gebruiken het overdraagbare model 34.
 
 <a id="supply-correction-notices"></a>
 ## Meldingen over toevoercorrecties
 
-Als de automatische regeling actief is, Home Assistant meldt dat de schakelaar aan staat en er geen geschatte vraag is, vraagt Velair na de ingestelde uitschakelvertraging om de schakelaar uit te zetten. Als bij de melding dat de schakelaar aan staat geen bijbehorende Velair-opdracht is gevonden en Home Assistant een passende overgang naar uit meldt, stuurt Velair een individuele correctiemelding. Een correctie telt alleen als de context van Home Assistant de uitmelding aan de opdracht koppelt en vaststaat dat er geen vraag is.
+Als de automatische regeling actief is, Home Assistant meldt dat de schakelaar aan staat en er geen vraag is, vraagt Velair na de ingestelde uitschakelvertraging om de schakelaar uit te zetten. Als bij de melding dat de schakelaar aan staat geen bijbehorende Velair-opdracht is gevonden en Home Assistant een passende overgang naar uit meldt, stuurt Velair een individuele correctiemelding. Een correctie telt alleen als de context van Home Assistant de uitmelding aan de opdracht koppelt en vaststaat dat er geen vraag is.
 
 Drie correcties voor dezelfde toevoer en schakelaar binnen tien minuten leveren een melding over herhaalde correcties op. Individuele correcties, herhaalde correcties en pauzes hebben elk een eigen melding en een eigen limiet van één per 15 minuten per toevoer en schakelaar. Bij het toewijzen van een andere schakelaar begint de telling van herhaalde correcties opnieuw. Velair plaatst een blijvende Home Assistant-melding. Als de Activiteit-integratie beschikbaar is, voegt Velair ook een vermelding voor de schakelaar toe aan **Activiteit**.
 

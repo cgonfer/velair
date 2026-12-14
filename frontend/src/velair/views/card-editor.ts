@@ -8,14 +8,23 @@ import { repeat } from "lit/directives/repeat.js";
 import { LOVELACE_CARD_VIEWS, WEEKDAYS } from "../constants";
 import { validClimateCardActionColor, validClimateCardActionIcon } from "../domain/climate-card-menu";
 import { climateCardConfiguredActions, everydayClimateConfiguredActions, EVERYDAY_CLIMATE_COMMANDS } from "../domain/climate-card-actions";
-import { everydayThermostatLayout, everydayThermostatName } from "../domain/everyday-climate";
+import { everydayHumidityEntity, everydayThermostatLayout, everydayThermostatName, everydayThermostatTransition } from "../domain/everyday-climate";
+import {
+  DEFAULT_EVERYDAY_TIMELINE_COLOR, MAX_EVERYDAY_TIMELINE_RANGES, everydayTimelineLabels, everydayTimelineMergedRange,
+  everydayTimelineRangeIndex, everydayTimelineTemperatureColors, everydayTimelineTemperatureUnit,
+} from "../domain/everyday-timeline";
+import { dateLocale } from "../domain/formatters";
+import { parseTemperatureInput } from "../domain/temperature-input";
+import { convertAbsoluteTemperature } from "../domain/temperature-units";
 import { languageFromHass, translate, weekdayName } from "../i18n";
+import { everydayTimelineColorStyles } from "../styles/everyday-timeline-colors";
 import type { SupportedLanguage, TranslationKey } from "../translations";
 import type {
   ActiveSetupControls,
   ClimateCardAction,
   ClimateCardCustomAction,
   EverydayClimateAction,
+  EverydayTimelineTemperatureColors,
   HomeAssistant,
   HassConnection,
   ScheduleResponse,
@@ -60,6 +69,7 @@ const EVERYDAY_VISIBILITY_FIELDS = [
   ["everyday_show_diagnostics", "everydayShowDiagnostics"],
   ["everyday_show_override", "everydayShowOverride"],
   ["everyday_show_timeline", "climateCardShowTimeline"],
+  ["everyday_show_current_time", "everydayShowCurrentTime"],
   ["everyday_show_next_event", "everydayShowNextEvent"],
 ] as const;
 const WINDOW_PAUSE_BLUEPRINT_URL = "https://github.com/cgonfer/velair/blob/main/docs/user/blueprints/pause-zone-for-open-windows.md";
@@ -75,6 +85,7 @@ type ComfortVisibilityField = typeof COMFORT_VISIBILITY_FIELDS[number][0];
 type RoomAssistVisibilityField = typeof ROOM_ASSIST_VISIBILITY_FIELDS[number][0];
 type CardVisibilityField = ComfortVisibilityField | RoomAssistVisibilityField;
 type EditableClimateAction = ClimateCardAction | EverydayClimateAction;
+type TimelineRangeEdit = { kind: "add"; limit: string; color: string } | { kind: "remove"; index: number };
 const BUILT_IN_CLIMATE_ACTIONS = {
   manual: { label: "overviewControlManual", icon: "mdi:hand-back-right-outline", toggle: "everydayShowManualAction" },
   boost: { label: "boost", icon: "mdi:lightning-bolt", toggle: "climateCardShowBoostAction" },
@@ -91,6 +102,8 @@ export class VelairCardEditor extends LitElement {
   @state() private _loaded = false;
   @state() private _error?: string;
   @state() private _expandedClimateAction?: number;
+  @state() private _timelineRangeEdit?: TimelineRangeEdit;
+  @state() private _timelineLimitError?: number;
   private _draggedEntity?: string;
   private _supplySession?: ReturnType<typeof acquireLovelaceScheduleSession>;
   private _supplyConnection?: HassConnection;
@@ -158,6 +171,10 @@ export class VelairCardEditor extends LitElement {
   }
 
   public setConfig(config: VelairCardConfig): void {
+    if (JSON.stringify(this._config.everyday_timeline_temperature_colors) !== JSON.stringify(config?.everyday_timeline_temperature_colors)) {
+      this._timelineRangeEdit = undefined;
+      this._timelineLimitError = undefined;
+    }
     this._config = config ?? {};
   }
 
@@ -374,17 +391,6 @@ export class VelairCardEditor extends LitElement {
       ))
       .map(([entityId]) => entityId)
       .sort((left, right) => this._friendlyEntityName(left).localeCompare(this._friendlyEntityName(right)));
-    const humiditySensors = Object.entries(this.hass?.states ?? {})
-      .filter(([entityId, state]) => entityId.startsWith("sensor.") && (
-        state.attributes?.device_class === "humidity"
-        || String(state.attributes?.unit_of_measurement ?? "").trim() === "%"
-      ))
-      .map(([entityId]) => entityId)
-      .sort((left, right) => this._friendlyEntityName(left).localeCompare(this._friendlyEntityName(right)));
-    const selectedHumidityEntity = this._config.climate_humidity_entity;
-    const availableHumiditySensors = selectedHumidityEntity && !humiditySensors.includes(selectedHumidityEntity)
-      ? [selectedHumidityEntity, ...humiditySensors]
-      : humiditySensors;
     const showOutdoor = this._config.climate_show_outdoor_temperature !== false
       && Boolean(this._config.climate_outdoor_temperature_entity);
     const showWindows = this._config.climate_show_windows !== false && windows.length > 0;
@@ -426,10 +432,12 @@ export class VelairCardEditor extends LitElement {
         ${this._renderClimateToggle("climateCardCollapsedByDefault", "climate_current_state_default_collapsed")}
         ${this._renderClimateToggle("climateCardShowCurrentTemperature", "climate_show_current_temperature")}
         ${this._renderClimateToggle("climateCardShowCurrentHumidity", "climate_show_current_humidity")}
-        ${this._config.climate_show_current_humidity !== false ? html`<div class="nested-option climate-card-humidity-source"><label><span>${this._t("climateCardHumiditySource")}</span><select .value=${selectedHumidityEntity ?? ""} @change=${(event: Event) => this._setStringConfig("climate_humidity_entity", this._inputValue(event))}>
-          <option value="" ?selected=${!selectedHumidityEntity}>${this._t("climateCardHumidityClimateSource")}</option>
-          ${availableHumiditySensors.map((entityId) => html`<option value=${entityId} ?selected=${entityId === selectedHumidityEntity}>${this._friendlyEntityName(entityId)}</option>`)}
-        </select><small>${this._t("climateCardHumiditySourceDescription")}</small></label></div>` : nothing}
+        ${this._config.climate_show_current_humidity !== false ? html`<div class="nested-option climate-card-humidity-source"><label>
+          <span>${this._t("climateCardHumiditySource")}</span>
+          ${this._renderHumiditySourceSelect(this._humiditySensorIds(), this._config.climate_humidity_entity,
+            value => this._setStringConfig("climate_humidity_entity", value))}
+          <small>${this._t("climateCardHumiditySourceDescription")}</small>
+        </label></div>` : nothing}
         <label class="visibility-option"><input type="checkbox" .checked=${showOutdoor} ?disabled=${!temperatureSensors.length} @change=${(event: Event) => this._toggleClimateOutdoor(Boolean((event.currentTarget as HTMLInputElement).checked), temperatureSensors[0])}><span>${this._t("climateCardShowOutdoorTemperature")}</span></label>
         ${showOutdoor ? html`<div class="nested-option climate-card-outdoor-source"><label><span>${this._t("climateCardOutdoorSensor")}</span><select .value=${this._config.climate_outdoor_temperature_entity ?? ""} @change=${(event: Event) => this._setStringConfig("climate_outdoor_temperature_entity", this._inputValue(event))}>
           ${temperatureSensors.map((entityId) => html`<option value=${entityId} ?selected=${entityId === this._config.climate_outdoor_temperature_entity}>${this._friendlyEntityName(entityId)}</option>`)}
@@ -486,6 +494,7 @@ export class VelairCardEditor extends LitElement {
   private _renderEverydayClimateOptions() {
     const selected = this._selectedEntities();
     const layout = everydayThermostatLayout(this._config);
+    const transition = everydayThermostatTransition(this._config.everyday_thermostat_transition);
     return html`<section class="climate-card-options">
       ${selected.length > 1 ? html`<label>
         <span>${this._t("everydayThermostatLayout")}</span>
@@ -494,7 +503,21 @@ export class VelairCardEditor extends LitElement {
           <option value="scroll" ?selected=${layout === "scroll"}>${this._t("everydayThermostatLayoutScroll")}</option>
           <option value="wrap" ?selected=${layout === "wrap"}>${this._t("everydayThermostatLayoutWrap")}</option>
         </select>
-      </label>` : nothing}
+      </label>
+      <label>
+        <span>${this._t("everydayThermostatTransition")}</span>
+        <select name="everyday_thermostat_transition" .value=${transition} @change=${(event: Event) => {
+          const value = everydayThermostatTransition(this._inputValue(event));
+          this._setStringConfig("everyday_thermostat_transition", value === "continuous" ? "" : value);
+        }}>
+          <option value="continuous" ?selected=${transition === "continuous"}>${this._t("everydayThermostatTransitionContinuous")}</option>
+          <option value="cross-slide" ?selected=${transition === "cross-slide"}>${this._t("everydayThermostatTransitionCrossSlide")}</option>
+          <option value="scale" ?selected=${transition === "scale"}>${this._t("everydayThermostatTransitionScale")}</option>
+          <option value="instant" ?selected=${transition === "instant"}>${this._t("everydayThermostatTransitionInstant")}</option>
+        </select>
+        <small>${this._t("everydayThermostatTransitionDescription")}</small>
+      </label>
+      ${this._renderClimateToggle("everydayShowThermostatActivity", "everyday_show_thermostat_activity", false)}` : nothing}
       ${selected.length ? html`<details class="climate-card-option-group">
         <summary><span class="section-label">${this._t("everydayThermostatNames")}</span><ha-icon icon="mdi:chevron-down"></ha-icon></summary>
         <div class="climate-card-option-content">
@@ -521,12 +544,295 @@ export class VelairCardEditor extends LitElement {
         <summary><span class="section-label">${this._t("everydayVisibility")}</span><ha-icon icon="mdi:chevron-down"></ha-icon></summary>
         <div class="climate-card-option-content">
           <small class="option-description">${this._t("everydayVisibilityDescription")}</small>
-          ${EVERYDAY_VISIBILITY_FIELDS.map(([field, label]) => this._renderClimateToggle(label, field))}
+          ${EVERYDAY_VISIBILITY_FIELDS
+            .filter(([field]) => field !== "everyday_show_current_time" || this._config.everyday_show_timeline !== false)
+            .map(([field, label]) => html`${this._renderClimateToggle(label, field)}
+              ${field === "everyday_show_humidity" && this._config.everyday_show_humidity !== false && selected.length
+                ? this._renderEverydayHumiditySources(selected) : nothing}`)}
+          ${this._config.everyday_show_timeline !== false ? this._renderEverydayTimelineOptions() : nothing}
           ${this._renderClimateToggle("everydayAnimateBackground", "everyday_animate_background", false)}
         </div>
       </details>
       ${this._renderClimateActionsGroup()}
     </section>`;
+  }
+
+  private _humiditySensorIds(): string[] {
+    return Object.entries(this.hass?.states ?? {})
+      .filter(([entityId, state]) => entityId.startsWith("sensor.") && (
+        state.attributes?.device_class === "humidity"
+        || String(state.attributes?.unit_of_measurement ?? "").trim() === "%"
+      ))
+      .map(([entityId]) => entityId)
+      .sort((left, right) => this._friendlyEntityName(left).localeCompare(this._friendlyEntityName(right)));
+  }
+
+  private _renderHumiditySourceSelect(
+    sensors: string[], selected: string | undefined, change: (value: string) => void, thermostatId?: string,
+  ) {
+    const available = selected && !sensors.includes(selected) ? [selected, ...sensors] : sensors;
+    return html`<select name=${thermostatId ? "everyday_humidity_entities" : "climate_humidity_entity"}
+      data-entity=${thermostatId ?? nothing} .value=${selected ?? ""} @change=${(event: Event) => change(this._inputValue(event))}>
+      <option value="" ?selected=${!selected}>${this._t("climateCardHumidityClimateSource")}</option>
+      ${available.map(id => html`<option value=${id} ?selected=${id === selected}>${this._friendlyEntityName(id)}</option>`)}
+    </select>`;
+  }
+
+  private _renderEverydayHumiditySources(thermostats: string[]) {
+    const sensors = this._humiditySensorIds();
+    const sourceLabel = this._t("climateCardHumiditySource");
+    return html`<div class="nested-option climate-card-humidity-source">
+      ${repeat(thermostats, id => id, id => html`<label>
+        <span>${thermostats.length === 1 ? sourceLabel : `${sourceLabel} · ${controlUnitLabel(this._scheduleData, this.hass, id)}`}</span>
+        ${this._renderHumiditySourceSelect(sensors, everydayHumidityEntity(this._config, id),
+          value => this._setEverydayHumidityEntity(id, value), id)}
+      </label>`)}
+    </div>`;
+  }
+
+  private _renderEverydayTimelineOptions() {
+    const labels = everydayTimelineLabels(this._config.everyday_timeline_labels);
+    const colors = this._everydayTimelineColors();
+    return html`
+      <label>
+        <span>${this._t("everydayTimelineLabels")}</span>
+        <select name="everyday_timeline_labels" .value=${labels} @change=${(event: Event) => {
+          const value = everydayTimelineLabels(this._inputValue(event));
+          this._setStringConfig("everyday_timeline_labels", value === "both" ? "" : value);
+        }}>
+          <option value="temperature" ?selected=${labels === "temperature"}>${this._t("everydayTimelineTemperature")}</option>
+          <option value="mode" ?selected=${labels === "mode"}>${this._t("mode")}</option>
+          <option value="both" ?selected=${labels === "both"}>${this._t("everydayTimelineTemperatureAndMode")}</option>
+        </select>
+      </label>
+      <label class="visibility-option">
+        <input type="checkbox" name="everyday_timeline_temperature_colors" .checked=${colors.enabled}
+          @change=${(event: Event) => this._writeTimelineColors({ ...colors, enabled: (event.currentTarget as HTMLInputElement).checked })}>
+        <span>${this._t("everydayTimelineColorByTemperature")}</span>
+      </label>
+      ${colors.enabled ? this._renderTimelineRanges(colors) : nothing}
+    `;
+  }
+
+  private _everydayTimelineColors(): EverydayTimelineTemperatureColors {
+    return everydayTimelineTemperatureColors(this._config.everyday_timeline_temperature_colors) ?? {
+      enabled: false,
+      unit: this._timelineDisplayUnit(),
+      ranges: [{ max: null, color: DEFAULT_EVERYDAY_TIMELINE_COLOR }],
+    };
+  }
+
+  private _timelineDisplayUnit() {
+    return everydayTimelineTemperatureUnit(this.hass?.config?.unit_system?.temperature ?? this._scheduleData?.temperature_unit);
+  }
+
+  private _timelineTemperatureText(value: number, storedUnit: string): string {
+    const temperature = convertAbsoluteTemperature(value, storedUnit, this._timelineDisplayUnit());
+    return new Intl.NumberFormat(dateLocale(this._language()), {
+      maximumSignificantDigits: 14, useGrouping: false,
+    }).format(temperature);
+  }
+
+  private _timelineRangeName(lower: number | null, upper: number | null, unit: string): string {
+    const temperature = (value: number) => `${this._timelineTemperatureText(value, unit)} ${this._timelineDisplayUnit()}`;
+    if (lower === null) return upper === null
+      ? this._t("everydayTimelineAnyTemperature")
+      : this._t("everydayTimelineUpTo", { upper: temperature(upper) });
+    return upper === null ? this._t("everydayTimelineAbove", { lower: temperature(lower) })
+      : this._t("everydayTimelineBetween", { lower: temperature(lower), upper: temperature(upper) });
+  }
+
+  private _renderTimelineColorSample(color: string, value: number, storedUnit: string) {
+    return html`<span class="everyday-timeline-color-sample" style=${`--everyday-timeline-color: ${color}`}>
+      ${this._timelineTemperatureText(value, storedUnit)} ${this._timelineDisplayUnit()}
+    </span>`;
+  }
+
+  private _renderTimelineRanges(colors: EverydayTimelineTemperatureColors) {
+    const { ranges, unit } = colors;
+    const atLimit = ranges.length >= MAX_EVERYDAY_TIMELINE_RANGES;
+    return html`<section class="everyday-timeline-ranges" aria-label=${this._t("everydayTimelineRanges")}>
+      <small class="option-description">${this._t("everydayTimelineRangeHelp")}</small>
+      <ul class="everyday-timeline-range-list" aria-label=${this._t("everydayTimelineRanges")}>
+        ${ranges.map(({ max, color }, index) => {
+          const lower = index === 0 ? null : ranges[index - 1].max;
+          const range = this._timelineRangeName(lower, max, unit);
+          const error = this._timelineLimitError === index;
+          return html`<li class="everyday-timeline-range">
+            <div class="everyday-timeline-range-bounds">
+              ${max === null || lower !== null ? html`<span>${this._timelineRangeName(lower, null, unit)}</span>` : nothing}
+              ${max !== null ? html`<label class="everyday-timeline-range-limit">
+                <span>${this._t(lower === null ? "everydayTimelineUntil" : "everydayTimelineAndUntil")}</span>
+                <input type="text" inputmode="decimal" name="everyday_timeline_range_limit"
+                  aria-label=${this._t("everydayTimelineRangeLimit", { range })}
+                  aria-invalid=${String(error)} .value=${this._timelineTemperatureText(max, unit)}
+                  @change=${(event: Event) => this._changeTimelineLimit(index, event)}
+                  @keydown=${(event: KeyboardEvent) => this._timelineLimitKeydown(index, event)}>
+                <span>${this._timelineDisplayUnit()}</span>
+              </label>` : nothing}
+            </div>
+            <div class="everyday-timeline-range-color">
+              <input type="color" name="everyday_timeline_range_color" .value=${color}
+                aria-label=${this._t("everydayTimelineRangeColor", { range })}
+                @input=${(event: Event) => this._changeTimelineColor(index, this._inputValue(event))}>
+              ${this._renderTimelineColorSample(color, max ?? (lower === null ? (unit === "°F" ? 68 : 20) : lower + 1), unit)}
+            </div>
+            <button type="button" class="icon-button danger" data-range-remove=${index}
+              aria-label=${this._t("everydayTimelineRemoveRange", { range })} ?disabled=${ranges.length === 1}
+              @click=${() => this._openTimelineRangeEdit({ kind: "remove", index })}><ha-icon icon="mdi:trash-can"></ha-icon></button>
+            ${error ? html`<small class="everyday-timeline-range-error" role="alert">${this._t("everydayTimelineLimitsInvalid")}</small>` : nothing}
+          </li>`;
+        })}
+      </ul>
+      <button type="button" class="add-window everyday-timeline-add-range"
+        aria-expanded=${String(this._timelineRangeEdit?.kind === "add")} ?disabled=${atLimit}
+        @click=${() => this._openTimelineRangeEdit({ kind: "add", limit: "", color: "#9251c9" })}>
+        <ha-icon icon="mdi:plus"></ha-icon>${this._t("everydayTimelineAddRange")}
+      </button>
+      ${atLimit ? html`<small class="option-description">${this._t("everydayTimelineMaxRanges", { count: MAX_EVERYDAY_TIMELINE_RANGES })}</small>` : nothing}
+      ${this._renderTimelineRangeEdit(colors)}
+    </section>`;
+  }
+
+  private _renderTimelineRangeEdit(colors: EverydayTimelineTemperatureColors) {
+    const edit = this._timelineRangeEdit;
+    if (!edit) return nothing;
+    if (edit.kind === "remove") {
+      if (colors.ranges.length < 2 || !colors.ranges[edit.index]) return nothing;
+      const { first, range } = everydayTimelineMergedRange(colors.ranges, edit.index);
+      const lower = first === 0 ? null : colors.ranges[first - 1].max;
+      return html`<div class="everyday-timeline-range-edit">
+        <div class="everyday-timeline-range-result" role="status">
+          <span>${this._t("everydayTimelineMergedRange", { range: this._timelineRangeName(lower, range.max, colors.unit) })}</span>
+          ${this._renderTimelineColorSample(range.color, range.max ?? (lower ?? 0) + 1, colors.unit)}
+        </div>
+        <div class="everyday-timeline-range-buttons">
+          <button type="button" class="add-window" @click=${() => this._cancelTimelineRangeEdit()}>${this._t("cancel")}</button>
+          <button type="button" class="add-window everyday-timeline-confirm" @click=${() => this._applyTimelineRangeEdit()}>
+            ${this._t("everydayTimelineMergeRanges")}
+          </button>
+        </div>
+      </div>`;
+    }
+
+    const limit = this._timelineStoredLimit(edit.limit, colors.unit);
+    const valid = Number.isFinite(limit) && !colors.ranges.some(range => range.max === limit);
+    const index = valid ? everydayTimelineRangeIndex(colors.ranges, limit) : 0;
+    return html`<div class="everyday-timeline-range-edit">
+      <div class="everyday-timeline-new-range">
+        <label><span>${this._t("everydayTimelineNewLimit", { unit: this._timelineDisplayUnit() })}</span>
+          <input type="text" inputmode="decimal" name="everyday_timeline_new_limit" .value=${edit.limit}
+            aria-invalid=${String(Boolean(edit.limit) && !valid)}
+            @input=${(event: Event) => { this._timelineRangeEdit = { ...edit, limit: this._inputValue(event) }; }}
+            @keydown=${(event: KeyboardEvent) => {
+              if (event.key === "Enter" && valid) { event.preventDefault(); this._applyTimelineRangeEdit(); }
+              if (event.key === "Escape") { event.stopPropagation(); this._cancelTimelineRangeEdit(); }
+            }}>
+        </label>
+        <label><span>${this._t("everydayTimelineNewRangeColor")}</span>
+          <input type="color" name="everyday_timeline_new_color" .value=${edit.color}
+            @input=${(event: Event) => { this._timelineRangeEdit = { ...edit, color: this._inputValue(event) }; }}>
+        </label>
+      </div>
+      ${valid ? html`<div class="everyday-timeline-range-result" role="status">
+        <span>${this._t("everydayTimelineRangeAddedPreview", { range: this._timelineRangeName(limit, colors.ranges[index].max, colors.unit) })}</span>
+        ${this._renderTimelineColorSample(edit.color, colors.ranges[index].max ?? limit + 1, colors.unit)}
+      </div>` : edit.limit ? html`<small class="everyday-timeline-range-error" role="alert">${this._t("everydayTimelineNewLimitInvalid")}</small>` : nothing}
+      <div class="everyday-timeline-range-buttons">
+        <button type="button" class="add-window" @click=${() => this._cancelTimelineRangeEdit()}>${this._t("cancel")}</button>
+        <button type="button" class="add-window" ?disabled=${!valid} @click=${() => this._applyTimelineRangeEdit()}>${this._t("everydayTimelineAddRange")}</button>
+      </div>
+    </div>`;
+  }
+
+  private _timelineStoredLimit(value: string, unit: string): number {
+    const temperature = parseTemperatureInput(value);
+    const display = this._timelineDisplayUnit();
+    return display === unit ? temperature : Number(convertAbsoluteTemperature(temperature, display, unit).toPrecision(14));
+  }
+
+  private _changeTimelineLimit(index: number, event: Event): void {
+    const colors = this._everydayTimelineColors();
+    const max = this._timelineStoredLimit(this._inputValue(event), colors.unit);
+    const previous = colors.ranges[index - 1]?.max ?? -Infinity;
+    const next = colors.ranges[index + 1]?.max ?? Infinity;
+    if (!Number.isFinite(max) || max <= previous || max >= next) {
+      const currentMax = colors.ranges[index].max;
+      if (currentMax !== null) (event.currentTarget as HTMLInputElement).value = this._timelineTemperatureText(currentMax, colors.unit);
+      this._timelineLimitError = index;
+      return;
+    }
+    if (colors.ranges[index].max === max) { this._timelineLimitError = undefined; return; }
+    colors.ranges[index] = { ...colors.ranges[index], max };
+    this._writeTimelineColors(colors);
+  }
+
+  private _timelineLimitKeydown(index: number, event: KeyboardEvent): void {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      this._changeTimelineLimit(index, event);
+    } else if (event.key === "Escape") {
+      event.stopPropagation();
+      const colors = this._everydayTimelineColors();
+      const max = colors.ranges[index]?.max;
+      if (max != null) (event.currentTarget as HTMLInputElement).value = this._timelineTemperatureText(max, colors.unit);
+      this._timelineLimitError = undefined;
+    }
+  }
+
+  private _changeTimelineColor(index: number, value: string): void {
+    const color = validClimateCardActionColor(value);
+    if (!color) return;
+    const colors = this._everydayTimelineColors();
+    colors.ranges[index] = { ...colors.ranges[index], color };
+    this._writeTimelineColors(colors);
+  }
+
+  private _openTimelineRangeEdit(edit: TimelineRangeEdit): void {
+    this._timelineRangeEdit = edit;
+    this._focusTimelineEditor(edit.kind === "add" ? 'input[name="everyday_timeline_new_limit"]' : ".everyday-timeline-confirm");
+  }
+
+  private _cancelTimelineRangeEdit(): void {
+    const edit = this._timelineRangeEdit;
+    this._timelineRangeEdit = undefined;
+    this._focusTimelineEditor(edit?.kind === "remove" ? `[data-range-remove="${edit.index}"]` : ".everyday-timeline-add-range");
+  }
+
+  private _applyTimelineRangeEdit(): void {
+    const edit = this._timelineRangeEdit;
+    const colors = this._everydayTimelineColors();
+    if (!edit || !colors.enabled) return;
+    let focusIndex: number;
+    if (edit.kind === "remove") {
+      if (colors.ranges.length < 2 || !colors.ranges[edit.index]) return;
+      const { first, range } = everydayTimelineMergedRange(colors.ranges, edit.index);
+      colors.ranges.splice(first, 2, range);
+      focusIndex = first;
+    } else {
+      const limit = this._timelineStoredLimit(edit.limit, colors.unit);
+      const color = validClimateCardActionColor(edit.color);
+      if (!color || !Number.isFinite(limit) || colors.ranges.length >= MAX_EVERYDAY_TIMELINE_RANGES
+        || colors.ranges.some(range => range.max === limit)) return;
+      const index = everydayTimelineRangeIndex(colors.ranges, limit);
+      const original = colors.ranges[index];
+      colors.ranges.splice(index, 1, { ...original, max: limit }, { max: original.max, color });
+      focusIndex = index + 1;
+    }
+    this._writeTimelineColors(colors);
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelectorAll<HTMLInputElement>('input[name="everyday_timeline_range_color"]')[focusIndex]?.focus();
+    });
+  }
+
+  private _focusTimelineEditor(selector: string): void {
+    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(selector)?.focus());
+  }
+
+  private _writeTimelineColors(colors: EverydayTimelineTemperatureColors): void {
+    this._timelineRangeEdit = undefined;
+    this._timelineLimitError = undefined;
+    this._emitConfig({ ...this._config, everyday_timeline_temperature_colors: colors });
   }
 
   private _setEverydayThermostatName(entityId: string, value: string): void {
@@ -548,6 +854,16 @@ export class VelairCardEditor extends LitElement {
     this._emitConfig(next);
   }
 
+  private _setEverydayHumidityEntity(entityId: string, value: string): void {
+    const sources = { ...this._config.everyday_humidity_entities };
+    if (value) sources[entityId] = value;
+    else delete sources[entityId];
+    const next = { ...this._config };
+    if (Object.keys(sources).length) next.everyday_humidity_entities = sources;
+    else delete next.everyday_humidity_entities;
+    this._emitConfig(next);
+  }
+
   private _setClimateName(value: string): void {
     this._emitConfig({ ...this._config, climate_name: value });
   }
@@ -558,9 +874,9 @@ export class VelairCardEditor extends LitElement {
     this._emitConfig(next);
   };
 
-  private _renderClimateToggle(label: TranslationKey, field: keyof VelairCardConfig, checkedIsDefault = true) {
+  private _renderClimateToggle(label: TranslationKey, field: keyof VelairCardConfig, checkedIsDefault = true, descriptionId?: string) {
     const checked = checkedIsDefault ? this._config[field] !== false : this._config[field] === true;
-    return html`<label class="visibility-option"><input type="checkbox" name=${field} .checked=${checked}
+    return html`<label class="visibility-option"><input type="checkbox" name=${field} .checked=${checked} aria-describedby=${descriptionId ?? nothing}
       @change=${(event: Event) => this._setBooleanConfig(field, (event.currentTarget as HTMLInputElement).checked, checkedIsDefault)}><span>${this._t(label)}</span></label>`;
   }
 
@@ -648,6 +964,10 @@ export class VelairCardEditor extends LitElement {
       ${expanded ? html`<div class="climate-card-custom-action-body">
         ${builtIn ? html`<label class="visibility-option"><input type="checkbox" aria-label=${toggleLabel}
           .checked=${action.enabled !== false} @change=${(event: Event) => this._toggleClimateAction(index, Boolean((event.currentTarget as HTMLInputElement).checked))}><span>${toggleLabel}</span></label>` : nothing}
+        ${everyday && action.type === "boost" && action.enabled !== false ? html`
+          ${this._renderClimateToggle("everydayBoostFromTemperatureButtons", "everyday_boost_from_temperature_buttons", false, "everyday-boost-from-temperature-buttons-help")}
+          <small class="option-description" id="everyday-boost-from-temperature-buttons-help">${this._t("everydayBoostFromTemperatureButtonsHelp")}</small>
+        ` : nothing}
         ${!everyday && action.type !== "manual" ? html`
           ${this._renderClimateActionPlacement(action, index)}
           ${this._renderClimateActionNameVisibility(action, index)}
@@ -822,6 +1142,10 @@ export class VelairCardEditor extends LitElement {
   }
 
   private _setBooleanConfig(field: keyof VelairCardConfig, checked: boolean, checkedIsDefault = true): void {
+    if (field === "everyday_show_timeline" && !checked) {
+      this._timelineRangeEdit = undefined;
+      this._timelineLimitError = undefined;
+    }
     const next = { ...this._config };
     if (checked === checkedIsDefault) delete next[field];
     else (next as Record<string, unknown>)[field] = checked;
@@ -1220,7 +1544,7 @@ export class VelairCardEditor extends LitElement {
     return controlUnitName(this._scheduleData, this.hass, entityId);
   }
 
-  static styles = css`
+  static styles = [css`
     .editor {
       display: grid;
       gap: 16px;
@@ -1274,6 +1598,40 @@ export class VelairCardEditor extends LitElement {
     .nested-option { border-left: 2px solid color-mix(in srgb, var(--primary-color) 45%, var(--divider-color)); display: grid; gap: 8px; margin-left: 9px; padding-left: 10px; }
     .option-description { color: var(--secondary-text-color); font-size: 11px; line-height: 1.4; }
     .option-description a { color: var(--primary-color); }
+    .everyday-timeline-ranges, .everyday-timeline-range-edit { display: grid; gap: 8px; }
+    .everyday-timeline-range-list { list-style: none; margin: 0; padding: 0; }
+    .everyday-timeline-range {
+      align-items: center; border-bottom: 1px solid var(--divider-color); display: grid; gap: 5px 8px;
+      grid-template-columns: minmax(0, 1fr) auto 40px; min-height: 48px; padding-block: 4px;
+    }
+    .everyday-timeline-range-bounds, .everyday-timeline-range-limit, .everyday-timeline-range-color,
+    .everyday-timeline-range-result { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+    .everyday-timeline-range-limit > span { display: inline; margin: 0; }
+    .everyday-timeline-range-limit > input { padding-inline: 5px; width: 7ch; }
+    .everyday-timeline-range > button { min-height: 40px; width: 40px; }
+    .everyday-timeline-range > .icon-button.danger {
+      background: transparent;
+      border-color: transparent;
+      color: var(--error-color, #c62828);
+      padding: 0;
+    }
+    .everyday-timeline-range > .icon-button.danger:enabled:hover {
+      background: color-mix(in srgb, var(--error-color, #c62828) 10%, transparent);
+    }
+    .everyday-timeline-range-color > input, .everyday-timeline-new-range input[type="color"] { padding: 4px; width: 40px; }
+    .everyday-timeline-color-sample {
+      border: 1px solid; border-radius: 6px; display: inline-flex; font-size: 11px; padding: 4px; white-space: nowrap;
+    }
+    .everyday-timeline-range-edit { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; }
+    .everyday-timeline-new-range { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+    .everyday-timeline-new-range input[type="text"] { width: 10ch; }
+    .everyday-timeline-range-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .everyday-timeline-add-range { justify-self: start; }
+    .everyday-timeline-range-error { color: var(--error-color, var(--primary-text-color)); grid-column: 1 / -1; }
+    @media (max-width: 420px) {
+      .everyday-timeline-range { gap: 4px; }
+      .everyday-timeline-range-color { flex-direction: column; }
+    }
     .climate-card-window-row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
     .add-window { align-items: center; background: transparent; border: 1px dashed var(--divider-color); border-radius: 8px; color: var(--primary-color); cursor: pointer; display: inline-flex; gap: 6px; justify-content: center; padding: 8px; }
     .add-window:disabled { color: var(--disabled-text-color, var(--secondary-text-color)); cursor: default; opacity: .65; }
@@ -1433,5 +1791,5 @@ export class VelairCardEditor extends LitElement {
       color: var(--secondary-text-color);
       font-size: 12px;
     }
-  `;
+  `, everydayTimelineColorStyles];
 }

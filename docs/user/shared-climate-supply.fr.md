@@ -8,8 +8,8 @@ Traductions: [Original en anglais](shared-climate-supply.md) · [Español](share
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.9 |
-| Dernière synchronisation | 2026-12-08 |
+| Version de référence | 1.9.3-beta.11 |
+| Dernière synchronisation | 2026-12-14 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -18,7 +18,7 @@ Traductions: [Original en anglais](shared-climate-supply.md) · [Español](share
 ---
 <!-- velair-docs:end -->
 
-L’alimentation climatique partagée estime si les thermostats associés ont besoin de chauffage ou de refroidissement et commande un `switch` commun, par exemple un relais de demande de chaudière. Elle est facultative et désactivée tant que vous n’activez pas explicitement une alimentation dans **Contrôle de l’alimentation**. L’estimation ne confirme ni l’ouverture des vannes, ni le débit d’eau, ni le chauffage physique.
+L’alimentation climatique partagée commande un `switch` commun, par exemple un relais de demande de chaudière, en fonction de la demande des thermostats associés. Velair peut estimer cette demande à partir de la température des pièces ou suivre l’activité signalée par les thermostats. Activez l’alimentation dans **Contrôle de l’alimentation** une fois sa configuration terminée.
 
 <a id="configure-a-supply"></a>
 ## Configurer une alimentation
@@ -35,9 +35,16 @@ Chaque entrée indique la fonction, le nombre de thermostats, l’interrupteur c
 
 Utilisez **Supprimer l’alimentation** (la corbeille) dans son entrée ; la suppression reste un brouillon jusqu’à l’enregistrement des alimentations. Développez **Options de temporisation**, **Demande et hystérésis** ou **Thermostats associés** pour modifier cette partie. L’aide à côté du titre ouvre un résumé et ce guide. Passer d’une alimentation à une autre conserve les modifications non enregistrées. **Enregistrer les alimentations**, en bas de l’éditeur, applique toute la liste modifiée, suppressions comprises. L’action reste visible pendant la modification d’un brouillon lorsque le bas de l’éditeur est hors écran. Elle reste disponible dans l’état vide après suppression de la dernière alimentation. Comme dans Modèles et Préréglages, aucun bouton distinct ne permet d’abandonner les modifications. Quitter l’onglet avec des modifications demande si vous souhaitez les abandonner ; revenir restaure ensuite la liste enregistrée. La navigation attend la fin d’un enregistrement ou d’une demande de reprise.
 
-Rétablir toutes les valeurs enregistrées efface le brouillon : les mises à jour de configuration en direct et **Reprendre la commande automatique** redeviennent disponibles. Les modifications enregistrées atteignent les autres panneaux connectés même si la demande estimée ne change pas.
+Rétablir toutes les valeurs enregistrées efface le brouillon : les mises à jour de configuration en direct et **Reprendre la commande automatique** redeviennent disponibles. Les modifications enregistrées atteignent les autres panneaux connectés même si la demande ne change pas.
 
-Choisissez le comportement d’hystérésis et ses valeurs. Chaque thermostat associé hérite du comportement ; ses valeurs numériques peuvent être remplacées sans configurer un autre comportement. Dans chaque ligne sélectionnée, **Hystérésis du thermostat** permet de choisir **Utiliser l’hystérésis de l’alimentation** ou **Valeurs d’hystérésis personnalisées**. Le sélecteur est aligné avec la case et le nom du thermostat ; les exceptions et limites effectives apparaissent dessous. En mode Personnalisé, les deux valeurs peuvent être héritées indépendamment. Ce sont des différences de température dans l’unité actuelle du panneau ; un changement d’unité les convertit sans les traiter comme des températures absolues.
+Dans **Demande et hystérésis**, choisissez la **Source de demande** de l’alimentation.
+
+- **Hystérésis** est l’option par défaut. Velair compare la température de la pièce à la consigne pour estimer quand demander ou arrêter le chauffage ou le refroidissement.
+- **Activité du thermostat** suit l’activité de chauffage ou de refroidissement signalée. Choisissez cette option seulement après avoir vérifié que le thermostat signale une activité de chauffage ou de refroidissement alors que l’alimentation partagée est encore à l’arrêt.
+
+Les thermostats associés sont réglés par défaut sur **Utiliser la source de demande de l’alimentation**. Vous pouvez choisir une source différente dans **Thermostats associés**. Si un thermostat n’est pas en mesure de signaler la demande avant le démarrage de l’alimentation, choisissez **Utiliser l’hystérésis** dans sa ligne.
+
+Pour les thermostats qui utilisent l’**Hystérésis**, choisissez le comportement et les écarts d’hystérésis de l’alimentation. Chaque thermostat hérite du comportement et peut utiliser des valeurs numériques différentes. Dans la ligne de chaque thermostat sélectionné, **Hystérésis du thermostat** permet de choisir **Utiliser l’hystérésis de l’alimentation** ou **Valeurs d’hystérésis personnalisées**. Les exceptions numériques et les limites effectives figurent sous la source de demande du thermostat. Avec l’**Hystérésis personnalisée**, chaque valeur peut être héritée séparément. Ces valeurs sont des écarts de température dans l’unité actuelle du panneau. Un changement d’unité les convertit comme des écarts. Le passage à l’**Activité du thermostat** conserve les valeurs d’hystérésis enregistrées pour un usage ultérieur.
 
 Les champs numériques signalent les valeurs invalides pendant la saisie. L’hystérésis doit être finie et non négative ; une exception vide hérite de la valeur de l’alimentation. L’enregistrement est indisponible tant qu’une alimentation contient des nombres invalides ; la liste identifie celle à corriger.
 
@@ -52,9 +59,11 @@ Choisissez **État en direct** dans l’en-tête de détail d’une alimentation
 
 Le résumé montre l’état de l’interrupteur rapporté par Home Assistant, le nombre de thermostats demandeurs et l’état du contrôle automatique, y compris les attentes de durée minimale d’arrêt ou de délai d’arrêt. Une demande et un interrupteur allumé ne confirment ni chauffage, refroidissement, ouverture de vanne ni débit physiques.
 
-Lorsque la demande est évaluée et les relevés disponibles, chaque thermostat a une ligne de température montrant relevé actuel, cible effective et seuils de démarrage/arrêt. Une bande hachurée de la même couleur de thème que Room Assist marque l’intervalle entre limites, indépendamment de la demande. Quand la pièce demande l’alimentation, une fine flèche colorée suit la ligne du relevé actuel vers la limite d’arrêt : orange pour chauffer, bleue pour refroidir. Elle indique la direction de température demandée, pas un transfert thermique ou fonctionnement physique confirmé. Sans demande, la flèche disparaît et le repère actuel est neutre ; la bande statique reste visible. La température augmente de gauche à droite en chauffage comme en refroidissement. Valeurs et seuils restent lisibles sans survol, y compris sur mobile. Valeurs actuelle et cible sont centrées sur leur position réelle ; les étiquettes proches utilisent des lignes séparées. Chaque repère regroupe température de seuil et écart signé à la cible, sans tableau distinct des limites.
+Lorsque la demande est évaluée à partir de la température et que les relevés sont disponibles, le thermostat affiche une ligne de température avec la mesure actuelle, la consigne effective et les seuils de démarrage et d’arrêt. Une bande hachurée de la même couleur de thème que Room Assist marque l’intervalle entre limites, indépendamment de la demande. Quand la pièce demande l’alimentation, une fine flèche colorée suit la ligne du relevé actuel vers la limite d’arrêt : orange pour chauffer, bleue pour refroidir. Elle indique la direction de température demandée, pas un transfert thermique ou fonctionnement physique confirmé. Sans demande, la flèche disparaît et le repère actuel est neutre ; la bande statique reste visible. La température augmente de gauche à droite en chauffage comme en refroidissement. Valeurs et seuils restent lisibles sans survol, y compris sur mobile. Valeurs actuelle et cible sont centrées sur leur position réelle ; les étiquettes proches utilisent des lignes séparées. Chaque repère regroupe température de seuil et écart signé à la cible, sans tableau distinct des limites.
 
 Les libellés soulignent la prochaine limite pertinente. Pendant la demande, **S’arrête à** identifie l’arrêt. Avant le franchissement du seuil de démarrage par le relevé, ce seuil est simplement la **Limite inférieure** en chauffage ou **Limite supérieure** en refroidissement. Après franchissement dans la bande conservée, **Redémarre à** identifie la limite du prochain cycle. Sans demande, **Démarre à** est mis en évidence et l’autre borne reçoit un libellé neutre. Les limites identiques partagent un repère. Une demande inconnue reste neutre sans supposer de requête.
+
+Pour les thermostats qui utilisent l’**Activité du thermostat**, la ligne de température affiche la mesure actuelle et la consigne ou la plage de consignes signalée par le thermostat, lorsqu’elles sont disponibles. Des vagues orange indiquent une demande de chauffage et des vagues bleues une demande de refroidissement. À l’arrivée d’une nouvelle demande pendant que vous consultez le moniteur, elles s’animent une fois puis restent immobiles jusqu’à la fin de la demande. Si la réduction des animations est activée, elles restent toujours immobiles. Le résumé de l’alimentation affiche séparément l’état observé de l’interrupteur et le délai éventuel. Si l’activité n’est pas signalée, la demande est indiquée comme inconnue.
 
 Lorsque Room Assist contrôle la demande, le moniteur identifie cette source et utilise sa sonde de pièce et ses limites confirmées, sans considérer la consigne corrigée du thermostat comme cible ambiante. La question **Pourquoi l’hystérésis de mon alimentation n’est-elle pas utilisée ?** ouvre une explication de sa priorité et des réglages enregistrés inactifs. Elle reste fermée jusqu’à sélection et conserve son état pendant les mises à jour. Les instructions normales de démarrage/arrêt ne sont pas répétées sous le graphique ; les données indisponibles ou non évaluées gardent une explication. Par exemple, une cible de 17 °C avec des limites Room Assist à 16 et 18 °C implique un écart de démarrage de 1 °C sous la cible et d’arrêt de 1 °C au-dessus, même si l’écart de démarrage d’alimentation inutilisé vaut 0.2 °C. Les plages natives Room Assist peuvent utiliser une seule limite : des repères confondus ne signifient pas une distance nulle à la cible. Les relevés absents ou la demande non évaluée sont explicites, sans conserver une ancienne requête comme donnée en direct. Thermostats éteints et alimentations désactivées ou suspendues gardent les relevés actuels disponibles sans présenter de cibles ou limites non évaluées.
 
@@ -65,7 +74,7 @@ Le moniteur reçoit les mises à jour lorsqu’il est ouvert et arrête son abon
 
 Les nouvelles alimentations du panneau utilisent **Arrêt à la cible**, avec une **Hystérésis d’activation** de **0.3 °C** ou **0.54 °F** et une **Hystérésis de désactivation** nulle. Ces différences sont équivalentes ; les exceptions héritent des valeurs de l’alimentation sauf choix personnalisé. Les exemples suivants utilisent d’autres valeurs pour expliquer chaque comportement.
 
-Pour les thermostats ordinaires, l’hystérésis définit un seuil de démarrage et un seuil d’arrêt. Entre les deux, la demande précédente est conservée. Toutes les comparaisons incluent le seuil lui-même. Ces exemples utilisent une cible de 22 °C :
+Lorsque la source de demande est l’**Hystérésis**, elle définit un seuil de démarrage et un seuil d’arrêt. Entre les deux, la demande précédente est conservée. Toutes les comparaisons incluent le seuil lui-même. Ces exemples utilisent une cible de 22 °C :
 
 Les valeurs d’hystérésis sont des écarts de température par rapport à la cible. L’hystérésis d’activation détermine le début de la demande. Celle de désactivation définit l’écart au-delà de la cible, dans le sens du chauffage ou du refroidissement, pour terminer la demande. Arrêt à la cible utilise une hystérésis de désactivation nulle. Symétrique applique la même valeur de chaque côté ; Hystérésis personnalisée permet de régler les deux séparément.
 
@@ -87,12 +96,21 @@ La source est demandée dès qu’au moins un thermostat associé présente une 
 
 Les cibles actuelles sont utilisées, y compris les changements manuels et celles du préconditionnement adaptatif ou de Retour prévu. Une pause de programmation ne désactive pas le contrôle d’alimentation. Une plage valide utilise par défaut sa limite basse pour chauffer et haute pour refroidir. Pour une plage fixe Chauffage ou Refroidissement avec **Consigne de référence** dans **Paramètres → Équipements et groupes**, le contrôle utilise cette limite et la direction du mode fixe. Une cible ambiguë ne peut demander l’alimentation.
 
+<a id="how-thermostat-activity-works"></a>
+## Fonctionnement de la demande selon l’activité du thermostat
+
+Dans Home Assistant, ouvrez **Outils de développement → États** et recherchez l’entité `climate` du thermostat. Vérifiez que son attribut `hvac_action` passe à `heating` ou `cooling`, selon le cas, alors que l’alimentation partagée est encore à l’arrêt. Faites cette vérification avant de choisir **Activité du thermostat**. Un thermostat qui ne signale son activité qu’après le démarrage de l’alimentation a besoin d’une autre source de demande pour la démarrer.
+
+Un thermostat disponible et dans un mode HVAC compatible demande l’alimentation lorsque son activité correspond à la fonction de celle-ci. Un thermostat inactif ne la demande pas. Si l’activité est absente ou non reconnue, la demande est inconnue et ne peut pas déclencher l’alimentation. Velair continue d’utiliser la source choisie. Pour suivre la température de ce thermostat, choisissez **Utiliser l’hystérésis** sur sa ligne. Les autres thermostats dont la demande est valide peuvent toujours solliciter l’alimentation.
+
+Lorsqu’un groupe de pièce utilise l’**Activité du thermostat**, Velair examine le thermostat sélectionné comme destinataire ou tous les thermostats du groupe, selon le réglage **Envoi des commandes**. Tout membre actif dont l’activité correspond à la fonction de l’alimentation peut demander celle-ci. Si aucun ne la demande et que l’activité d’un membre est inconnue, la demande du groupe est inconnue.
+
 <a id="room-assist"></a>
 ## Room Assist
 
 Un panneau d’information bleu en tête de **Demande et hystérésis**, avant le sélecteur, explique la priorité de Room Assist et quand l’hystérésis de l’alimentation s’applique.
 
-Lorsque Room Assist contrôle la cible active d'une pièce, l'alimentation partagée suit sa demande effective confirmée. Pendant la régulation ordinaire, la phase `towards_upper` du chauffage fixe demande de la chaleur et `towards_lower` du refroidissement fixe demande du froid. Le contrôle de plage native suit sa direction confirmée. Les limites de commutation de Room Assist restent prioritaires ; l'hystérésis de l'alimentation et les exceptions de pièce ne s'appliquent pas une seconde fois.
+Lorsque Room Assist contrôle la cible active d'une pièce, l'alimentation partagée suit sa demande effective confirmée, quelle que soit la source configurée. Pendant la régulation ordinaire, la phase `towards_upper` du chauffage fixe demande de la chaleur et `towards_lower` du refroidissement fixe demande du froid. Le contrôle de plage native suit sa direction confirmée. Les limites de commutation de Room Assist restent prioritaires ; l'hystérésis de l'alimentation et les exceptions de pièce ne s'appliquent pas une seconde fois.
 
 Pendant une préparation anticipée avec un décalage de consigne positif configuré, Room Assist inclut aussi la demande temporaire de chauffage ou de refroidissement de cette préparation dans sa demande effective. Sa phase d'hystérésis ordinaire est conservée séparément. Par exemple, un objectif de chauffage à `21 °C` avec une marge de préparation de `0.1 °C` peut demander de la chaleur jusqu'à `20.9 °C`, même si la phase ordinaire était au repos. Le refroidissement vers `24 °C` suit la même logique à `24.1 °C`. La consigne temporaire de l'appareil n'est pas un nouvel objectif pour la pièce. À la fin du supplément, Room Assist reprend sa demande ordinaire, ce qui peut arrêter ou poursuivre la demande. L'alimentation applique toujours ses délais, durées minimales et agrégation entre pièces existants, sans règle de préparation distincte.
 
@@ -100,7 +118,7 @@ Seule l'intention de contrôle actuelle et confirmée est utilisée. Une cible a
 
 La cible corrigée du thermostat n'est pas comparée à un capteur externe de la pièce. Room Assist peut cesser de demander l'alimentation alors que le thermostat affiche encore la même cible ajustée.
 
-Sans Room Assist, l'alimentation utilise toujours la cible rapportée par le thermostat et son hystérésis normale. Un décalage de préparation peut modifier cette cible rapportée ; son retrait permet d'évaluer normalement la cible résultante. Aucune priorité de préparation ni rétention spéciale de demande n'est ajoutée à cette voie.
+Sans Room Assist, l’alimentation utilise la source de demande configurée. Avec l’**Hystérésis**, un décalage de préparation peut modifier la consigne du thermostat utilisée pour estimer la demande. Avec l’**Activité du thermostat**, la demande suit l’activité signalée par le thermostat pendant la préparation.
 
 <a id="equipment-shutdown"></a>
 
@@ -116,14 +134,14 @@ Par exemple, si l’équipement garde `60` secondes de protection et que l’Ali
 
 Les sorties protègent des équipements différents. Leurs intervalles minimaux d’arrêt commencent à leurs propres transitions de mode ou d’interrupteur : les attentes coordonnées ne forment donc pas toujours un maximum universel unique. Le contrôle automatique ne raccourcit pas une protection valide d’une sortie physique parce qu’une autre a fini d’attendre.
 
-En cas de perte du capteur de pièce, Room Assist rétablit le mode et la cible actuellement programmés dès que la protection au démarrage le permet. L’Alimentation ne revient à son estimation native habituelle qu’après acceptation du rétablissement. Si les mesures natives sont également inutilisables, la demande est inconnue. Une suspension manuelle de l’Alimentation reste suspendue pendant tout le processus.
+En cas de perte du capteur de pièce, Room Assist rétablit le mode et la consigne alors programmés dès que la protection au démarrage le permet. L’alimentation revient à la source de demande configurée après acceptation de ce rétablissement. Si les données de cette source sont inutilisables, la demande est inconnue. Une alimentation suspendue manuellement reste suspendue pendant toute l’opération.
 
 Utilisez l’interrupteur pour une **source partagée distincte**, par exemple un relais de demande de chaudière. Un interrupteur qui arrête indirectement le même équipement géré crée deux voies de commande pour un appareil et n’est pas pris en charge comme second actionneur d’arrêt. Velair ne peut pas déduire des relations physiques arbitraires entre interrupteur et équipement. Le graphique Room Assist sépare demandes des équipements et états des sources associées ; une commande acceptée ou un état de marche ne prouve ni flux thermique, ni ouverture de vanne, ni fonctionnement physique du compresseur.
 
 <a id="timing-and-manual-control"></a>
 ## Temporisation et commande manuelle
 
-Le **Délai d’allumage** exige une demande estimée continue avant le démarrage. Si elle disparaît ou devient inconnue, le décompte repart de zéro. Il appartient à l’alimentation : une pièce peut cesser de demander pendant qu’une autre continue sans le réinitialiser. La **Durée minimale d’arrêt** retarde un nouveau démarrage depuis l’arrêt de l’interrupteur. À l’apparition de la demande, l’attente est la plus longue entre la **durée minimale d’arrêt restante** et le **délai d’allumage complet**. Ils ne s’additionnent pas.
+Le **Délai d’allumage** exige une demande continue avant le démarrage. Si elle disparaît ou devient inconnue, le décompte repart de zéro. Il appartient à l’alimentation : une pièce peut cesser de demander pendant qu’une autre continue sans le réinitialiser. La **Durée minimale d’arrêt** retarde un nouveau démarrage depuis l’arrêt de l’interrupteur. À l’apparition de la demande, l’attente est la plus longue entre la **durée minimale d’arrêt restante** et le **délai d’allumage complet**. Ils ne s’additionnent pas.
 
 Exemple avec 60 secondes de durée minimale d’arrêt et 20 secondes de délai d’allumage :
 
@@ -143,12 +161,12 @@ Un arrêt manuel plus récent prime sur un enregistrement ou une reprise déjà 
 
 Un interrupteur indisponible ou une commande échouée apparaît dans l’alimentation. Les tentatives de transmission sont limitées et ne se répètent pas à chaque mise à jour d’un capteur. L’acceptation d’une commande par Home Assistant ne prouve pas le fonctionnement physique de l’équipement.
 
-Les alimentations importées sont désactivées et suspendues. Vérifiez la sortie et les pièces, activez l’alimentation, enregistrez puis reprenez explicitement la commande automatique lorsque cela convient.
+Les alimentations importées sont désactivées et suspendues. Vérifiez la sortie, les pièces et les sources de demande, activez l’alimentation, enregistrez puis reprenez explicitement la commande automatique lorsque cela convient. Les sauvegardes qui incluent des sources de demande configurées utilisent le modèle portable 34.
 
 <a id="supply-correction-notices"></a>
 ## Avis de correction de l’alimentation
 
-Si le contrôle automatique est actif, que Home Assistant signale que l’interrupteur est en marche et qu’il n’y a aucune demande estimée, Velair demande l’arrêt après le délai configuré. Si la mise en marche signalée ne correspond à aucune commande de Velair et que Home Assistant signale un passage à l’arrêt correspondant à sa demande, Velair publie un avis de correction individuel. Une correction est comptabilisée uniquement si le contexte Home Assistant relie le passage à l’arrêt à la demande de Velair et si l’absence de demande est établie.
+Si le contrôle automatique est actif, que Home Assistant signale que l’interrupteur est en marche et qu’il n’y a aucune demande, Velair demande l’arrêt après le délai configuré. Si la mise en marche signalée ne correspond à aucune commande de Velair et que Home Assistant signale un passage à l’arrêt correspondant à sa demande, Velair publie un avis de correction individuel. Une correction est comptabilisée uniquement si le contexte Home Assistant relie le passage à l’arrêt à la demande de Velair et si l’absence de demande est établie.
 
 Trois corrections pour la même alimentation et le même interrupteur en dix minutes déclenchent un avis de corrections répétées. Les corrections individuelles, les corrections répétées et les suspensions ont chacune leur propre notification et leur propre limite d’une fois toutes les 15 minutes par alimentation et par interrupteur. Réattribuer l’interrupteur remet à zéro le compteur de corrections répétées. Velair publie une notification persistante dans Home Assistant. Si l’intégration Activité est disponible, Velair ajoute également une entrée pour l’interrupteur dans **Activité**.
 

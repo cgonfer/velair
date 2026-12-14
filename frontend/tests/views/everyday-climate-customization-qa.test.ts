@@ -243,8 +243,8 @@ describe("Everyday climate customization acceptance", () => {
     const alias = aliasField(heatPump);
     changeValue(alias, "  Loft  ");
     await ui.editor.updateComplete;
-    const visibility = [...ui.root.querySelectorAll<HTMLInputElement>('input[name^="everyday_show_"]')];
-    expect(visibility).toHaveLength(9);
+    const visibility = [...ui.root.querySelectorAll<HTMLInputElement>('details input[name^="everyday_show_"]')];
+    expect(visibility).toHaveLength(10);
     expect(visibility.every((control) => control.checked)).toBe(true);
     const visibilityGroup = visibility[0].closest("details")!;
     find(visibilityGroup, "summary").click();
@@ -348,8 +348,38 @@ describe("Everyday climate customization acceptance", () => {
     await enable("boost", true);
     card.setConfig(ui.saved);
     await everyday(card);
-    expect(labels(view, `${commands} button`)).toEqual(["Boost"]);
+    expect(view.querySelector(commands)).toBeNull();
+    expect(words(find(view, ".direct-command"))).toBe("Boost");
     expect(mock.callService).not.toHaveBeenCalled();
+  });
+
+  it("explains the opt-in temperature shortcut alongside an enabled Boost action", async () => {
+    const ui = await mountEditor(fixture(), { selected_entity: radiator });
+    const actions = find(ui.root, ".climate-card-actions-editor");
+    find(actions, "summary").click();
+    const boost = find(actions, '.climate-card-action-editor[data-action="boost"]');
+    find(boost, ".climate-card-action-disclosure").click();
+    await ui.editor.updateComplete;
+    const selector = 'input[name="everyday_boost_from_temperature_buttons"]';
+    const shortcut = find<HTMLInputElement>(boost, selector);
+    expect(shortcut.checked).toBe(false);
+    const help = ui.root.getElementById(shortcut.getAttribute("aria-describedby")!);
+    expect(help?.textContent).toContain("Keep automatic");
+    expect(help?.textContent).toContain("select Apply");
+    shortcut.click();
+    await ui.editor.updateComplete;
+    expect(ui.saved.everyday_boost_from_temperature_buttons).toBe(true);
+
+    const enabled = find<HTMLInputElement>(boost, 'input[aria-label="Show Boost action"]');
+    enabled.click();
+    await ui.editor.updateComplete;
+    expect(boost.querySelector(selector)).toBeNull();
+    enabled.click();
+    await ui.editor.updateComplete;
+    expect(find<HTMLInputElement>(boost, selector).checked).toBe(true);
+    find<HTMLInputElement>(boost, selector).click();
+    await ui.editor.updateComplete;
+    expect(ui.saved).not.toHaveProperty("everyday_boost_from_temperature_buttons");
   });
 
   it("uses card-local aliases in the selector and shows a heading when one managed climate remains", async () => {
@@ -445,6 +475,58 @@ describe("Everyday climate customization acceptance", () => {
     expect(mock.callService).not.toHaveBeenCalled();
   });
 
+  it("lets the editor hide the current-time marker and restore all hour ticks without hiding the timeline", async () => {
+    vi.setSystemTime(new Date("2026-12-07T17:45:00Z"));
+    const mock = fixture();
+    const ui = await mountEditor(mock, { selected_entity: radiator });
+    const timelineInput = 'input[name="everyday_show_timeline"]';
+    const markerInput = 'input[name="everyday_show_current_time"]';
+    const timelineToggle = find<HTMLInputElement>(ui.root, timelineInput);
+    const markerToggle = find<HTMLInputElement>(ui.root, markerInput);
+    expect(timelineToggle.closest("label")?.nextElementSibling).toBe(markerToggle.closest("label"));
+    expect(markerToggle.checked).toBe(true);
+
+    const card = mountCard(mock, ui.saved);
+    const view = await everyday(card);
+    const axis = ".overview-timeline-axis";
+    const line = ".overview-timeline-now-line";
+    const label = ".overview-timeline-now-label";
+    expect(words(find(view, label))).toBe("17:45");
+    expect(find(view, line)).toBeTruthy();
+    expect(labels(view, `${axis} > span[data-collision="always"]`)).toEqual(["18"]);
+
+    find(timelineToggle.closest("details")!, "summary").click();
+    markerToggle.click();
+    await ui.editor.updateComplete;
+    expect(ui.saved.everyday_show_current_time).toBe(false);
+    card.setConfig(ui.saved);
+    await everyday(card);
+    expect(view.querySelector(`${line}, ${label}, ${axis} > span[data-collision]`)).toBeNull();
+    expect(labels(view, `${axis} > span`)).toEqual(["00", "06", "12", "18", "24"]);
+    expect(find(view, ".timeline .overview-timeline-block")).toBeTruthy();
+    expect(find(view, ".next")).toBeTruthy();
+
+    timelineToggle.click();
+    await ui.editor.updateComplete;
+    expect(ui.root.querySelector(markerInput)).toBeNull();
+    expect(ui.saved.everyday_show_current_time).toBe(false);
+    card.setConfig(ui.saved);
+    await everyday(card);
+    expect(view.querySelector(".timeline")).toBeNull();
+
+    timelineToggle.click();
+    await ui.editor.updateComplete;
+    const restoredToggle = find<HTMLInputElement>(ui.root, markerInput);
+    expect(restoredToggle.checked).toBe(false);
+    restoredToggle.click();
+    await ui.editor.updateComplete;
+    expect(ui.saved).not.toHaveProperty("everyday_show_current_time");
+    card.setConfig(ui.saved);
+    await everyday(card);
+    expect(words(find(view, label))).toBe("17:45");
+    expect(find(view, line)).toBeTruthy();
+  });
+
   it("shows the Comfort icon beside the readings or by itself and reveals its state on demand", async () => {
     const mock = fixture();
     mock.update({
@@ -536,29 +618,66 @@ describe("Everyday climate customization acceptance", () => {
     const logo = find(view, ".next + .velair-watermark");
     expect(logo.closest("button, a, summary, [tabindex], [role=button]")).toBeNull();
     expect(view.querySelector(commands)).toBeNull();
+    expect(view.querySelector(".direct-command")).toBeNull();
     card.setConfig({ type, view: "climate-everyday", selected_entity: heatPump, everyday_show_next_event: false });
     await everyday(card);
     expect(view.querySelector(".next")).toBeNull();
     expect(find(view, ".content > .velair-watermark:last-child").getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("uses the existing Spanish unavailable-script text and prevents the command from running", async () => {
+  it.each([
+    { action: "manual", label: "Manual" },
+    { action: "boost", label: "Boost" },
+    { action: "pause", label: "Pause" },
+  ] as const)("shows $label directly when it is the only enabled command", async ({ action, label }) => {
+    const mock = fixture();
+    const types = ["manual", "boost", "pause"] as const;
+    const card = mountCard(mock, {
+      selected_entity: radiator, everyday_actions: types.map(type => ({ type, enabled: type === action })),
+    });
+    const view = await everyday(card);
+    expect(view.querySelector(commands)).toBeNull();
+    const button = find<HTMLButtonElement>(view, ".thermostat-controls > .direct-command");
+    expect(words(button)).toBe(label);
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+
+    button.click();
+    await everyday(card);
+    const dialog = find(view, `[role="dialog"][data-page="${action}"]`);
+    expect(mock.callService).not.toHaveBeenCalled();
+    find<HTMLButtonElement>(dialog, ".form-actions button").click();
+    await vi.waitFor(() => {
+      expect(view.querySelector('[role="dialog"]')).toBeNull();
+      expect(view.activeElement).toBe(button);
+    });
+  });
+
+  it("keeps availability and confirmation for a single direct script action", async () => {
     const mock = fixture();
     mock.hass.language = "es";
     mock.hass.locale = { language: "es", time_format: "24" };
     mock.hass.states[script].state = "unavailable";
     const card = mountCard(mock, {
-      selected_entity: radiator, everyday_actions: [{ type: "script", name: "Run laundry fan", script }],
+      selected_entity: radiator, everyday_actions: [{ type: "script", name: "Run laundry fan", script, confirmation: true }],
     });
     const view = await everyday(card);
-    const menu = find<HTMLDetailsElement>(view, commands);
-    find(menu, "summary").click();
-    expect(menu.open).toBe(true);
-    const action = find<HTMLButtonElement>(menu, "button");
+    expect(view.querySelector(commands)).toBeNull();
+    const action = find<HTMLButtonElement>(view, ".direct-command");
     expect(words(action)).toBe("Run laundry fan");
     expect(action.title).toBe("Script no disponible");
     expect(action.disabled).toBe(true);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    action.click();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(mock.callService).not.toHaveBeenCalled();
+
+    const states = { ...mock.hass.states, [script]: { ...mock.hass.states[script], state: "off" } };
+    card.hass = { ...mock.hass, states };
+    await vi.waitFor(() => expect(action.disabled).toBe(false));
     action.click();
     expect(mock.callService).not.toHaveBeenCalled();
+    action.click();
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining("Run laundry fan"));
+    await vi.waitFor(() => expect(mock.callService).toHaveBeenCalledExactlyOnceWith("script", "turn_on", { entity_id: script }));
   });
 });

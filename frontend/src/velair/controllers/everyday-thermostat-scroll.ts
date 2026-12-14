@@ -8,7 +8,7 @@ export class EverydayThermostatScroll {
   private rail?: HTMLElement;
   private resize?: ResizeObserver;
   private buttons: HTMLButtonElement[] = [];
-  private names = "";
+  private layoutSignature = "";
   private width = -1;
   private selectedId?: string;
   private pendingId?: string;
@@ -33,11 +33,15 @@ export class EverydayThermostatScroll {
     const selectionChanged = this.selectedId !== selectedId;
     this.selectedId = selectedId;
     this.buttons = Array.from(this.rail?.querySelectorAll<HTMLButtonElement>("[data-thermostat]") ?? []);
-    const names = JSON.stringify(this.buttons.map(button => [button.dataset.thermostat, button.textContent]));
-    if (names !== this.names) {
-      this.names = names;
+    const layoutSignature = JSON.stringify([
+      navigation.hasAttribute("data-show-activity"),
+      this.buttons.map(button => [button.dataset.thermostat, button.textContent]),
+    ]);
+    if (layoutSignature !== this.layoutSignature) {
+      this.layoutSignature = layoutSignature;
       this.measure(true);
     } else if (selectionChanged) {
+      this.pendingId = undefined;
       const selected = this.selectedButton();
       if (selected && this.canScroll()) this.center(selected, "instant");
       this.updateArrows();
@@ -51,7 +55,7 @@ export class EverydayThermostatScroll {
     this.navigation = undefined;
     this.rail = undefined;
     this.buttons = [];
-    this.names = "";
+    this.layoutSignature = "";
     this.width = -1;
     this.pendingId = undefined;
   }

@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.9 |
-| Letzte Synchronisierung | 2026-12-08 |
+| Referenzversion | 1.9.3-beta.11 |
+| Letzte Synchronisierung | 2026-12-14 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -18,7 +18,7 @@
 ---
 <!-- velair-docs:end -->
 
-Die gemeinsame Klimaversorgung schätzt den Heiz- oder Kühlbedarf zugeordneter Thermostate und steuert einen gemeinsamen `switch`, etwa ein Kesselanforderungsrelais. Sie ist optional und bleibt deaktiviert, bis du eine Versorgung ausdrücklich in **Versorgungssteuerung** aktivierst. Die Schätzung bestätigt weder Ventilöffnung noch Wasserfluss oder tatsächlichen Heizbetrieb.
+Die gemeinsame Klimaversorgung steuert einen gemeinsamen `switch`, etwa ein Relais zur Kesselanforderung, entsprechend dem Bedarf der zugeordneten Thermostate. Velair kann den Bedarf aus den Raumtemperaturen schätzen oder die gemeldete Thermostataktivität auswerten. Aktiviere eine Versorgung in **Versorgungssteuerung**, sobald sie fertig eingerichtet ist.
 
 <a id="configure-a-supply"></a>
 ## Eine Versorgung einrichten
@@ -35,9 +35,16 @@ Jeder Listeneintrag zeigt Zweck, Thermostatanzahl, Schalter und gespeicherten Au
 
 **Versorgung entfernen** ist die Papierkorbtaste im Listeneintrag. Auch das Entfernen bleibt bis zum Speichern ein Entwurf. Öffne **Zeitoptionen**, **Bedarf und Hysterese** oder **Zugeordnete Thermostate** für die jeweiligen Einstellungen. Das Hilfesymbol neben dem Funktionstitel öffnet eine Zusammenfassung und diesen Leitfaden. Beim Wechsel zwischen Versorgungen bleiben Entwürfe erhalten. **Versorgungen speichern** am unteren Rand des Editors übernimmt die gesamte bearbeitete Liste einschließlich Entfernungen. Beim Bearbeiten eines Entwurfs bleibt die Aktion sichtbar, wenn der Fußbereich unterhalb des sichtbaren Bereichs liegt. Sie bleibt auch nach dem Entfernen der letzten Versorgung in der leeren Liste verfügbar. Wie bei Vorlagen und Presets gibt es keine eigene Verwerfen-Taste. Beim Verlassen mit ungespeicherten Änderungen wirst du nach dem Verwerfen gefragt; beim Zurückkehren wird dann die gespeicherte Liste geladen. Während Speichern oder Fortsetzen läuft, wartet die Navigation.
 
-Setzt du alle bearbeiteten Werte auf ihre gespeicherten Werte zurück, wird der Entwurf aufgehoben. Live-Konfigurationsaktualisierungen und **Automatische Steuerung fortsetzen** sind wieder verfügbar. Gespeicherte Änderungen erreichen andere verbundene Panels auch ohne Änderung des geschätzten Bedarfs.
+Setzt du alle bearbeiteten Werte auf ihre gespeicherten Werte zurück, wird der Entwurf aufgehoben. Live-Konfigurationsaktualisierungen und **Automatische Steuerung fortsetzen** sind wieder verfügbar. Gespeicherte Änderungen erreichen andere verbundene Panels auch ohne Änderung des Bedarfs.
 
-Wähle Hystereseverhalten und Werte der Versorgung. Jeder zugeordnete Thermostat übernimmt das Verhalten; nur seine Zahlenwerte können abweichen. **Thermostathysterese** bietet in jeder ausgewählten Zeile **Versorgungshysterese verwenden** oder **Eigene Hysteresewerte**. Die Auswahl ist an Kontrollkästchen und Namen ausgerichtet, Ausnahmen und wirksame Grenzen stehen darunter. Bei eigenen Werten können beide Abstände unabhängig geerbt werden. Sie sind Temperaturdifferenzen in der aktuellen Paneleinheit und werden beim Einheitenwechsel als Differenzen, nicht als absolute Temperaturen umgerechnet.
+Lege die **Bedarfsquelle** der Versorgung unter **Bedarf und Hysterese** fest.
+
+- **Hysterese** ist die Voreinstellung. Velair vergleicht Raumtemperatur und Sollwert, um zu bestimmen, wann Heiz- oder Kühlbedarf beginnt oder endet.
+- **Thermostataktivität** folgt dem gemeldeten Heiz- oder Kühlbetrieb. Wähle diese Option erst, wenn du geprüft hast, dass das Thermostat **Heizen** oder **Kühlen** meldet, während die gemeinsame Versorgung noch ausgeschaltet ist.
+
+Für jedes zugeordnete Thermostat ist **Bedarfsquelle der Versorgung verwenden** voreingestellt. Unter **Zugeordnete Thermostate** kannst du eine andere Quelle einstellen. Kann ein Thermostat erst nach dem Start der Versorgung Bedarf melden, wähle für dieses Gerät **Hysterese verwenden**.
+
+Für Thermostate mit **Hysterese** legst du das Hystereseverhalten und die Abstände der Versorgung fest. Jedes Thermostat übernimmt das Verhalten und kann eigene Zahlenwerte verwenden. **Thermostathysterese** bietet in jeder ausgewählten Zeile **Versorgungshysterese verwenden** oder **Eigene Hysteresewerte**. Ausnahmen und wirksame Grenzen stehen unter der Bedarfsquelle des Thermostats. Bei eigenen Werten können beide Abstände unabhängig geerbt werden. Es sind Temperaturdifferenzen in der im Panel gewählten Einheit. Beim Einheitenwechsel werden sie als Differenzen umgerechnet. Beim Wechsel zu **Thermostataktivität** bleiben die gespeicherten Hysteresewerte für später erhalten.
 
 Zahlenfelder melden ungültige Eingaben während der Bearbeitung. Hysteresewerte müssen endlich und nichtnegativ sein; leere Thermostatausnahmen übernehmen den Versorgungswert. Solange eine Versorgung ungültige Zahlen enthält, ist Speichern nicht verfügbar und die Liste markiert den zu prüfenden Eintrag.
 
@@ -52,9 +59,11 @@ Wähle **Live-Status** im Detailkopf einer gespeicherten Versorgung, um den schr
 
 Die Zusammenfassung zeigt den von Home Assistant gemeldeten Schaltzustand, die Zahl anfordernder Thermostate und den Automatikstatus einschließlich Mindest-Aus- und Ausschaltwartezeiten. Anforderung und eingeschalteter Schalter bestätigen weder physisches Heizen/Kühlen noch Ventilöffnung oder Durchfluss.
 
-Bei ausgewertetem Bedarf und verfügbaren Messwerten zeigt jede Temperaturzeile aktuellen Wert, wirksamen Sollwert und Start-/Stoppgrenzen. Ein schraffiertes Band in derselben Themenfarbe wie Room Assist markiert den Bereich zwischen den Grenzen unabhängig vom Bedarf. Bei Bedarf zeigt ein dünner Pfeil auf der Temperaturlinie vom aktuellen Wert zur Stoppgrenze: orange für Heizen, blau für Kühlen. Er zeigt die angeforderte Temperaturrichtung, keinen tatsächlichen Wärmefluss oder bestätigten Betrieb. Ohne Bedarf verschwindet er, die aktuelle Markierung wird neutral und das statische Band bleibt. Temperatur steigt beim Heizen und Kühlen nach rechts. Werte und Grenzbeschriftungen bleiben auch mobil ohne Darüberfahren sichtbar. Aktuell- und Sollwerte sind über ihren echten Positionen zentriert; nahe Beschriftungen stehen in getrennten Zeilen. Jede Start-/Stoppmarkierung gruppiert Grenztemperatur und vorzeichenbehafteten Sollwertabstand ohne zusätzliche Grenzwerttabelle.
+Wird der Bedarf anhand der Temperatur ermittelt, zeigt die Temperaturzeile bei verfügbaren Messwerten den aktuellen Wert, den wirksamen Sollwert und die Start- und Stoppgrenzen. Ein schraffiertes Band in derselben Themenfarbe wie Room Assist markiert den Bereich zwischen den Grenzen unabhängig vom Bedarf. Bei Bedarf zeigt ein dünner Pfeil auf der Temperaturlinie vom aktuellen Wert zur Stoppgrenze: orange für Heizen, blau für Kühlen. Er zeigt die angeforderte Temperaturrichtung, keinen tatsächlichen Wärmefluss oder bestätigten Betrieb. Ohne Bedarf verschwindet er, die aktuelle Markierung wird neutral und das statische Band bleibt. Temperatur steigt beim Heizen und Kühlen nach rechts. Werte und Grenzbeschriftungen bleiben auch mobil ohne Darüberfahren sichtbar. Aktuell- und Sollwerte sind über ihren echten Positionen zentriert; nahe Beschriftungen stehen in getrennten Zeilen. Jede Start-/Stoppmarkierung gruppiert Grenztemperatur und vorzeichenbehafteten Sollwertabstand ohne zusätzliche Grenzwerttabelle.
 
 Beschriftungen betonen die nächste relevante Grenze. Bei Bedarf bezeichnet **Stoppt bei** die Stoppgrenze. Bevor der Messwert die Startschwelle passiert, heißt sie **Untere Grenze** beim Heizen oder **Obere Grenze** beim Kühlen. Nach Überschreiten in das gehaltene Band bezeichnet **Startet erneut bei** die nächste Zyklusgrenze. Ohne Bedarf wird **Startet bei** hervorgehoben; die andere Grenze bleibt neutral. Zusammenfallende Grenzen teilen eine Markierung. Unbekannter Bedarf bleibt neutral ohne angenommene Anforderung.
+
+Bei **Thermostataktivität** zeigt die Temperaturzeile den aktuellen Messwert und, sofern verfügbar, den vom Thermostat gemeldeten Sollwert oder Sollwertbereich. Orangefarbene Wellen zeigen eine Heizanforderung an, blaue eine Kühlanforderung. Trifft bei geöffnetem Monitor eine neue Anforderung ein, pulsieren die Wellen einmal und bleiben danach bis zum Ende der Anforderung stehen. Bei reduzierter Bewegung bleiben sie immer statisch. Die Zusammenfassung der Versorgung zeigt separat den gemeldeten Schaltzustand und etwaige Wartezeiten. Fehlende Aktivitätsdaten erscheinen als unbekannt.
 
 Wenn Room Assist den Bedarf bestimmt, kennzeichnet der Monitor diese Quelle und nutzt ihren Raumsensor und verbindlichen Regelgrenzen statt eines korrigierten Thermostatsollwerts als Raumziel. **Warum wird meine Versorgungshysterese nicht verwendet?** öffnet eine Erklärung zu Vorrang und inaktiven Versorgungseinstellungen. Die Hilfe bleibt bis zur Auswahl geschlossen und behält ihren Öffnungszustand bei Aktualisierungen. Normale Start-/Stopphinweise werden unter der Grafik nicht wiederholt; fehlende oder nicht ausgewertete Daten werden weiterhin erklärt. Beispiel: 17 °C Komfortziel und Room-Assist-Grenzen 16/18 °C bedeuten Startabstand 1 °C unter und Stoppabstand 1 °C über Sollwert, auch bei ungenutztem Versorgungsstartabstand 0.2 °C. Native Bereiche können eine einzige Schaltgrenze verwenden: zusammenfallende Markierungen bedeuten nicht Abstand null zum Komfortziel. Fehlende Werte oder nicht ausgewerteter Bedarf werden ausdrücklich benannt, statt alte Anforderungen als live zu zeigen. Ausgeschaltete Thermostate und deaktivierte/ausgesetzte Versorgungen zeigen verfügbare aktuelle Werte ohne nicht ausgewertete Sollwerte oder Regelgrenzen.
 
@@ -65,7 +74,7 @@ Der Monitor erhält bei geöffnetem Fenster Aktualisierungen und beendet das Abo
 
 Neue Versorgungen verwenden **Am Sollwert stoppen** mit **Einschalthysterese** von **0,3 °C** oder **0,54 °F** und **Ausschalthysterese** null. Diese Temperaturdifferenzen sind gleichwertig. Thermostatausnahmen übernehmen die Versorgungswerte, sofern du keine eigenen wählst. Die folgenden Beispiele nutzen zur Verdeutlichung andere Werte.
 
-Bei gewöhnlichen Thermostaten legt die Hysterese eine Start- und eine Stoppgrenze fest. Dazwischen bleibt der bisherige Bedarf bestehen. Alle Vergleiche schließen die Grenze ein. Beispiele mit einem Sollwert von 22 °C:
+Wenn **Hysterese** als Bedarfsquelle dient, legt sie eine Start- und eine Stoppgrenze fest. Dazwischen bleibt der bisherige Bedarf bestehen. Alle Vergleiche schließen die Grenze ein. Beispiele mit einem Sollwert von 22 °C:
 
 Hysteresewerte sind Temperaturdifferenzen zum Sollwert. Die Einschalthysterese bestimmt den Beginn der Anforderung. Die Ausschalthysterese legt fest, wie weit der Sollwert in Heiz- oder Kühlrichtung überschritten wird, bevor die Anforderung endet. Am Sollwert stoppen verwendet eine Ausschalthysterese von null. Symmetrisch verwendet auf beiden Seiten denselben Wert; Benutzerdefinierte Hysterese lässt beide Werte getrennt einstellen.
 
@@ -87,12 +96,21 @@ Mindestens ein zugeordneter Thermostat mit gültigem Bedarf fordert die Versorgu
 
 Aktuelle Thermostatsollwerte gelten einschließlich manueller Änderungen und Ziele von adaptiver Vorkonditionierung oder geplanter Rückkehr. Ein pausierter Zeitplan deaktiviert die Versorgungsautomatik nicht. Gültige Bereiche verwenden standardmäßig die untere Grenze zum Heizen und die obere zum Kühlen. Bei festem Heizen oder Kühlen mit **Referenzsollwert** unter **Einstellungen → Klimageräte und Gruppen** nutzt die Versorgung dieselbe Grenze und die feste Modusrichtung. Ein mehrdeutiges Ziel kann keinen Bedarf anfordern.
 
+<a id="how-thermostat-activity-works"></a>
+## So funktioniert die Thermostataktivität
+
+Öffne in Home Assistant **Entwicklerwerkzeuge → Zustände** und suche die `climate`-Entität des Thermostats. Prüfe, ob ihr Attribut `hvac_action` auf `heating` oder `cooling` wechselt, während die gemeinsame Versorgung noch ausgeschaltet ist. Prüfe dies, bevor du **Thermostataktivität** auswählst. Meldet ein Thermostat seine Aktivität erst nach dem Start der Versorgung, braucht es zum Starten eine andere Bedarfsquelle.
+
+Ein verfügbares Thermostat in einem passenden HVAC-Modus fordert die Versorgung an, wenn seine Aktivität dem Versorgungszweck entspricht. Im Leerlauf fordert es nichts an. Eine fehlende oder unbekannte Aktivität gilt als unbekannter Bedarf und löst keine Anforderung aus. Velair verwendet weiterhin die gewählte Quelle. Soll die Temperatur für dieses Thermostat maßgeblich sein, wähle in seiner Zeile **Hysterese verwenden**. Andere Thermostate mit gültigem Bedarf können die Versorgung weiterhin anfordern.
+
+Bei einer Raumgruppe mit **Thermostataktivität** prüft Velair je nach Ausgabemodus entweder das ausgewählte oder alle ausführenden Thermostate. Jedes aktive Mitglied mit passender Aktivität kann die Versorgung anfordern. Fordert keines die Versorgung an und ist mindestens eine der geprüften Aktivitäten unbekannt, bleibt der Bedarf der Raumgruppe unbekannt.
+
 <a id="room-assist"></a>
 ## Room Assist
 
 Ein blaues Informationsfeld am Anfang von **Bedarf und Hysterese**, vor der Verhaltensauswahl, erläutert den Vorrang von Room Assist und wann die Versorgungshysterese gilt.
 
-Wenn Room Assist das aktive Raumziel steuert, folgt die gemeinsame Versorgung seiner bestätigten wirksamen Anforderung. Bei normaler Regelung fordert die Phase `towards_upper` bei festem Heizen Wärme an, `towards_lower` bei festem Kühlen Kühlung. Native Bereichsregelung folgt ihrer bestätigten Richtung. Die Schaltgrenzen von Room Assist bleiben maßgeblich; Versorgungshysterese und Raumausnahmen werden nicht erneut angewendet.
+Wenn Room Assist das aktive Raumziel steuert, folgt die gemeinsame Versorgung seiner bestätigten wirksamen Anforderung, unabhängig von der eingestellten Bedarfsquelle. Bei normaler Regelung fordert die Phase `towards_upper` bei festem Heizen Wärme an, `towards_lower` bei festem Kühlen Kühlung. Native Bereichsregelung folgt ihrer bestätigten Richtung. Die Schaltgrenzen von Room Assist bleiben maßgeblich; Versorgungshysterese und Raumausnahmen werden nicht erneut angewendet.
 
 Während vorzeitiger Vorbereitung mit positiv konfiguriertem Sollwertversatz enthält die wirksame Anforderung von Room Assist auch die vorübergehende Heiz- oder Kühlanforderung dieser Vorbereitung. Die normale Hysteresephase bleibt separat erhalten. Ein Heizziel von `21 °C` mit Vorbereitungsmarge `0.1 °C` kann beispielsweise bis `20.9 °C` Wärme anfordern, selbst wenn die normale Phase ruhte. Kühlen auf `24 °C` verhält sich bei `24.1 °C` spiegelbildlich. Der vorübergehende Gerätesollwert ist kein neues Raumziel. Endet der Zusatz, setzt Room Assist seine normale Anforderung fort; diese kann die Anforderung beenden oder fortsetzen. Die Versorgung wendet weiterhin bestehende Verzögerungen, Mindestzeiten und die Zusammenfassung mehrerer Räume an, ohne separate Vorbereitungsregel.
 
@@ -100,7 +118,7 @@ Es gilt nur bestätigte aktuelle Steuerungsabsicht. Ein ungültiges oder noch ni
 
 Der korrigierte Thermostatsollwert wird nicht mit einem separaten Raumsensor verglichen. Room Assist kann die Versorgungsanforderung beenden, obwohl der Thermostat weiterhin denselben angepassten Sollwert meldet.
 
-Ohne Room Assist verwendet die Versorgung weiterhin den gemeldeten Thermostatsollwert und ihre normale Versorgungshysterese. Ein Vorbereitungsversatz kann diesen gemeldeten Sollwert ändern; nach seinem Entfernen bewertet die Versorgung das resultierende Ziel normal. Dieser Ablauf erhält weder Vorbereitungsvorrang noch eine besondere Beibehaltung der Anforderung.
+Ohne Room Assist folgt die Versorgung der eingestellten Bedarfsquelle. Bei **Hysterese** kann ein Vorbereitungsversatz den Thermostatsollwert ändern, der zur Bedarfsschätzung dient. Bei **Thermostataktivität** folgt die Anforderung während der Vorbereitung der vom Thermostat gemeldeten Aktivität.
 
 <a id="equipment-shutdown"></a>
 
@@ -116,14 +134,14 @@ Endet der gesamte thermische Bedarf, beginnt die **Ausschaltverzögerung**, wäh
 
 Die Ausgänge schützen unterschiedliche Geräte. Ihre Mindest-Aus-Intervalle beginnen an ihren eigenen Modus- oder Schalterwechseln; koordinierte Wartezeiten sind daher nicht immer ein einziges universelles Maximum. Automatische Regelung verkürzt keinen gültigen Schutz eines physischen Ausgangs, nur weil ein anderer fertig gewartet hat.
 
-Bei Verlust des Raumsensors stellt Room Assist den aktuell geplanten Modus und Zielwert wieder her, sobald der Anlaufschutz es zulässt. Erst nach angenommener Wiederherstellung wechselt die Versorgung zu ihrer normalen nativen Schätzung. Sind auch native Messwerte unbrauchbar, bleibt der Bedarf unbekannt. Eine manuelle Aussetzung der Versorgung bleibt während des ganzen Vorgangs bestehen.
+Bei Verlust des Raumsensors stellt Room Assist den aktuell geplanten Modus und Zielwert wieder her, sobald der Anlaufschutz es zulässt. Erst nach angenommener Wiederherstellung verwendet die Versorgung wieder die eingestellte Bedarfsquelle. Liefern deren Messwerte keine brauchbaren Daten, bleibt der Bedarf unbekannt. Eine manuelle Aussetzung der Versorgung bleibt während des ganzen Vorgangs bestehen.
 
 Verwende den Schalter für eine **separate gemeinsame Quelle**, etwa ein Kesselanforderungsrelais. Ein Schalter, der dasselbe verwaltete Klimagerät indirekt ausschaltet, erzeugt zwei Befehlswege für ein Gerät und wird als zweiter Abschaltaktor nicht unterstützt. Velair kann keine beliebigen physischen Beziehungen zwischen Schalter und Klimagerät ableiten. Das Room-Assist-Diagramm trennt Klimaanforderungen und Zustände zugeordneter Quellen; ein angenommener Befehl oder gemeldetes Ein belegt weder Wärmefluss noch Ventilöffnung oder physischen Kompressorbetrieb.
 
 <a id="timing-and-manual-control"></a>
 ## Zeitverhalten und manuelle Steuerung
 
-**Einschaltverzögerung** verlangt vor dem Start durchgehenden geschätzten Bedarf. Entfällt er oder wird unbekannt, beginnt die Bestätigung neu. Sie gehört der Versorgung: Wechselt der anfordernde Raum bei anhaltendem Bedarf, beginnt sie nicht neu. **Mindestausschaltzeit** schützt nach dem Ausschalten. Bei Bedarf gilt die längere Zeit: **verbleibende Mindestausschaltzeit** oder **vollständige Einschaltverzögerung**. Sie werden nicht addiert.
+**Einschaltverzögerung** verlangt vor dem Start durchgehenden Bedarf. Entfällt er oder wird unbekannt, beginnt die Bestätigung neu. Sie gehört der Versorgung: Wechselt der anfordernde Raum bei anhaltendem Bedarf, beginnt sie nicht neu. **Mindestausschaltzeit** schützt nach dem Ausschalten. Bei Bedarf gilt die längere Zeit: **verbleibende Mindestausschaltzeit** oder **vollständige Einschaltverzögerung**. Sie werden nicht addiert.
 
 Beispiel mit 60 Sekunden Mindestausschaltzeit und 20 Sekunden Einschaltverzögerung:
 
@@ -143,12 +161,12 @@ Ein neueres manuelles Ausschalten hat Vorrang vor bereits laufendem Speichern od
 
 Nicht verfügbare Schalter oder fehlgeschlagene Befehle werden in der Versorgung angezeigt. Übermittlungsversuche sind begrenzt und werden nicht bei jedem Sensorupdate wiederholt. Die Annahme eines Befehls durch Home Assistant beweist keinen tatsächlichen Anlagenbetrieb.
 
-Importierte Versorgungen sind deaktiviert und ausgesetzt. Prüfe Ausgang und Räume, aktiviere die Versorgung, speichere und setze die automatische Steuerung bei Bedarf ausdrücklich fort.
+Importierte Versorgungen sind deaktiviert und ausgesetzt. Prüfe Ausgang, Räume und Bedarfsquellen, aktiviere die Versorgung, speichere und setze die automatische Steuerung bei Bedarf ausdrücklich fort. Sicherungen mit eingestellten Bedarfsquellen verwenden das portable Modell 34.
 
 <a id="supply-correction-notices"></a>
 ## Hinweise auf Versorgungskorrekturen
 
-Meldet Home Assistant bei aktiver Versorgungssteuerung einen eingeschalteten Schalter und besteht kein geschätzter Bedarf, fordert Velair nach der eingestellten Ausschaltverzögerung das Abschalten an. Wenn zur Einschaltmeldung kein passender Velair-Befehl vorliegt und Home Assistant einen zur Anforderung passenden Wechsel auf Aus meldet, gibt Velair einen einzelnen Korrekturhinweis aus. Eine Korrektur zählt nur, wenn der Home-Assistant-Kontext die Aus-Meldung mit der Anforderung verknüpft und feststeht, dass kein Bedarf besteht.
+Meldet Home Assistant bei aktiver Versorgungssteuerung einen eingeschalteten Schalter und besteht kein Bedarf, fordert Velair nach der eingestellten Ausschaltverzögerung das Abschalten an. Wenn zur Einschaltmeldung kein passender Velair-Befehl vorliegt und Home Assistant einen zur Anforderung passenden Wechsel auf Aus meldet, gibt Velair einen einzelnen Korrekturhinweis aus. Eine Korrektur zählt nur, wenn der Home-Assistant-Kontext die Aus-Meldung mit der Anforderung verknüpft und feststeht, dass kein Bedarf besteht.
 
 Drei Korrekturen derselben Versorgung und desselben Schalters innerhalb von zehn Minuten lösen einen Hinweis auf wiederholte Korrekturen aus. Einzelne Korrekturen, wiederholte Korrekturen und die Aussetzung der Steuerung haben jeweils eine eigene Benachrichtigung und ein eigenes 15-Minuten-Limit pro Versorgung und Schalter. Wird ein anderer Schalter zugewiesen, beginnt die Zählung wiederholter Korrekturen von vorn. Velair erstellt eine dauerhafte Home-Assistant-Benachrichtigung. Ist die Aktivitätsintegration verfügbar, fügt Velair außerdem einen Eintrag für den Schalter unter **Aktivität** hinzu.
 

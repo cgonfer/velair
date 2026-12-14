@@ -24,7 +24,7 @@ function fixture(direction: 1 | -1 = 1) {
   Object.defineProperty(nav, "clientWidth", { get: () => width });
   Object.defineProperties(rail, {
     clientWidth: { get: () => nav.hasAttribute("data-overflow") ? 100 : width },
-    scrollWidth: { get: () => Math.max(204, width) },
+    scrollWidth: { get: () => Math.max(nav.hasAttribute("data-show-activity") ? 249 : 204, width) },
     scrollBy: { value: scrollBy },
   });
   rail.getBoundingClientRect = () => new DOMRect(0, 0, rail.clientWidth, 40);
@@ -80,6 +80,28 @@ describe("Everyday scrollable thermostat selector", () => {
     controller.choose("third");
     expect(didSelect).toHaveBeenCalledExactlyOnceWith("third");
     expect(scrollBy).not.toHaveBeenCalled();
+    controller.disconnect();
+  });
+
+  it("remeasures the list when activity dots affect button widths", () => {
+    const { nav, controller, didSelect, setWidth, scrollBy } = fixture();
+    setWidth(224);
+    controller.update(nav, "first");
+    expect(nav.hasAttribute("data-overflow")).toBe(false);
+
+    nav.setAttribute("data-show-activity", "");
+    controller.update(nav, "first");
+    expect(nav.hasAttribute("data-overflow")).toBe(true);
+    scrollBy.mockClear();
+
+    nav.querySelector('[data-thermostat="second"]')!.setAttribute("title", "Cooling");
+    controller.update(nav, "first");
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    nav.removeAttribute("data-show-activity");
+    controller.update(nav, "first");
+    expect(nav.hasAttribute("data-overflow")).toBe(false);
+    expect(didSelect).not.toHaveBeenCalled();
     controller.disconnect();
   });
 });

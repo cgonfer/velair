@@ -798,11 +798,11 @@ describe("overview next events", () => {
     render(renderOverviewZones(manualHost, ["climate.office"]), manualContainer);
 
     const manualActivity = manualContainer.querySelector(".overview-zone-activity");
-    expect(manualActivity?.querySelector("strong")?.textContent).toBe("action:idle");
+    expect(manualActivity?.querySelector("strong")?.textContent).toBe("overviewEquipmentOff");
     expect(manualActivity?.querySelector("ha-icon")?.getAttribute("icon"))
-      .toBe("mdi:hand-back-right-outline");
+      .toBe("mdi:power");
     expect(manualActivity?.querySelector(".overview-zone-activity-context")?.textContent)
-      .toBe("overviewZoneManual · mode:off");
+      .toBe("overviewEquipmentNoSchedule · mode:off");
     expect(manualContainer.querySelector(".overview-zone-signal.hvac-action")).toBeNull();
 
     const scheduledContainer = document.createElement("div");
@@ -833,7 +833,7 @@ describe("overview next events", () => {
       .toBe("overviewZoneNextAtdate:2026-07-30T16:30:00Z");
   });
 
-  it("uses the scheduled icon when a scheduled climate reports idle activity", () => {
+  it("uses reported Off rather than stale idle activity without inventing a scheduled cause", () => {
     const container = document.createElement("div");
     const overviewHost = {
       ...host(),
@@ -854,8 +854,8 @@ describe("overview next events", () => {
     render(renderOverviewZones(overviewHost, ["climate.office"]), container);
 
     const activity = container.querySelector(".overview-zone-activity");
-    expect(activity?.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:calendar-clock");
-    expect(activity?.querySelector("strong")?.textContent).toBe("action:idle");
+    expect(activity?.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:power");
+    expect(activity?.querySelector("strong")?.textContent).toBe("overviewEquipmentOff");
     expect(activity?.querySelector(".overview-zone-activity-summary.stacked")).not.toBeNull();
     expect(activity?.querySelector(".overview-zone-activity-context")?.textContent)
       .toBe("overviewZoneScheduled · mode:off");
@@ -955,11 +955,11 @@ describe("overview next events", () => {
       if (action === "preheating") expect(activity?.classList).toContain("action-heating");
       if (action === "defrosting") expect(activity?.classList).toContain("action-drying");
       expect(activity?.querySelector("ha-icon")?.getAttribute("icon")).toBe(icon);
-      expect(activity?.querySelector("strong")?.textContent).toBe(`action:${action}`);
+      expect(activity?.querySelector("strong")?.textContent).toBe(action === "off" ? "overviewEquipmentOff" : `action:${action}`);
       expect(activity?.querySelector(".overview-zone-activity-context")?.textContent)
         .toBe("overviewZoneScheduled");
       expect(activity?.getAttribute("aria-label")).toBe(
-        `action:${action}. overviewZoneScheduled`,
+        action === "off" ? "overviewEquipmentOff. overviewZoneScheduled. overviewEquipmentUnknownReason" : `action:${action}. overviewZoneScheduled`,
       );
     }
   });
@@ -987,8 +987,8 @@ describe("overview next events", () => {
 
       const activity = container.querySelector(".overview-zone-activity");
       expect(activity?.className).toBe("overview-zone-activity state-scheduled");
-      expect(activity?.querySelector("strong")?.textContent).toBe("overviewZoneScheduled");
-      expect(activity?.querySelector(".overview-zone-activity-context")).toBeNull();
+      expect(activity?.querySelector("strong")?.textContent).toBe("overviewEquipmentRequestedmode:heat");
+      expect(activity?.querySelector(".overview-zone-activity-context")?.textContent).toBe("overviewZoneScheduled");
       expect(activity?.querySelector(".overview-zone-activity-summary.stacked")).toBeNull();
     }
   });
@@ -1033,8 +1033,8 @@ describe("overview next events", () => {
     expect(cssText).toMatch(/\.overview-zone-signal\s*\{[^}]*flex:\s*0 0 auto/);
     expect(cssText).toMatch(/\.overview-zone-signal\s*\{[^}]*white-space:\s*nowrap/);
     expect(cssText).toMatch(/\.overview-zone-card-heading\s*\{[^}]*grid-template-columns:\s*minmax\(150px, \.75fr\) minmax\(0, 1\.5fr\) minmax\(160px, 220px\)/);
-    expect(cssText).toMatch(/\.overview-zone-activity\s*\{[^}]*align-self:\s*start[^}]*grid-column:\s*3[^}]*grid-template-columns:\s*32px minmax\(0, max-content\)[^}]*width:\s*fit-content/);
-    expect(cssText).toMatch(/\.overview-zone-activity-summary\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(cssText).toMatch(/\.overview-zone-activity\s*\{[^}]*align-self:\s*start[^}]*grid-column:\s*3[^}]*grid-template-columns:\s*minmax\(0, max-content\) 38px[^}]*width:\s*fit-content/);
+    expect(cssText).toMatch(/\.overview-zone-activity-summary\s*\{[^}]*display:\s*grid/);
     expect(cssText).toMatch(/\.overview-zone-activity-summary strong\s*\{[^}]*font-size:\s*13px/);
     expect(cssText).toMatch(/\.overview-zone-activity-context,\s*\.overview-zone-activity-separator\s*\{[^}]*font-size:\s*12px/);
     expect(cssText).toMatch(/\.overview-zone-activity-detail\s*\{[^}]*font-size:\s*11px/);
@@ -1071,7 +1071,7 @@ describe("overview next events", () => {
     const compactViewportRules = cssText.match(/@media \(max-width: 600px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
     for (const compactRules of [compactContainerRules, compactViewportRules]) {
       expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*grid-column:\s*2[^}]*grid-row:\s*1/);
-      expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*grid-template-columns:\s*32px minmax\(0, max-content\)/);
+      expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*grid-template-columns:\s*minmax\(0, max-content\) 38px/);
       expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*justify-self:\s*end[^}]*max-width:\s*100%[^}]*width:\s*fit-content/);
       expect(compactRules).not.toMatch(/\.overview-zone-activity\s*\{[^}]*(?:^|;)\s*width:\s*100%/);
     }
