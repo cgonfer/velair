@@ -107,7 +107,7 @@ PROFILE_ACCENT_COLORS = (
     "#5d4037",
     "#2e7d32",
 )
-PROFILE_COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
+HEX_COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
 MODE_RESERVED_NAMES = (
     MODE_DEFAULT_OPTION,
     MODE_MANUAL_OPTION,
@@ -383,6 +383,7 @@ class BlockPresetData(TypedDict):
     key: str
     name: str
     config: dict[str, Any]
+    color: NotRequired[str]
 
 
 class TemplateLinkData(TypedDict):
@@ -1533,7 +1534,7 @@ def normalize_climate_profiles(
                     zones[entity_id]["template_links"] = _stored_template_link_modes(raw_zone["template_links"])
 
         color = raw_profile.get("color")
-        if not isinstance(color, str) or not PROFILE_COLOR_PATTERN.fullmatch(color):
+        if not is_valid_hex_color(color):
             color = climate_profile_color(key.strip())
 
         profiles.append(
@@ -1601,7 +1602,7 @@ def validate_climate_profiles(
             if not isinstance(value, str):
                 raise ValueError(f"Profile {field} must be text for {key}")
         color = raw_profile.get("color")
-        if "color" in raw_profile and not is_valid_climate_profile_color(color):
+        if "color" in raw_profile and not is_valid_hex_color(color):
             raise ValueError("Profile color must use the #RRGGBB format")
         if "show_in_active_setup" in raw_profile and not isinstance(raw_profile["show_in_active_setup"], bool):
             raise ValueError(f"Profile show_in_active_setup must be a boolean for {key}")
@@ -1793,9 +1794,16 @@ def climate_profile_color(key: str) -> str:
     return PROFILE_ACCENT_COLORS[abs(hash_value) % len(PROFILE_ACCENT_COLORS)]
 
 
-def is_valid_climate_profile_color(value: Any) -> bool:
-    """Return whether a value is a supported persisted profile color."""
-    return isinstance(value, str) and PROFILE_COLOR_PATTERN.fullmatch(value) is not None
+def is_valid_hex_color(value: Any) -> bool:
+    """Return whether a value is a six-digit RGB hex color."""
+    return isinstance(value, str) and HEX_COLOR_PATTERN.fullmatch(value) is not None
+
+
+def validate_block_preset_color(value: Any) -> str | None:
+    """Validate an optional visual accent for a climate preset."""
+    if value is not None and not is_valid_hex_color(value):
+        raise ValueError("Climate preset color must be a #RRGGBB hex color")
+    return value
 
 
 def normalize_panel_settings(

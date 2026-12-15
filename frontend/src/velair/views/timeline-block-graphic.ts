@@ -20,6 +20,6 @@ export function renderOverviewTimelineGraphic(label: string, mode?: string) {
   return html`<span class="overview-timeline-block-main"><span>${label}</span>${mode ? html`<small>${mode}</small>` : nothing}</span>`;
 }
 
-export function overviewTimelineGraphicClasses(block: ScheduleBlock | undefined, left: number, width: number) {
+export function overviewTimelineGraphicClasses(block: Pick<ScheduleBlock, "action" | "hvac_mode"> | undefined, left: number, width: number) {
   return ["overview-timeline-block", block ? `mode-${timelineModeClass(block)}` : "unresolved", left <= 0 ? "overview-timeline-start-edge" : "", width < 12 ? "compact" : "", width < 6 ? "tiny" : ""].filter(Boolean).join(" ");
 }

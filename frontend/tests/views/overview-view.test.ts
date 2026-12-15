@@ -1700,6 +1700,69 @@ describe("overview timeline", () => {
     );
   });
 
+  it("uses one color source across an Everyday timeline and its carry-over", () => {
+    const container = document.createElement("div");
+    const entityId = "climate.office";
+    const config = { action: "set_temperature", temperature: 21, hvac_mode: "heat" };
+    const week = {
+      monday: [{ start: "22:00", ...config }],
+      tuesday: [{ start: "07:00", ...config }, { start: "18:00", ...config }, { start: "22:00", action: "turn_off" }],
+    };
+    const timelineHost = {
+      ...host(),
+      _language: () => "en",
+      _currentTimelineNow: () => new Date("2026-08-04T12:00:00"),
+      _formatTemperature: (value: number) => `${value} C`,
+      _data: {
+        global: { mode: "auto" },
+        zones: { [entityId]: { enabled: true, schedule: week } },
+        profiles: [{ key: "winter", zones: { [entityId]: { behavior: "schedule", schedule: week } } }],
+        effective_zone_profiles: { [entityId]: "winter" },
+        block_presets: [
+          { key: "morning", name: "Morning", color: "#A78BFA", config },
+          { key: "night", name: "Night", color: "#2266aa", config },
+          { key: "off", name: "Off", color: "#d16d47", config: { action: "turn_off" } },
+        ],
+        resolved_block_metadata: {
+          default: { [entityId]: { tuesday: [{ start: "18:00", preset_key: "morning" }] } },
+          profiles: { winter: { [entityId]: {
+            monday: [{ start: "22:00", preset_key: "night" }],
+            tuesday: [{ start: "07:00", preset_key: "morning" }, { start: "18:00" }, { start: "22:00", preset_key: "off" }],
+          } } },
+        },
+      },
+    } as unknown as VelairViewHost;
+    const everyday = {
+      formatTemperature: (value: number) => `${value} °C`,
+      labels: "both",
+      unit: "°C",
+      colors: { enabled: true, unit: "°C", ranges: [{ max: null, color: "#d95f24" }] },
+    } as const;
+    const renderTrack = (enabled: boolean) => render(renderOverviewTimelineTrack(
+      timelineHost, entityId, week.tuesday, week, "tuesday", "Europe/Madrid",
+      { ...everyday, colors: { ...everyday.colors, enabled, ranges: [...everyday.colors.ranges] } },
+    ), container);
+    const attributes = (name: string) => Array.from(
+      container.querySelectorAll(".overview-timeline-block"), block => block.getAttribute(name),
+    );
+    renderTrack(true);
+    expect(attributes("data-preset-color")).toEqual([null, null, null, null]);
+    expect(attributes("data-setpoint-color")).toEqual(["#d95f24", "#d95f24", "#d95f24", null]);
+
+    renderTrack(false);
+    expect(attributes("data-preset-color")).toEqual(["#2266aa", "#a78bfa", null, "#d16d47"]);
+    expect(attributes("data-setpoint-color")).toEqual([null, null, null, null]);
+
+    const data = timelineHost._data!;
+    timelineHost._data = {
+      ...data,
+      block_presets: data.block_presets!.map(preset => preset.key === "morning" ? { ...preset, color: undefined } : preset),
+    };
+    renderTrack(false);
+    expect(attributes("data-preset-color")).toEqual(["#2266aa", null, null, "#d16d47"]);
+    expect(attributes("data-setpoint-color")).toEqual([null, null, null, null]);
+  });
+
   it("uses Home Assistant time for the selected day, carry-over, and now marker", () => {
     const container = document.createElement("div");
     const timelineHost = {

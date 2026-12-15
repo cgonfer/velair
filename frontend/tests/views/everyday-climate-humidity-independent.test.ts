@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../src/velair-card";
 import type { VelairCard } from "../../src/velair/components/velair-card-element";
-import type { HassState, HomeAssistant, ScheduleResponse, VelairCardConfig, ZoneRuntimeStatus } from "../../src/velair/types";
+import type { ComfortAssessment, ComfortMetricAssessment, HassState, HomeAssistant, ScheduleResponse, ScheduleUpdateMessage, VelairCardConfig, ZoneRuntimeStatus } from "../../src/velair/types";
 import type { VelairCardEditor } from "../../src/velair/views/card-editor";
 
 const office = "climate.office";
@@ -27,7 +27,15 @@ function thermostat(name: string, mode: "heat" | "cool", humidity: number): Hass
   };
 }
 
-function fixture() {
+function comfortHumidity(overrides: Partial<ComfortMetricAssessment> = {}): ComfortAssessment {
+  return {
+    enabled: true, condition: "humidity_comfortable", air_quality: "not_monitored", data_quality: "complete", data_issues: [],
+    humidity: { metric: "humidity", condition: "comfortable", source: "sensor", entity_id: officeSensor,
+      availability: "current", value: 61, ...overrides },
+  };
+}
+
+function fixture(comfort?: ScheduleResponse["comfort"]) {
   const states: Record<string, HassState> = {
     [office]: thermostat("Office radiator", "heat", 42),
     [attic]: thermostat("Attic heat pump", "cool", 67),
@@ -50,25 +58,32 @@ function fixture() {
     settings: { first_weekday: "monday", zone_order: entities },
     zones: Object.fromEntries(entities.map(id => [id, { enabled: true, schedule: {} }])),
     zone_runtime: Object.fromEntries(entities.map(id => [id, status])),
+    comfort,
   } as unknown as ScheduleResponse;
   const callService = vi.fn(async () => undefined);
   const sendMessagePromise = vi.fn(async (_message: { type: string }) => schedule);
+  const listeners = new Set<(message: ScheduleUpdateMessage) => void>();
   const hass = {
     states, callService, language: "en", locale: { language: "en", time_format: "24" },
     config: { unit_system: { temperature: "°C" }, time_zone: "UTC" },
     connection: {
       sendMessagePromise,
       subscribeMessage: vi.fn(async (
-        listener: (message: { loaded: boolean; schedule: ScheduleResponse }) => void,
+        listener: (message: ScheduleUpdateMessage) => void,
         message: { type: string },
       ) => {
-        if (message.type === "velair/subscribe_updates") listener({ loaded: true, schedule });
-        return () => {};
+        if (message.type === "velair/subscribe_updates") {
+          listeners.add(listener);
+          listener({ loaded: true, schedule });
+        }
+        return () => { listeners.delete(listener); };
       }),
       addEventListener: vi.fn(), removeEventListener: vi.fn(),
     },
   } as unknown as HomeAssistant;
-  return { hass, callService, sendMessagePromise };
+  return { hass, callService, sendMessagePromise, pushComfort(comfort: ScheduleResponse["comfort"]) {
+    for (const listener of listeners) listener({ loaded: true, comfort });
+  } };
 }
 
 function config(overrides: Partial<VelairCardConfig> = {}): VelairCardConfig {
@@ -131,9 +146,7 @@ async function mountEditor(hass: HomeAssistant, settings = config()) {
 }
 
 function sourceSelectors(root: ParentNode): HTMLSelectElement[] {
-  return [...root.querySelectorAll<HTMLSelectElement>("select")].filter(
-    select => label(select.options[0] ?? select) === "Climate-provided humidity",
-  );
+  return [...root.querySelectorAll<HTMLSelectElement>('select[name="everyday_humidity_entities"], select[name="climate_humidity_entity"]')];
 }
 
 function options(select: HTMLSelectElement): string[] {
@@ -159,6 +172,80 @@ afterEach(() => {
 });
 
 describe("Everyday climate humidity sources", () => {
+  it("follows live Comfort readings and respects the backup and disabled monitoring", async () => {
+    const mock = fixture({ [office]: comfortHumidity() });
+    const card = mountCard(mock.hass, config({ everyday_show_comfort: false }));
+    const manual = mountCard(mock.hass, config({ everyday_humidity_entities: { [office]: officeSensor } }));
+    await expectHumidity(card, "61 %");
+    await expectHumidity(manual, "51 %");
+
+    mock.pushComfort({ [office]: comfortHumidity({ value: 65, entity_id: atticSensor }) });
+    await expectHumidity(card, "65 %");
+    await expectHumidity(manual, "51 %");
+
+    for (const availability of ["stale", "missing", "invalid"] as const) {
+      mock.pushComfort({ [office]: comfortHumidity({ availability }) });
+      await expectHumidity(card, "—");
+    }
+
+    mock.pushComfort({ [office]: comfortHumidity({ value: 43, source: "climate", entity_id: office, using_fallback: true }) });
+    await expectHumidity(card, "43 %");
+    mock.pushComfort({ [office]: comfortHumidity({ availability: "not_monitored" }) });
+    await expectHumidity(card, "42 %");
+    mock.pushComfort({ [office]: { ...comfortHumidity(), enabled: false } });
+    await expectHumidity(card, "42 %");
+
+    await selectThermostat(card, attic);
+    await expectHumidity(card, "67 %");
+    expectReadOnly(mock);
+  });
+
+  it("explains Automatic for each thermostat and updates its source without saving card settings", async () => {
+    const mock = fixture({ [office]: comfortHumidity() });
+    const ui = await mountEditor(mock.hass, config({ everyday_humidity_entities: { [office]: officeSensor } }));
+    const [officeSelect, atticSelect] = sourceSelectors(ui.root);
+    expect(officeSelect.value).toBe(officeSensor);
+    expect(officeSelect.getAttribute("aria-describedby")).toBe("everyday-humidity-automatic-help");
+    expect(atticSelect.getAttribute("aria-describedby")).toBe("everyday-humidity-automatic-help");
+    const automatic = (select: HTMLSelectElement) => label(select.options[0]);
+    expect(automatic(officeSelect)).toBe("Automatic · Office hygrometer");
+    expect(automatic(atticSelect)).toBe("Automatic · Thermostat");
+    const group = required(ui.root, ".climate-card-humidity-source");
+    expect(group.querySelectorAll("strong")).toHaveLength(1);
+    expect(label(required(group, "strong"))).toBe("Humidity source");
+    expect(label(required(group, "label > span"))).toBe("Office radiator");
+    expect(group.textContent).not.toContain("Current source:");
+    const info = required<HTMLButtonElement>(group, "button.inline-help");
+    info.click();
+    expect(info.getAttribute("aria-expanded")).toBe("true");
+    expect(label(required(group, '[role="tooltip"]'))).toContain("Automatic follows Comfort");
+    info.click();
+    expect(info.getAttribute("aria-expanded")).toBe("false");
+
+    mock.pushComfort({ [office]: comfortHumidity({ entity_id: atticSensor }) });
+    await vi.waitFor(() => expect(automatic(officeSelect)).toBe("Automatic · Attic hygrometer"));
+    expect(officeSelect.value).toBe(officeSensor);
+
+    await chooseSource(ui.editor, officeSelect, "");
+    expect(ui.saved.everyday_humidity_entities).toBeUndefined();
+    expect(automatic(officeSelect)).toBe("Automatic · Attic hygrometer");
+    mock.pushComfort({ [office]: comfortHumidity({ source: "climate", entity_id: office, using_fallback: true }) });
+    await vi.waitFor(() => expect(automatic(officeSelect)).toBe("Automatic · Thermostat (Backup in use)"));
+    mock.pushComfort({ [office]: comfortHumidity({ entity_id: atticSensor }) });
+    await vi.waitFor(() => expect(automatic(officeSelect)).toBe("Automatic · Attic hygrometer"));
+
+    const card = mountCard(mock.hass, ui.saved);
+    await expectHumidity(card, "61 %");
+    ui.editor.setConfig({ ...ui.saved, view: "supply-live" });
+    await ui.editor.updateComplete;
+    mock.pushComfort({ [office]: comfortHumidity({ value: 62 }) });
+    await expectHumidity(card, "62 %");
+    ui.editor.setConfig(ui.saved);
+    await vi.waitFor(() => expect(automatic(sourceSelectors(ui.root)[0])).toBe("Automatic · Office hygrometer"));
+    expect(ui.changes).toHaveBeenCalledTimes(1);
+    expectReadOnly(mock);
+  });
+
   it("uses built-in humidity by default and isolates external sources between cards and thermostats", async () => {
     const mock = fixture();
     const legacy = mountCard(mock.hass);
@@ -246,9 +333,11 @@ describe("Everyday climate humidity sources", () => {
     const everyday = await mountEditor(hass, config({ entities: [office] }));
     const technicalSelect = required<HTMLSelectElement>(technical.root, 'select[name="climate_humidity_entity"]');
     const everydaySelect = required<HTMLSelectElement>(everyday.root, 'select[name="everyday_humidity_entities"]');
-    expect(label(everydaySelect.options[0])).toBe("Humedad proporcionada por el termostato");
-    expect(label(everydaySelect.options[0])).toBe(label(technicalSelect.options[0]));
-    expect(label(required(everydaySelect.closest("label")!, "span"))).toBe("Origen de la humedad");
+    expect(label(everydaySelect.options[0])).toBe("Automático · Termostato");
+    expect(label(technicalSelect.options[0])).toBe("Humedad proporcionada por el termostato");
+    expect(everydaySelect.getAttribute("aria-labelledby")).toBe("everyday-humidity-source");
+    expect(label(required(everyday.root, "#everyday-humidity-source"))).toBe("Origen de la humedad");
+    expect(label(required(everyday.root, "#everyday-humidity-automatic-help"))).toContain("Automático usa la fuente de humedad de Confort");
   });
 
   it("round-trips separate sources through card configuration and preserves them while humidity is hidden", async () => {

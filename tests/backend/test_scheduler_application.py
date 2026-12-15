@@ -2890,6 +2890,69 @@ class VelairSchedulerSavedScheduleTest(_PreparedSchedulerFixture, unittest.Isola
             self.hass.bus.events,
         )
 
+    async def test_global_pause_resumes_the_current_block_across_midnight(self) -> None:
+        local_time = timezone(timedelta(hours=2))
+        started = datetime(2026, 5, 19, 23, 58, tzinfo=local_time)
+        expires = started + timedelta(minutes=15)
+        other_zone_expires = started + timedelta(minutes=10)
+        other_zone = "climate.bedroom"
+        self.data["zones"][other_zone] = deepcopy(self.data["zones"][self.entity_id])
+        self.hass.states[other_zone] = self.hass.states[self.entity_id]
+        self.data["zones"][self.entity_id]["schedule"]["wednesday"] = [
+            {"start": "00:00", "action": ACTION_SET_TEMPERATURE, "temperature": 20, "hvac_mode": "heat"},
+            {"start": "00:05", "action": ACTION_SET_TEMPERATURE, "temperature": 22, "hvac_mode": "heat"},
+        ]
+        now = started
+        with (
+            patch.object(scheduler_module.dt_util, "now", side_effect=lambda: now),
+            patch.object(scheduler_module.dt_util, "as_local", side_effect=lambda value: value.astimezone(local_time)),
+            patch.object(scheduler_module, "async_track_point_in_time", return_value=Mock()) as track_timer,
+        ):
+            await self.scheduler.async_pause_zone(other_zone, until=other_zone_expires.isoformat())
+            await self.scheduler.async_set_mode(MODE_PAUSED, paused_until=expires.isoformat())
+
+            now = other_zone_expires
+            _, callback, deadline = track_timer.call_args.args
+            self.assertEqual(deadline, now)
+            await callback(deadline)
+            self.assertEqual(self.scheduler.mode, MODE_PAUSED)
+            self.assertEqual(self.climate.calls, [])
+
+            now = expires
+            _, callback, deadline = track_timer.call_args.args
+            self.assertEqual(deadline, now)
+            await callback(deadline.astimezone(timezone.utc))
+            await callback(deadline.astimezone(timezone.utc))
+
+        self.assertEqual(self.scheduler.mode, MODE_AUTO)
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity_id, 22, True, "heat")])
+
+    async def test_global_pause_resumes_after_the_repeated_hour_rolls_back(self) -> None:
+        madrid = ZoneInfo("Europe/Madrid")
+        started = datetime(2026, 10, 25, 2, 20, tzinfo=madrid, fold=0)
+        expires = datetime(2026, 10, 25, 2, 50, tzinfo=madrid, fold=0)
+        called_at = datetime(2026, 10, 25, 2, 10, tzinfo=madrid, fold=1)
+        self.data["zones"][self.entity_id]["schedule"]["sunday"] = [
+            {"start": "01:00", "action": ACTION_SET_TEMPERATURE, "temperature": 22, "hvac_mode": "heat"},
+        ]
+        now = started
+        with (
+            patch.object(scheduler_module.dt_util, "now", side_effect=lambda: now),
+            patch.object(scheduler_module.dt_util, "as_local", side_effect=lambda value: value.astimezone(madrid)),
+            patch.object(scheduler_module, "async_track_point_in_time", return_value=Mock()) as track_timer,
+        ):
+            await self.scheduler.async_set_mode(MODE_PAUSED, paused_until=expires.isoformat())
+            _, callback, deadline = track_timer.call_args.args
+            self.assertEqual(deadline.astimezone(timezone.utc), expires.astimezone(timezone.utc))
+            self.assertEqual(self.climate.calls, [])
+
+            now = called_at
+            await callback(deadline.astimezone(timezone.utc))
+            await callback(deadline.astimezone(timezone.utc))
+
+        self.assertEqual(self.scheduler.mode, MODE_AUTO)
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity_id, 22, True, "heat")])
+
     async def test_manual_temperature_can_fire_service_automation_event(self) -> None:
         await self.scheduler.async_set_temperature(
             self.entity_id,

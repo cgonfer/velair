@@ -27,6 +27,79 @@ async function libraryFixture() {
 }
 
 describe("global preset library editor", () => {
+  it("previews the preset color and stages a reset until saved", async () => {
+    const { library, card, sendMessagePromise } = await libraryFixture();
+    const root = library.shadowRoot!;
+    const original = library.data!.block_presets![0];
+    const hex = root.querySelector<HTMLInputElement>(".preset-color-value")!;
+    expect(hex.value).toBe("");
+    expect(hex.placeholder).toBe("#RRGGBB");
+    expect(hex.closest(".preset-color-input")).toBe(root.querySelector("input[type=color]")?.closest(".preset-color-input"));
+    const preview = root.querySelector<HTMLElement>(".preset-color-preview .overview-timeline-block")!;
+    expect(preview.classList.contains("mode-cool")).toBe(true);
+    expect(preview.textContent).toContain("25");
+    expect(preview.hasAttribute("data-preset-color")).toBe(false);
+    const help = root.querySelector<HTMLButtonElement>(".preset-color-heading button.inline-help")!;
+    expect(help.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:information-outline");
+    expect(root.getElementById(help.getAttribute("aria-controls")!)?.getAttribute("role")).toBe("tooltip");
+    help.click();
+    expect(help.getAttribute("aria-expanded")).toBe("true");
+    help.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(help.getAttribute("aria-expanded")).toBe("false");
+
+    vi.spyOn(card, "_applyScheduleData").mockImplementation(data => { library.data = data; });
+    const success = vi.spyOn(card as unknown as VelairViewHost, "_showSuccess").mockImplementation(() => {});
+    sendMessagePromise
+      .mockResolvedValueOnce({ ...library.data, configuration_revision: 9, block_presets: [{ ...original, color: "#b86ee1" }] })
+      .mockResolvedValueOnce({ ...library.data, configuration_revision: 10, block_presets: [original] });
+    const picker = root.querySelector<HTMLInputElement>("input[type=color]")!;
+    const save = root.querySelector<HTMLButtonElement>(".draft-action-primary")!;
+    hex.value = "black";
+    hex.dispatchEvent(new Event("input"));
+    await library.updateComplete;
+    expect(hex.getAttribute("aria-invalid")).toBe("true");
+    expect(save.disabled).toBe(true);
+    expect(preview.hasAttribute("data-preset-color")).toBe(false);
+    hex.value = "#47AF80";
+    hex.dispatchEvent(new Event("input"));
+    await library.updateComplete;
+    expect(preview.dataset.presetColor).toBe("#47af80");
+    expect(preview.style.getPropertyValue("--velair-preset-color")).toBe("#47af80");
+    picker.value = "#b86ee1";
+    picker.dispatchEvent(new Event("input"));
+    await library.updateComplete;
+    expect(preview.dataset.presetColor).toBe("#b86ee1");
+    expect(root.querySelector(".preset-color-swatch")).toBeNull();
+    expect(sendMessagePromise).not.toHaveBeenCalled();
+    expect(save.disabled).toBe(false);
+    save.click();
+    await vi.waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+    await library.updateComplete;
+    expect(sendMessagePromise).toHaveBeenNthCalledWith(1, {
+      type: "velair/set_block_preset", ...original, color: "#b86ee1", expected_revision: 8,
+    });
+    expect(root.querySelector(".preset-color-swatch")?.getAttribute("style")).toContain("#b86ee1");
+
+    const reset = root.querySelector<HTMLButtonElement>(".preset-color-controls button")!;
+    expect(reset.textContent).toContain("Reset color");
+    expect(reset.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:restore");
+    reset.click();
+    await library.updateComplete;
+    expect(hex.value).toBe("");
+    expect(preview.hasAttribute("data-preset-color")).toBe(false);
+    expect(preview.style.getPropertyValue("--velair-preset-color")).toBe("");
+    expect(root.activeElement).toBe(picker);
+    expect(sendMessagePromise).toHaveBeenCalledTimes(1);
+    expect(root.querySelector(".preset-color-swatch")).not.toBeNull();
+    save.click();
+    await vi.waitFor(() => expect(success).toHaveBeenCalledTimes(2));
+    await library.updateComplete;
+    expect(sendMessagePromise).toHaveBeenNthCalledWith(2, {
+      type: "velair/set_block_preset", ...original, color: null, expected_revision: 9,
+    });
+    expect(root.querySelector(".preset-color-swatch")).toBeNull();
+  });
+
   it.each(["HTTPS", "local HTTP"])("creates and saves a new preset over %s without changing existing identifiers", async (access) => {
     if (access === "local HTTP") vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
     const { library, card, sendMessagePromise } = await libraryFixture();

@@ -1503,6 +1503,7 @@ export class VelairProfilesView extends LitElement {
         isDirty: (day) => this._profileDayDirty(entityId, day, currentInput, persistedInput),
       })}
       ${mixed ? renderDayScheduleConflict({ _t: this._t.bind(this), _weekdayName: (day) => weekdayName(languageFromHass(this.hass), day), _shortWeekdayName: (day) => shortWeekdayName(languageFromHass(this.hass), day) }, {
+        data: this.data,
         days: weekdays.filter((day) => selectedGroup.includes(day)),
         selectedDay: candidate?.selectedDay,
         disabled: Boolean(this._busy) || this._materializingTemplate,
@@ -1520,7 +1521,7 @@ export class VelairProfilesView extends LitElement {
               : profileDraftBlockInput(block);
             const graphic = effective ? { ...timelinePresentation(blockHost, effective, entityId, "template", day, index, false, true, { link: candidateZone.behavior === "schedule" ? candidateZone.template_links?.[day] : undefined }), presetKey: block.preset_key, templateKey: candidateZone.behavior === "schedule" ? candidateZone.template_links?.[day]?.template_key : undefined } : undefined;
             const presetLabel = block.preset_key ? this.data?.block_presets?.find(item => item.key === block.preset_key)?.name ?? block.preset_key : undefined;
-            return { start: block.start, block: effective, graphic, details: graphic?.details, presetLabel, time: blockHost._formatScheduleTime(block.start), description: effective
+            return { start: block.start, block: effective, graphic, details: graphic?.details, presetKey: block.preset_key, presetLabel, time: blockHost._formatScheduleTime(block.start), description: effective
               ? presetConfigurationSummary(effective, blockHost) : this._t(this._presetPreviews.get(this._presetPreviewKey(entityId, day, block, index, candidateDraft))?.status === "unavailable" ? "linkedConfigurationUnavailable" : "linkedConfigurationLoading") };
           });
         },

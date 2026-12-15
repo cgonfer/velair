@@ -166,7 +166,7 @@ describe("Everyday climate customization acceptance", () => {
     expect(view.querySelector(".velair-panel-shortcut")).toBeNull();
     expect(view.querySelector(".next + .velair-watermark")).not.toBeNull();
 
-    find(toggle.closest("details")!, "summary").click();
+    expect(toggle.closest("details")).toBeNull();
     toggle.click();
     await ui.editor.updateComplete;
     expect(ui.saved.everyday_logo_opens_panel).toBe(true);
@@ -209,8 +209,20 @@ describe("Everyday climate customization acceptance", () => {
       return find<HTMLInputElement>(row!, 'input[type="checkbox"]');
     };
     const groups = [...ui.root.querySelectorAll<HTMLDetailsElement>(".climate-card-options > details")];
-    expect(groups).toHaveLength(3);
-    expect(groups.every(group => !group.open)).toBe(true);
+    expect(groups.map(group => words(find(group, "summary")))).toEqual([
+      "Thermostats in this card",
+      "Temperature, humidity and Comfort",
+      "Status indicators",
+      "Timeline and next event",
+      "Controls menu",
+    ]);
+    expect(groups.map(group => group.open)).toEqual([true, false, false, false, false]);
+    expect(groups[0].querySelector(".zone-list")).not.toBeNull();
+    expect(groups[1].querySelector('select[name="everyday_humidity_entities"]')).not.toBeNull();
+    expect(groups[2].querySelector('input[name="everyday_show_diagnostics"]')).not.toBeNull();
+    expect(groups[3].querySelector('select[name="everyday_timeline_color_mode"]')).not.toBeNull();
+    expect(groups[4].querySelector('[data-action="boost"]')).not.toBeNull();
+    expect(ui.root.querySelector(".climate-card-options > details input[name=everyday_animate_background]")).toBeNull();
     expect(ui.root.querySelector(layout)).toBeNull();
     expect(words(ui.root)).not.toContain("Workshop thermostat");
     const single = mountCard(mock, ui.saved);
@@ -243,17 +255,14 @@ describe("Everyday climate customization acceptance", () => {
     const alias = aliasField(heatPump);
     changeValue(alias, "  Loft  ");
     await ui.editor.updateComplete;
-    const visibility = [...ui.root.querySelectorAll<HTMLInputElement>('details input[name^="everyday_show_"]')];
+    const visibility = groups.slice(1, 4).flatMap(group => [...group.querySelectorAll<HTMLInputElement>('input[name^="everyday_show_"]')]);
     expect(visibility).toHaveLength(10);
     expect(visibility.every((control) => control.checked)).toBe(true);
-    const visibilityGroup = visibility[0].closest("details")!;
-    find(visibilityGroup, "summary").click();
-    const help = words(find(visibilityGroup, ".option-description"));
-    expect(help).toMatch(/Velair.*enabled/i);
-    expect(help).toMatch(/status to show|available/i);
-    find<HTMLInputElement>(ui.root, 'input[name="everyday_show_humidity"]').click();
+    const readings = groups[1];
+    find(readings, "summary").click();
+    find<HTMLInputElement>(readings, 'input[name="everyday_show_humidity"]').click();
     await ui.editor.updateComplete;
-    expect(visibilityGroup.open).toBe(true);
+    expect(readings.open).toBe(true);
 
     expect(ui.saved.everyday_thermostat_names?.[heatPump]).toBe("Loft");
     expect(ui.saved.everyday_show_humidity).toBe(false);
@@ -513,6 +522,7 @@ describe("Everyday climate customization acceptance", () => {
     card.setConfig(ui.saved);
     await everyday(card);
     expect(view.querySelector(".timeline")).toBeNull();
+    expect(view.querySelector(".next")).not.toBeNull();
 
     timelineToggle.click();
     await ui.editor.updateComplete;

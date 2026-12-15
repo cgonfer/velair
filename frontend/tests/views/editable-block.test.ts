@@ -68,6 +68,24 @@ function block(hvacMode: string): DraftScheduleBlock {
   };
 }
 
+it.each(["schedule", "template"] as const)("marks %s editor rows whose references have a saved preset color", (source) => {
+  const container = document.createElement("div");
+  const config = { action: "set_temperature", temperature: 21, hvac_mode: "heat" } as const;
+  const viewHost = Object.assign(host(), {
+    _data: { block_presets: [{ key: "comfort", name: "Comfort", color: "#6655bb", config }] },
+    _effectivePresetBlock: () => ({ ...config, start: "08:00" }),
+  });
+  render(renderEditableBlock(viewHost as Parameters<typeof renderEditableBlock>[0], {
+    start: "08:00", action: "", hvac_mode: "", preset_key: "comfort",
+  }, 0, source), container);
+  const colored = container.querySelector<HTMLElement>(".editable-block[data-preset-color]")!;
+  expect(colored.style.getPropertyValue("--velair-preset-color").toLowerCase()).toBe("#6655bb");
+  expect(colored.textContent).toContain("Comfort");
+
+  render(renderEditableBlock(viewHost as Parameters<typeof renderEditableBlock>[0], block("heat"), 0, source), container);
+  expect(container.querySelector(".editable-block[data-preset-color]")).toBeNull();
+});
+
 describe("decimal temperature editing", () => {
   it("allows a minus sign on mobile for negative or unbounded targets", () => {
     for (const range of [false, true]) for (const unbounded of [false, true]) {

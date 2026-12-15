@@ -229,7 +229,7 @@ export class VelairApiClient {
     });
   }
 
-  public setBlockPreset(preset: BlockPreset, expectedRevision?: number): Promise<ScheduleResponse> {
+  public setBlockPreset(preset: Omit<BlockPreset, "color"> & { color?: string | null }, expectedRevision?: number): Promise<ScheduleResponse> {
     return this.hass.connection.sendMessagePromise({ type: "velair/set_block_preset", ...preset, expected_revision: expectedRevision });
   }
   public deleteBlockPreset(key: string, expectedRevision?: number): Promise<ScheduleResponse> {

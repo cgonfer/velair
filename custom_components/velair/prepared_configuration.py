@@ -54,6 +54,13 @@ class PreparedConfiguration:
         self._resources = deepcopy(resources)
         self.generation += 1
 
+    def publish_preset_appearance(self, presets, revision):
+        """Publish the library while retaining the resolved schedule generation."""
+        self._resources.update(
+            block_presets=deepcopy(presets),
+            configuration_revision=revision,
+        )
+
     def snapshot(self):
         """Return a defensive copy without consulting storage or HA."""
         if self._resources is None:

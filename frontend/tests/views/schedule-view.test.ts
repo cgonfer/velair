@@ -51,6 +51,37 @@ describe("schedule view", () => {
     expect(container.querySelector(".timeline-block")?.getAttribute("aria-label")).toContain("mode: heat");
     expect(container.querySelector(".timeline-block")?.classList.contains("mode-heat")).toBe(true);
   });
+
+  it("uses the current library color by preset identity for a template timeline", () => {
+    const container = document.createElement("div");
+    const config = { action: "set_temperature", temperature: 22, hvac_mode: "cool" } as const;
+    const viewHost = {
+      _t: (key: string) => key,
+      _formatScheduleTime: (value: string) => value,
+      _formatTemperature: (value: number) => `${value} °C`,
+      _data: { block_presets: [
+        { key: "comfort", name: "Comfort", color: "#486ba9", config },
+        { key: "eco", name: "Eco", config },
+      ] },
+      _effectivePresetBlock: () => ({ ...config, start: "08:00" }),
+    } as unknown as VelairViewHost;
+    const segment = { index: 0, startMinute: 480, endMinute: 600, left: 33, width: 8 };
+    const draw = (preset_key: string) => render(renderTimelineBlock(viewHost, {
+      ...segment, draft: { preset_key, start: "08:00", action: "", hvac_mode: "" },
+    }, "climate.living_room", "template"), container);
+
+    draw("comfort");
+    let block = container.querySelector<HTMLElement>(".timeline-block")!;
+    expect(block.getAttribute("data-preset-color")).toBeTruthy();
+    expect(block.style.getPropertyValue("--velair-preset-color").toLowerCase()).toBe("#486ba9");
+    expect(block.classList.contains("mode-cool")).toBe(true);
+
+    draw("eco");
+    block = container.querySelector<HTMLElement>(".timeline-block")!;
+    expect(block.hasAttribute("data-preset-color")).toBe(false);
+    expect(block.style.getPropertyValue("--velair-preset-color")).toBe("");
+    expect(block.classList.contains("mode-cool")).toBe(true);
+  });
   it("shows option values rather than a temperature in an options-only timeline block", () => {
     const container = document.createElement("div");
     const viewHost = {
@@ -334,6 +365,39 @@ describe("schedule view", () => {
     expect(carry?.textContent).toContain("off");
     expect(carry?.querySelector(".timeline-resize-handle")).toBeNull();
     expect(container.querySelectorAll(".timeline-block:not(.timeline-carry-over)")).toHaveLength(1);
+  });
+
+  it("colors a resolved carry-over from its source day, not the selected day's preset", () => {
+    const container = document.createElement("div");
+    const entityId = "climate.office";
+    const config = { action: "set_temperature", temperature: 21, hvac_mode: "heat" } as const;
+    const drafts = [{ ...config, start: "08:00", preset_key: "day" }];
+    const viewHost = {
+      _currentTimelineNow: () => new Date("2026-08-04T12:00:00"),
+      _formatScheduleTime: (value: string) => value,
+      _formatTemperature: (value: number) => `${value} °C`,
+      _modeLabel: (mode: string) => mode,
+      _selectedWeekday: "tuesday",
+      _shortWeekdayName: (weekday: string) => weekday,
+      _t: (key: string) => key,
+      _timelineBlocks: () => timelineBlocksFromDrafts(drafts),
+      _effectivePresetBlock: () => ({ ...config, start: "08:00" }),
+      _data: {
+        block_presets: [
+          { key: "night", name: "Night", color: "#184fa2", config },
+          { key: "day", name: "Day", color: "#18a24f", config },
+        ],
+        resolved_block_metadata: { default: { [entityId]: { monday: [{ start: "22:00", preset_key: "night" }] } } },
+      },
+    } as unknown as VelairViewHost;
+    render(renderTimeline(viewHost, entityId, "schedule", {
+      schedule: { monday: [{ ...config, start: "22:00" }] },
+      weekday: "tuesday",
+      resolved: true,
+    }), container);
+    const colors = [...container.querySelectorAll<HTMLElement>(".timeline-block")]
+      .map((block) => block.style.getPropertyValue("--velair-preset-color").toLowerCase());
+    expect(colors).toEqual(["#184fa2", "#18a24f"]);
   });
 
   it("renders mode-only timeline and carry-over blocks without inventing a target", () => {

@@ -742,65 +742,65 @@
       "translations": {
         "es": {
           "path": "docs/user/linked-schedules.es.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/linked-schedules.fr.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/linked-schedules.de.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/linked-schedules.it.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/linked-schedules.nl.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/linked-schedules.pl.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/linked-schedules.pt-br.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/linked-schedules.pt-pt.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/linked-schedules.ru.md",
-          "sourceHash": "7899ae9c2befab1cfe41cd778ab25933abd73c2035dee111f68f17c928585a47",
-          "synchronizedAt": "2026-10-24",
-          "referenceVersion": "1.9.0-beta.5",
+          "sourceHash": "dd6ee2e4b17c54847c0afde6624069f31932a61ca9ff83416fc61a886ca08178",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         }
       }
@@ -1345,65 +1345,65 @@
       "translations": {
         "es": {
           "path": "docs/user/usage.es.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/usage.fr.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/usage.de.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/usage.it.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/usage.nl.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/usage.pl.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/usage.pt-br.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/usage.pt-pt.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/usage.ru.md",
-          "sourceHash": "22ca5701ec393e28409acfeed725379f9490efecd33db440250ab14cb2ad0b73",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "0128a77f724913c41477e75a30b8d0110e7291d478f0e2e4187b4410b4a49b37",
+          "synchronizedAt": "2026-12-15",
+          "referenceVersion": "1.9.3-beta.12",
           "reviewStatus": "automatic"
         }
       }

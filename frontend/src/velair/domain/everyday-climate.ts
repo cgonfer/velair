@@ -1,4 +1,5 @@
-import type { EverydayThermostatTransition, VelairCardConfig } from "../types";
+import { climateCardAvailabilitySignature, numericEntityState } from "./climate-card";
+import type { EverydayThermostatTransition, HomeAssistant, ScheduleResponse, VelairCardConfig } from "../types";
 
 export type EverydayDurationUnit = "hours" | "minutes";
 
@@ -21,6 +22,25 @@ export function everydayThermostatName(config: VelairCardConfig, entityId: strin
 export function everydayHumidityEntity(config: VelairCardConfig, entityId: string): string | undefined {
   const sensor = config.everyday_humidity_entities?.[entityId];
   return typeof sensor === "string" && sensor.startsWith("sensor.") ? sensor : undefined;
+}
+
+export function everydayComfortHumidity(data: ScheduleResponse | undefined, entityId: string) {
+  const assessment = data?.comfort?.[entityId];
+  const humidity = assessment?.humidity;
+  return assessment?.enabled && humidity?.availability !== "not_monitored" ? humidity : undefined;
+}
+
+export function everydayHumidityReading(
+  config: VelairCardConfig, data: ScheduleResponse | undefined, hass: HomeAssistant | undefined, entityId: string,
+): number | null | undefined {
+  const manual = everydayHumidityEntity(config, entityId);
+  if (manual) return numericEntityState(hass, manual);
+
+  const comfort = everydayComfortHumidity(data, entityId);
+  if (comfort) return comfort.availability === "current" ? comfort.value : undefined;
+
+  const state = hass?.states?.[entityId];
+  return climateCardAvailabilitySignature(state) === "available" ? state?.attributes?.current_humidity : undefined;
 }
 
 /** Preserve whole minutes when displaying or switching the editable duration. */

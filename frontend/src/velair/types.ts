@@ -353,8 +353,8 @@ export type StoredScheduleTemplate = {
 };
 
 export type BlockConfiguration = Omit<ScheduleBlock, "start" | "slot_id">;
-export type BlockPreset = { key: string; name: string; config: BlockConfiguration };
-export type PresetLibraryDraft = { key: string; name: string; reference: string; block: DraftScheduleBlock; revision?: number; baseline?: string | null };
+export type BlockPreset = { key: string; name: string; config: BlockConfiguration; color?: string };
+export type PresetLibraryDraft = { key: string; name: string; reference: string; block: DraftScheduleBlock; color?: string; revision?: number; baseline?: string | null };
 export type TemplateLink = { template_key: string; mode?: "hours"; bindings: Record<string, BlockConfiguration> } | { template_key: string; mode: "full"; bindings?: never };
 export type ResourceDestination = { source: "default" | "profile"; entity_id: string; weekday: string; profile_key?: string };
 export type ResourceUsage = ResourceDestination & { slot_id?: string; start?: string; mode?: "hours" | "full"; template_key?: string; indirect?: boolean };

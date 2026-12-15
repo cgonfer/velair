@@ -618,9 +618,10 @@ time do not confirm physical HVAC operation or thermal progress.
 
 ### Everyday climate card
 
-In the Velair card editor, choose **Climate: Everyday use** and select the managed
-thermostats you want to display. The first thermostat in the order opens by
-default. With two or more, the thermostat list defaults to one scrollable row.
+In the Velair card editor, choose **Climate: Everyday use**. Open **Thermostats
+in this card** to select and arrange the thermostats you want to display.
+The first thermostat in the order opens by default. With two or more, the
+thermostat list defaults to one scrollable row.
 When the names overflow, the active thermostat sits in the center of the card.
 Swipe or drag to select the thermostat nearest the center when scrolling ends,
 or use the arrows to move one thermostat at a time. In the wrapped layout,
@@ -663,17 +664,24 @@ everyday_humidity_entities:
   climate.living_room: sensor.living_room_humidity
 ```
 
-The large number shows the target temperature. By default, the smaller readings
-show the temperature and humidity reported by the selected thermostat.
-Under **Visible information**, each thermostat can use an optional **Humidity
-source** from Home Assistant. The sensor supplies the humidity reading on this
-card. Select **Climate-provided humidity** to use the built-in reading
-again. An unavailable sensor shows a dash.
+The large number shows the target temperature. The smaller readings show the
+temperature reported by the selected thermostat and its humidity reading.
+Under **Temperature, humidity and Comfort**, the **Humidity source** defaults to **Automatic**
+for each thermostat. It follows the reading from Comfort when Comfort monitors
+humidity for that thermostat, including a backup source when Comfort is using
+one. Otherwise it uses the humidity reported by the thermostat. The
+**Automatic** option shows the source by name. The information button beside
+**Humidity source** explains how Automatic chooses it.
+
+Select a Home Assistant sensor to use it for this card. Existing sensor choices
+take priority until you select **Automatic** again. The card shows a dash when
+its source has no usable reading.
 When Comfort is enabled for the selected thermostat, a colored sofa icon appears
 in the readings row. Hover or tap it to see the current Comfort state.
-Hover or tap a status icon for details. Under **Visible information**, show or
-hide temperature, humidity, Comfort, Room Assist, preconditioning, error and
-active override indicators, the timeline, and the next event independently.
+Under **Temperature, humidity and Comfort**, choose which readings and whether
+the Comfort icon appear. Under **Status indicators**, choose whether to show
+Room Assist, preconditioning, errors, and active overrides. Hover or tap an
+indicator for details.
 Feature indicators appear when the corresponding feature is enabled for the
 selected thermostat and has a status to show.
 
@@ -682,18 +690,18 @@ activity. The heating or cooling tint clears when the thermostat is idle or
 does not report activity. A Boost stays visible through its indicator and end
 time, including when the thermostat is idle.
 
-Enable **Animate background** under **Visible information** to add slow heat
+Enable **Animate background** at the bottom of the editor to add slow heat
 waves while heating and drifting snowflakes while cooling. Motion is off by
 default and respects the device's reduced-motion preference. The pause halo
 keeps its amber color and stays still.
 
 **Controls** beside the mode opens Manual, Boost and Pause by default. Under
-**Velair actions**, choose which commands to show, add Home Assistant scripts,
+**Controls menu**, choose which commands to show, add Home Assistant scripts,
 and set their order in the menu. Script actions support a name, icon, color and
 optional confirmation. With one action enabled, its button appears beside the
 mode. With several actions enabled, **Controls** opens the menu. The monochrome
 Velair watermark is centered at the bottom of the card.
-Enable **Open the Velair panel from the footer logo** under **Velair actions**
+Enable **Open the Velair panel from the footer logo** at the bottom of the editor
 to make the logo a shortcut to the panel. This option is off by default.
 
 Manual, Boost, and Pause open a dialog above the dashboard, including when the
@@ -712,8 +720,8 @@ start Manual using the policy saved under
 **Keep automatic** selected, the dimmed buttons explain where to change that
 policy. Both buttons adjust the target directly while Manual is active.
 
-To prepare a temporary change from the temperature buttons, open **Velair
-actions → Boost** in the card editor and enable **Start Boost with + and −**.
+To prepare a temporary change from the temperature buttons, open **Controls
+menu → Boost** in the card editor and enable **Start Boost with + and −**.
 This option is off by default. When the thermostat uses **Keep automatic** and
 a new Boost is available, tapping **+** or **−** opens Boost with the proposed
 setpoint. Choose a duration and select **Apply** to send the change.
@@ -733,17 +741,24 @@ mode in the title and a preview of when the schedule will resume.
 For a thermostat in a Room group, Manual adjustments use the group's controls
 and readings belong to the selected thermostat.
 
-The timeline shows today's effective schedule. Turn off **Show current time**
-under **Visible information** to hide the current-time line and its label. The
-marker is on by default. **Timeline block labels** offers **Temperature**,
+The timeline shows today's effective schedule. Open **Timeline and next event**
+to adjust them independently. Turn off **Show current time** to hide the
+current-time line and its label. The marker is on by default.
+**Timeline block labels** offers **Temperature**,
 **Mode**, and **Temperature and mode**. Narrow blocks prioritize the target when
 both are selected. Blocks without a setpoint show their action. Select a block
 to see its time range, action, HVAC mode when specified, and setpoint when present.
 
-Enable **Color blocks by scheduled temperature** to assign colors to up to 12
-ranges on the card. The option is off by default. Each limit is shared by adjacent
-ranges. A setpoint equal to a limit uses the lower range. For example, with a
-limit of 17 °C, 17 °C uses the lower color and 17.5 °C uses the next color.
+Under **Timeline colors**, choose **By preset** or **By temperature** for this
+card. **By preset** is the default for new cards. A block uses its
+[climate preset color](linked-schedules.md#block-presets) when one is set and
+Velair's usual colors otherwise. **By temperature** uses the card's own range
+colors. Cards with temperature ranges already enabled keep using them, and
+switching back to **By preset** keeps the saved ranges for later.
+
+With **By temperature** selected, assign colors to up to 12 ranges. Each limit
+is shared by adjacent ranges. A setpoint equal to a limit uses the lower range.
+With a limit of 17 °C, 17 °C uses the lower color and 17.5 °C uses the next color.
 **Add range** splits an existing range at a new limit. Removing a range shows
 the merged range and its color before you confirm. Pick one color per range and
 use the sample beside the picker to see its border and fill in the active theme.
@@ -1731,6 +1746,8 @@ Velair has global scheduler controls:
 - **Resume** returns the scheduler to automatic mode.
 
 When a temporary pause is active, the overview shows the remaining time and progress.
+When it ends, Velair applies the block in effect at that moment for each zone
+under automatic control. Independent zone pauses remain in effect.
 
 Pause and boost durations are entered in minutes. The Home Assistant service UI allows values up to 10080 minutes, which is seven days.
 

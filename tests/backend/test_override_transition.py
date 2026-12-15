@@ -223,7 +223,7 @@ class OverrideTransitionTests(unittest.TestCase):
             "hvac_mode": "cool",
         })
 
-    def test_global_pause_without_a_due_block_has_no_definite_destination(self):
+    def test_global_pause_between_block_starts_forecasts_the_active_block(self):
         until = NOW + timedelta(hours=1, minutes=5)
         self.data["global_"].update(mode=MODE_PAUSED, paused_until=until.isoformat())
         self.zone["schedule"]["tuesday"].append(self.target("19:00", 21, "cool"))
@@ -231,4 +231,9 @@ class OverrideTransitionTests(unittest.TestCase):
         runtime = self.runtime()
 
         self.assertEqual(runtime["until"], until.isoformat())
-        self.assertNotIn("override_transition", runtime)
+        self.assertEqual(runtime["override_transition"], {
+            "when": until.isoformat(),
+            "action": ACTION_SET_TEMPERATURE,
+            "temperature": 21,
+            "hvac_mode": "cool",
+        })

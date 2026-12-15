@@ -30,8 +30,8 @@ Manage the shared library in **Templates → Climate presets**. The library
 selector explains both daily templates and shared climate presets. Use the
 list heading's add button to create a preset.
 An empty library keeps the same list and detail layout.
-Select an existing preset to inspect it; unsaved changes are shown only after you change
-its name or climate settings. The optional compatibility check does not mark
+Select an existing preset to inspect it. Changes to its name, color, or climate
+settings are saved together. The optional compatibility check does not mark
 the preset as edited. Uses are displayed as read-only information. The editor does
 not require a thermostat: choose heating or cooling settings and optional device
 settings. Target fields follow the formats configured for managed climates that
@@ -44,8 +44,17 @@ consider all possible effective modes. See [target-format settings](usage.md#tar
 compatibility without changing the shared values. Every actual use is validated
 by the backend before saving.
 
-Save a preset with the icon beside its name. Editing preserves its position in
-the library, including after reloading; new presets are appended.
+Choose **Save preset** to apply your changes. Editing preserves the preset's
+position in the library, including after reloading. New presets are appended.
+
+Use **Color (optional)** to pick a color or enter its hex code. **Timeline preview**
+shows how the block will look before you save. The color identifies
+the preset in the library and on blocks in Today's timeline, schedules, templates,
+and Climate Profiles. For a times-only link, the block uses the color of its destination
+preset. Choose **Reset color** and save to restore the usual colors wherever
+preset colors are used. Presets start without a custom color. An Everyday card
+can also use its own ranges through **Timeline colors → By temperature**.
+
 Temperature fields accept either a decimal point or comma (for example,
 `21.5` or `21,5`), including both limits of a native range. The editor preserves
 your input while typing and sends numeric values when previewing or saving.

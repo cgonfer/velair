@@ -352,4 +352,26 @@ export const timelineStyles = css`
     pointer-events: auto;
     z-index: 2;
   }
+
+  :is(.timeline-block, .overview-timeline-block)[data-preset-color] {
+    --timeline-bg: color-mix(in srgb, var(--velair-preset-color) 18%, var(--card-background-color));
+    --timeline-border: color-mix(in srgb, var(--velair-preset-color) 48%, var(--divider-color));
+    --timeline-handle: var(--velair-preset-color);
+    background: var(--timeline-bg);
+    border-color: var(--timeline-border);
+    color: var(--primary-text-color);
+  }
+
+  :is(.timeline-carry-over, .overview-timeline-carry-over)[data-preset-color] {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--timeline-bg) 0 7px,
+      color-mix(in srgb, var(--velair-preset-color) 30%, var(--card-background-color)) 7px 9px
+    );
+  }
+
+  .editable-block[data-preset-color] .block-time-field input {
+    background-color: color-mix(in srgb, var(--velair-preset-color) 12%, var(--card-background-color));
+    border-color: color-mix(in srgb, var(--velair-preset-color) 48%, var(--divider-color));
+  }
 `;

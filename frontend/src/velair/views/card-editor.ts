@@ -2,13 +2,13 @@ import { controlUnitId, controlUnitIds, controlUnitName, controlUnitLabel, every
 import { acquireLovelaceScheduleSession } from "../controllers/lovelace-schedule-sessions";
 import { rawScheduleHass } from "../controllers/panel-schedule-session";
 import { isRuntimeScheduleSnapshot } from "../controllers/schedule-runtime-updates";
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { LOVELACE_CARD_VIEWS, WEEKDAYS } from "../constants";
 import { validClimateCardActionColor, validClimateCardActionIcon } from "../domain/climate-card-menu";
 import { climateCardConfiguredActions, everydayClimateConfiguredActions, EVERYDAY_CLIMATE_COMMANDS } from "../domain/climate-card-actions";
-import { everydayHumidityEntity, everydayThermostatLayout, everydayThermostatName, everydayThermostatTransition } from "../domain/everyday-climate";
+import { everydayComfortHumidity, everydayHumidityEntity, everydayThermostatLayout, everydayThermostatName, everydayThermostatTransition } from "../domain/everyday-climate";
 import {
   DEFAULT_EVERYDAY_TIMELINE_COLOR, MAX_EVERYDAY_TIMELINE_RANGES, everydayTimelineLabels, everydayTimelineMergedRange,
   everydayTimelineRangeIndex, everydayTimelineTemperatureColors, everydayTimelineTemperatureUnit,
@@ -18,6 +18,8 @@ import { parseTemperatureInput } from "../domain/temperature-input";
 import { convertAbsoluteTemperature } from "../domain/temperature-units";
 import { languageFromHass, translate, weekdayName } from "../i18n";
 import { everydayTimelineColorStyles } from "../styles/everyday-timeline-colors";
+import { inlineHelpStyles } from "../styles/inline-help-styles";
+import { dismissDisconnectedInlineHelp, dismissInlineHelpWithin, renderInlineHelp } from "./inline-help";
 import type { SupportedLanguage, TranslationKey } from "../translations";
 import type {
   ActiveSetupControls,
@@ -60,18 +62,8 @@ const COMFORT_VISIBILITY_FIELDS = [
 ] as const;
 const ROOM_ASSIST_VISIBILITY_CARD_VIEWS = new Set<VelairCardView>(["sensors"]);
 const CLIMATE_CARD_VIEWS = new Set<VelairCardView>(["climate"]);
-const EVERYDAY_VISIBILITY_FIELDS = [
-  ["everyday_show_temperature", "climateCardShowCurrentTemperature"],
-  ["everyday_show_humidity", "climateCardShowCurrentHumidity"],
-  ["everyday_show_comfort", "climateCardShowComfort"],
-  ["everyday_show_room_assist", "climateCardShowRoomAssist"],
-  ["everyday_show_preconditioning", "climateCardShowPreconditioning"],
-  ["everyday_show_diagnostics", "everydayShowDiagnostics"],
-  ["everyday_show_override", "everydayShowOverride"],
-  ["everyday_show_timeline", "climateCardShowTimeline"],
-  ["everyday_show_current_time", "everydayShowCurrentTime"],
-  ["everyday_show_next_event", "everydayShowNextEvent"],
-] as const;
+const EVERYDAY_HUMIDITY_HELP_ID = "everyday-humidity-automatic-help";
+const EVERYDAY_HUMIDITY_HEADING_ID = "everyday-humidity-source";
 const WINDOW_PAUSE_BLUEPRINT_URL = "https://github.com/cgonfer/velair/blob/main/docs/user/blueprints/pause-zone-for-open-windows.md";
 const ROOM_ASSIST_VISIBILITY_FIELDS = [
   ["show_room_assist_switch", "roomAssistShowSwitch"],
@@ -105,9 +97,9 @@ export class VelairCardEditor extends LitElement {
   @state() private _timelineRangeEdit?: TimelineRangeEdit;
   @state() private _timelineLimitError?: number;
   private _draggedEntity?: string;
-  private _supplySession?: ReturnType<typeof acquireLovelaceScheduleSession>;
-  private _supplyConnection?: HassConnection;
-  private _detachSupplySession?: () => void;
+  private _scheduleLease?: ReturnType<typeof acquireLovelaceScheduleSession>;
+  private _scheduleConnection?: HassConnection;
+  private _detachScheduleSession?: () => void;
   private _managedLoadGeneration = 0;
   private _managedConnection?: HassConnection;
   private _managedView?: VelairCardView;
@@ -120,7 +112,8 @@ export class VelairCardEditor extends LitElement {
   }
 
   public disconnectedCallback(): void {
-    this._releaseSupplySession();
+    dismissInlineHelpWithin(this);
+    this._releaseLiveScheduleSession();
     this._invalidateManagedLoad();
     super.disconnectedCallback();
   }
@@ -136,37 +129,45 @@ export class VelairCardEditor extends LitElement {
     }
   }
 
-  private _releaseSupplySession(): void {
-    this._detachSupplySession?.();
-    this._detachSupplySession = undefined;
-    this._supplySession?.release();
-    this._supplySession = undefined;
-    this._supplyConnection = undefined;
+  private _releaseLiveScheduleSession(): void {
+    this._detachScheduleSession?.();
+    this._detachScheduleSession = undefined;
+    this._scheduleLease?.release();
+    this._scheduleLease = undefined;
+    this._scheduleConnection = undefined;
   }
 
-  private _syncSupplySession(): void {
-    if (!this.isConnected || !this.hass || this._selectedView() !== "supply-live") {
-      if (this._supplySession) { this._releaseSupplySession(); this._loading = false; }
+  private _syncLiveScheduleSession(viewChanged: boolean): void {
+    const view = this._selectedView();
+    if (!this.isConnected || !this.hass || (view !== "supply-live" && view !== "climate-everyday")) {
+      if (this._scheduleLease) { this._releaseLiveScheduleSession(); this._loading = false; }
       return;
     }
     const connection = rawScheduleHass(this.hass).connection;
-    if (connection === this._supplyConnection) { this._supplySession?.session.setHass(this.hass); return; }
-    this._releaseSupplySession();
+    if (connection === this._scheduleConnection && !viewChanged) { this._scheduleLease?.session.setHass(this.hass); return; }
+    this._releaseLiveScheduleSession();
     this._invalidateManagedLoad(true);
     const lease = acquireLovelaceScheduleSession(this.hass, this);
-    this._supplySession = lease;
-    this._supplyConnection = connection;
-    this._detachSupplySession = lease.session.attach(state => {
-      if (this._supplySession !== lease || !this.isConnected) return;
+    this._scheduleLease = lease;
+    this._scheduleConnection = connection;
+    this._detachScheduleSession = lease.session.attach(state => {
+      if (this._scheduleLease !== lease || !this.isConnected) return;
       this._loading = state.loading;
       this._error = state.error;
-      if (state.data && (!this._scheduleData || !isRuntimeScheduleSnapshot(state.data)) && state.data !== this._scheduleData
-        && (state.data.configuration_revision ?? 0) >= (this._scheduleData?.configuration_revision ?? 0)) {
-        this._scheduleData = state.data;
-        this._entities = state.data.configured_entities;
-        this._loaded = true;
-        this.requestUpdate();
+      const data = state.data;
+      if (!data || data === this._scheduleData || (data.configuration_revision ?? 0) < (this._scheduleData?.configuration_revision ?? 0)) return;
+      if (this._scheduleData && isRuntimeScheduleSnapshot(data)) {
+        if (this._selectedView() !== "climate-everyday") return;
+        const sourceChanged = this._config.everyday_show_humidity !== false && this._selectedEntities().some(id =>
+          this._everydayHumidityAutomaticLabel(this._scheduleData, id) !== this._everydayHumidityAutomaticLabel(data, id));
+        this._scheduleData = data;
+        if (sourceChanged) this.requestUpdate();
+        return;
       }
+      this._scheduleData = data;
+      this._entities = data.configured_entities;
+      this._loaded = true;
+      this.requestUpdate();
     });
   }
 
@@ -179,6 +180,7 @@ export class VelairCardEditor extends LitElement {
   }
 
   protected updated(changedProperties: Map<string, unknown>): void {
+    dismissDisconnectedInlineHelp();
     const connection = this.hass && rawScheduleHass(this.hass).connection;
     const view = this._selectedView();
     const connectionChanged = connection !== this._managedConnection;
@@ -188,11 +190,11 @@ export class VelairCardEditor extends LitElement {
     if (connectionChanged) {
       this._managedConnection = connection;
       this._invalidateManagedLoad(true);
-    } else if (viewChanged && this._loading && !this._supplySession) {
+    } else if (viewChanged && this._loading && !this._scheduleLease) {
       this._invalidateManagedLoad();
     }
     this._managedView = view;
-    this._syncSupplySession();
+    this._syncLiveScheduleSession(viewChanged);
     // Native option selectedness survives user changes; inserting/removing or
     // moving options can otherwise change the displayed choice after Lit binds it.
     const supplySelect = this.renderRoot.querySelector<HTMLSelectElement>(".supply-live-selector");
@@ -203,7 +205,7 @@ export class VelairCardEditor extends LitElement {
       && this.isConnected
       && this.hass
       && (this._showsThermostatOptions() || this._showsClimateCardOptions())
-      && this._selectedView() !== "supply-live"
+      && !this._scheduleLease
       && !this._loaded
       && !this._loading
     ) {
@@ -285,24 +287,20 @@ export class VelairCardEditor extends LitElement {
             `
           : nothing}
 
-        ${showThermostatOptions
+        ${showThermostatOptions && !showEverydayClimateOptions
           ? html`
               <section class="zone-order">
                 <div>
                   <span class="section-label">${this._t("cardThermostats")}</span>
-                  <p>${this._t(showEverydayClimateOptions ? "everydayThermostatsDescription" : "cardThermostatsDescription")}</p>
+                  <p>${this._t("cardThermostatsDescription")}</p>
                 </div>
-                <div class="zone-list">
-                  ${orderedEntities.length
-                    ? orderedEntities.map((entityId, index) => this._renderZoneOrderRow(entityId, index, orderedEntities.length))
-                    : html`<span class="empty">${this._t("noManagedEntities")}</span>`}
-                </div>
+                ${this._renderThermostatList(orderedEntities)}
               </section>
             `
           : nothing}
 
         ${showClimateCardOptions ? this._renderClimateCardOptions() : nothing}
-        ${showEverydayClimateOptions ? this._renderEverydayClimateOptions() : nothing}
+        ${showEverydayClimateOptions ? this._renderEverydayClimateOptions(orderedEntities) : nothing}
         ${this._selectedView() === "supply-live" ? this._renderSupplyLiveOptions() : nothing}
 
         ${showComfortVisibilityOptions
@@ -491,11 +489,58 @@ export class VelairCardEditor extends LitElement {
     </section>`;
   }
 
-  private _renderEverydayClimateOptions() {
+  private _renderThermostatList(entityIds: readonly string[]) {
+    return html`<div class="zone-list">${entityIds.length
+      ? entityIds.map((entityId, index) => this._renderZoneOrderRow(entityId, index, entityIds.length))
+      : html`<span class="empty">${this._t("noManagedEntities")}</span>`}</div>`;
+  }
+
+  private _renderEverydaySection(section: string, title: TranslationKey, body: TemplateResult, initiallyOpen = false) {
+    return html`<details class="climate-card-option-group" data-everyday-section=${section} ?open=${initiallyOpen}>
+      <summary><span class="section-label">${this._t(title)}</span><ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon></summary>
+      <div class="climate-card-option-content">${body}</div>
+    </details>`;
+  }
+
+  private _renderEverydayClimateOptions(orderedEntities: readonly string[]) {
     const selected = this._selectedEntities();
+    const showTimeline = this._config.everyday_show_timeline !== false;
+    return html`<section class="climate-card-options">
+      ${this._renderEverydaySection("thermostats", "cardThermostats", html`
+        <p>${this._t("everydayThermostatsDescription")}</p>
+        ${this._renderThermostatList(orderedEntities)}
+        ${this._renderEverydayThermostatOptions(selected)}
+      `, true)}
+      ${this._renderEverydaySection("readings", "everydayReadingsAndComfort", html`
+        ${this._renderClimateToggle("climateCardShowCurrentTemperature", "everyday_show_temperature")}
+        ${this._renderClimateToggle("climateCardShowCurrentHumidity", "everyday_show_humidity")}
+        ${this._config.everyday_show_humidity !== false && selected.length ? this._renderEverydayHumiditySources(selected) : nothing}
+        ${this._renderClimateToggle("climateCardShowComfort", "everyday_show_comfort")}
+      `)}
+      ${this._renderEverydaySection("indicators", "everydayStatusIndicators", html`
+        ${this._renderClimateToggle("climateCardShowRoomAssist", "everyday_show_room_assist")}
+        ${this._renderClimateToggle("climateCardShowPreconditioning", "everyday_show_preconditioning")}
+        ${this._renderClimateToggle("everydayShowDiagnostics", "everyday_show_diagnostics")}
+        ${this._renderClimateToggle("everydayShowOverride", "everyday_show_override")}
+      `)}
+      ${this._renderEverydaySection("timeline", "everydayTimelineAndNextEvent", html`
+        ${this._renderClimateToggle("climateCardShowTimeline", "everyday_show_timeline")}
+        ${showTimeline ? html`
+          ${this._renderClimateToggle("everydayShowCurrentTime", "everyday_show_current_time")}
+          ${this._renderEverydayTimelineOptions()}
+        ` : nothing}
+        ${this._renderClimateToggle("everydayShowNextEvent", "everyday_show_next_event")}
+      `)}
+      ${this._renderClimateActionsGroup()}
+      ${this._renderClimateToggle("everydayAnimateBackground", "everyday_animate_background", false)}
+      ${this._renderClimateToggle("everydayLogoOpensPanel", "everyday_logo_opens_panel", false)}
+    </section>`;
+  }
+
+  private _renderEverydayThermostatOptions(selected: string[]) {
     const layout = everydayThermostatLayout(this._config);
     const transition = everydayThermostatTransition(this._config.everyday_thermostat_transition);
-    return html`<section class="climate-card-options">
+    return html`
       ${selected.length > 1 ? html`<label>
         <span>${this._t("everydayThermostatLayout")}</span>
         <select name="everyday_thermostat_layout" .value=${layout}
@@ -540,21 +585,7 @@ export class VelairCardEditor extends LitElement {
           })}
         </div>
       </details>` : nothing}
-      <details class="climate-card-option-group">
-        <summary><span class="section-label">${this._t("everydayVisibility")}</span><ha-icon icon="mdi:chevron-down"></ha-icon></summary>
-        <div class="climate-card-option-content">
-          <small class="option-description">${this._t("everydayVisibilityDescription")}</small>
-          ${EVERYDAY_VISIBILITY_FIELDS
-            .filter(([field]) => field !== "everyday_show_current_time" || this._config.everyday_show_timeline !== false)
-            .map(([field, label]) => html`${this._renderClimateToggle(label, field)}
-              ${field === "everyday_show_humidity" && this._config.everyday_show_humidity !== false && selected.length
-                ? this._renderEverydayHumiditySources(selected) : nothing}`)}
-          ${this._config.everyday_show_timeline !== false ? this._renderEverydayTimelineOptions() : nothing}
-          ${this._renderClimateToggle("everydayAnimateBackground", "everyday_animate_background", false)}
-        </div>
-      </details>
-      ${this._renderClimateActionsGroup()}
-    </section>`;
+    `;
   }
 
   private _humiditySensorIds(): string[] {
@@ -568,12 +599,16 @@ export class VelairCardEditor extends LitElement {
   }
 
   private _renderHumiditySourceSelect(
-    sensors: string[], selected: string | undefined, change: (value: string) => void, thermostatId?: string,
+    sensors: string[], selected: string | undefined, change: (value: string) => void, thermostatId?: string, labelledBy?: string,
   ) {
     const available = selected && !sensors.includes(selected) ? [selected, ...sensors] : sensors;
     return html`<select name=${thermostatId ? "everyday_humidity_entities" : "climate_humidity_entity"}
-      data-entity=${thermostatId ?? nothing} .value=${selected ?? ""} @change=${(event: Event) => change(this._inputValue(event))}>
-      <option value="" ?selected=${!selected}>${this._t("climateCardHumidityClimateSource")}</option>
+      data-entity=${thermostatId ?? nothing} aria-labelledby=${labelledBy ?? nothing}
+      aria-describedby=${thermostatId ? EVERYDAY_HUMIDITY_HELP_ID : nothing}
+      .value=${selected ?? ""} @change=${(event: Event) => change(this._inputValue(event))}>
+      <option value="" ?selected=${!selected}>${thermostatId
+        ? this._everydayHumidityAutomaticLabel(this._scheduleData, thermostatId)
+        : this._t("climateCardHumidityClimateSource")}</option>
       ${available.map(id => html`<option value=${id} ?selected=${id === selected}>${this._friendlyEntityName(id)}</option>`)}
     </select>`;
   }
@@ -581,18 +616,37 @@ export class VelairCardEditor extends LitElement {
   private _renderEverydayHumiditySources(thermostats: string[]) {
     const sensors = this._humiditySensorIds();
     const sourceLabel = this._t("climateCardHumiditySource");
-    return html`<div class="nested-option climate-card-humidity-source">
-      ${repeat(thermostats, id => id, id => html`<label>
-        <span>${thermostats.length === 1 ? sourceLabel : `${sourceLabel} · ${controlUnitLabel(this._scheduleData, this.hass, id)}`}</span>
-        ${this._renderHumiditySourceSelect(sensors, everydayHumidityEntity(this._config, id),
-          value => this._setEverydayHumidityEntity(id, value), id)}
-      </label>`)}
+    const showNames = thermostats.length > 1;
+    return html`<div class="nested-option climate-card-humidity-source" role="group" aria-labelledby=${EVERYDAY_HUMIDITY_HEADING_ID}>
+      <div class="climate-card-humidity-heading">
+        <strong id=${EVERYDAY_HUMIDITY_HEADING_ID}>${sourceLabel}</strong>
+        ${renderInlineHelp(EVERYDAY_HUMIDITY_HELP_ID, sourceLabel, this._t("everydayHumidityAutomaticHelp"))}
+      </div>
+      ${repeat(thermostats, id => id, id => {
+        const nameId = `everyday-humidity-name-${id}`;
+        const labelId = showNames ? `${EVERYDAY_HUMIDITY_HEADING_ID} ${nameId}` : EVERYDAY_HUMIDITY_HEADING_ID;
+        return html`<label>
+          ${showNames ? html`<span id=${nameId}>${controlUnitLabel(this._scheduleData, this.hass, id)}</span>` : nothing}
+          ${this._renderHumiditySourceSelect(sensors, everydayHumidityEntity(this._config, id),
+            value => this._setEverydayHumidityEntity(id, value), id, labelId)}
+        </label>`;
+      })}
     </div>`;
+  }
+
+  private _everydayHumidityAutomaticLabel(data: ScheduleResponse | undefined, entityId: string): string {
+    const humidity = everydayComfortHumidity(data, entityId);
+    const automatic = this._t("overviewControlAutomatic");
+    const source = humidity?.entity_id && humidity.entity_id !== entityId
+      ? this._friendlyEntityName(humidity.entity_id) : this._t("thermostat");
+    const backup = humidity?.using_fallback ? ` (${this._t("comfortBackupInUse")})` : "";
+    return `${automatic} · ${source}${backup}`;
   }
 
   private _renderEverydayTimelineOptions() {
     const labels = everydayTimelineLabels(this._config.everyday_timeline_labels);
     const colors = this._everydayTimelineColors();
+    const colorMode = colors.enabled ? "temperature" : "preset";
     return html`
       <label>
         <span>${this._t("everydayTimelineLabels")}</span>
@@ -605,11 +659,17 @@ export class VelairCardEditor extends LitElement {
           <option value="both" ?selected=${labels === "both"}>${this._t("everydayTimelineTemperatureAndMode")}</option>
         </select>
       </label>
-      <label class="visibility-option">
-        <input type="checkbox" name="everyday_timeline_temperature_colors" .checked=${colors.enabled}
-          @change=${(event: Event) => this._writeTimelineColors({ ...colors, enabled: (event.currentTarget as HTMLInputElement).checked })}>
-        <span>${this._t("everydayTimelineColorByTemperature")}</span>
+      <label>
+        <span>${this._t("everydayTimelineColors")}</span>
+        <select name="everyday_timeline_color_mode" .value=${colorMode} aria-describedby="everyday-timeline-color-help"
+          @change=${(event: Event) => this._writeTimelineColors({ ...colors, enabled: this._inputValue(event) === "temperature" })}>
+          <option value="preset" ?selected=${colorMode === "preset"}>${this._t("everydayTimelineColorByPreset")}</option>
+          <option value="temperature" ?selected=${colorMode === "temperature"}>${this._t("everydayTimelineColorByTemperature")}</option>
+        </select>
       </label>
+      <small id="everyday-timeline-color-help" class="option-description">
+        ${this._t(colors.enabled ? "everydayTimelineTemperatureColorsHelp" : "everydayTimelinePresetColorsHelp")}
+      </small>
       ${colors.enabled ? this._renderTimelineRanges(colors) : nothing}
     `;
   }
@@ -922,11 +982,11 @@ export class VelairCardEditor extends LitElement {
     const scripts = Object.keys(this.hass?.states ?? {})
       .filter((entityId) => entityId.startsWith("script."))
       .sort((left, right) => this._friendlyEntityName(left).localeCompare(this._friendlyEntityName(right)));
-    return html`<details class=${everyday ? "climate-card-actions-editor climate-card-option-group" : "climate-card-actions-editor"} ?open=${!everyday}>
+    return html`<details class=${everyday ? "climate-card-actions-editor climate-card-option-group" : "climate-card-actions-editor"}
+      data-everyday-section=${everyday ? "controls" : nothing} ?open=${!everyday}>
       <summary><span class="section-label">${this._t(everyday ? "everydayActionsTitle" : "climateCardActions")}</span><ha-icon icon="mdi:chevron-down"></ha-icon></summary>
       <div class="climate-card-option-content">
-      ${everyday ? this._renderClimateToggle("everydayLogoOpensPanel", "everyday_logo_opens_panel", false)
-        : this._renderClimateToggle("climateCardShowActions", "climate_show_actions")}
+      ${!everyday ? this._renderClimateToggle("climateCardShowActions", "climate_show_actions") : nothing}
       ${shown ? html`<div class="climate-card-feature-editor-body">
         <div class="climate-card-custom-actions">
           <div><small>${this._t(everyday ? "everydayActionsOrderDescription" : "climateCardActionsOrderDescription")}</small><small>${this._t("climateCardCustomActionsDescription")}</small></div>
@@ -1597,6 +1657,7 @@ export class VelairCardEditor extends LitElement {
     .climate-card-feature-editor-body { border-left: 2px solid color-mix(in srgb, var(--primary-color) 32%, var(--divider-color)); display: grid; gap: 9px; padding-left: 10px; }
     .nested-option { border-left: 2px solid color-mix(in srgb, var(--primary-color) 45%, var(--divider-color)); display: grid; gap: 8px; margin-left: 9px; padding-left: 10px; }
     .option-description { color: var(--secondary-text-color); font-size: 11px; line-height: 1.4; }
+    .climate-card-humidity-heading { align-items: center; display: flex; font-size: 12px; gap: 4px; }
     .option-description a { color: var(--primary-color); }
     .everyday-timeline-ranges, .everyday-timeline-range-edit { display: grid; gap: 8px; }
     .everyday-timeline-range-list { list-style: none; margin: 0; padding: 0; }
@@ -1791,5 +1852,5 @@ export class VelairCardEditor extends LitElement {
       color: var(--secondary-text-color);
       font-size: 12px;
     }
-  `, everydayTimelineColorStyles];
+  `, everydayTimelineColorStyles, inlineHelpStyles];
 }

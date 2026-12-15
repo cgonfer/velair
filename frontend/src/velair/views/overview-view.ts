@@ -10,6 +10,7 @@ import { dependencyReasonDetailKeys, dependencyReasonKeys, renderPreconditioning
 import { html, nothing } from "lit";
 import { ACTION_SET_CLIMATE_OPTIONS, ACTION_SET_HVAC_MODE, ACTION_TURN_OFF } from "../constants";
 import { everydayTimelineSetpoint, everydayTimelineSetpointColor } from "../domain/everyday-timeline";
+import { blockPresetColors, presetKeysByStart } from "../domain/preset-colors";
 import {
   activePauseOverrideForEntity,
   activeOverrideEntityIds,
@@ -1070,6 +1071,12 @@ export function renderOverviewTimelineTrack(
   const carryOver = weeklySchedule
     ? timelineCarryOverFromWeeklySchedule(weeklySchedule, weekday)
     : undefined;
+  const presetColors = everyday?.colors?.enabled ? undefined : blockPresetColors(host._data);
+  const presetMetadata = presetColors?.size ? effectiveTimelinePresetMetadata(host, entityId) : undefined;
+  const dayPresetKeys = presetKeysByStart(presetMetadata?.[weekday]);
+  const carryOverPresetKey = carryOver && (carryOver.block.preset_key
+    ?? presetKeysByStart(presetMetadata?.[carryOver.sourceWeekday])?.get(carryOver.block.start));
+  const carryOverColor = carryOverPresetKey ? presetColors?.get(carryOverPresetKey) : undefined;
   const overviewHost = asOverviewDataHost(host);
   const zone = controlUnitZone(host._data, entityId);
   const external = zone?.execution?.type === "external";
@@ -1087,8 +1094,11 @@ export function renderOverviewTimelineTrack(
     <div class=${trackClass}>
       ${timelineBlocks.length || carryOver || boostBlock || pauseBlock
         ? html`
-            ${carryOver ? renderOverviewTimelineCarryOver(host, entityId, carryOver, everyday) : nothing}
-            ${timelineBlocks.map(block => renderOverviewTimelineBlock(host, entityId, block, everyday))}
+            ${carryOver ? renderOverviewTimelineCarryOver(host, entityId, carryOver, everyday, carryOverColor) : nothing}
+            ${timelineBlocks.map(block => {
+              const key = block.block.preset_key ?? dayPresetKeys?.get(block.block.start);
+              return renderOverviewTimelineBlock(host, entityId, block, everyday, key ? presetColors?.get(key) : undefined);
+            })}
           `
         : html`<span class="overview-timeline-empty">${host._t("noBlocks")}</span>`}
       ${boostBlock && override ? renderOverviewTimelineBoost(host, entityId, boostBlock, override, everyday) : nothing}
@@ -1118,6 +1128,16 @@ export function renderOverviewTimelineTrack(
         : nothing}
     </div>
   `;
+}
+
+function effectiveTimelinePresetMetadata(host: OverviewViewHost, entityId: string) {
+  const data = host._data;
+  const metadata = data?.resolved_block_metadata;
+  if (!metadata) return undefined;
+  const ownerId = controlUnitId(data, entityId);
+  const effect = activeClimateProfileZoneEffect(data, ownerId);
+  if (effect?.zone.behavior === "pause") return undefined;
+  return effect?.zone.behavior === "schedule" ? metadata.profiles[effect.profile.key]?.[ownerId] : metadata.default[ownerId];
 }
 
 export function renderOverviewTimelineName(host: OverviewViewHost, entityId: string) {
@@ -1186,13 +1206,14 @@ export function renderOverviewTimelineBlock(
   entityId: string,
   timelineBlock: ReadonlyTimelineBlock,
   everyday?: EverydayTimelinePresentation,
+  presetColor?: string,
 ) {
   const { block } = timelineBlock;
   const presentation = everyday && everydayTimelineBlockPresentation(host, entityId, timelineBlock, everyday);
   const label = presentation ? presentation.label : overviewTimelineBlockLabel(host, entityId, block);
   const modeLabel = presentation ? presentation.secondary : overviewTimelineBlockModeLabel(host, entityId, block);
   const detail = presentation ? presentation.detail : overviewTimelineBlockDetail(host, entityId, block);
-  const color = presentation && presentation.color;
+  const color = !presetColor && presentation?.color;
   const blockClass = overviewTimelineGraphicClasses(timelineBlock.block, timelineBlock.left, timelineBlock.width);
 
   return html`
@@ -1200,7 +1221,8 @@ export function renderOverviewTimelineBlock(
       class=${blockClass}
       type="button"
       data-setpoint-color=${color || nothing}
-      style=${`left: ${timelineBlock.left}%; width: ${timelineBlock.width}%;${color ? `--everyday-timeline-color: ${color};` : ""}`}
+      data-preset-color=${presetColor || nothing}
+      style=${overviewTimelineBlockStyle(timelineBlock, presetColor, color || undefined)}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
@@ -1376,6 +1398,7 @@ export function renderOverviewTimelineCarryOver(
   entityId: string,
   carryOver: TimelineCarryOverBlock,
   everyday?: EverydayTimelinePresentation,
+  presetColor?: string,
 ) {
   const continuation = host._t("timelineContinuesFrom", {
     day: host._shortWeekdayName(carryOver.sourceWeekday),
@@ -1384,7 +1407,7 @@ export function renderOverviewTimelineCarryOver(
   const presentation = everyday && everydayTimelineBlockPresentation(host, entityId, carryOver, everyday, continuation);
   const label = presentation ? presentation.label : overviewTimelineBlockLabel(host, entityId, carryOver.block);
   const modeLabel = presentation ? presentation.secondary : overviewTimelineBlockModeLabel(host, entityId, carryOver.block);
-  const color = presentation && presentation.color;
+  const color = !presetColor && presentation?.color;
   const detail = presentation ? presentation.detail : [continuation, label, modeLabel].filter(Boolean).join(" - ");
   const blockClass = [
     "overview-timeline-block",
@@ -1400,7 +1423,8 @@ export function renderOverviewTimelineCarryOver(
       class=${blockClass}
       type="button"
       data-setpoint-color=${color || nothing}
-      style=${`left: 0%; width: ${carryOver.width}%;${color ? `--everyday-timeline-color: ${color};` : ""}`}
+      data-preset-color=${presetColor || nothing}
+      style=${overviewTimelineBlockStyle(carryOver, presetColor, color || undefined)}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
@@ -1413,6 +1437,12 @@ export function renderOverviewTimelineCarryOver(
       </span>`}
     </button>
   `;
+}
+
+function overviewTimelineBlockStyle(block: { left: number; width: number }, presetColor?: string, setpointColor?: string) {
+  const position = `left: ${block.left}%; width: ${block.width}%;`;
+  if (presetColor) return `${position}--velair-preset-color: ${presetColor};`;
+  return setpointColor ? `${position}--everyday-timeline-color: ${setpointColor};` : position;
 }
 
 function renderAssistRangeMetric(

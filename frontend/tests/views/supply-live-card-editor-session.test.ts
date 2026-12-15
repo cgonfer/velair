@@ -57,8 +57,13 @@ describe("Supply card editor live library lifecycle", () => {
     await vi.waitFor(() => expect(values(element)).toEqual(["", "office", "living"]));
     expect(selector(element).value).toBe("office"); expect(element._config).toEqual(config);
     const full = element._scheduleData;
-    api.push({ loaded: true, operation_status: null }); await element.updateComplete;
-    expect(isRuntimeScheduleSnapshot((element as any)._supplySession.session.state.data)).toBe(true);
+    const lease = acquireLovelaceScheduleSession(api.hass, {});
+    try {
+      api.push({ loaded: true, operation_status: null }); await element.updateComplete;
+      expect(isRuntimeScheduleSnapshot(lease.session.state.data!)).toBe(true);
+    } finally {
+      lease.release();
+    }
     expect(element._scheduleData).toBe(full); expect(api.connection.sendMessagePromise).toHaveBeenCalledTimes(1);
     api.push({ loaded: true, schedule: snapshot(["living"], 9) });
     await vi.waitFor(() => expect(selector(element).selectedOptions[0].textContent).toContain("office"));

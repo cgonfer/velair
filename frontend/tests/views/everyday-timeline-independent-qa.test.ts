@@ -12,7 +12,7 @@ const cardType = "custom:velair-card";
 const blocks = ".overview-timeline-block";
 const timelineToggle = 'input[name="everyday_show_timeline"]';
 const labelChoice = 'select[name="everyday_timeline_labels"]';
-const colorToggle = 'input[name="everyday_timeline_temperature_colors"]';
+const colorMode = 'select[name="everyday_timeline_color_mode"]';
 const boundaryInput = 'input[name="everyday_timeline_range_limit"]';
 const colorInput = 'input[name="everyday_timeline_range_color"]';
 const addRange = ".everyday-timeline-add-range";
@@ -269,11 +269,12 @@ describe("Everyday climate timeline independent acceptance", () => {
     const ui = await mountEditor(hass, configFor({ climate_show_timeline: false }));
     const chooseLabel = find<HTMLSelectElement>(ui.root, labelChoice);
     expect(chooseLabel.value).toBe("both");
-    expect(find<HTMLInputElement>(ui.root, colorToggle).checked).toBe(false);
+    const chooseColors = find<HTMLSelectElement>(ui.root, colorMode);
+    expect(chooseColors.value).toBe("preset");
     expect(ui.root.querySelector(colorInput)).toBeNull();
 
     setValue(chooseLabel, "mode");
-    find<HTMLInputElement>(ui.root, colorToggle).click();
+    setValue(chooseColors, "temperature");
     await ui.editor.updateComplete;
     setValue(find<HTMLInputElement>(ui.root, colorInput), palette[1], "input");
     await ui.editor.updateComplete;
@@ -282,7 +283,7 @@ describe("Everyday climate timeline independent acceptance", () => {
 
     find<HTMLInputElement>(ui.root, timelineToggle).click();
     await ui.editor.updateComplete;
-    expect(ui.root.querySelector(`${labelChoice}, ${colorToggle}, ${colorInput}`)).toBeNull();
+    expect(ui.root.querySelector(`${labelChoice}, ${colorMode}, ${colorInput}`)).toBeNull();
     expect(ui.saved).toMatchObject({
       everyday_show_timeline: false,
       everyday_timeline_labels: "mode",
@@ -298,7 +299,16 @@ describe("Everyday climate timeline independent acceptance", () => {
     find<HTMLInputElement>(reopened.root, timelineToggle).click();
     await reopened.editor.updateComplete;
     expect(find<HTMLSelectElement>(reopened.root, labelChoice).value).toBe("mode");
-    expect(find<HTMLInputElement>(reopened.root, colorToggle).checked).toBe(true);
+    const chooseSavedColors = find<HTMLSelectElement>(reopened.root, colorMode);
+    expect(chooseSavedColors.value).toBe("temperature");
+    expect(find<HTMLInputElement>(reopened.root, colorInput).value).toBe(palette[1].toLowerCase());
+    setValue(chooseSavedColors, "preset");
+    await reopened.editor.updateComplete;
+    expect(reopened.root.querySelector(colorInput)).toBeNull();
+    expect(reopened.saved.everyday_timeline_temperature_colors).toEqual({ ...colorChoice, enabled: false });
+    setValue(chooseSavedColors, "temperature");
+    await reopened.editor.updateComplete;
+    expect(reopened.saved.everyday_timeline_temperature_colors).toEqual(colorChoice);
     expect(find<HTMLInputElement>(reopened.root, colorInput).value).toBe(palette[1].toLowerCase());
 
     hidden.card.setConfig(reopened.saved);

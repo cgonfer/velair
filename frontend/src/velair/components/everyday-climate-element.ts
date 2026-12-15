@@ -8,7 +8,7 @@ import { EverydayThermostatScroll } from "../controllers/everyday-thermostat-scr
 import { EverydayThermostatSwipe } from "../controllers/everyday-thermostat-swipe";
 import { horizontalDragClickGuard, moveHorizontalDrag } from "../controllers/horizontal-drag-scroll";
 import { asOverviewDataHost, overviewEffectiveNextEvents, todayWeekday } from "../controllers/overview-data";
-import { climateCardAction, climateCardModeIcon, climateCardOwner, comfortAccent, numericEntityState } from "../domain/climate-card";
+import { climateCardAction, climateCardModeIcon, climateCardOwner, comfortAccent } from "../domain/climate-card";
 import { climateCardBoostTemperatureError } from "../domain/climate-card-boost";
 import { everydayClimateConfiguredActions } from "../domain/climate-card-actions";
 import { validClimateCardActionColor, validClimateCardActionIcon } from "../domain/climate-card-menu";
@@ -21,7 +21,7 @@ import {
 import { effectiveClimateSchedule } from "../domain/climate-profiles";
 import { controlUnitId, controlUnitState, controlUnitZone } from "../domain/control-units";
 import {
-  everydayDurationMinutes, everydayDurationValue, everydayHumidityEntity, everydayThermostatLayout, everydayThermostatName,
+  everydayDurationMinutes, everydayDurationValue, everydayHumidityReading, everydayThermostatLayout, everydayThermostatName,
   type EverydayDurationUnit,
 } from "../domain/everyday-climate";
 import { everydayTimelineLabels, everydayTimelineTemperatureColors } from "../domain/everyday-timeline";
@@ -546,9 +546,7 @@ export class VelairEverydayClimate extends LitElement {
     const comfort = host._config.everyday_show_comfort !== false ? c.data?.comfort?.[c.entityId] : undefined;
     if (!showTemperature && !showHumidity && !comfort?.enabled) return nothing;
     const room = c.state?.attributes?.current_temperature;
-    const humidityEntity = showHumidity ? everydayHumidityEntity(host._config, c.entityId) : undefined;
-    const humidity = humidityEntity ? numericEntityState(c.hass, humidityEntity)
-      : c.available ? c.state?.attributes?.current_humidity : undefined;
+    const humidity = showHumidity ? everydayHumidityReading(host._config, c.data, c.hass, c.entityId) : undefined;
     return html`<div class="measurements">
       ${showTemperature ? this.renderMeasurement("temperature", "mdi:thermometer", host._t("currentTemperature"),
         c.available && typeof room === "number" && Number.isFinite(room) ? this.temperature(host, room, c.entityId) : "—") : nothing}

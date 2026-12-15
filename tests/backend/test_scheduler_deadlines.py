@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from .helpers import ACTION_SET_TEMPERATURE, ACTION_TURN_OFF, NOW, empty_week_schedule, scheduler_module
+from .helpers import ACTION_SET_TEMPERATURE, ACTION_TURN_OFF, MODE_PAUSED, NOW, empty_week_schedule, scheduler_module
 from . import test_scheduler_application as application_tests
 from . import test_planned_return_runtime as return_tests
 from custom_components.velair.execution import ExecutionAuthority
@@ -111,6 +111,70 @@ class SchedulerDeadlineTest(unittest.IsolatedAsyncioTestCase):
         self.clock[0] = scheduled + timedelta(minutes=3)
         await self.scheduler._handle_timer(scheduled)
         self.assertEqual(self.climate.calls, [("set_temperature", self.entity, 22.0, True, "heat")])
+
+    async def test_global_pause_resumes_directly_with_due_preconditioning(self):
+        self.zone["schedule"]["tuesday"] = [self.block("17:00", 19), self.block("20:00")]
+        self.clock[0] += timedelta(minutes=35)
+        deadline = self.clock[0] + timedelta(minutes=15)
+        await self.scheduler.async_set_mode(MODE_PAUSED, paused_until=deadline.isoformat())
+        transition = self.scheduler.get_zone_runtime_status(self.entity)["override_transition"]
+        self.assertEqual(transition["temperature"], 21)
+
+        self.clock[0] = deadline
+        await self.scheduler._handle_timer(deadline)
+        await self.scheduler._handle_timer(deadline)
+
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity, 21.0, True, "heat")])
+
+    async def test_global_pause_resume_applies_released_dependent_preconditioning_once(self):
+        self.zone["schedule"]["tuesday"] = [self.block("17:00", 19), self.block("20:00")]
+        dependent = self.add_zone(
+            [self.block("17:00", 19), self.block("20:15", 22)], preconditioning=True, current=18,
+        )
+        self.data["zones"][dependent]["preconditioning"]["master_entity_id"] = self.entity
+        self.clock[0] += timedelta(minutes=35)
+        deadline = self.clock[0] + timedelta(minutes=15)
+        await self.scheduler.async_set_mode(MODE_PAUSED, paused_until=deadline.isoformat())
+
+        self.clock[0] = deadline
+        await self.scheduler._handle_timer(deadline)
+        await asyncio.sleep(0)
+        await self.scheduler._handle_timer(deadline)
+
+        self.assertEqual(self.climate.calls, [
+            ("set_temperature", self.entity, 21.0, True, "heat"),
+            ("set_temperature", dependent, 22.0, True, "heat"),
+        ])
+
+    async def test_global_pause_resume_does_not_repeat_a_new_zone_pause_action(self):
+        self.zone["preconditioning"]["enabled"] = False
+        self.zone["schedule"]["tuesday"] = [self.block("17:00")]
+        other = self.add_zone([self.block("17:00", 22)])
+        deadline = self.clock[0] + timedelta(minutes=15)
+        await self.scheduler.async_set_mode(MODE_PAUSED, paused_until=deadline.isoformat())
+        entered, release = asyncio.Event(), asyncio.Event()
+        original_set = self.climate.async_set_temperature
+
+        async def hold_first_delivery(entity_id, *args, **kwargs):
+            if entity_id == self.entity:
+                entered.set()
+                await release.wait()
+            await original_set(entity_id, *args, **kwargs)
+
+        self.clock[0] = deadline
+        with patch.object(self.climate, "async_set_temperature", hold_first_delivery):
+            resumed = asyncio.create_task(self.scheduler._handle_timer(deadline))
+            try:
+                await asyncio.wait_for(entered.wait(), timeout=1)
+                await self.scheduler.async_pause_zone(other, action=ACTION_TURN_OFF)
+            finally:
+                release.set()
+                await resumed
+
+        self.assertEqual(self.climate.calls, [
+            ("turn_off", other),
+            ("set_temperature", self.entity, 21.0, True, "heat"),
+        ])
 
     async def test_slow_delivery_drains_other_zone_and_latest_crossed_transition(self):
         self.zone["preconditioning"]["enabled"] = False

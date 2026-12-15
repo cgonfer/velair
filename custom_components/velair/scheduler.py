@@ -106,7 +106,7 @@ from .library_order import library_settings, ordered_library_items, reordered_se
 from .schedule_resources import (
     ConfigurationResourceError, destinations, materialize_day, normalize_binding,
     normalize_config, normalize_links, profile_has_resource_references, resource_usages, resolution_metadata, resolve_binding, resolve_week, template_blocks,
-    referenced_resource, updated_preset_config,
+    preset_schedule_input, referenced_resource, updated_preset_config,
 )
 from .template_assignments import allocate_template_update, destination_identity
 from .room_assist_braking import HIGH_STEPS_KEY, LEVEL_KEY, braking_policy, validate_braking_settings, validate_high_braking_steps
@@ -148,10 +148,11 @@ from .models import (
     WEEKDAYS,
     climate_options_from_block,
     empty_preconditioning_learning_data,
-    is_valid_climate_profile_color,
+    is_valid_hex_color,
     is_room_sensor_assist_deadband_step_aligned,
     normalize_panel_settings,
     normalize_modes,
+    validate_block_preset_color,
     validate_climate_profiles,
     validate_modes,
     normalize_comfort_data,
@@ -434,6 +435,7 @@ class VelairScheduler:
         self._timer_epoch = 0
         self._attempted_preconditioning_events: set[tuple[object, ...]] = set()
         self._deferred_timer_cursors: dict[str, datetime] = {}
+        self._timer_resume_entities: set[str] = set()
         self._deferred_timer_task = None
         self._deferred_timer_wake_revision = 0
         self._unsub_group_listener: CALLBACK_TYPE | None = None
@@ -1512,6 +1514,7 @@ class VelairScheduler:
         self._timer_cursor = None
         self._attempted_preconditioning_events.clear()
         self._deferred_timer_cursors.clear()
+        self._timer_resume_entities.clear()
         self._capability_waiting_cursors.clear()
         self._startup_pending = (set(self._data["zones"])
                                  if apply_current_schedule and self.mode == MODE_AUTO else set())
@@ -1559,6 +1562,7 @@ class VelairScheduler:
             self._unsub_capability_listener = None
         self._capability_entities = ()
         self._deferred_timer_cursors.clear()
+        self._timer_resume_entities.clear()
         self._room_sensor_assist_worker_token = None
         for attribute in ("_deferred_timer_task", "_room_sensor_assist_task"):
             task = getattr(self, attribute)
@@ -2100,6 +2104,7 @@ class VelairScheduler:
                     )
             raise
         if mode != MODE_AUTO:
+            self._timer_resume_entities.clear()
             for session in previous_preconditioning_sessions.values():
                 self._report_learning_interruption(session)
         self.async_schedule_next_event()
@@ -3176,13 +3181,17 @@ class VelairScheduler:
             if event is None:
                 return self._boost_snapshot_transition(until, override.get("previous_state"))
         else:
-            event = self._completed_preconditioning_event(entity_id, when) or event
+            prepared_target = self._completed_preconditioning_event(entity_id, when)
+            if prepared_target is None and override is None:
+                prepared_target = next(
+                    (candidate for candidate in projection.future(when, entity_id)
+                     if _is_due_preconditioning_event(candidate, when)
+                     and self._dependency_delivery_allowed(candidate)),
+                    None,
+                )
+            event = prepared_target or event
         if event is None:
             return None
-        if override is None and dt_util.as_utc(event.when) != dt_util.as_utc(when):
-            # A global pause expiry resumes scheduling. Delivery needs a block due at that instant.
-            return None
-
         transition: dict[str, object] = {
             "when": until,
             "action": event.action,
@@ -5035,6 +5044,7 @@ class VelairScheduler:
                 raise ValueError("Preset names must be non-empty and unique")
             keys.add(preset["key"])
             names.add(preset["name"].strip().casefold())
+            validate_block_preset_color(preset.get("color"))
             normalize_config(preset["config"])
         failures = []
         error_code = "incompatible_configuration"
@@ -5055,10 +5065,13 @@ class VelairScheduler:
             messages = "; ".join(f"{failure['entity_id']}: {failure['message']}" for failure in failures)
             raise ConfigurationResourceError(error_code, f"Configuration is invalid for one or more destinations: {messages}", failures)
 
-    async def _async_commit_configuration(self, candidate, expected_revision=None, *, allow_room_assist_stop=False):
+    async def _async_commit_configuration(self, candidate, expected_revision=None, *, allow_room_assist_stop=False,
+                                          preset_appearance_only=False):
         state = {"persisted": False}
+        appearance_options = {"preset_appearance_only": True} if preset_appearance_only else {}
         task = asyncio.create_task(self._async_commit_configuration_owned(
-            candidate, expected_revision, commit_state=state, allow_room_assist_stop=allow_room_assist_stop))
+            candidate, expected_revision, commit_state=state, allow_room_assist_stop=allow_room_assist_stop,
+            **appearance_options))
         try:
             await asyncio.shield(task)
         except asyncio.CancelledError:
@@ -5070,20 +5083,25 @@ class VelairScheduler:
                 pass
             raise
 
-    async def _async_commit_configuration_owned(self, candidate, expected_revision=None, *, commit_state, allow_room_assist_stop=False):
+    async def _async_commit_configuration_owned(self, candidate, expected_revision=None, *, commit_state,
+                                                allow_room_assist_stop=False, preset_appearance_only=False):
         if expected_revision is not None and expected_revision != self._data.get("configuration_revision", 0):
             raise ConfigurationResourceError("revision_conflict", "Configuration changed; reload before saving")
-        self._prepare_runtime_projection(configuration=True, refresh_horizon=True)
+        if not preset_appearance_only:
+            self._prepare_runtime_projection(configuration=True, refresh_horizon=True)
         from .day_layouts import validate_day_layout_references
         def execution_configuration(data):
             # Resource commits own only these fields. Settings, return routines
             # and portable replacement have separate mutation paths; runtime
             # overrides can change after the candidate snapshot is captured.
+            presets = data.get("block_presets", [])
+            if isinstance(presets, list):
+                presets = [preset_schedule_input(preset) for preset in presets]
             comparable = {
                 "zones": {entity: {field: deepcopy(zone[field]) for field in ("schedule", "template_links", "target_range_modes", "target_range_reference") if field in zone} for entity, zone in data["zones"].items()},
                 "profiles": deepcopy(data.get("profiles", [])),
                 "templates": deepcopy(data.get("templates", [])),
-                "block_presets": deepcopy(data.get("block_presets", [])),
+                "block_presets": presets,
             }
             for profile in comparable["profiles"]:
                 # Chooser visibility changes presentation, never execution.
@@ -5095,30 +5113,44 @@ class VelairScheduler:
                 if zone.get("template_links") == {}:
                     zone.pop("template_links")
             return comparable
-        if execution_configuration(candidate) == execution_configuration(self._data):
-            validate_day_layout_references(candidate)
-            previous = deepcopy(self._data)
-            for entity, zone in self._data["zones"].items():
-                zone["day_layout_key"] = candidate["zones"][entity].get("day_layout_key", "individual")
-            self._data["profiles"] = deepcopy(candidate.get("profiles", []))
+        if preset_appearance_only or execution_configuration(candidate) == execution_configuration(self._data):
+            fields = ("block_presets", "configuration_revision")
+            previous_layouts = {}
+            if not preset_appearance_only:
+                validate_day_layout_references(candidate)
+                fields += ("profiles",)
+                for entity, zone in self._data["zones"].items():
+                    previous_layouts[entity] = zone.get("day_layout_key", _MISSING)
+                    zone["day_layout_key"] = candidate["zones"][entity].get("day_layout_key", "individual")
+            previous = {field: self._data[field] for field in fields if field in self._data}
+            if not preset_appearance_only:
+                self._data["profiles"] = deepcopy(candidate.get("profiles", []))
+            self._data["block_presets"] = deepcopy(candidate.get("block_presets", []))
             self._data["configuration_revision"] = self._data.get("configuration_revision", 0) + 1
             try:
                 with measure_save_phase("storage"):
-                    with self._projection_save_scope():
+                    with self._projection_save_scope(entities=() if preset_appearance_only else None):
                         await self._async_save_data()
-                    self._prepare_runtime_projection(configuration=True)
+                    if preset_appearance_only:
+                        presets = self._data["block_presets"]
+                        revision = self._data["configuration_revision"]
+                        self._schedule_projection.publish_preset_appearance(presets, revision)
+                        self._configuration_resources.publish_preset_appearance(presets, revision)
+                    else:
+                        self._prepare_runtime_projection(configuration=True)
                 commit_state["persisted"] = True
             except (asyncio.CancelledError, Exception):
-                for field in ("profiles", "configuration_revision"):
+                for field in fields:
                     if field in previous:
                         self._data[field] = previous[field]
                     else:
                         self._data.pop(field, None)
-                for entity, zone in self._data["zones"].items():
-                    if "day_layout_key" in previous["zones"][entity]:
-                        zone["day_layout_key"] = previous["zones"][entity]["day_layout_key"]
-                    else:
+                for entity, layout in previous_layouts.items():
+                    zone = self._data["zones"][entity]
+                    if layout is _MISSING:
                         zone.pop("day_layout_key", None)
+                    else:
+                        zone["day_layout_key"] = layout
                 raise
             self._async_write_state()
             return
@@ -5258,20 +5290,31 @@ class VelairScheduler:
             self.async_schedule_next_event()
         self._async_write_state()
 
-    async def async_set_block_preset(self, name, config, key=None, *, expected_revision=None):
+    async def async_set_block_preset(self, name, config, key=None, *, expected_revision=None, color=_MISSING):
+        """Create or edit a preset while retaining the color of legacy edits."""
         async with self._profile_mutation_lock:
             if expected_revision is None:
                 raise ConfigurationResourceError("revision_conflict", "Preset edits require a configuration revision")
             key = key or uuid4().hex
-            candidate = deepcopy(self._data)
-            presets = candidate.setdefault("block_presets", [])
+            presets = list(self._data.get("block_presets", []))
             preset = {"key": key, "name": name.strip(), "config": normalize_config(config)}
             index = next((index for index, item in enumerate(presets) if item["key"] == key), None)
+            appearance_only = (
+                color is not _MISSING and index is not None
+                and preset == preset_schedule_input(presets[index])
+            )
+            if color is _MISSING:
+                color = presets[index].get("color") if index is not None else None
+            if (color := validate_block_preset_color(color)) is not None:
+                preset["color"] = color
             if index is None:
                 presets.append(preset)
             else:
                 presets[index] = preset
-            await self._async_commit_configuration(candidate, expected_revision)
+            candidate = {"block_presets": presets}
+            if not appearance_only:
+                candidate = deepcopy({**self._data, **candidate})
+            await self._async_commit_configuration(candidate, expected_revision, preset_appearance_only=appearance_only)
             return key
 
     async def async_update_block_preset(self, key, fields, *, operation="update", clear_fields=()):
@@ -6550,7 +6593,7 @@ class VelairScheduler:
         key = key.strip()
         profiles = self._data.setdefault("profiles", [])
         existing = next((item for item in profiles if item["key"] == key), None)
-        if "color" in raw_profile and not is_valid_climate_profile_color(raw_profile["color"]):
+        if "color" in raw_profile and not is_valid_hex_color(raw_profile["color"]):
             raise ValueError("Profile color must use the #RRGGBB format")
         if "color" not in raw_profile and existing is not None:
             raw_profile["color"] = existing["color"]
@@ -7082,7 +7125,7 @@ class VelairScheduler:
 
     def _validate_profile(self, profile: ClimateProfileData, *, data=None) -> None:
         """Validate and snap every entity-bound schedule in a profile."""
-        if not is_valid_climate_profile_color(profile.get("color")):
+        if not is_valid_hex_color(profile.get("color")):
             raise ValueError("Profile color must use the #RRGGBB format")
         if len(profile.get("description", "")) > MAX_PROFILE_DESCRIPTION_LENGTH:
             raise ValueError(
@@ -8219,6 +8262,7 @@ class VelairScheduler:
                 ):
                     return
                 epoch = self._timer_epoch
+                now = dt_util.as_local(now)
                 cutoff = max(dt_util.as_utc(now), dt_util.as_utc(dt_util.now()))
                 cursor = self._timer_cursor
                 if cursor is None:
@@ -8233,10 +8277,12 @@ class VelairScheduler:
                     action_now = cutoff.astimezone(now.tzinfo)
                     reference_changes = await self._async_drain_room_sensor_sources(action_now)
                     expired_overrides = await self._async_clear_expired_zone_overrides(action_now)
-                    await self._async_clear_expired_global_mode(action_now)
+                    resumed = await self._async_clear_expired_global_mode(action_now)
                     await self._async_expire_preconditioning_sessions(action_now)
                     if self._stopped or self._temperature_migration_blocked or epoch != self._timer_epoch:
                         return
+                    if resumed and self.mode == MODE_AUTO:
+                        self._timer_resume_entities.update(self._data["zones"])
                     due_by_entity: dict[str, tuple[datetime, ClimateEvent]] = {}
                     if self.mode == MODE_AUTO:
                         scan_cursor = min((cursor, *self._deferred_timer_cursors.values())) if drain_deferred else cursor
@@ -8290,22 +8336,43 @@ class VelairScheduler:
                             if (current is not None and deferred_cursor < dt_util.as_utc(current.when) <= cutoff
                                     and not self._is_applied_preconditioning_event(current)):
                                 due_by_entity.setdefault(entity_id, (dt_util.as_utc(current.when), current))
-                        for entity_id in list(self._deferred_timer_cursors):
-                            if not self._timer_authority_pending(entity_id) and entity_id not in due_by_entity:
-                                self._deferred_timer_cursors.pop(entity_id, None)
                     # Publish the scan boundary before yielding to climate delivery.
                     self._timer_cursor = cutoff
                     self._prepare_runtime_projection(action_now, configuration=True, refresh_horizon=True)
+                    resuming_entities = self._collect_timer_resumptions(
+                        action_now, expired_overrides, due_by_entity,
+                    )
+                    if drain_deferred:
+                        for entity_id in list(self._deferred_timer_cursors):
+                            if not self._timer_authority_pending(entity_id) and entity_id not in due_by_entity:
+                                self._deferred_timer_cursors.pop(entity_id, None)
                     for _, event in sorted(due_by_entity.values(), key=lambda item: (bool(self._data["zones"][item[1].entity_id].get("preconditioning", {}).get("master_entity_id")), item[0])):
                         if self._stopped or self._temperature_migration_blocked or epoch != self._timer_epoch:
                             return
                         try:
+                            resuming = event.entity_id in resuming_entities
+                            if resuming and event.entity_id not in self._timer_resume_entities:
+                                continue
                             if self._timer_authority_pending(event.entity_id):
                                 self._defer_timer_entity(event.entity_id, cursor)
                                 continue
+                            self._timer_resume_entities.discard(event.entity_id)
+                            if resuming:
+                                # A preceding zone can release dependent preparation during delivery.
+                                live_at = max(action_now, dt_util.now(), key=dt_util.as_utc)
+                                released_preparation = self._room_sensor_assist_due_preconditioning_event(
+                                    event.entity_id, live_at,
+                                )
+                                event = released_preparation or event
                             resolved = self._resolve_authoritative_delivery_event(
                                 event.entity_id, requested_event=event, requested_at=action_now,
                             )
+                            if resolved is None and resuming and event.target_when is not None:
+                                resolved = self._resolve_authoritative_delivery_event(
+                                    event.entity_id, requested_at=action_now,
+                                )
+                                if resolved is not None:
+                                    event = resolved
                             if resolved is None:
                                 continue
                             self._deferred_timer_cursors.pop(event.entity_id, None)
@@ -8321,7 +8388,9 @@ class VelairScheduler:
                             if resolved.target_when is not None:
                                 self._attempted_preconditioning_events.add(self._preconditioning_attempt_key(resolved))
                             applied = await self._async_apply_event(
-                                event, source="scheduled_event", applied_at=action_now,
+                                event,
+                                source="scheduler_resumed" if resuming else "scheduled_event",
+                                applied_at=action_now,
                             )
                             if applied:
                                 delivered_intents[event.entity_id] = intent
@@ -8346,6 +8415,43 @@ class VelairScheduler:
                         break
                 if not self._stopped and not self._temperature_migration_blocked and epoch == self._timer_epoch:
                     self.async_schedule_next_event()
+
+    def _collect_timer_resumptions(
+        self,
+        now: datetime,
+        expired_overrides: dict[str, ZoneOverride],
+        due_by_entity: dict[str, tuple[datetime, ClimateEvent]],
+    ) -> set[str]:
+        """Reconcile a resumed zone even when its current block is no longer due."""
+        resuming_entities = set()
+        for entity_id in sorted(self._timer_resume_entities):
+            if (
+                entity_id in expired_overrides
+                or not self._can_apply_scheduler_resume(entity_id, now)
+            ):
+                self._timer_resume_entities.discard(entity_id)
+                continue
+            if self._timer_authority_pending(entity_id):
+                self._defer_timer_entity(entity_id, now)
+                continue
+            due = due_by_entity.get(entity_id)
+            event = due[1] if due else self._resolve_authoritative_delivery_event(
+                entity_id, requested_at=now,
+            )
+            if event is None:
+                self._timer_resume_entities.discard(entity_id)
+                continue
+            due_by_entity[entity_id] = (dt_util.as_utc(now), event)
+            resuming_entities.add(entity_id)
+        return resuming_entities
+
+    def _can_apply_scheduler_resume(self, entity_id: str, now: datetime) -> bool:
+        return (
+            self.mode == MODE_AUTO
+            and bool(self._data["zones"].get(entity_id, {}).get("enabled"))
+            and not self._is_external_execution(entity_id)
+            and not self._is_zone_override_active(entity_id, now)
+        )
 
     def _has_crossed_scheduler_deadline(self, cursor: datetime, now: datetime) -> bool:
         """Detect real work after a scan without looping on clock advancement."""
@@ -8691,12 +8797,12 @@ class VelairScheduler:
 
         return confirmed
 
-    async def _async_clear_expired_global_mode(self, now: datetime) -> None:
+    async def _async_clear_expired_global_mode(self, now: datetime) -> bool:
         """Return to auto mode when a temporary global mode expires."""
         paused_until = self._data["global_"].get("paused_until")
         expiration = dt_util.parse_datetime(paused_until) if paused_until else None
-        if expiration is None or dt_util.as_local(expiration) > now:
-            return
+        if expiration is None or dt_util.as_utc(expiration) > dt_util.as_utc(now):
+            return False
 
         previous_mode = self._data["global_"]["mode"]
         paused_started_at = self._data["global_"].get("paused_started_at")
@@ -8730,6 +8836,7 @@ class VelairScheduler:
                 "Planificador reanudado automáticamente",
             )
         )
+        return previous_mode == MODE_PAUSED
 
     @measure_save_phase("future_events")
     def _iter_future_events(self, now: datetime, *, clear_applied: bool = True,
@@ -8869,7 +8976,7 @@ class VelairScheduler:
                 for child in value:
                     yield from preset_keys(child)
         preset_ids = set(preset_keys([source.get("schedule", {}), links, templates]))
-        resources = [item for item in data.get("block_presets", []) if item.get("key") in preset_ids]
+        resources = [preset_schedule_input(item) for item in data.get("block_presets", []) if item.get("key") in preset_ids]
         week = (source.get("schedule", {}), links, templates, resources)
         ignored = "cooling_setpoint_offset" if direction == "heat" else "heating_setpoint_offset"
         config = {key: value for key, value in (normalized_config if normalized_config is not None else zone.get("preconditioning", {})).items() if key != ignored}
@@ -9981,6 +10088,13 @@ class VelairScheduler:
         on_handoff: Callable[[CurrentGuard], None] | None = None,
     ) -> bool:
         """Deliver the current authoritative scheduler event."""
+        def resume_allowed() -> bool:
+            return source != "scheduler_resumed" or self._can_apply_scheduler_resume(
+                event.entity_id, dt_util.now(),
+            )
+
+        if not resume_allowed():
+            return False
         pending = self._data["zones"].get(event.entity_id, {}).get("pending_boost_return")
         if (pending and source not in ("boost_ended", "startup")
                 and (event.hvac_mode is not None or event.action == ACTION_TURN_OFF)):
@@ -9993,6 +10107,7 @@ class VelairScheduler:
         def handed_off(is_current):
             if not self._timer_authority_pending(event.entity_id):
                 self._deferred_timer_cursors.pop(event.entity_id, None)
+                self._timer_resume_entities.discard(event.entity_id)
             if preparation is not None:
                 self._planned_return.preparation_handed_off(preparation, is_current)
             if on_handoff is not None:
@@ -10062,7 +10177,8 @@ class VelairScheduler:
                 # A mode echo can change limits before the next physical call,
                 # even if the capability listener has already rebuilt the schedule.
                 return (
-                    not interrupted_members(current_delivery_receipt())
+                    resume_allowed()
+                    and not interrupted_members(current_delivery_receipt())
                     and authority_context == self._delivery_authority_context(resolved.entity_id)
                     and self._delivery_projection_is_current(resolved.entity_id, resolved, requested_at=applied_at)
                 )
@@ -10093,6 +10209,8 @@ class VelairScheduler:
             )
 
         def resolve_delivery(*, initial: bool) -> Delivery | None:
+            if not resume_allowed():
+                return None
             resolved = self._resolve_authoritative_delivery_event(
                 event.entity_id, requested_event=event, requested_at=applied_at,
             )
@@ -10109,7 +10227,11 @@ class VelairScheduler:
             event.entity_id,
             lambda: resolve_delivery(initial=True),
             recovery_resolver=lambda: resolve_delivery(initial=False),
-            on_handoff=handed_off if preparation is not None or on_handoff is not None or event.entity_id in self._deferred_timer_cursors else None,
+            on_handoff=handed_off if (
+                preparation is not None or on_handoff is not None
+                or event.entity_id in self._deferred_timer_cursors
+                or event.entity_id in self._timer_resume_entities
+            ) else None,
         )
 
     def _resolve_authoritative_delivery_event(
@@ -10222,10 +10344,8 @@ class VelairScheduler:
             # current schedule and freshly calculated preconditioning plan say
             # that exact source block is due now.
             return fresh_due if fresh_due is None or self._dependency_delivery_allowed(fresh_due) else None
-        if requested_event is not None and requested_at is not None:
-            # A timer-delivered regular block is resolved at the callback's
-            # authoritative instant (or the later live clock above), not at a
-            # potentially frozen/lagging test or HA clock.
+        if requested_at is not None:
+            # Use the timer's current block at the callback instant or later live clock.
             return self._current_schedule_event(entity_id, authority_now)
         # Observation previews may already have resolved the same generic
         # target. Eligibility and ownership checks above still apply; physical
@@ -10564,7 +10684,9 @@ class VelairScheduler:
         for event in plans:
             if self._data["zones"][event.entity_id].get("preconditioning", {}).get("master_entity_id") != master:
                 continue
-            if event.target_when and event.when <= now < event.target_when and not self._is_applied_preconditioning_event(event):
+            if (event.target_when and event.when <= now < event.target_when
+                    and not self._is_applied_preconditioning_event(event)
+                    and not self._was_preconditioning_attempted(event)):
                 await self._async_apply_event(event, source="dependency_release", applied_at=now)
         if not self._stopped and not self._temperature_migration_blocked and self.mode == MODE_AUTO:
             self.async_schedule_next_event()

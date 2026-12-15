@@ -85,6 +85,7 @@ from .models import (
     normalize_schedule_templates,
     normalize_modes,
     serialize_schedule_data,
+    validate_block_preset_color,
     validate_climate_profiles,
     validate_modes,
     validate_planned_return,
@@ -2385,6 +2386,7 @@ def _send_configuration_error(connection, msg, err, fallback="invalid_configurat
     vol.Optional("key"): cv.string,
     vol.Required("name"): cv.string,
     vol.Required("config"): dict,
+    vol.Optional("color"): vol.Any(None, str),
     vol.Required("expected_revision"): int,
 })
 @websocket_api.async_response
@@ -2396,8 +2398,10 @@ async def ws_set_block_preset(hass, connection, msg) -> None:
     if _reject_temperature_migration_mutation(runtime, connection, msg):
         return
     try:
+        appearance = {"color": msg["color"]} if "color" in msg else {}
         await runtime["scheduler"].async_set_block_preset(
-            msg["name"], msg["config"], msg.get("key"), expected_revision=msg["expected_revision"]
+            msg["name"], msg["config"], msg.get("key"),
+            expected_revision=msg["expected_revision"], **appearance,
         )
     except ValueError as err:
         _send_configuration_error(connection, msg, err)
@@ -3120,7 +3124,15 @@ def _build_import_data(
             if preset["key"] in imported_keys:
                 raise ValueError("Duplicate block preset key")
             imported_keys.add(preset["key"])
-            merged_presets[preset["key"]] = {"key": preset["key"], "name": preset["name"].strip(), "config": normalize_config(preset.get("config"))}
+            restored = {
+                "key": preset["key"],
+                "name": preset["name"].strip(),
+                "config": normalize_config(preset.get("config")),
+            }
+            color = validate_block_preset_color(preset.get("color"))
+            if color is not None:
+                restored["color"] = color
+            merged_presets[preset["key"]] = restored
         names = [preset["name"].casefold() for preset in merged_presets.values()]
         if len(names) != len(set(names)):
             raise ValueError("Block preset names must be unique")

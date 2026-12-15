@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.11 |
-| Última sincronização | 2026-12-14 |
+| Versão de referência | 1.9.3-beta.12 |
+| Última sincronização | 2026-12-15 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -340,10 +340,10 @@ Equipamentos adaptativos elegíveis têm pontos coloridos individuais de prepara
 <a id="everyday-climate-card"></a>
 ### Cartão de termóstato para o dia a dia
 
-No editor de cartões do Velair, escolha **Termóstato: utilização diária** e
-selecione os termóstatos geridos que pretende apresentar. O primeiro da lista
-é selecionado por predefinição. Com dois ou mais, a lista ocupa por predefinição
-uma linha com deslocamento. Quando os nomes não cabem na linha, o termóstato
+No editor de cartões do Velair, escolha **Termóstato: utilização diária**.
+Abra **Termostatos neste cartão** para selecionar e ordenar os termóstatos.
+O primeiro da lista abre por predefinição. Com dois ou mais, a lista ocupa
+uma linha com deslocamento por predefinição. Quando os nomes não cabem na linha, o termóstato
 ativo fica no centro do cartão. Deslize ou arraste a lista para selecionar o
 termóstato mais próximo do centro quando o deslocamento terminar. As setas
 permitem avançar ou recuar um termóstato de cada vez. Na disposição de várias
@@ -391,42 +391,46 @@ everyday_humidity_entities:
   climate.living_room: sensor.living_room_humidity
 ```
 
-O número maior mostra a temperatura-alvo. Por predefinição, os valores mais
-pequenos mostram a temperatura e a humidade comunicadas pelo termóstato
-selecionado. Em **Informação visível**, cada termóstato pode usar uma **Origem
-da humidade** opcional do Home Assistant. O sensor passa a fornecer a leitura de
-humidade neste cartão. Selecione **Humidade fornecida pelo termóstato** para
-voltar à leitura integrada. Quando o sensor está indisponível, aparece um
-traço. Se o Conforto estiver ativado para esse termóstato, aparece um ícone
-colorido de sofá na linha das leituras. Passe o cursor sobre o ícone ou
-toque-lhe para ver o estado atual do Conforto.
+O número maior mostra a temperatura-alvo. As leituras mais pequenas mostram a
+temperatura e a humidade. Em **Temperatura, humidade e Conforto**,
+o campo **Origem da humidade** tem a opção **Automático** selecionada por
+predefinição para cada termóstato. O cartão usa a origem de humidade do Conforto quando esta função
+monitoriza a humidade do termóstato, incluindo a origem de reserva quando está
+em uso. Nos restantes casos, usa a leitura do termóstato. A opção **Automático**
+apresenta o nome da origem. O botão de informação explica como é escolhida.
 
-Passe o cursor sobre um indicador ou toque-lhe para ver os pormenores. Em
-**Informação visível**, é possível mostrar ou ocultar separadamente a temperatura,
-a humidade, o Conforto, o Room Assist, o pré-condicionamento, os indicadores de
-erro e de ajuste temporário ativo, a linha temporal e o próximo evento. Cada
-indicador aparece quando a funcionalidade correspondente está ativada para o
-termóstato selecionado e há um estado a apresentar.
+Pode selecionar um sensor do Home Assistant para este cartão. Os sensores já
+selecionados têm prioridade até voltar a escolher **Automático**. O cartão
+apresenta um traço quando a origem não fornece uma leitura utilizável.
+Se o Conforto estiver ativo, aparece um ícone colorido de sofá na linha das
+leituras. Passe o cursor sobre o ícone ou toque-lhe para ver o estado atual.
+
+Em **Temperatura, humidade e Conforto**, escolha as leituras e o ícone do
+Conforto a apresentar. Em **Indicadores de estado**, escolha se
+pretende apresentar Room Assist, pré-condicionamento, erros e ajustes
+temporários ativos. Passe o cursor sobre um indicador ou toque-lhe para ver
+os pormenores. Os indicadores aparecem quando a função está ativa e tem um
+estado a apresentar.
 
 O halo por trás da temperatura-alvo segue a atividade comunicada pelo
 termóstato selecionado. A cor de aquecimento ou arrefecimento desaparece quando
 o termóstato fica em repouso ou deixa de comunicar a atividade. Durante um
 Reforço, o indicador e a hora de fim permanecem visíveis mesmo em repouso.
 
-Ative **Animar o fundo** em **Informação visível** para mostrar ondas lentas de
+Ative **Animar o fundo** no fim do editor para mostrar ondas lentas de
 calor durante o aquecimento e flocos de neve em movimento durante o
 arrefecimento. A animação está desativada por predefinição e respeita a
 preferência do dispositivo por movimento reduzido. O halo de pausa mantém-se
 âmbar e imóvel.
 
 O botão **Controlos**, junto do modo, abre por predefinição as opções Manual,
-Reforço e Pausa. Em **Ações do Velair**, escolha os comandos a apresentar,
+Reforço e Pausa. Em **Menu de controlos**, escolha os comandos a apresentar,
 adicione scripts do Home Assistant e defina a respetiva ordem no menu. As
 ações de script aceitam um nome, ícone, cor e confirmação opcional. Se apenas
 uma ação estiver ativada, o botão correspondente aparece junto do modo. Com
 várias ações, **Controlos** abre o menu. A marca de água monocromática do Velair
 está centrada na parte inferior do cartão. Ative **Abrir o painel do Velair a
-partir do logótipo no rodapé** em **Ações do Velair** para usar o logótipo como
+partir do logótipo no rodapé** no fim do editor para usar o logótipo como
 atalho para o painel. A opção está desativada por predefinição.
 
 Manual, Reforço e Pausa abrem uma caixa de diálogo sobre o painel, mesmo
@@ -448,7 +452,7 @@ automático**, os botões esbatidos indicam onde mudar a política. Quando o
 controlo Manual está ativo, os botões ajustam a temperatura-alvo diretamente.
 
 Para preparar uma alteração temporária com os botões de temperatura, abra
-**Ações do Velair → Reforço** no editor do cartão e ative **Iniciar Reforço com
+**Menu de controlos → Reforço** no editor do cartão e ative **Iniciar Reforço com
 + e −**. A opção está desativada por predefinição. Quando o termóstato usa
 **Manter automático** e é possível iniciar um Reforço, prima **+** ou **−** para
 o abrir com a temperatura-alvo proposta. Escolha a duração e selecione
@@ -470,16 +474,22 @@ no título e uma previsão de quando será retomada a programação. Num termós
 de um grupo de divisão, os ajustes manuais usam os controlos do grupo e as
 leituras pertencem ao termóstato selecionado.
 
-A linha temporal mostra a programação efetiva de hoje. Desative **Mostrar a
-hora atual** em **Informação visível** para ocultar a linha da hora atual e a
-respetiva etiqueta. O marcador está ativo por predefinição. **Rótulos dos blocos
+A linha temporal mostra a programação efetiva de hoje. Abra **Linha temporal e próximo evento**
+para os ajustar separadamente. Desative **Mostrar a hora atual** para ocultar a
+linha da hora atual e a respetiva etiqueta. O marcador está ativo por predefinição. **Rótulos dos blocos
 da linha temporal** oferece **Temperatura**, **Modo** e **Temperatura e modo**.
 Quando mostra ambos, os blocos estreitos dão prioridade à temperatura-alvo.
 Os blocos sem temperatura-alvo mostram a ação. Selecione um bloco para ver o
 intervalo de tempo, a ação e, quando definidos, o modo HVAC e a temperatura-alvo.
 
-Ative **Colorir blocos segundo a temperatura programada** para definir cores em
-até 12 intervalos no cartão. A opção está desativada por predefinição. Cada
+Em **Cores da linha temporal**, escolha **Por predefinição climática** ou
+**Por temperatura** para o cartão. **Por predefinição climática** é a opção
+dos cartões novos. Cada bloco usa a [cor da predefinição climática](linked-schedules.pt-pt.md#block-presets)
+quando definida e as cores habituais do Velair nos restantes casos.
+**Por temperatura** usa os intervalos do cartão. Os cartões com intervalos
+já ativos continuam a usá-los. Voltar a **Por predefinição climática** mantém os intervalos guardados.
+
+Em **Por temperatura**, atribua cores a até 12 intervalos no cartão. Cada
 limite separa dois intervalos adjacentes. Uma temperatura-alvo igual ao limite
 usa o intervalo inferior. Por exemplo, com um limite de 17 °C, 17 °C usa a
 cor inferior e 17,5 °C usa a cor seguinte. **Adicionar intervalo** divide um
@@ -915,6 +925,8 @@ O Velair tem controlos globais do agendador:
 - **Retomar** devolve o agendador ao modo automático.
 
 Quando uma pausa temporária está ativa, Visão geral mostra o tempo restante e o progresso.
+Ao terminar a pausa, o Velair aplica o bloco em vigor nesse momento a cada
+zona sob controlo automático. As pausas independentes por zona mantêm-se ativas.
 
 Durações de pausa e reforço são informadas em minutos. A interface de serviços do Home Assistant aceita valores até 10 080 minutos, equivalentes a sete dias.
 

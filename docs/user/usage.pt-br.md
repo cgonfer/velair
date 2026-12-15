@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.11 |
-| Última sincronização | 2026-12-14 |
+| Versão de referência | 1.9.3-beta.12 |
+| Última sincronização | 2026-12-15 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -338,9 +338,10 @@ Equipamentos adaptativos elegíveis têm pontos coloridos individuais de prepara
 <a id="everyday-climate-card"></a>
 ### Cartão de termostato para o dia a dia
 
-No editor de cartões do Velair, escolha **Termostato: uso cotidiano** e selecione
-os termostatos gerenciados que quer exibir. O primeiro da lista abre por padrão.
-Com dois ou mais, a lista ocupa uma linha rolável por padrão. Se os nomes não
+No editor de cartões do Velair, escolha **Termostato: uso cotidiano**. Abra
+**Termostatos neste cartão** para selecionar e ordenar os termostatos.
+O primeiro da lista abre por padrão. Com dois ou mais, a lista ocupa uma linha
+rolável por padrão. Se os nomes não
 couberem na linha, o termostato ativo fica no centro do cartão. Deslize ou arraste
 a lista para selecionar o termostato mais próximo do centro quando a rolagem parar.
 As setas permitem avançar ou voltar um termostato por vez. No layout de várias
@@ -387,41 +388,44 @@ everyday_humidity_entities:
   climate.living_room: sensor.living_room_humidity
 ```
 
-O número maior mostra a temperatura-alvo. Por padrão, os números menores mostram
-a temperatura e a umidade informadas pelo termostato selecionado. Em
-**Informações visíveis**, cada termostato pode usar uma **Fonte de umidade**
-opcional do Home Assistant. O sensor passa a fornecer a leitura de umidade
-neste cartão. Selecione **Umidade fornecida pelo termostato** para voltar a usar a
-leitura integrada. Quando o sensor está indisponível, aparece um traço. Se o
-Conforto estiver habilitado para o termostato, um ícone colorido de sofá aparece
-na linha das leituras. Passe o mouse sobre ele ou toque nele para ver o estado
-atual do Conforto.
+O número maior mostra a temperatura-alvo. As leituras menores mostram a
+temperatura e a umidade. Em **Temperatura, umidade e Conforto**,
+o campo **Fonte de umidade** vem com a opção **Automático** selecionada
+para cada termostato. O cartão usa a fonte de umidade do Conforto quando esse recurso
+monitora a umidade do termostato, inclusive a fonte de reserva quando estiver
+em uso. Nos demais casos, usa a leitura do termostato. A opção **Automático**
+mostra o nome da fonte. O botão de informação explica como ela é escolhida.
 
-Passe o mouse sobre um indicador ou toque nele para ver os detalhes. Em
-**Informações visíveis**, você pode mostrar ou ocultar de forma independente
-temperatura, umidade, Conforto, Room Assist, pré-condicionamento, os indicadores
-de erro e de ajuste temporário ativo, a linha do tempo e o próximo evento.
-Cada indicador aparece quando o recurso correspondente está habilitado para o
-termostato selecionado e há um estado a exibir.
+Você pode escolher um sensor do Home Assistant para este cartão. Os sensores
+já escolhidos têm prioridade até voltar a selecionar **Automático**. O cartão
+mostra um traço quando a fonte não fornece uma leitura utilizável.
+Se o Conforto estiver habilitado para o termostato, um ícone colorido de sofá
+aparece na linha das leituras. Passe o mouse sobre ele ou toque para ver o estado.
+
+Em **Temperatura, umidade e Conforto**, escolha as leituras e o ícone
+do Conforto que quer exibir. Em **Indicadores de estado**, escolha
+se quer mostrar Room Assist, pré-condicionamento, erros e ajustes temporários
+ativos. Passe o mouse sobre um indicador ou toque nele para ver os detalhes.
+Cada indicador aparece quando o recurso está ativo e tem um estado a exibir.
 
 O halo atrás da temperatura-alvo segue a atividade informada pelo termostato
 selecionado. O tom de aquecimento ou resfriamento desaparece quando o termostato
 está em repouso ou deixa de informar a atividade. Durante um Reforço, o
 indicador e a hora de término continuam visíveis mesmo em repouso.
 
-Habilite **Animar fundo** em **Informações visíveis** para mostrar ondas lentas
+Habilite **Animar fundo** no fim do editor para mostrar ondas lentas
 de calor durante o aquecimento e flocos de neve em movimento durante o
 resfriamento. A animação vem desabilitada e respeita a preferência do dispositivo
 por movimento reduzido. O halo de pausa permanece âmbar e estático.
 
 O botão **Controles**, ao lado do modo, abre por padrão as opções Manual,
-Reforço e Pausa. Em **Ações do Velair**, escolha os comandos a exibir,
+Reforço e Pausa. Em **Menu de controles**, escolha os comandos a exibir,
 adicione scripts do Home Assistant e defina a ordem dos itens no menu. As
 ações de script aceitam nome, ícone, cor e confirmação opcional. Se apenas
 uma ação estiver habilitada, o botão dela aparece ao lado do modo. Com várias
 ações, **Controles** abre o menu. A marca d’água monocromática do Velair fica
 centralizada na parte inferior do cartão. Habilite **Abrir o painel do Velair
-pelo logotipo no rodapé** em **Ações do Velair** para usar o logotipo como atalho
+pelo logotipo no rodapé** no fim do editor para usar o logotipo como atalho
 para o painel. A opção vem desabilitada.
 
 Manual, Reforço e Pausa abrem uma caixa de diálogo sobre o painel, inclusive
@@ -442,7 +446,7 @@ automático**, os botões esmaecidos indicam onde mudar a política. Quando o
 controle Manual está ativo, os botões ajustam a temperatura-alvo diretamente.
 
 Para preparar uma alteração temporária com os botões de temperatura, abra
-**Ações do Velair → Reforço** no editor do cartão e habilite **Iniciar Reforço
+**Menu de controles → Reforço** no editor do cartão e habilite **Iniciar Reforço
 com + e −**. A opção vem desabilitada. Quando o termostato usa **Manter
 automático** e é possível iniciar um Reforço, toque em **+** ou **−** para
 abri-lo com a temperatura-alvo sugerida. Escolha uma duração e selecione
@@ -464,16 +468,23 @@ com o modo selecionado no título e a previsão de quando a programação será
 retomada. Para termostatos de um grupo de cômodo, os ajustes manuais usam os
 controles do grupo e as leituras pertencem ao termostato selecionado.
 
-A linha do tempo mostra a programação efetiva de hoje. Desabilite **Mostrar a
-hora atual** em **Informações visíveis** para ocultar a linha da hora atual e
-seu rótulo. O marcador vem habilitado. **Rótulos dos blocos da linha do tempo**
+A linha do tempo mostra a programação efetiva de hoje. Abra
+**Linha do tempo e próximo evento** para ajustar as duas seções
+separadamente. Desabilite **Mostrar a hora atual** para ocultar a linha da
+hora atual e seu rótulo. O marcador vem habilitado. **Rótulos dos blocos da linha do tempo**
 oferece **Temperatura**, **Modo** e **Temperatura e modo**. Se os dois forem
 exibidos, blocos estreitos dão prioridade à temperatura-alvo. Blocos sem
 temperatura-alvo mostram a ação. Selecione um bloco para ver seu intervalo
 de tempo, sua ação e, quando definidos, o modo HVAC e a temperatura-alvo.
 
-Habilite **Colorir blocos conforme a temperatura programada** para definir
-cores para até 12 faixas no cartão. A opção vem desabilitada. Cada limite
+Em **Cores da linha do tempo**, escolha **Por predefinição** ou
+**Por temperatura** para este cartão. **Por predefinição** é o padrão
+para cartões novos. O bloco usa a [cor da predefinição climática](linked-schedules.pt-br.md#block-presets)
+quando definida e as cores usuais do Velair nos demais casos. **Por temperatura**
+usa as faixas do cartão. Cartões com a opção de faixas já habilitada continuam
+a usá-la. Voltar a **Por predefinição** mantém as faixas salvas.
+
+Em **Por temperatura**, atribua cores a até 12 faixas no cartão. Cada limite
 separa duas faixas vizinhas. Uma temperatura-alvo igual ao limite usa a faixa
 inferior. Por exemplo, com um limite de 17 °C, 17 °C usa a cor inferior e
 17,5 °C usa a cor seguinte. **Adicionar faixa** divide uma faixa existente num
@@ -907,6 +918,8 @@ O Velair tem controles globais do agendador:
 - **Retomar** devolve o agendador ao modo automático.
 
 Quando uma pausa temporária está ativa, Visão geral mostra o tempo restante e o progresso.
+Ao terminar a pausa, o Velair aplica o bloco em vigor naquele momento a cada
+zona sob controle automático. As pausas independentes por zona continuam ativas.
 
 Durações de pausa e reforço são informadas em minutos. A interface de serviços do Home Assistant aceita valores até 10 080 minutos, equivalentes a sete dias.
 

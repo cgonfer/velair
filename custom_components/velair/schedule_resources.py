@@ -26,6 +26,13 @@ PRESET_CONFIG_FIELDS = frozenset({
 })
 
 
+def preset_schedule_input(preset):
+    """Return a preset without appearance metadata for schedule comparisons."""
+    if isinstance(preset, dict) and "color" in preset:
+        return {key: value for key, value in preset.items() if key != "color"}
+    return preset
+
+
 def validate_preset_update_request(operation, fields, clear_fields=()) -> None:
     """Reject ambiguous automation requests before merging stored settings."""
     if operation not in ("update", "replace") or not isinstance(fields, dict):

@@ -35,6 +35,7 @@ import "../components/profiles-view-element";
 import { renderWeeklyScheduleEditor } from "./weekly-schedule-editor";
 import { renderCloneDayPresets, renderExternalSwitchpointUsage } from "./schedule-editor-controls";
 import { availableBlockPresets, resolvedResourceBlock } from "../domain/resource-display";
+import { blockPresetColor } from "../domain/preset-colors";
 
 type ScheduleViewHost = VelairViewHost;
 const editorHelpIds = new WeakMap<object, number>();
@@ -237,7 +238,7 @@ export function renderScheduleEditor(host: ScheduleViewHost, entityId: string, z
       const effective = resolved || !referenced ? Object.fromEntries(Object.entries(block).map(([key, value]) => [key, ["temperature", "target_temp_low", "target_temp_high", "humidity"].includes(key) && typeof value === "string" ? Number(value) : value])) as ScheduleBlock : undefined;
       const graphic = effective ? { ...timelinePresentation(host, effective, entityId, "schedule", day, index, false, true, { link }), presetKey, templateKey: link?.template_key } : undefined;
       const presetLabel = presetKey ? availableBlockPresets(host._data).find(item => item.key === presetKey)?.name ?? presetKey : undefined;
-      return { start: block.start, block: effective, graphic, details: graphic?.details, presetLabel, time: host._formatScheduleTime(block.start), description: effective
+      return { start: block.start, block: effective, graphic, details: graphic?.details, presetKey, presetLabel, time: host._formatScheduleTime(block.start), description: effective
         ? presetConfigurationSummary(effective, host) : host._t(presetKey ? "sharedPresetUnavailable" : "linkedConfigurationUnavailable") };
     });
   };
@@ -277,6 +278,7 @@ export function renderScheduleEditor(host: ScheduleViewHost, entityId: string, z
       ${host._dayLayoutConflict ? html`<p class="notice error">${host._t("dayLayoutConflict")}</p>` : nothing}
       ${mixed ? html`${dayTabs}
         ${renderDayScheduleConflict(host, {
+          data: host._data,
           days: host._orderedWeekdays().filter((day) => days.includes(day)),
           selectedDay: host._groupBaseChosen ? host._selectedWeekday : undefined,
           disabled: host._saving || host._materializingTemplate,
@@ -433,6 +435,20 @@ export function renderTimeline(
   `;
 }
 
+export function scheduleTimelineBlockText(host: ScheduleViewHost, block: ScheduleBlock | DraftScheduleBlock, entityId?: string) {
+  const off = block.action === ACTION_TURN_OFF;
+  const modeOnly = block.action === ACTION_SET_HVAC_MODE;
+  const optionsOnly = block.action === ACTION_SET_CLIMATE_OPTIONS;
+  const actionLabel = host._t(off ? "off" : modeOnly ? "deviceControlled" : optionsOnly ? "climateOptionsOnly" : "setTemperature");
+  const hasScalar = String(block.temperature ?? "").trim() !== "" && Number.isFinite(parseTemperatureInput(block.temperature));
+  const hasRange = String(block.target_temp_low ?? "").trim() !== "" && String(block.target_temp_high ?? "").trim() !== "" && Number.isFinite(parseTemperatureInput(block.target_temp_low)) && Number.isFinite(parseTemperatureInput(block.target_temp_high));
+  const label = off || modeOnly || optionsOnly ? actionLabel
+    : draftBlockUsesRange(block) && hasRange ? formatRange(host, parseTemperatureInput(block.target_temp_low), parseTemperatureInput(block.target_temp_high), entityId)
+      : hasScalar ? host._formatTemperature(parseTemperatureInput(block.temperature), entityId) : host._t("invalidTemperatureRange");
+  const mode = off || optionsOnly ? "" : block.temperature_only ? host._t("temperatureOnly") : block.hvac_mode ? (host._modeLabel?.(block.hvac_mode) ?? block.hvac_mode) : host._t("keep");
+  return { actionLabel, off, label, mode };
+}
+
 export function timelinePresentation(
   host: ScheduleViewHost,
   reference: ScheduleBlock | DraftScheduleBlock,
@@ -470,28 +486,21 @@ export function timelinePresentation(
     ? host._presetSettingsStatusForDay?.(reference as DraftScheduleBlock, index, weekday) ?? "unavailable"
     : host._presetSettingsStatus?.(reference as DraftScheduleBlock, index, source) ?? "unavailable";
   const block = effective ?? reference;
-  const off = Boolean(effective && block.action === ACTION_TURN_OFF);
-  const modeOnly = Boolean(effective && block.action === ACTION_SET_HVAC_MODE);
-  const optionsOnly = Boolean(effective && block.action === ACTION_SET_CLIMATE_OPTIONS);
-  const hasScalar = String(block.temperature ?? "").trim() !== "" && Number.isFinite(parseTemperatureInput(block.temperature));
-  const hasRange = String(block.target_temp_low ?? "").trim() !== "" && String(block.target_temp_high ?? "").trim() !== "" && Number.isFinite(parseTemperatureInput(block.target_temp_low)) && Number.isFinite(parseTemperatureInput(block.target_temp_high));
-  const label = !effective ? host._t(!presetKey && link?.mode === "full" ? status === "loading" ? "linkedConfigurationLoading" : "linkedConfigurationUnavailable" : status === "loading" ? "presetSettingsLoading" : "sharedPresetUnavailable")
-    : off ? host._t("off") : modeOnly ? host._t("deviceControlled") : optionsOnly ? host._t("climateOptionsOnly")
-      : draftBlockUsesRange(block) && hasRange ? formatRange(host, parseTemperatureInput(block.target_temp_low), parseTemperatureInput(block.target_temp_high), entityId)
-        : hasScalar ? host._formatTemperature(parseTemperatureInput(block.temperature), entityId) : host._t("invalidTemperatureRange");
-  const mode = !effective || off || optionsOnly ? "" : block.temperature_only ? host._t("temperatureOnly") : block.hvac_mode ? (host._modeLabel?.(block.hvac_mode) ?? block.hvac_mode) : host._t("keep");
+  const text = effective ? scheduleTimelineBlockText(host, effective, entityId) : undefined;
+  const label = text?.label ?? host._t(!presetKey && link?.mode === "full" ? status === "loading" ? "linkedConfigurationLoading" : "linkedConfigurationUnavailable" : status === "loading" ? "presetSettingsLoading" : "sharedPresetUnavailable");
+  const mode = text?.mode ?? "";
   const options = effective ? climateOptionSummaryItems(host, block) : [];
   const presetName = presetKey ? availableBlockPresets(host._data).find((item) => item.key === presetKey)?.name ?? host._t("missingPreset") : undefined;
   const templateName = templateKey ? availableScheduleTemplates(host._data?.templates).find((item) => item.key === templateKey)?.name ?? templateKey : undefined;
   const details = [
     `${host._formatScheduleTime(reference.start)} - ${label}`,
-    effective ? `${host._t("action")}: ${host._t(off ? "off" : modeOnly ? "deviceControlled" : optionsOnly ? "climateOptionsOnly" : "setTemperature")}` : "",
+    text ? `${host._t("action")}: ${text.actionLabel}` : "",
     mode ? `${host._t("mode")}: ${mode}` : "",
     ...options.map((item) => `${item.label}: ${item.value}`),
     presetName ? `${host._t("velairPreset")}: ${presetName}` : "",
     templateName ? `${host._t("timelineLinkedTemplate")}: ${templateName}` : "",
   ].filter(Boolean);
-  return { block, off, label, mode, options, presetKey, templateKey, details };
+  return { block, off: text?.off ?? false, label, mode, options, presetKey, templateKey, details };
 }
 
 export function renderTimelineNowMarker(host: ScheduleViewHost) {
@@ -534,6 +543,7 @@ function renderPresentedTimelineBlock(
 ) {
   const details = [continuation, ...presentation.details].filter(Boolean).join("\n");
   const classes = `${timelineGraphicClasses(presentation.block as ScheduleBlock, width)}${editable ? "" : " timeline-carry-over"}`;
+  const color = blockPresetColor(host._data, presentation.presetKey);
   const resize = (edge: "start" | "end") => html`
     <div class=${`timeline-resize-handle ${edge === "start" ? "left" : "right"}`}
       title=${host._t(edge === "start" ? "resizeStart" : "resizeEnd")} draggable="false"
@@ -542,7 +552,8 @@ function renderPresentedTimelineBlock(
   return html`
     <div id=${id} class=${classes} role=${editable ? "button" : "img"} tabindex=${editable ? "0" : nothing}
       draggable=${String(Boolean(editable) && !(host._linkedHours ?? (editable?.source === "schedule" && Boolean(host._draftTemplateLink))))}
-      style=${`left: ${left}%; width: ${width}%;`}
+      data-preset-color=${color ?? nothing}
+      style=${`left: ${left}%; width: ${width}%;${color ? `--velair-preset-color: ${color};` : ""}`}
       title=${details} aria-label=${details}
       @dragstart=${(event: DragEvent) => {
         if (editable) host._handleTimelineDragStart(editable.block.index, editable.source, event);
@@ -643,6 +654,7 @@ export function renderEditableBlock(
   const presets = availableBlockPresets(host._data);
   const referenceBlock = block;
   const preset = presets.find((item) => item.key === referenceBlock.preset_key);
+  const color = blockPresetColor(host._data, referenceBlock.preset_key);
   const isPreset = Boolean(referenceBlock.preset_key);
   const fullLinked = host._fullTemplateLinked ?? ((source === "schedule" || Boolean(host._resourceProfileKey)) && host._draftTemplateLink?.mode === "full");
   const readonly = isPreset || fullLinked;
@@ -710,7 +722,8 @@ export function renderEditableBlock(
     : undefined;
 
   return html`
-    <div class=${isPreset ? "editable-block preset-linked-block" : temperatureError || optionError ? "editable-block invalid" : "editable-block"}>
+    <div class=${isPreset ? "editable-block preset-linked-block" : temperatureError || optionError ? "editable-block invalid" : "editable-block"}
+      data-preset-color=${color ?? nothing} style=${color ? `--velair-preset-color: ${color};` : nothing}>
       <div class="block-time-field">
         <label class="label" for=${scheduleHelpId(host, `${source}-${referenceBlock.slot_id ?? index}-time`)}>${host._t("start")}</label>
         <span class="linked-time-input">
