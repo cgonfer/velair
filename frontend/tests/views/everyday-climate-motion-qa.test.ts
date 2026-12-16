@@ -236,7 +236,9 @@ describe("Everyday climate background motion acceptance", () => {
     const toggle = () => find<HTMLInputElement>(editor.shadowRoot!, selector);
     expect(toggle().checked).toBe(false);
     expect(toggle().labels?.[0]?.textContent?.trim()).toBe("Animar el fondo");
-    expect(toggle().closest("details")).toBeNull();
+    const appearance = find(editor.shadowRoot!, '[data-everyday-section="appearance"]');
+    expect(toggle().closest("details")).toBe(appearance);
+    find<HTMLElement>(appearance, "summary").click();
     toggle().click();
     await editor.updateComplete;
     expect(changed.mock.lastCall?.[0].detail.config).toMatchObject({

@@ -46,7 +46,7 @@ function metadata(hass: HomeAssistant, id: string) {
   const parent = device?.parent_device_id ? hass.devices?.[device.parent_device_id] : undefined;
   const areaId = entry?.area_id || device?.area_id || parent?.area_id;
   const area = areaId ? hass.areas?.[areaId]?.name?.trim() || undefined : undefined;
-  return { entry, device, parent, area };
+  return { entry, device, parent, areaId, area };
 }
 
 function presentation(hass: HomeAssistant, id: string, mode: EntityNameDisplay): Presentation {
@@ -122,6 +122,12 @@ export function entityName(hass: HomeAssistant | undefined, id: string, fallback
 
 export function entityNameContext(hass: HomeAssistant | undefined, id: string, data?: ScheduleResponse): string | undefined {
   return selectedPresentation(hass, id, data)?.context;
+}
+
+export function entityArea(hass: HomeAssistant | undefined, id: string): { id: string; name?: string } | undefined {
+  if (!hass) return undefined;
+  const { areaId, area } = metadata(hass, id);
+  return areaId ? { id: areaId, name: area } : undefined;
 }
 
 /** Native selects cannot render a second line; keep context in their text label. */

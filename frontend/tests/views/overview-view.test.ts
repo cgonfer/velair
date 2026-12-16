@@ -2,7 +2,7 @@
 
 import { html, render } from "lit";
 import { renderCardContent } from "../../src/velair/views/card-content";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { VelairViewHost } from "../../src/velair/host-types";
 import { overviewStyles } from "../../src/velair/styles/overview-styles";
@@ -1498,6 +1498,53 @@ describe("overview next events", () => {
 });
 
 describe("overview timeline", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps scheduled and Boost temperatures in the interactive detail of short blocks", () => {
+    const container = document.createElement("div");
+    const showDetail = vi.fn();
+    const now = new Date("2026-12-07T04:30:00Z");
+    vi.setSystemTime(now);
+    const timelineHost = {
+      ...host(),
+      hass: { config: { time_zone: "UTC" } },
+      _currentTimelineNow: () => now,
+      _formatTemperature: (value: number) => `${value} °C`,
+      _formatRemaining: () => "15 min",
+      _showOverviewTimelineDetail: showDetail,
+      _data: {
+        global: { mode: "auto" },
+        zones: {
+          "climate.office": {
+            enabled: true,
+            schedule: {
+              sunday: [{ start: "22:00", action: "set_temperature", temperature: 18.5, hvac_mode: "heat" }],
+              monday: [
+                { start: "01:30", action: "set_temperature", temperature: 19.5, hvac_mode: "heat" },
+                { start: "02:00", action: "set_temperature", temperature: 21, hvac_mode: "heat" },
+              ],
+            },
+            override: { type: "boost", started_at: "2026-12-07T04:15:00Z", until: "2026-12-07T04:45:00Z", temperature: 22.5, hvac_mode: "heat" },
+          },
+        },
+      },
+    } as unknown as VelairViewHost;
+
+    render(renderOverviewTimelines(timelineHost, ["climate.office"]), container);
+
+    const timeline = container.querySelector(".overview-timeline-panel.overview-timeline-fit-labels")!;
+    expect(timeline.querySelector(".overview-timeline-carry-target")?.textContent).toBe("18.5 °C");
+    const scheduled = timeline.querySelector<HTMLButtonElement>(".overview-timeline-block:not(.overview-timeline-carry-over)")!;
+    const boost = timeline.querySelector<HTMLButtonElement>(".overview-timeline-boost")!;
+    expect(boost.querySelector(".overview-timeline-boost-label")?.textContent).toContain("22.5 °C");
+    expect(boost.querySelector('ha-icon[icon="mdi:lightning-bolt"]')).not.toBeNull();
+    scheduled.click();
+    boost.click();
+    expect(showDetail.mock.calls.map(([, detail]) => detail)).toEqual([
+      expect.stringContaining("19.5 °C"), expect.stringContaining("22.5 °C"),
+    ]);
+  });
+
   it("keeps the boost shimmer inside its responsive block geometry", () => {
     const cssText = overviewStyles.cssText;
     const shimmerRule = cssText.match(

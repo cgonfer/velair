@@ -9,7 +9,7 @@ import {
   weekdayName,
 } from "../i18n";
 import { climateStateSignature } from "../domain/climate";
-import { everydayHumidityEntity } from "../domain/everyday-climate";
+import { everydayHumidityEntity, everydayWindowEntities, everydayWindowIndicatorsEnabled } from "../domain/everyday-climate";
 import {
   climateCardAvailabilitySignature,
   climateCardEntityIds,
@@ -91,6 +91,7 @@ export function shouldUpdateForHass(
   }
   if (host._config.view === "climate-everyday") {
     const config = host._config;
+    const showWindows = everydayWindowIndicatorsEnabled(config);
     return value.connection !== oldValue.connection
       || value.config?.time_zone !== oldValue.config?.time_zone
       || value.locale?.time_format !== oldValue.locale?.time_format
@@ -99,7 +100,12 @@ export function shouldUpdateForHass(
       || everydayClimateEntityIds(host._data, config).some(id => {
         const humidity = config.everyday_show_humidity !== false ? everydayHumidityEntity(config, id) : undefined;
         return climateCardStateSignature(value.states?.[id]) !== climateCardStateSignature(oldValue.states?.[id])
-          || numericEntityState(value, humidity) !== numericEntityState(oldValue, humidity);
+          || numericEntityState(value, humidity) !== numericEntityState(oldValue, humidity)
+          || (showWindows && everydayWindowEntities(config, id).some(contact => {
+            const current = value.states?.[contact];
+            const previous = oldValue.states?.[contact];
+            return current?.state !== previous?.state || current?.attributes?.friendly_name !== previous?.attributes?.friendly_name;
+          }));
       })
       || everydayClimateConfiguredActions(config).some(
         action => action.type === "script" && climateCardAvailabilitySignature(value.states?.[action.script])

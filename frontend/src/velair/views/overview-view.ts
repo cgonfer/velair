@@ -1012,7 +1012,7 @@ export function renderOverviewTimelines(host: OverviewViewHost, zoneIds: string[
   const hasNameContext = zoneIds.some(id => controlUnitNameContext(host._data, host.hass, id));
 
   return html`
-    <section class="overview-timeline-panel">
+    <section class="overview-timeline-panel overview-timeline-fit-labels">
       ${renderOverviewSectionHeading(host._t("todayTimeline"), "mdi:timeline-clock-outline")}
       <div class="overview-timeline-scroll" role="region" aria-label=${host._t("todayTimeline")} tabindex="0">
         <div class=${`overview-timeline-layout${hasNameContext ? " has-name-context" : ""}`}
@@ -1245,6 +1245,7 @@ export function renderOverviewTimelineBoost(
   });
   const formatTemperature = everyday?.formatTemperature ?? ((value: number) => host._formatTemperature(value, entityId));
   const setpoint = everydayTimelineSetpoint(boostBlock.block);
+  const color = everyday && everydayTimelineSetpointColor(setpoint, everyday.unit, everyday.colors);
   const target = setpoint ? (setpoint[1] === undefined ? formatTemperature(setpoint[0])
     : formatOverviewRange(host, setpoint[0], setpoint[1], entityId, formatTemperature)) : "";
   const mode = boostBlock.block.hvac_mode ? host._modeLabel(boostBlock.block.hvac_mode) : "";
@@ -1254,15 +1255,16 @@ export function renderOverviewTimelineBoost(
     ? [timelineInterval(host, boostBlock), host._t("boostActive"), mode, target,
       remaining ? `${host._t("boostUntil")}: ${remaining}` : ""].filter(Boolean).join(" · ")
     : `${host._t("boostActive")} - ${host._formatScheduleTime(boostBlock.block.start)} - ${host._formatScheduleTime(timelineClockTime(boostBlock.endMinute))} - ${boostDetailText(asOverviewDataHost(host), entityId, override)}`;
-  const everydayLabel = !target ? host._t("boostActive")
-    : everyday?.labels === "mode" ? mode || host._t("keepMode") : target;
+  const label = target && everyday?.labels === "mode" ? mode || host._t("keepMode")
+    : target || (everyday ? host._t("boostActive") : "");
   const everydaySecondary = target && everyday?.labels === "both" ? mode : "";
 
   return html`
     <button
       class=${`overview-timeline-boost mode-${modeClass}`}
       type="button"
-      style=${`left: ${boostBlock.left}%; width: ${boostBlock.width}%;`}
+      data-setpoint-color=${color ?? nothing}
+      style=${overviewTimelineBlockStyle(boostBlock, undefined, color)}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
@@ -1270,18 +1272,9 @@ export function renderOverviewTimelineBoost(
     >
       <span class="overview-timeline-block-main">
         <ha-icon icon="mdi:lightning-bolt"></ha-icon>
-        ${everyday ? html`<span>${everydayLabel}</span>${everydaySecondary ? html`<small>${everydaySecondary}</small>` : nothing}`
-          : Number.isFinite(boostBlock.block.temperature)
-          ? html`<span>${formatTemperature(Number(boostBlock.block.temperature))}</span>`
-          : Number.isFinite(boostBlock.block.target_temp_low) && Number.isFinite(boostBlock.block.target_temp_high)
-            ? html`<span>${formatOverviewRange(
-                host,
-                Number(boostBlock.block.target_temp_low),
-                Number(boostBlock.block.target_temp_high),
-                entityId,
-                formatTemperature,
-              )}</span>`
-            : nothing}
+        ${label ? html`<span class="overview-timeline-boost-label">
+          <span>${label}</span>${everydaySecondary ? html`<small>${everydaySecondary}</small>` : nothing}
+        </span>` : nothing}
       </span>
     </button>
   `;
@@ -1431,8 +1424,8 @@ export function renderOverviewTimelineCarryOver(
         showTimelineBlockDetail(host, entityId, detail, carryOver.width / 2, event, Boolean(everyday))}
     >
       ${everyday ? renderOverviewTimelineGraphic(label, modeLabel) : html`<span class="overview-timeline-block-main">
-        <span>${continuation}</span>
-        <small>${label}</small>
+        <span class="overview-timeline-carry-source">${continuation}</span>
+        <small class="overview-timeline-carry-target">${label}</small>
         ${modeLabel ? html`<small>${modeLabel}</small>` : nothing}
       </span>`}
     </button>

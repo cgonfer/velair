@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.12 |
-| Última sincronização | 2026-12-15 |
+| Versão de referência | 1.9.3-beta.13 |
+| Última sincronização | 2026-12-16 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -394,7 +394,7 @@ o campo **Fonte de umidade** vem com a opção **Automático** selecionada
 para cada termostato. O cartão usa a fonte de umidade do Conforto quando esse recurso
 monitora a umidade do termostato, inclusive a fonte de reserva quando estiver
 em uso. Nos demais casos, usa a leitura do termostato. A opção **Automático**
-mostra o nome da fonte. O botão de informação explica como ela é escolhida.
+mostra o nome e o ID de entidade da fonte. O ID selecionado aparece como **Origem** acima de cada seletor, ao lado do nome do termostato quando há vários no cartão. O botão de informação explica como ela é escolhida.
 
 Você pode escolher um sensor do Home Assistant para este cartão. Os sensores
 já escolhidos têm prioridade até voltar a selecionar **Automático**. O cartão
@@ -408,12 +408,14 @@ se quer mostrar Room Assist, pré-condicionamento, erros e ajustes temporários
 ativos. Passe o mouse sobre um indicador ou toque nele para ver os detalhes.
 Cada indicador aparece quando o recurso está ativo e tem um estado a exibir.
 
+Abra **Janelas e portas** e use **Exibição das janelas** para escolher **Nenhum**, **Janelas abertas**, **Janelas fechadas** ou **Janelas abertas e fechadas**. Logo abaixo, selecione os contatos de cada termostato, mesmo com os indicadores ocultos. Os contatos da área do termostato no Home Assistant aparecem primeiro, com nome, área e ID de entidade. O cartão mostra um ícone e uma contagem para cada grupo habilitado com contatos correspondentes. Passe o mouse ou toque no ícone para ver os nomes. Contatos indisponíveis ficam fora das duas contagens. Os indicadores são informativos. Uma automação separada ou o [blueprint de pausa com janelas abertas](blueprints/pause-zone-for-open-windows.pt-br.md) pode pausar o termostato.
+
 O halo atrás da temperatura-alvo segue a atividade informada pelo termostato
 selecionado. O tom de aquecimento ou resfriamento desaparece quando o termostato
 está em repouso ou deixa de informar a atividade. Durante um Reforço, o
 indicador e a hora de término continuam visíveis mesmo em repouso.
 
-Habilite **Animar fundo** no fim do editor para mostrar ondas lentas
+Habilite **Animar fundo** em **Aparência e rodapé** para mostrar ondas lentas
 de calor durante o aquecimento e flocos de neve em movimento durante o
 resfriamento. A animação vem desabilitada e respeita a preferência do dispositivo
 por movimento reduzido. O halo de pausa permanece âmbar e estático.
@@ -425,7 +427,7 @@ ações de script aceitam nome, ícone, cor e confirmação opcional. Se apenas
 uma ação estiver habilitada, o botão dela aparece ao lado do modo. Com várias
 ações, **Controles** abre o menu. A marca d’água monocromática do Velair fica
 centralizada na parte inferior do cartão. Habilite **Abrir o painel do Velair
-pelo logotipo no rodapé** no fim do editor para usar o logotipo como atalho
+pelo logotipo no rodapé** em **Aparência e rodapé** para usar o logotipo como atalho
 para o painel. A opção vem desabilitada.
 
 Manual, Reforço e Pausa abrem uma caixa de diálogo sobre o painel, inclusive
@@ -439,24 +441,25 @@ Reforço e Pausa temporizada aceitam uma duração em horas ou minutos. Escolha
 ou reduzir a temperatura-alvo atual do equipamento. Em um termostato com faixa
 de temperaturas-alvo, o Reforço relativo desloca os dois limites juntos.
 
-Use **+** e **−** para ajustar a temperatura-alvo do equipamento. No modo
-Automático, esses botões iniciam o controle Manual conforme a política salva
-em [Ajustes externos](#external-adjustments-and-manual-adjustment). Com **Manter
-automático**, os botões esmaecidos indicam onde mudar a política. Quando o
-controle Manual está ativo, os botões ajustam a temperatura-alvo diretamente.
+Abra **Botões de temperatura (+ e −)** para definir o que os botões fazem neste cartão. Você pode abrir o Reforço ou Reforço rápido mesmo com a ação Reforço oculta no **Menu de controles**. **Seguir a política do termostato** é o padrão. No modo Automático, os botões seguem a política de [Ajustes externos](#external-adjustments-and-manual-adjustment). Políticas que permitem ajustes iniciam o controle Manual. Com **Manter automático**, os botões atenuados indicam onde alterar a política.
 
-Para preparar uma alteração temporária com os botões de temperatura, abra
-**Menu de controles → Reforço** no editor do cartão e habilite **Iniciar Reforço
-com + e −**. A opção vem desabilitada. Quando o termostato usa **Manter
-automático** e é possível iniciar um Reforço, toque em **+** ou **−** para
-abri-lo com a temperatura-alvo sugerida. Escolha uma duração e selecione
-**Aplicar** para enviar a alteração.
+Quando um novo reforço estiver disponível, **Abrir Reforço** abre o diálogo com a temperatura-alvo sugerida, independentemente da política de ajustes externos. Escolha a duração e selecione **Aplicar**.
+
+**Abrir Reforço rápido no cartão** mostra a temperatura proposta e a duração editável abaixo dos controles do termostato. Continue usando **+** e **−** para ajustar a proposta. Depois selecione **Aplicar** para iniciar o Reforço ou **Descartar** para voltar ao alvo atual. No Manual, os botões ajustam a temperatura-alvo diretamente.
+
+Defina o mínimo, o máximo e o passo do controle deslizante em minutos inteiros. Por padrão, vai de 0 a 240 minutos em passos de 10. A duração inicial é de uma hora, dentro dos limites definidos. Toque em um número para selecioná-lo e inserir uma duração exata, como **1 h 25 min**. Use **↑** e **↓** para ajustar o campo ativo em uma hora ou um minuto. **Próximo** ou **Enter** passa de horas para minutos. A duração digitada pode ficar entre dois passos. A opção **Aplicar** fica desabilitada se a duração for zero ou estiver fora do intervalo. Os limites podem ser iguais para usar uma duração fixa.
 
 Por exemplo, com a temperatura-alvo de 21 °C e um passo de 0,5 °C, **+** sugere
 21,5 °C. Se o termostato usa a faixa de 20 a 24 °C, o **+** ao lado do limite
 inferior sugere uma faixa de 20,5 a 24 °C. Cada botão segue o passo e os limites
 do termostato. Para editar um Reforço já em andamento, use o indicador de
-Reforço ativo.
+Reforço ativo. Use o botão quadrado no mesmo indicador para encerrá-lo.
+
+Selecione o nome ou o horário de término de uma pausa ativa do cartão de uso diário para abrir o diálogo. O triângulo **Retomar** no mesmo indicador encerra essa pausa diretamente. Se outra pausa continuar ativa, o cartão continua mostrando o estado de pausa.
+
+Em **Modo do termostato**, escolha **Somente mostrar** ou **Mostrar e alterar**. A segunda opção é o padrão e permite os modos informados pelo termostato. O modo atual permanece ao lado de **Controles**. Uma seta indica que o seletor pode ser aberto. Desmarque os modos que deseja excluir. Os termostatos em um grupo de cômodo compartilham as opções do grupo. O cartão continua mostrando o modo definido pela programação, pelo Home Assistant ou por outro controlador.
+
+A mesma seleção se aplica ao Reforço e ao atalho **+** e **−**. Quando há restrições, o Reforço precisa de um modo permitido. Se o modo atual estiver excluído, escolha um permitido no diálogo de Reforço. **Somente mostrar** impede iniciar ou alterar um Reforço, mas ainda permite encerrar um que esteja ativo. Se **Desligado** estiver excluído, a Pausa mantém o termostato como está. Os scripts personalizados são ocultados em cartões com modos restritos, pois podem mudar de modo por conta própria. Encerrar uma pausa ou um Reforço ou voltar ao Automático ainda pode restaurar a programação ativa.
 
 Com **Manter automático**, escolher outro modo no seletor principal do cartão
 mostra como acessar **Ajuste manual** ou alterar a política do termostato em
@@ -475,7 +478,7 @@ hora atual e seu rótulo. O marcador vem habilitado. **Rótulos dos blocos da li
 oferece **Temperatura**, **Modo** e **Temperatura e modo**. Se os dois forem
 exibidos, blocos estreitos dão prioridade à temperatura-alvo. Blocos sem
 temperatura-alvo mostram a ação. Selecione um bloco para ver seu intervalo
-de tempo, sua ação e, quando definidos, o modo HVAC e a temperatura-alvo.
+de tempo, sua ação e, quando definidos, o modo HVAC e a temperatura-alvo. Se a temperatura não couber inteira, o rótulo fica oculto. Selecione o bloco para ver o valor completo.
 
 Em **Cores da linha do tempo**, escolha **Por predefinição** ou
 **Por temperatura** para este cartão. **Por predefinição** é o padrão
@@ -490,9 +493,7 @@ inferior. Por exemplo, com um limite de 17 °C, 17 °C usa a cor inferior e
 17,5 °C usa a cor seguinte. **Adicionar faixa** divide uma faixa existente num
 novo limite. Ao remover uma faixa, você vê a faixa resultante e sua cor antes
 de confirmar. Escolha uma cor por faixa e use a amostra ao lado do seletor
-para conferir sua borda e seu fundo no tema ativo. Um par de temperaturas-alvo
-programadas recebe a cor personalizada quando ambas pertencem à mesma faixa.
-Blocos sem temperatura-alvo, Reforço e Pausa mantêm suas cores habituais.
+para conferir sua borda e seu fundo no tema ativo. Os blocos programados e de Reforço usam as mesmas faixas de temperatura. Uma dupla de temperaturas-alvo recebe a cor da faixa quando as duas pertencem a ela. O raio identifica o Reforço. A Pausa e os blocos sem temperatura-alvo mantêm as cores habituais.
 
 O resumo do próximo evento mostra quando termina o ajuste temporário e o que
 o Velair prevê aplicar nesse momento, quando for possível determinar o resultado.

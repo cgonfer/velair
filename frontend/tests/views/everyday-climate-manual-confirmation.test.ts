@@ -126,33 +126,48 @@ describe("Everyday setpoint confirmation", () => {
     expect(mock.manualRequests).not.toHaveBeenCalled();
   });
 
-  it.each([[increase, 21.5], [decrease, 20.5]] as const)(
-    "prepares a fixed Boost from %s and sends it only after confirmation", async (selector, temperature) => {
-      const mock = homeAssistant(equipment(), { ...automatic, manual_adjustment_allowed: false }, { action: "keep_automatic" });
-      const { card, view } = await mount(mock.hass, boostShortcut);
-      const trigger = button(view, selector);
-      expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
-      trigger.click();
-      await settle(card);
-      const dialog = view.querySelector<HTMLDialogElement>('dialog[data-page="boost"]')!;
-      expect(dialog.open).toBe(true);
-      expect(dialog.querySelector<HTMLInputElement>('input[aria-label="Target temperature"]')?.value).toBe(String(temperature));
-      expect(mock.callService).not.toHaveBeenCalled();
-      expect(mock.manualRequests).not.toHaveBeenCalled();
-      const duration = dialog.querySelector<HTMLInputElement>("#duration-amount")!;
-      duration.value = "2";
-      duration.dispatchEvent(new Event("input", { bubbles: true }));
-      await settle(card);
-      button(dialog, 'button[type="submit"]').click();
-      await settle(card);
-      expect(mock.callService.mock.calls).toEqual([
-        ["velair", "boost", { entity_id: entityId, temperature, duration_minutes: 120, hvac_mode: "heat" }],
-      ]);
-      expect(mock.manualRequests).not.toHaveBeenCalled();
-    },
-  );
+  it.each<{ policy: ExternalChangePolicy; mode: string; selector: string; temperature: number }>([
+    { policy: { action: "keep_automatic" }, mode: "heat", selector: increase, temperature: 21.5 },
+    { policy: { action: "until_next_block" }, mode: "heat", selector: decrease, temperature: 20.5 },
+    { policy: { action: "for_duration", duration_minutes: 30 }, mode: "cool", selector: increase, temperature: 21.5 },
+    { policy: { action: "until_resumed" }, mode: "cool", selector: decrease, temperature: 20.5 },
+  ])("prepares a fixed Boost under $policy.action and sends it only after confirmation", async ({ policy, mode, selector, temperature }) => {
+    const mock = homeAssistant(equipment(mode), { ...automatic, manual_adjustment_allowed: policy.action !== "keep_automatic" }, policy);
+    const { card, view } = await mount(mock.hass, boostShortcut);
+    const trigger = button(view, selector);
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    trigger.click();
+    await settle(card);
+    const dialog = view.querySelector<HTMLDialogElement>('dialog[data-page="boost"]')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector<HTMLInputElement>('input[aria-label="Target temperature"]')?.value).toBe(String(temperature));
+    expect(mock.callService).not.toHaveBeenCalled();
+    expect(mock.manualRequests).not.toHaveBeenCalled();
+    const duration = dialog.querySelector<HTMLInputElement>("#duration-amount")!;
+    duration.value = "2";
+    duration.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle(card);
+    button(dialog, 'button[type="submit"]').click();
+    await settle(card);
+    expect(mock.callService.mock.calls).toEqual([
+      ["velair", "boost", { entity_id: entityId, temperature, duration_minutes: 120, hvac_mode: mode }],
+    ]);
+    expect(mock.manualRequests).not.toHaveBeenCalled();
+  });
 
-  it("uses the equipment range, keeps the other bound, and restores focus on Cancel", async () => {
+  it("keeps the temperature when the card requests Boost and the current mode cannot start one", async () => {
+    const mock = homeAssistant(equipment("heat", { hvac_modes: ["off"] }));
+    const { card, view } = await mount(mock.hass, boostShortcut);
+    const step = button(view, increase);
+    expect(step.disabled).toBe(true);
+    step.click();
+    await settle(card);
+    expect(view.querySelector("dialog")).toBeNull();
+    expect(mock.callService).not.toHaveBeenCalled();
+    expect(mock.manualRequests).not.toHaveBeenCalled();
+  });
+
+  it("uses the equipment range, keeps the other bound, and restores focus on Close", async () => {
     const mock = homeAssistant(equipment("heat_cool", {
       supported_features: 2, target_temp_low: 20, target_temp_high: 24,
     }), { ...automatic, target_temperature: undefined, target_temp_low: 18, target_temp_high: 29 },
@@ -164,7 +179,8 @@ describe("Everyday setpoint confirmation", () => {
     const dialog = view.querySelector('dialog[data-page="boost"]')!;
     expect(dialog.querySelector<HTMLInputElement>('input[aria-label="Lower target"]')?.value).toBe("20.5");
     expect(dialog.querySelector<HTMLInputElement>('input[aria-label="Upper target"]')?.value).toBe("24");
-    button(dialog, ".form-actions button").click();
+    expect(dialog.querySelectorAll(".form-actions button")).toHaveLength(1);
+    button(dialog, ".dialog-close").click();
     await settle(card);
     expect(view.querySelector("dialog")).toBeNull();
     expect(view.activeElement).toBe(trigger);
@@ -183,9 +199,12 @@ describe("Everyday setpoint confirmation", () => {
     card.setConfig({ type: "custom:velair-card", view: "climate-everyday", selected_entity: entityId,
       ...boostShortcut, everyday_actions: [{ type: "boost", enabled: false }] });
     await settle(card);
-    expect(button(view, decrease).hasAttribute("data-policy-lock")).toBe(true);
+    expect(button(view, increase).disabled).toBe(true);
+    expect(button(view, decrease).hasAttribute("data-policy-lock")).toBe(false);
     button(view, decrease).click();
-    expect(view.querySelector("dialog")).toBeNull();
+    await settle(card);
+    const dialog = view.querySelector('dialog[open][data-page="boost"]');
+    expect(dialog?.querySelector<HTMLInputElement>('input[aria-label="Target temperature"]')?.value).toBe("29.5");
     expect(mock.callService).not.toHaveBeenCalled();
   });
 
@@ -202,7 +221,7 @@ describe("Everyday setpoint confirmation", () => {
     expect(dialog.textContent).toContain("Boost active");
     expect(button(dialog, 'button[type="submit"]').disabled).toBe(true);
     expect(dialog.querySelector(".form-actions .stop")).toBeNull();
-    button(dialog, ".form-actions button").click();
+    button(dialog, ".dialog-close").click();
     await settle(card);
     expect(button(view, increase).disabled).toBe(true);
     button(view, increase).click();

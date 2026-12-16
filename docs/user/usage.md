@@ -670,8 +670,10 @@ Under **Temperature, humidity and Comfort**, the **Humidity source** defaults to
 for each thermostat. It follows the reading from Comfort when Comfort monitors
 humidity for that thermostat, including a backup source when Comfort is using
 one. Otherwise it uses the humidity reported by the thermostat. The
-**Automatic** option shows the source by name. The information button beside
-**Humidity source** explains how Automatic chooses it.
+**Automatic** option shows the source name and entity ID. The editor labels the
+selected ID **Source** above each selector, beside the thermostat name when the
+card shows several thermostats. The information button beside **Humidity source**
+explains how Automatic chooses it.
 
 Select a Home Assistant sensor to use it for this card. Existing sensor choices
 take priority until you select **Automatic** again. The card shows a dash when
@@ -685,12 +687,23 @@ indicator for details.
 Feature indicators appear when the corresponding feature is enabled for the
 selected thermostat and has a status to show.
 
+Open **Windows and doors** and use **Window display** to choose **None**,
+**Open windows**, **Closed windows**, or **Open and closed windows**. Choose the
+window or door contacts for each thermostat below that setting. The list stays
+available when the indicators are hidden. Contacts in that
+thermostat's Home Assistant area appear first, with their name, area, and entity
+ID. The card shows an icon and count for each enabled group that has matching
+contacts. Hover or tap an icon to see the names in that group. Unavailable
+contacts are excluded from both counts. Window and door readings are
+informational. A separate automation or the [window pause blueprint](blueprints/pause-zone-for-open-windows.md)
+can pause the thermostat.
+
 The glow behind the setpoint follows the selected thermostat's reported
 activity. The heating or cooling tint clears when the thermostat is idle or
 does not report activity. A Boost stays visible through its indicator and end
 time, including when the thermostat is idle.
 
-Enable **Animate background** at the bottom of the editor to add slow heat
+Under **Appearance and footer**, enable **Animate background** to add slow heat
 waves while heating and drifting snowflakes while cooling. Motion is off by
 default and respects the device's reduced-motion preference. The pause halo
 keeps its amber color and stays still.
@@ -701,7 +714,7 @@ and set their order in the menu. Script actions support a name, icon, color and
 optional confirmation. With one action enabled, its button appears beside the
 mode. With several actions enabled, **Controls** opens the menu. The monochrome
 Velair watermark is centered at the bottom of the card.
-Enable **Open the Velair panel from the footer logo** at the bottom of the editor
+Enable **Open the Velair panel from the footer logo** in the same section
 to make the logo a shortcut to the panel. This option is off by default.
 
 Manual, Boost, and Pause open a dialog above the dashboard, including when the
@@ -714,22 +727,58 @@ Boost and timed Pause accept a duration in hours or minutes. Choose
 the current equipment target. On a range thermostat, a relative Boost shifts
 both limits together.
 
-Use **+** and **−** to adjust the equipment target. In Automatic, these controls
-start Manual using the policy saved under
-[External adjustments](#external-adjustments-and-manual-adjustment). With
-**Keep automatic** selected, the dimmed buttons explain where to change that
-policy. Both buttons adjust the target directly while Manual is active.
+Open **Temperature buttons (+ and −)** to choose what these buttons do on this
+card. You can use them to open Boost or Quick Boost even when the Boost action
+is hidden from **Controls menu**. **Follow thermostat policy**
+is the default. In Automatic, the buttons follow the thermostat's
+[External adjustments](#external-adjustments-and-manual-adjustment) policy.
+Policies that allow adjustments start Manual. With **Keep automatic**, the
+dimmed buttons explain where to change the policy.
 
-To prepare a temporary change from the temperature buttons, open **Controls
-menu → Boost** in the card editor and enable **Start Boost with + and −**.
-This option is off by default. When the thermostat uses **Keep automatic** and
-a new Boost is available, tapping **+** or **−** opens Boost with the proposed
-setpoint. Choose a duration and select **Apply** to send the change.
+When a new Boost is available, **Open Boost** opens it with the proposed
+setpoint under any external adjustments policy. Choose a duration and select
+**Apply** to send the change.
+
+**Open Quick Boost in the card** shows the proposed temperature and editable
+duration under the thermostat controls. Keep tapping **+** and **−** to adjust
+the proposed temperature, then select **Apply** to start Boost or **Discard** to
+return to the current target. In Manual, the buttons adjust the target directly.
+
+Set the Quick Boost slider's minimum, maximum, and step in whole minutes. By
+default the range is 0–240 minutes in steps of 10. The initial duration is one
+hour, within the configured limits. Tap either number in the duration box to
+select it and enter an exact duration, such as **1 h 25 min**. Use **↑** and **↓**
+to adjust the focused field by one hour or minute. **Next** or **Enter** moves
+from hours to minutes. Typed durations can fall between slider steps. A zero or
+out-of-range duration disables **Apply**. The two limits can be the same to use a
+fixed duration.
 
 For example, with a target of 21 °C and a step of 0.5 °C, **+** proposes 21.5 °C.
 If the thermostat uses a 20–24 °C range, **+** beside the lower target proposes
 20.5–24 °C. Each button follows the thermostat's step and limits. Use the
-active Boost indicator to edit a Boost already in progress.
+active Boost indicator to edit a Boost already in progress. Use the square stop
+button on the same indicator to cancel it.
+
+Select the name or end time of an active Everyday pause to open its dialog.
+Use the **Resume** triangle on the same indicator to end that pause directly.
+If another pause is still active, the card continues to show **Paused**.
+
+Under **Thermostat mode**, choose **Show only** or **Show and change**. The second
+option is the default and allows the modes reported by each thermostat. The
+current mode stays beside **Controls** in either setting. A chevron identifies
+the mode selector when it can be opened. Uncheck any mode you want to exclude
+from this card. Thermostats in a Room group share
+the group's choices. The card still displays the current mode when it was set by
+the schedule, Home Assistant, or another controller.
+
+The same selection applies to Boost and its **+** and **−** shortcut. When mode
+choices are restricted, Boost needs an allowed mode. If the current mode is
+excluded, choose one of the allowed modes in the Boost dialog. **Show only**
+prevents starting or changing a Boost. You can still end a Boost already in
+progress. When **Off** is excluded, Pause leaves the climate unchanged. Custom
+scripts are hidden on a card with mode restrictions because a script can change
+modes on its own. Ending a pause, ending a Boost, and returning to Automatic can
+still restore the active schedule.
 
 With **Keep automatic**, choosing a different mode in the card's main selector
 shows how to enter **Manual adjustment** or change the thermostat's policy in
@@ -746,7 +795,8 @@ to adjust them independently. Turn off **Show current time** to hide the
 current-time line and its label. The marker is on by default.
 **Timeline block labels** offers **Temperature**,
 **Mode**, and **Temperature and mode**. Narrow blocks prioritize the target when
-both are selected. Blocks without a setpoint show their action. Select a block
+both are selected. If the temperature does not fit, the card hides the label.
+Blocks without a setpoint show their action. Select a block
 to see its time range, action, HVAC mode when specified, and setpoint when present.
 
 Under **Timeline colors**, choose **By preset** or **By temperature** for this
@@ -762,8 +812,9 @@ With a limit of 17 °C, 17 °C uses the lower color and 17.5 °C uses the next c
 **Add range** splits an existing range at a new limit. Removing a range shows
 the merged range and its color before you confirm. Pick one color per range and
 use the sample beside the picker to see its border and fill in the active theme.
-A scheduled setpoint pair uses a custom color when both values fall in the same
-range. Blocks without a setpoint, Boost, and Pause keep their usual colors.
+Scheduled blocks and Boost use the same temperature ranges. A setpoint pair
+uses a range color when both values fall in that range. The lightning icon
+identifies Boost. Pause and blocks without a setpoint keep their usual colors.
 
 The next-event summary shows when a temporary override ends and what Velair
 expects to apply at that time, when it can determine the outcome.

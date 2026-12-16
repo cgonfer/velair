@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.12 |
-| Última sincronização | 2026-12-15 |
+| Versão de referência | 1.9.3-beta.13 |
+| Última sincronização | 2026-12-16 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -397,7 +397,7 @@ o campo **Origem da humidade** tem a opção **Automático** selecionada por
 predefinição para cada termóstato. O cartão usa a origem de humidade do Conforto quando esta função
 monitoriza a humidade do termóstato, incluindo a origem de reserva quando está
 em uso. Nos restantes casos, usa a leitura do termóstato. A opção **Automático**
-apresenta o nome da origem. O botão de informação explica como é escolhida.
+apresenta o nome e o ID de entidade da origem. O ID selecionado aparece como **Origem** por cima de cada seletor, junto ao nome do termóstato quando o cartão mostra vários. O botão de informação explica como é escolhida.
 
 Pode selecionar um sensor do Home Assistant para este cartão. Os sensores já
 selecionados têm prioridade até voltar a escolher **Automático**. O cartão
@@ -412,12 +412,14 @@ temporários ativos. Passe o cursor sobre um indicador ou toque-lhe para ver
 os pormenores. Os indicadores aparecem quando a função está ativa e tem um
 estado a apresentar.
 
+Abra **Janelas e portas** e use **Apresentação das janelas** para escolher **Nenhum**, **Janelas abertas**, **Janelas fechadas** ou **Janelas abertas e fechadas**. Escolha os contactos de cada termóstato imediatamente abaixo, mesmo que os indicadores estejam ocultos. Os contactos da área do termóstato no Home Assistant aparecem primeiro, com o nome, a área e o ID de entidade. O cartão apresenta um ícone e uma contagem para cada grupo ativado com contactos correspondentes. Passe o ponteiro ou toque no ícone para ver os nomes. Os contactos indisponíveis ficam excluídos das duas contagens. Os indicadores são informativos. Uma automação separada ou o [blueprint de pausa por janelas abertas](blueprints/pause-zone-for-open-windows.pt-pt.md) pode colocar o termóstato em pausa.
+
 O halo por trás da temperatura-alvo segue a atividade comunicada pelo
 termóstato selecionado. A cor de aquecimento ou arrefecimento desaparece quando
 o termóstato fica em repouso ou deixa de comunicar a atividade. Durante um
 Reforço, o indicador e a hora de fim permanecem visíveis mesmo em repouso.
 
-Ative **Animar o fundo** no fim do editor para mostrar ondas lentas de
+Ative **Animar o fundo** em **Aspeto e rodapé** para mostrar ondas lentas de
 calor durante o aquecimento e flocos de neve em movimento durante o
 arrefecimento. A animação está desativada por predefinição e respeita a
 preferência do dispositivo por movimento reduzido. O halo de pausa mantém-se
@@ -430,7 +432,7 @@ ações de script aceitam um nome, ícone, cor e confirmação opcional. Se apen
 uma ação estiver ativada, o botão correspondente aparece junto do modo. Com
 várias ações, **Controlos** abre o menu. A marca de água monocromática do Velair
 está centrada na parte inferior do cartão. Ative **Abrir o painel do Velair a
-partir do logótipo no rodapé** no fim do editor para usar o logótipo como
+partir do logótipo no rodapé** em **Aspeto e rodapé** para usar o logótipo como
 atalho para o painel. A opção está desativada por predefinição.
 
 Manual, Reforço e Pausa abrem uma caixa de diálogo sobre o painel, mesmo
@@ -445,24 +447,25 @@ para aumentar ou diminuir a temperatura-alvo atual do equipamento. Num
 termóstato com intervalo de temperaturas-alvo, o Reforço relativo desloca
 os dois limites em conjunto.
 
-Use **+** e **−** para ajustar a temperatura-alvo do equipamento. Em Automático,
-estes botões iniciam o controlo Manual de acordo com a política guardada em
-[Ajustes externos](#external-adjustments-and-manual-adjustment). Com **Manter
-automático**, os botões esbatidos indicam onde mudar a política. Quando o
-controlo Manual está ativo, os botões ajustam a temperatura-alvo diretamente.
+Abra **Botões de temperatura (+ e −)** para escolher o comportamento dos botões neste cartão. Pode abrir o Reforço ou o Reforço rápido mesmo quando a ação Reforço está oculta no **Menu de controlos**. **Seguir a política do termóstato** é a predefinição. Em Automático, os botões seguem a política de [Ajustes externos](#external-adjustments-and-manual-adjustment). As políticas que permitem ajustes iniciam o controlo Manual. Com **Manter automático**, os botões atenuados indicam onde alterar a política.
 
-Para preparar uma alteração temporária com os botões de temperatura, abra
-**Menu de controlos → Reforço** no editor do cartão e ative **Iniciar Reforço com
-+ e −**. A opção está desativada por predefinição. Quando o termóstato usa
-**Manter automático** e é possível iniciar um Reforço, prima **+** ou **−** para
-o abrir com a temperatura-alvo proposta. Escolha a duração e selecione
-**Aplicar** para enviar a alteração.
+Quando estiver disponível um novo reforço, **Abrir Reforço** abre o diálogo com a temperatura-alvo proposta, independentemente da política de ajustes externos. Escolha a duração e selecione **Aplicar**.
+
+**Abrir Reforço rápido no cartão** mostra a temperatura proposta e a duração editável por baixo dos controlos do termóstato. Continue a usar **+** e **−** para ajustar a proposta. Depois selecione **Aplicar** para iniciar o Reforço ou **Descartar** para regressar ao alvo atual. Em Manual, os botões ajustam diretamente a temperatura-alvo.
+
+Defina o mínimo, o máximo e o passo da barra deslizante em minutos inteiros. Por predefinição, a duração pode ir de 0 a 240 minutos em passos de 10. A duração inicial é de uma hora, dentro dos limites definidos. Toque num número para o selecionar e introduzir uma duração exata, como **1 h 25 min**. Use **↑** e **↓** para ajustar o campo ativo em uma hora ou um minuto. **Seguinte** ou **Enter** passa das horas para os minutos. A duração introduzida pode ficar entre dois passos. Uma duração igual a zero ou fora do intervalo desativa **Aplicar**. Os limites podem ser iguais para usar uma duração fixa.
 
 Por exemplo, com uma temperatura-alvo de 21 °C e um passo de 0,5 °C, **+** propõe
 21,5 °C. Se o termóstato usa um intervalo de 20 a 24 °C, o **+** junto do limite
 inferior propõe um intervalo de 20,5 a 24 °C. Cada botão segue o passo e os
 limites do termóstato. Para editar um Reforço em curso, use o indicador de
-Reforço ativo.
+Reforço ativo. Use o botão quadrado no mesmo indicador para o terminar.
+
+Selecione o nome ou a hora de fim de uma pausa ativa no cartão de uso diário para abrir o diálogo. O triângulo **Retomar** no mesmo indicador termina diretamente essa pausa. Se outra pausa estiver ativa, o cartão continua a indicar a pausa.
+
+Em **Modo do termóstato**, escolha **Só mostrar** ou **Mostrar e alterar**. A segunda opção é a predefinição e permite os modos comunicados por cada termóstato. O modo atual mantém-se junto de **Controlos**. Uma seta indica que o seletor pode ser aberto. Desmarque os modos que pretende excluir. Os termóstatos de um grupo de divisão partilham as opções do grupo. O cartão continua a mostrar o modo definido pela programação, pelo Home Assistant ou por outro controlador.
+
+A mesma seleção aplica-se ao Reforço e ao atalho com **+** e **−**. Com modos limitados, o Reforço precisa de um modo permitido. Se o modo atual estiver excluído, escolha um modo permitido no diálogo de Reforço. **Só mostrar** impede iniciar ou alterar um Reforço, mas ainda pode terminar um Reforço em curso. Se **Desligado** estiver excluído, a Pausa deixa o termóstato como está. Os scripts personalizados ficam ocultos em cartões com modos limitados, pois podem alterar o modo por si próprios. Terminar uma pausa ou um Reforço ou voltar ao modo Automático pode repor a programação ativa.
 
 Com **Manter automático**, escolher outro modo no seletor principal do cartão
 indica como aceder a **Ajuste manual** ou mudar a política do termóstato em
@@ -480,7 +483,7 @@ linha da hora atual e a respetiva etiqueta. O marcador está ativo por predefini
 da linha temporal** oferece **Temperatura**, **Modo** e **Temperatura e modo**.
 Quando mostra ambos, os blocos estreitos dão prioridade à temperatura-alvo.
 Os blocos sem temperatura-alvo mostram a ação. Selecione um bloco para ver o
-intervalo de tempo, a ação e, quando definidos, o modo HVAC e a temperatura-alvo.
+intervalo de tempo, a ação e, quando definidos, o modo HVAC e a temperatura-alvo. Se a temperatura não couber por inteiro, a etiqueta fica oculta. Selecione o bloco para ver o valor completo.
 
 Em **Cores da linha temporal**, escolha **Por predefinição climática** ou
 **Por temperatura** para o cartão. **Por predefinição climática** é a opção
@@ -496,9 +499,7 @@ cor inferior e 17,5 °C usa a cor seguinte. **Adicionar intervalo** divide um
 intervalo existente num novo limite. Ao remover um intervalo, pode ver o
 intervalo resultante e a sua cor antes de confirmar. Escolha uma cor por
 intervalo e veja o contorno e o preenchimento na amostra junto do seletor,
-no tema ativo. Um par de temperaturas-alvo programadas recebe a cor
-personalizada quando ambas pertencem ao mesmo intervalo. Os blocos sem
-temperatura-alvo, Reforço e Pausa mantêm as cores habituais.
+no tema ativo. Os blocos programados e de Reforço usam os mesmos intervalos de temperatura. Um par de temperaturas-alvo usa a cor de um intervalo quando ambos os valores estão nesse intervalo. O raio identifica o Reforço. A Pausa e os blocos sem temperatura-alvo mantêm as cores habituais.
 
 O resumo do próximo evento mostra quando termina o ajuste temporário e o que
 o Velair prevê aplicar nesse momento, quando é possível determinar o resultado.

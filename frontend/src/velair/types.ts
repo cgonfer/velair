@@ -132,6 +132,8 @@ export type EverydayClimateAction =
   | Exclude<ClimateCardAction, { type: "planned-return" }>;
 
 export type EverydayThermostatTransition = "continuous" | "cross-slide" | "scale" | "instant";
+export type EverydayTemperatureButtons = "policy" | "boost" | "quick-boost";
+export type EverydayQuickBoostSettings = { min_minutes: number; max_minutes: number; step_minutes: number };
 export type EverydayTimelineLabels = "temperature" | "mode" | "both";
 export type EverydayTimelineTemperatureUnit = "°C" | "°F";
 export type EverydayTimelineTemperatureRange = { max: number | null; color: string };
@@ -156,12 +158,19 @@ export type VelairCardConfig = {
   everyday_show_preconditioning?: boolean;
   everyday_show_diagnostics?: boolean;
   everyday_show_override?: boolean;
+  everyday_show_open_windows?: boolean;
+  everyday_show_closed_windows?: boolean;
+  everyday_window_entities?: Record<string, string[]>;
   everyday_show_timeline?: boolean;
   everyday_show_current_time?: boolean;
   everyday_timeline_labels?: EverydayTimelineLabels;
   everyday_timeline_temperature_colors?: EverydayTimelineTemperatureColors;
   everyday_show_next_event?: boolean;
   everyday_actions?: EverydayClimateAction[];
+  everyday_mode_control?: "show" | "change";
+  everyday_excluded_hvac_modes?: Record<string, string[]>;
+  everyday_temperature_buttons?: EverydayTemperatureButtons;
+  everyday_quick_boost?: Partial<EverydayQuickBoostSettings>;
   everyday_boost_from_temperature_buttons?: boolean;
   supply_id?: string;
   supply_show_header?: boolean;

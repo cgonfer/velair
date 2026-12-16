@@ -1,4 +1,4 @@
-import { LitElement, html, nothing, type PropertyValues } from "lit";
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { eventOptions, property, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -8,7 +8,7 @@ import { EverydayThermostatScroll } from "../controllers/everyday-thermostat-scr
 import { EverydayThermostatSwipe } from "../controllers/everyday-thermostat-swipe";
 import { horizontalDragClickGuard, moveHorizontalDrag } from "../controllers/horizontal-drag-scroll";
 import { asOverviewDataHost, overviewEffectiveNextEvents, todayWeekday } from "../controllers/overview-data";
-import { climateCardAction, climateCardModeIcon, climateCardOwner, comfortAccent } from "../domain/climate-card";
+import { climateCardAction, climateCardModeIcon, climateCardOwner, climateCardWindows, comfortAccent } from "../domain/climate-card";
 import { climateCardBoostTemperatureError } from "../domain/climate-card-boost";
 import { everydayClimateConfiguredActions } from "../domain/climate-card-actions";
 import { validClimateCardActionColor, validClimateCardActionIcon } from "../domain/climate-card-menu";
@@ -21,8 +21,11 @@ import {
 import { effectiveClimateSchedule } from "../domain/climate-profiles";
 import { controlUnitId, controlUnitState, controlUnitZone } from "../domain/control-units";
 import {
-  everydayDurationMinutes, everydayDurationValue, everydayHumidityReading, everydayThermostatLayout, everydayThermostatName,
-  type EverydayDurationUnit,
+  everydayDurationMinutes, everydayDurationValue, everydayExcludedHvacModes, everydayHasModeRestrictions,
+  everydayHumidityReading, everydayModeChangesEnabled, everydayQuickBoostDuration, everydayQuickBoostMinutes,
+  everydayQuickBoostSettings, everydayTemperatureButtons, everydayThermostatLayout, everydayThermostatName,
+  everydayWindowEntities, everydayWindowIndicatorsEnabled,
+  type EverydayDurationUnit, type EverydayQuickBoostDuration,
 } from "../domain/everyday-climate";
 import { everydayTimelineLabels, everydayTimelineTemperatureColors } from "../domain/everyday-timeline";
 import { dateLocale, formatDateTime } from "../domain/formatters";
@@ -45,6 +48,14 @@ import { renderOverviewTimelineTrack } from "../views/overview-view";
 
 type Action = "manual" | "boost" | "pause";
 type TemperatureStep = { field: ClimateCardTargetField; direction: -1 | 1 };
+type QuickBoostDraft = {
+  entityId: string;
+  mode: string;
+  target: ClimateCardTarget;
+  duration: EverydayQuickBoostDuration;
+  sliderMinutes: number;
+  source: HTMLElement;
+};
 type Override = { kind: Action; until?: string | null };
 type BoostKind = "fixed" | "relative";
 type Choice<Value extends string> = {
@@ -60,9 +71,11 @@ type ChoicePicker<Value extends string> = {
   id: string;
   label: string;
   value?: Value;
+  currentLabel?: string;
   choices: Choice<Value>[];
   choose: (value: Value, trigger: HTMLElement) => void;
   triggerIcon?: string;
+  triggerTitle?: string;
   inDialog?: boolean;
   disabled?: boolean;
   helpId?: string;
@@ -71,6 +84,10 @@ type TransitionTarget = Pick<ScheduleEvent, "action" | "hvac_mode" | "temperatur
 
 const MODE_POLICY_HELP_ID = "mode-policy-help";
 const THERMOSTAT_ACTIVITY_ACTIONS = { heat: "heating", cool: "cooling", idle: "idle", off: "off" } as const;
+const WINDOW_ICON_PATHS = {
+  open: "M5 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3ZM6 6V18H9V6H6ZM11 5V19L18 16.5V7.5L11 5ZM14 9L16.3 9.8V14.2L14 15V9Z",
+  closed: "M5 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3ZM6 6V11H11V6H6ZM13 6V11H18V6H13ZM6 13V18H11V13H6ZM13 13V18H18V13H13Z",
+};
 
 const ACTION_ICONS: Record<Action, string> = {
   manual: "mdi:hand-back-right-outline",
@@ -102,6 +119,7 @@ export class VelairEverydayClimate extends LitElement {
   @state() private selectedId?: string;
   @state() private thermostatPreview?: string;
   @state() private dialog?: Action;
+  @state() private quickBoost?: QuickBoostDraft;
   @state() private busy = false;
   @state() private formError?: string;
   @state() private durationAmount = "1";
@@ -130,6 +148,7 @@ export class VelairEverydayClimate extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has("entityIds") && this.dialog && this.dialogEntityId !== this.entityId) this.closeDialog();
+    if (this.quickBoost && !this.busy && !this.quickBoostHost(this.quickBoost)) this.closeQuickBoost();
     const previousIds = changed.get("entityIds");
     if (changed.has("thermostatTransition") || previousIds && (
       previousIds.length !== this.entityIds.length || previousIds.some((id, index) => id !== this.entityIds[index])
@@ -155,6 +174,7 @@ export class VelairEverydayClimate extends LitElement {
 
   disconnectedCallback() {
     if (this.dialog) this.closeDialog();
+    this.closeQuickBoost();
     this.thermostatScroll.disconnect();
     this.thermostatSwipe.reset();
     this.thermostatReducedMotion?.removeEventListener?.("change", this.onThermostatMotionPreference);
@@ -198,7 +218,12 @@ export class VelairEverydayClimate extends LitElement {
     const runtime = data?.zone_runtime?.[unit];
     const state = hass?.states?.[entityId];
     const device = climateCardControlState(data, hass, entityId);
-    const modes = climateCardPublishedHvacModes(controlUnitState(data, hass, unit) ?? state);
+    const publishedModes = climateCardPublishedHvacModes(controlUnitState(data, hass, unit) ?? state);
+    const modeChanges = everydayModeChangesEnabled(host._config);
+    const excludedModes = everydayExcludedHvacModes(host._config, unit);
+    const modes = modeChanges ? publishedModes.filter(mode => !excludedModes.includes(mode)) : [];
+    const restrictedModes = !modeChanges || excludedModes.length > 0;
+    const pauseCanTurnOff = modeChanges && !excludedModes.includes("off");
     const mode = state?.state ?? "unknown";
     const action = climateCardAction(state);
     const owner = data ? climateCardOwner(data, entityId) : "automatic";
@@ -219,7 +244,7 @@ export class VelairEverydayClimate extends LitElement {
     const canPause = editable && owner === "automatic" && runtime?.state !== "stopped" && (runtime?.state !== "paused" || localPause);
     const helpPrefix = preview ? "preview-" : "";
     return { data, hass, entityId, unit, zone, runtime, state, device, modes, mode, action, owner, available, override, busy, blocked, helpPrefix,
-      grid, boostModes, localPause, canControl, canEnterManual, canResumeManual, canBoost, canPause };
+      grid, boostModes, restrictedModes, localPause, pauseCanTurnOff, canControl, canEnterManual, canResumeManual, canBoost, canPause };
   }
 
   protected render() {
@@ -246,6 +271,7 @@ export class VelairEverydayClimate extends LitElement {
           @pointermove=${this.moveThermostatSwipe}
           @pointerup=${this.finishThermostatSwipe}
           @pointercancel=${(event: PointerEvent) => this.thermostatSwipe.cancel(event)}
+          @keydown=${this.quickBoostKeydown}
           @lostpointercapture=${(event: PointerEvent) => {
             if (event.target === event.currentTarget) this.thermostatSwipe.cancel(event);
           }}
@@ -270,11 +296,13 @@ export class VelairEverydayClimate extends LitElement {
 
   private renderThermostatBody(host: VelairViewHost, c: EverydayContext, motion?: "heat" | "cool") {
     const commands = this.renderCommands(host, c);
+    const quickBoost = this.quickBoost?.entityId === c.entityId && !c.helpPrefix ? this.quickBoost : undefined;
     return html`
-      ${this.renderTarget(host, c, motion)}
+      ${this.renderTarget(host, c, motion, quickBoost)}
+      ${quickBoost ? this.renderQuickBoost(host, c, quickBoost) : nothing}
       ${this.renderMeasurements(host, c)}
       ${this.renderIndicators(host, c)}
-      <div class="thermostat-controls">
+      <div class="thermostat-controls" ?data-has-commands=${commands !== nothing}>
         ${this.renderMode(host, c)}
         ${commands === nothing ? nothing : html`<span class="controls-divider" aria-hidden="true"></span>${commands}`}
       </div>`;
@@ -331,6 +359,7 @@ export class VelairEverydayClimate extends LitElement {
     const previous = this.entityId;
     if (previous === id || !this.entityIds.includes(id)) return;
     if (this.dialog) this.closeDialog();
+    this.closeQuickBoost();
     dismissInlineHelpWithin(this);
     for (const picker of this.renderRoot.querySelectorAll<HTMLDetailsElement>(".choice-picker[open]")) this.setChoiceOpen(picker, false);
     this.host?._clearOverviewTimelineDetail();
@@ -389,7 +418,7 @@ export class VelairEverydayClimate extends LitElement {
       : target?.closest(".thermostat, .next");
     const enabled = this.entityIds.length > 1 && !this.dialog && !this.pointerDownWithOpenChoice.has(event)
       && !this.renderRoot.querySelector(".choice-picker[open]")
-      && Boolean(surface) && !target?.closest(".choice-options, .inline-help-tooltip");
+      && Boolean(surface) && !target?.closest(".choice-options, .inline-help-tooltip, .quick-boost");
     this.thermostatSwipe.start(event, enabled);
   }
 
@@ -463,35 +492,36 @@ export class VelairEverydayClimate extends LitElement {
     return climateCardTarget(c.device, c.zone?.target_format_policy);
   }
 
-  private renderTarget(host: VelairViewHost, c: EverydayContext, motion?: "heat" | "cool") {
+  private renderTarget(host: VelairViewHost, c: EverydayContext, motion?: "heat" | "cool", quickBoost?: QuickBoostDraft) {
     // The displayed editable value is the same equipment target that +/− will step.
-    const target = c.owner === "automatic" && !c.blocked
-      && c.available && c.mode !== "off" ? climateCardTarget(c.device, c.zone?.target_format_policy) : this.targetForDisplay(c);
-    return html`<div class="target-surface">
+    const target = quickBoost?.target ?? (c.owner === "automatic" && !c.blocked && c.available && c.mode !== "off"
+      ? climateCardTarget(c.device, c.zone?.target_format_policy) : this.targetForDisplay(c));
+    return html`<div class="target-surface" ?data-quick-boost=${Boolean(quickBoost)}>
       ${motion ? html`<velair-everyday-motion aria-hidden="true" .direction=${motion}
         .boost=${c.override?.kind === "boost"} .preparing=${c.runtime?.state === "preconditioning"}></velair-everyday-motion>` : nothing}
       ${target?.kind === "range"
         ? html`<div class="target-range">
-            ${this.renderStepper(host, c, "target_temp_low", target.low)}
-            ${this.renderStepper(host, c, "target_temp_high", target.high)}
+            ${this.renderStepper(host, c, "target_temp_low", target.low, quickBoost)}
+            ${this.renderStepper(host, c, "target_temp_high", target.high, quickBoost)}
           </div>`
-        : this.renderStepper(host, c, "temperature", target?.temperature)}
+        : this.renderStepper(host, c, "temperature", target?.temperature, quickBoost)}
     </div>`;
   }
 
-  private renderStepper(host: VelairViewHost, c: EverydayContext, field: ClimateCardTargetField, value?: number) {
-    const unit = host._temperatureUnit(c.entityId);
+  private renderStepper(host: VelairViewHost, c: EverydayContext, field: ClimateCardTargetField, value?: number, quickBoost?: QuickBoostDraft) {
     const label = host._t(field === "temperature" ? "targetTemperature" : field === "target_temp_low" ? "climateCardLowerTarget" : "climateCardUpperTarget");
-    const editable = c.owner === "manual" ? c.canControl : c.canEnterManual;
+    const useBoost = this.usesBoostFromStep(host, c);
+    const editable = c.owner === "manual" ? c.canControl : c.canEnterManual && !useBoost;
     const state = climateCardNativeTargetState(c.device);
-    const policyLocked = c.canEnterManual && value !== undefined && Boolean(state) && climateCardKeepsAutomatic(c.zone);
-    const boostShortcut = value !== undefined && this.canStartBoostFromStep(host, c, field);
+    const policyLocked = c.canEnterManual && !useBoost && value !== undefined && Boolean(state) && climateCardKeepsAutomatic(c.zone);
+    const boostShortcut = useBoost && value !== undefined && this.canStartBoostFromStep(c, field);
+    const opensQuickBoost = boostShortcut && everydayTemperatureButtons(host._config) === "quick-boost";
     const policyLabel = host._t("externalChangeKeepAutomatic");
     const step = (direction: -1 | 1) => {
       const stepLabel = host._t(direction > 0 ? "climateCardIncreaseTarget" : "climateCardDecreaseTarget");
       const actionLabel = field === "temperature" ? stepLabel : `${stepLabel} · ${label}`;
       const symbol = direction > 0 ? "+" : "−";
-      if (policyLocked && !boostShortcut) {
+      if (policyLocked) {
         const id = `${c.helpPrefix}keep-automatic-${field}-${direction > 0 ? "increase" : "decrease"}`;
         const triggerId = `${id}-trigger`;
         const help = host._t("everydayKeepAutomaticSetpointHelp", {
@@ -511,33 +541,236 @@ export class VelairEverydayClimate extends LitElement {
           ${renderInlineHelpTooltip(id, undefined, help)}
         </span>`;
       }
-      const payload = value !== undefined && (editable || boostShortcut) ? climateCardTargetPayload(
-        state, field, direction, unit,
-        host._entityTemperatureStep(c.entityId), c.zone?.target_format_policy,
-      ) : undefined;
+      const target = value !== undefined && (editable || boostShortcut)
+        ? this.steppedTarget(host, c, { field, direction }, quickBoost?.target) : undefined;
       return html`<button type="button" class="step" aria-label=${boostShortcut
         ? host._t("everydayStepPreparesBoost", { action: actionLabel }) : actionLabel}
-        aria-haspopup=${boostShortcut ? "dialog" : nothing}
-        ?disabled=${!payload} @click=${(event: MouseEvent) => {
-          if (!payload) return;
-          if (boostShortcut) this.openDialog("boost", event.currentTarget as HTMLElement, { step: { field, direction } });
+        aria-haspopup=${boostShortcut && !opensQuickBoost ? "dialog" : nothing}
+        aria-expanded=${opensQuickBoost ? String(Boolean(quickBoost)) : nothing}
+        aria-controls=${quickBoost ? "quick-boost" : nothing}
+        ?disabled=${!target} @click=${(event: MouseEvent) => {
+          if (!target) return;
+          const source = event.currentTarget as HTMLElement;
+          if (opensQuickBoost) this.adjustQuickBoost(source, { field, direction });
+          else if (boostShortcut) this.openDialog("boost", source, { step: { field, direction } });
           else void host._adjustClimateCardTarget(c.entityId, field, direction, true);
         }}>${symbol}</button>`;
     };
     return html`<div class="target-stepper" role="group" aria-label=${label}>
       ${step(-1)}
       <div class="setpoint" aria-live="polite">${field !== "temperature" ? html`<small>${host._t(field === "target_temp_low" ? "minimumShort" : "maximumShort")}</small>` : nothing}
-        <strong>${value === undefined ? "—" : html`${this.number(host, value)}<span>${unit}</span>`}</strong>
+        <strong>${value === undefined ? "—" : html`${this.number(host, value)}<span>${host._temperatureUnit(c.entityId)}</span>`}</strong>
       </div>
       ${step(1)}
     </div>`;
   }
 
-  private canStartBoostFromStep(host: VelairViewHost, c: EverydayContext, field: ClimateCardTargetField): boolean {
-    return host._config.everyday_boost_from_temperature_buttons === true
-      && c.canBoost && !c.override && c.boostModes.includes(c.mode) && climateCardKeepsAutomatic(c.zone)
-      && everydayClimateConfiguredActions(host._config).some(action => action.type === "boost" && action.enabled !== false)
+  private usesBoostFromStep(host: VelairViewHost, c: EverydayContext): boolean {
+    return c.owner === "automatic" && everydayTemperatureButtons(host._config) !== "policy";
+  }
+
+  private canStartBoostFromStep(c: EverydayContext, field: ClimateCardTargetField): boolean {
+    return c.canBoost && !c.override && c.boostModes.includes(c.mode)
       && targetFormatsForEntity(c.data, c.entityId, c.device, c.mode).formats.includes(field === "temperature" ? "single" : "range");
+  }
+
+  private steppedTarget(host: VelairViewHost, c: EverydayContext, step: TemperatureStep, target?: ClimateCardTarget): ClimateCardTarget | undefined {
+    const native = climateCardNativeTargetState(c.device);
+    if (!native) return undefined;
+    const state = target ? { ...native, attributes: { ...native.attributes,
+      ...(target.kind === "single" ? { temperature: target.temperature } : { target_temp_low: target.low, target_temp_high: target.high }),
+    } } : native;
+    const payload = climateCardTargetPayload(state, step.field, step.direction, host._temperatureUnit(c.entityId),
+      host._entityTemperatureStep(c.entityId), c.zone?.target_format_policy);
+    if (!payload) return undefined;
+    return step.field === "temperature" ? { kind: "single", temperature: payload.temperature }
+      : { kind: "range", low: payload.target_temp_low, high: payload.target_temp_high };
+  }
+
+  private quickBoostHost(draft: QuickBoostDraft): VelairViewHost | undefined {
+    const host = this.host;
+    if (!host || draft.entityId !== this.entityId || everydayTemperatureButtons(host._config) !== "quick-boost") return undefined;
+    const c = this.context(host, draft.entityId);
+    const field = draft.target.kind === "single" ? "temperature" : "target_temp_low";
+    return c.mode === draft.mode && this.usesBoostFromStep(host, c) && this.canStartBoostFromStep(c, field) ? host : undefined;
+  }
+
+  private adjustQuickBoost(source: HTMLElement, step: TemperatureStep): void {
+    const host = this.host;
+    const id = this.entityId;
+    if (!host || !id || this.busy || this.dialog || everydayTemperatureButtons(host._config) !== "quick-boost") return;
+    const c = this.context(host, id);
+    if (!this.usesBoostFromStep(host, c) || !this.canStartBoostFromStep(c, step.field)) return;
+    const draft = this.quickBoost?.entityId === id && this.quickBoost.mode === c.mode ? this.quickBoost : undefined;
+    const target = this.steppedTarget(host, c, step, draft?.target);
+    if (!target) return;
+    this.formError = undefined;
+    if (draft) {
+      this.quickBoost = { ...draft, target };
+      return;
+    }
+    const { min_minutes, max_minutes } = everydayQuickBoostSettings(host._config);
+    const minutes = Math.max(min_minutes, Math.min(60, max_minutes));
+    host._clearOverviewTimelineDetail();
+    this.quickBoost = { entityId: id, mode: c.mode, target, duration: everydayQuickBoostDuration(minutes), sliderMinutes: minutes, source };
+  }
+
+  private closeQuickBoost(restoreFocus = false): void {
+    const draft = this.quickBoost;
+    if (!draft) return;
+    this.quickBoost = undefined;
+    this.formError = undefined;
+    if (restoreFocus) void this.updateComplete.then(() => {
+      if (!this.isConnected || this.entityId !== draft.entityId || this.dialog || this.quickBoost) return;
+      if (draft.source.isConnected && !draft.source.matches(":disabled")) draft.source.focus();
+      else this.renderRoot.querySelector<HTMLElement>('button.override[data-kind="boost"], .direct-command:not(:disabled), [data-picker="commands"] summary')?.focus();
+    });
+  }
+
+  private readonly quickBoostKeydown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.key !== "Escape" || !this.quickBoost || this.busy
+      || this.renderRoot.querySelector(".choice-picker[open]")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeQuickBoost(true);
+  };
+
+  private readonly selectDurationText = (event: Event) => (event.currentTarget as HTMLInputElement).select();
+
+  private readonly selectDurationOnClick = (event: Event) => {
+    const input = event.currentTarget as HTMLInputElement;
+    input.select();
+    const value = input.value;
+    // WebKit can place the caret after the first tap's click handlers have run.
+    this.ownerDocument.defaultView?.requestAnimationFrame(() => {
+      if (this.shadowRoot?.activeElement === input && input.value === value
+        && (input.selectionStart !== 0 || input.selectionEnd !== value.length)) input.select();
+    });
+  };
+
+  private renderQuickBoost(host: VelairViewHost, c: EverydayContext, draft: QuickBoostDraft) {
+    const { min_minutes: min, max_minutes: max, step_minutes: step } = everydayQuickBoostSettings(host._config);
+    const minutes = everydayQuickBoostMinutes(draft.duration);
+    const valid = minutes !== undefined && minutes >= min && minutes <= max;
+    const end = valid && minutes > 0 ? new Date((this.now ?? host._currentTimelineNow()).getTime() + minutes * 60000) : undefined;
+    // The last slider stop is always the maximum, even when the interval is not a multiple of the step.
+    const last = Math.ceil((max - min) / step);
+    const toMinutes = (index: number) => Math.min(max, min + index * step);
+    const regular = Math.max(0, Math.min(last - 1, Math.round((draft.sliderMinutes - min) / step)));
+    const sliderValue = Math.abs(max - draft.sliderMinutes) <= Math.abs(toMinutes(regular) - draft.sliderMinutes) ? last : regular;
+    const hoursShort = host._t("everydayDurationHoursShort");
+    const minutesShort = host._t("everydayDurationMinutesShort");
+    const formatDuration = (total: number) => {
+      const hours = Math.floor(total / 60);
+      const minutes = total % 60;
+      if (!hours) return `${this.number(host, minutes, 0)} ${minutesShort}`;
+      const wholeHours = `${this.number(host, hours, 0)} ${hoursShort}`;
+      return minutes ? `${wholeHours} ${this.number(host, minutes, 0)} ${minutesShort}` : wholeHours;
+    };
+    const setDuration = (duration: EverydayQuickBoostDuration) => {
+      if (!this.quickBoost) return;
+      const parsed = everydayQuickBoostMinutes(duration);
+      const sliderMinutes = parsed !== undefined && parsed >= min && parsed <= max ? parsed : this.quickBoost.sliderMinutes;
+      this.quickBoost = { ...this.quickBoost, duration, sliderMinutes };
+      this.formError = undefined;
+    };
+    const setPart = (unit: EverydayDurationUnit, value: string) => {
+      const duration = this.quickBoost?.duration;
+      if (duration && duration[unit] !== value) setDuration({ ...duration, [unit]: value });
+    };
+    const durationKeydown = (event: KeyboardEvent, unit: EverydayDurationUnit) => {
+      if (event.isComposing || !this.quickBoost) return;
+      const input = event.currentTarget as HTMLInputElement;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (unit === "hours") this.renderRoot.querySelector<HTMLInputElement>('input[name="quick-boost-minutes"]')?.focus();
+        else input.blur();
+        return;
+      }
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      event.preventDefault();
+      const delta = (unit === "hours" ? 60 : 1) * (event.key === "ArrowUp" ? 1 : -1);
+      const next = Math.max(min, Math.min(max, this.quickBoost.sliderMinutes + delta));
+      setDuration(everydayQuickBoostDuration(next));
+      void this.updateComplete.then(() => {
+        if (this.shadowRoot?.activeElement === input) input.select();
+      });
+    };
+    const durationInput = (unit: EverydayDurationUnit, label: string, shortLabel: string) => html`<label>
+      <input type="text" inputmode="numeric" name=${`quick-boost-${unit}`}
+        enterkeyhint=${unit === "hours" ? "next" : "done"} maxlength=${unit === "hours" ? 3 : 2}
+        .value=${live(draft.duration[unit])} aria-label=${label} aria-invalid=${String(!valid)}
+        aria-describedby=${valid ? nothing : "quick-boost-duration-error"} ?disabled=${c.busy}
+        @focus=${this.selectDurationText} @click=${this.selectDurationOnClick}
+        @input=${(event: Event) => setPart(unit, (event.currentTarget as HTMLInputElement).value)}
+        @blur=${(event: FocusEvent) => { if (!(event.currentTarget as HTMLInputElement).value) setPart(unit, "0"); }}
+        @keydown=${(event: KeyboardEvent) => durationKeydown(event, unit)}>
+      <span aria-hidden="true">${shortLabel}</span>
+    </label>`;
+    return html`<form id="quick-boost" class="quick-boost" aria-labelledby="quick-boost-title" aria-busy=${String(c.busy)} novalidate
+      @submit=${(event: SubmitEvent) => { event.preventDefault(); void this.applyQuickBoost(); }}>
+      <div class="quick-boost-header">
+        <strong id="quick-boost-title"><ha-icon icon="mdi:lightning-bolt" aria-hidden="true"></ha-icon>${host._t("everydayQuickBoost")}</strong>
+        <div class="quick-boost-duration" role="group" aria-label=${host._t("everydayQuickBoostDuration")} ?data-invalid=${!valid}>
+          ${durationInput("hours", host._t("everydayDurationHours"), hoursShort)}
+          ${durationInput("minutes", host._t("everydayDurationMinutes"), minutesShort)}
+        </div>
+      </div>
+      ${last > 0 ? html`<div class="quick-boost-slider">
+        <input class="quick-boost-range" type="range" min="0" max=${last} step="1" .value=${live(String(sliderValue))}
+          style=${`--quick-boost-progress: ${sliderValue / last * 100}%`}
+          aria-label=${host._t("everydayQuickBoostSlider")} aria-valuetext=${formatDuration(toMinutes(sliderValue))}
+          ?disabled=${c.busy}
+          @input=${(event: Event) => setDuration(everydayQuickBoostDuration(toMinutes((event.currentTarget as HTMLInputElement).valueAsNumber)))}>
+        <div class="quick-boost-limits" aria-hidden="true"><span>${formatDuration(min)}</span><span>${formatDuration(max)}</span></div>
+      </div>` : nothing}
+      ${!valid ? html`<small id="quick-boost-duration-error" class="field-error" role="status">${host._t("everydayQuickBoostDurationRange", {
+        min: formatDuration(min), max: formatDuration(max),
+      })}</small>` : nothing}
+      <div class="quick-boost-footer">
+        ${end ? html`<span class="quick-boost-end">${host._t("everydayAppliesUntil", { time: this.eventTime(host, end.toISOString()) })}</span>` : nothing}
+        <div class="quick-boost-actions">
+          <button type="button" ?disabled=${c.busy} @click=${() => this.closeQuickBoost(true)}>${host._t("everydayQuickBoostDiscard")}</button>
+          <button type="submit" class="quick-boost-apply" ?disabled=${c.busy || !end}>${host._t("apply")}</button>
+        </div>
+      </div>
+      ${this.formError ? html`<small class="field-error" role="alert">${this.formError}</small>` : nothing}
+    </form>`;
+  }
+
+  private async applyQuickBoost(): Promise<void> {
+    const draft = this.quickBoost;
+    if (!draft || this.busy) return;
+    const host = this.quickBoostHost(draft);
+    if (!host) { this.closeQuickBoost(true); return; }
+    const { min_minutes, max_minutes } = everydayQuickBoostSettings(host._config);
+    const minutes = everydayQuickBoostMinutes(draft.duration);
+    if (minutes === undefined || minutes < Math.max(1, min_minutes) || minutes > max_minutes) return;
+
+    this.busy = true;
+    this.formError = undefined;
+    try {
+      host._cancelClimateCardBoost();
+      host._openClimateCardBoost(draft.entityId);
+      if (host._climateCardBoost?.entityId !== draft.entityId) return;
+      host._updateClimateCardBoostOption("hvacMode", draft.mode);
+      host._updateClimateCardBoostOption("targetKind", draft.target.kind);
+      if (draft.target.kind === "single") host._updateClimateCardBoost("target", String(draft.target.temperature));
+      else {
+        host._updateClimateCardBoost("low", String(draft.target.low));
+        host._updateClimateCardBoost("high", String(draft.target.high));
+      }
+      host._updateClimateCardBoost("durationMinutes", String(minutes));
+      await host._runClimateCardService("boost", draft.entityId);
+      if (this.quickBoost !== draft) return;
+      if (host._error) this.formError = host._error;
+      else this.closeQuickBoost(true);
+    } catch (error) {
+      if (this.quickBoost === draft) this.formError = error instanceof Error ? error.message : host._t("climateCardActionFailed");
+    } finally {
+      host._cancelClimateCardBoost();
+      this.busy = false;
+    }
   }
 
   private renderMeasurements(host: VelairViewHost, c: EverydayContext) {
@@ -583,7 +816,12 @@ export class VelairEverydayClimate extends LitElement {
     const errorIssues = [...(diagnostics?.overall?.issues ?? []), ...units.flatMap(unit => unit?.issues ?? [])]
       .filter(issue => issue.severity === "error");
     const hasError = errorIssues.length > 0 || units.some(unit => unit?.status === "error");
-    if (assist?.status !== "assisting" && assist?.status !== "holding" && !preparing && !hasError && !override) return nothing;
+    const windows = everydayWindowIndicatorsEnabled(config) ? climateCardWindows(c.hass, everydayWindowEntities(config, c.entityId)) : [];
+    const open = config.everyday_show_open_windows === true
+      ? windows.filter(window => window.state === "open").map(window => window.name) : [];
+    const closed = config.everyday_show_closed_windows === true
+      ? windows.filter(window => window.state === "closed").map(window => window.name) : [];
+    if (assist?.status !== "assisting" && assist?.status !== "holding" && !preparing && !hasError && !override && !open.length && !closed.length) return nothing;
     return html`<div class="indicators">
       ${assist?.status === "assisting" || assist?.status === "holding" ? this.help(`${c.helpPrefix}assist`, "mdi:thermometer-auto",
         `${host._t("roomSensorAssistBadge")} · ${host._t(assist.status === "assisting" ? "climateCardRoomAssistAssisting" : "climateCardRoomAssistHolding")}`, "info") : nothing}
@@ -594,20 +832,32 @@ export class VelairEverydayClimate extends LitElement {
           issues: [...new Set(errorIssues.map(issue => issueText(host, issue.code)))].join(" · ") })
         : host._t("diagnosticsStatusError"), "bad") : nothing}
       ${override ? this.renderOverride(host, c, override) : nothing}
+      ${open.length ? this.renderWindowIndicator(host, c, "open", open) : nothing}
+      ${closed.length ? this.renderWindowIndicator(host, c, "closed", closed) : nothing}
     </div>`;
   }
 
-  private help(id: string, icon: string, label: string, tone: string) {
+  private renderWindowIndicator(host: VelairViewHost, c: EverydayContext, state: "open" | "closed", names: string[]) {
+    const icon = html`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d=${WINDOW_ICON_PATHS[state]}></path>
+    </svg>`;
+    const count = host._t(state === "open" ? "climateCardWindowsOpen" : "climateCardWindowsClosed", { count: names.length });
+    return this.help(`${c.helpPrefix}windows-${state}`, icon, `${host._t("everydayWindowContacts")} · ${count}`,
+      state === "open" ? "warning" : "muted", names);
+  }
+
+  private help(id: string, icon: string | TemplateResult, label: string, tone: string, windowNames?: readonly string[]) {
     const buttonId = `${id}-trigger`;
-    return html`<span class="indicator">
+    return html`<span class="indicator" ?data-window-indicator=${Boolean(windowNames)}>
       <button class="indicator-button" data-tone=${tone} id=${buttonId} type="button" aria-label=${label}
-        aria-controls=${id} aria-expanded="false" @focus=${inlineHelpAnchorHandlers.focus}
+        aria-controls=${id} aria-describedby=${windowNames ? id : nothing} aria-expanded="false" @focus=${inlineHelpAnchorHandlers.focus}
         @focusout=${inlineHelpAnchorHandlers.focusout} @pointerenter=${inlineHelpAnchorHandlers.pointerenter}
         @pointerleave=${inlineHelpAnchorHandlers.pointerleave} @pointercancel=${inlineHelpAnchorHandlers.pointercancel}
         @click=${inlineHelpAnchorHandlers.click} @keydown=${inlineHelpAnchorHandlers.keydown}>
-        <ha-icon icon=${icon} aria-hidden="true"></ha-icon>
+        ${typeof icon === "string" ? html`<ha-icon icon=${icon} aria-hidden="true"></ha-icon>` : icon}
+        ${windowNames ? html`<span aria-hidden="true">${windowNames.length}</span>` : nothing}
       </button>
-      ${renderInlineHelpTooltip(id, buttonId, label)}
+      ${renderInlineHelpTooltip(id, windowNames ? undefined : buttonId, windowNames ?? label)}
     </span>`;
   }
 
@@ -617,10 +867,22 @@ export class VelairEverydayClimate extends LitElement {
     const content = html`<ha-icon icon=${ACTION_ICONS[kind]} aria-hidden="true"></ha-icon>
       <strong>${host._t(kind === "pause" ? "pauseActive" : ACTION_LABELS[kind])}</strong>
       ${until ? html`<span>${this.eventTime(host, until)}</span>` : nothing}`;
-    return enabled ? html`<button class="override" type="button" data-kind=${kind} aria-haspopup="dialog"
+    const indicator = enabled ? html`<button class="override" type="button" data-kind=${kind} aria-haspopup="dialog"
         @click=${(event: MouseEvent) => this.openDialog(kind, event.currentTarget as HTMLElement)}>
       ${content}<ha-icon class="chevron" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
     </button>` : html`<span class="override" data-kind=${kind}>${content}</span>`;
+    const isBoost = kind === "boost";
+    const isEverydayPause = kind === "pause" && c.localPause;
+    if (c.owner === "external" || (!isBoost && !isEverydayPause)) return indicator;
+    const actionLabel = host._t(isBoost ? "cancelBoost" : "resume");
+    const runAction = () => isBoost
+      ? host._runClimateCardService("cancel-boost", c.entityId)
+      : host._runClimateCardService("resume", c.entityId, { pauseId: EVERYDAY_CLIMATE_PAUSE_ID });
+    return html`<span class="override-chip" data-kind=${kind}>
+      ${indicator}
+      <button class="override-action" type="button" aria-label=${actionLabel} title=${actionLabel} ?disabled=${c.busy}
+        @click=${runAction}></button>
+    </span>`;
   }
 
   private renderMode(host: VelairViewHost, c: EverydayContext) {
@@ -635,15 +897,16 @@ export class VelairEverydayClimate extends LitElement {
     const showPicker = editable && modes.some(mode => mode !== c.mode);
     const helpId = policyLocked && showPicker ? `${c.helpPrefix}${MODE_POLICY_HELP_ID}` : undefined;
     const tone = c.action === "cooling" ? "cool" : c.action === "heating" || c.action === "preheating" ? "heat" : "muted";
-    return html`<div class="mode">
-      ${this.help(`${c.helpPrefix}operation`, climateCardModeIcon(c.mode), host._hvacActionLabel(c.action), tone)}
+    const activityLabel = host._hvacActionLabel(c.action);
+    return html`<div class="mode" ?data-editable=${showPicker} data-tone=${tone}>
       ${showPicker ? this.renderModePicker(
-        host, c.mode, [...new Set([c.mode, ...modes])], (requested, trigger) => {
+        host, c.mode, modes.includes(c.mode) ? [c.mode, ...modes.filter(mode => mode !== c.mode)] : modes, (requested, trigger) => {
+          if (!this.context(host, c.entityId).modes.includes(requested)) return;
           if (policyLocked) showInlineHelp(trigger);
           else if (c.owner === "manual") void host._setClimateCardHvacMode(c.entityId, requested);
           else this.openDialog(requested === "off" ? "manual" : "boost", trigger, { mode: requested });
-        }, { inDialog: false, helpId },
-      ) : html`<span>${modeLabel}</span>`}
+        }, { inDialog: false, helpId, triggerTitle: activityLabel },
+      ) : html`${this.help(`${c.helpPrefix}operation`, climateCardModeIcon(c.mode), activityLabel, tone)}<span>${modeLabel}</span>`}
       ${helpId ? renderInlineHelpTooltip(helpId, `${helpId}-trigger`, host._t("everydayKeepAutomaticModeHelp", {
         policy: host._t("externalChangeKeepAutomatic"),
         manual: host._t("manualAdjustment"),
@@ -662,10 +925,12 @@ export class VelairEverydayClimate extends LitElement {
     selected: string,
     modes: string[],
     choose: (mode: string, trigger: HTMLElement) => void,
-    options: Pick<ChoicePicker<string>, "inDialog" | "disabled" | "helpId">,
+    options: Pick<ChoicePicker<string>, "inDialog" | "disabled" | "helpId" | "triggerTitle">,
   ) {
     return this.renderChoicePicker({
       id: "mode", label: host._t("mode"), value: selected, choose, ...options,
+      triggerIcon: options.inDialog === false ? climateCardModeIcon(selected) : undefined,
+      currentLabel: selected ? host._modeLabel(selected) : host._t("everydayChooseHvacMode"),
       choices: modes.map(mode => ({
         value: mode, label: mode ? host._modeLabel(mode) : host._t("keepMode"),
         icon: mode ? climateCardModeIcon(mode) : "mdi:sync",
@@ -674,7 +939,8 @@ export class VelairEverydayClimate extends LitElement {
   }
 
   private renderCommands(host: VelairViewHost, c: EverydayContext) {
-    const actions = everydayClimateConfiguredActions(host._config);
+    const configured = everydayClimateConfiguredActions(host._config);
+    const actions = this.canRunScripts(host, c.data) ? configured : configured.filter(action => action.type !== "script");
     const builtInsAvailable = c.owner !== "external" && (c.available || c.localPause || c.override?.kind === "boost");
     const choices = actions.flatMap((action, index): Choice<string>[] => {
       if (action.type === "script") {
@@ -705,7 +971,9 @@ export class VelairEverydayClimate extends LitElement {
       }
       const index = Number(value.slice("script-".length));
       const action = actions[index];
-      if (action?.type === "script") void host._runClimateCardScriptAction(action, index);
+      if (action?.type === "script" && this.canRunScripts(host, this.data ?? host._data)) {
+        void host._runClimateCardScriptAction(action, index);
+      }
     };
     if (actions.filter(action => action.type === "script" || action.enabled !== false).length === 1) {
       return html`<button class="direct-command" type="button"
@@ -725,11 +993,16 @@ export class VelairEverydayClimate extends LitElement {
     });
   }
 
+  private canRunScripts(host: VelairViewHost, data: ScheduleResponse | undefined): boolean {
+    return !everydayHasModeRestrictions(host._config, this.entityIds.map(id => controlUnitId(data, id)));
+  }
+
   private renderChoicePicker<Value extends string>({
-    id, label, value, choices, choose, triggerIcon, inDialog = true, disabled = false, helpId,
+    id, label, value, currentLabel, choices, choose, triggerIcon, triggerTitle, inDialog = true, disabled = false, helpId,
   }: ChoicePicker<Value>) {
     const selected = choices.find(choice => choice.value === value);
-    const triggerLabel = selected?.shortLabel ?? selected?.label ?? value;
+    const selectedLabel = selected?.label ?? currentLabel;
+    const triggerLabel = selected?.shortLabel ?? selectedLabel ?? value;
     const popover = inDialog && this.ownerDocument.defaultView?.HTMLElement.prototype.showPopover ? "manual" : nothing;
     return html`<details class="choice-picker" data-picker=${id} ?data-in-dialog=${inDialog}
       @focusout=${(event: FocusEvent) => {
@@ -738,7 +1011,8 @@ export class VelairEverydayClimate extends LitElement {
       }}
       @keydown=${this.handleChoicePickerKey}>
       <summary id=${helpId ? `${helpId}-trigger` : nothing} aria-describedby=${helpId ?? nothing}
-        aria-label=${selected ? `${label} · ${selected.label}` : label}
+        title=${triggerTitle ?? nothing} aria-description=${triggerTitle ?? nothing}
+        aria-label=${selectedLabel ? `${label} · ${selectedLabel}` : label}
         aria-disabled=${String(disabled)} tabindex=${disabled ? -1 : nothing}
         @click=${(event: MouseEvent) => {
           event.preventDefault();
@@ -749,14 +1023,16 @@ export class VelairEverydayClimate extends LitElement {
           this.setChoiceOpen(picker, !picker.open);
         }}>
         ${inDialog && selected?.icon ? html`<ha-icon class="choice-icon" data-value=${value} icon=${selected.icon} aria-hidden="true"></ha-icon>` : nothing}
-        ${triggerIcon ? html`<ha-icon class="choice-trigger-icon" icon=${triggerIcon} aria-hidden="true"></ha-icon><span>${label}</span>`
-          : html`<span>${triggerLabel}</span><ha-icon class="chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>`}
+        ${triggerIcon ? html`<ha-icon class="choice-trigger-icon" icon=${triggerIcon} aria-hidden="true"></ha-icon>` : nothing}
+        <span class="choice-trigger-label">${triggerLabel ?? label}</span>
+        <ha-icon class="chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
       </summary>
       <div class="choice-options" role="group" aria-label=${label} popover=${popover}>
+        ${triggerTitle ? html`<span class="choice-status">${triggerTitle}</span>` : nothing}
         ${choices.map(choice => html`<button class="selection-row" type="button" data-value=${choice.value}
           title=${choice.title ?? nothing} style=${choice.color ? `--choice-icon-color:${choice.color}` : nothing}
           aria-current=${choice.value === value ? "true" : nothing} ?data-icon=${Boolean(choice.icon)}
-          ?disabled=${disabled || choice.disabled === true} @click=${(event: Event) => {
+          ?disabled=${disabled || choice.disabled === true} @mousedown=${this.preserveChoiceFocus} @click=${(event: Event) => {
             const picker = (event.currentTarget as HTMLElement).closest<HTMLDetailsElement>("details")!;
             const trigger = picker.querySelector<HTMLElement>("summary")!;
             this.setChoiceOpen(picker, false);
@@ -770,6 +1046,11 @@ export class VelairEverydayClimate extends LitElement {
       </div>
     </details>`;
   }
+
+  private readonly preserveChoiceFocus = (event: MouseEvent) => {
+    // WebKit may move focus out of the picker on a tap before delivering its click.
+    if (event.button === 0) event.preventDefault();
+  };
 
   private setChoiceOpen(picker: HTMLDetailsElement, open: boolean) {
     if (picker.open === open) return;
@@ -795,7 +1076,8 @@ export class VelairEverydayClimate extends LitElement {
     const below = Math.min(viewport.innerHeight, card.bottom) - bounds.bottom;
     const above = bounds.top - Math.max(0, card.top);
     const rowHeight = viewport.matchMedia?.("(pointer: coarse)")?.matches ? 44 : 38;
-    const opensUp = below < Math.min(232, count * (rowHeight + 3) + 20) && above > below;
+    const statusHeight = picker.querySelector(".choice-status") ? 26 : 0;
+    const opensUp = below < Math.min(232, count * (rowHeight + 3) + 20 + statusHeight) && above > below;
     picker.toggleAttribute("data-opens-up", opensUp);
     picker.style.setProperty("--choice-menu-height", `${Math.max(0, Math.min(232, (opensUp ? above : below) - 12))}px`);
     const center = (bounds.left + bounds.right) / 2;
@@ -867,7 +1149,7 @@ export class VelairEverydayClimate extends LitElement {
     const timeZone = c.hass?.config?.time_zone;
     const marker = host._config.everyday_show_current_time !== false ? timelineNowMarker(now, timeZone) : undefined;
     const schedule = effectiveClimateSchedule(c.data, c.entityId);
-    return html`<section class="timeline" aria-label=${host._t("todayTimeline")} @click=${this.refreshTimelineDetail}
+    return html`<section class="timeline overview-timeline-fit-labels" aria-label=${host._t("todayTimeline")} @click=${this.refreshTimelineDetail}
       @keydown=${(event: KeyboardEvent) => {
         if (event.key !== "Escape" || !host._overviewTimelineDetail) return;
         host._clearOverviewTimelineDetail();
@@ -954,16 +1236,15 @@ export class VelairEverydayClimate extends LitElement {
     if (!host || !entityId || this.busy) return;
     const c = this.context(host, entityId);
     const { mode: requestedMode, step: temperatureStep } = options;
+    if (requestedMode && !c.modes.includes(requestedMode)) return;
     let proposedTarget: ClimateCardTarget | undefined;
     if (temperatureStep) {
-      const { field, direction } = temperatureStep;
-      if (!this.canStartBoostFromStep(host, c, field)) return;
-      const target = climateCardTargetPayload(climateCardNativeTargetState(c.device), field, direction,
-        host._temperatureUnit(entityId), host._entityTemperatureStep(entityId), c.zone?.target_format_policy);
-      if (!target) return;
-      proposedTarget = field === "temperature" ? { kind: "single", temperature: target.temperature }
-        : { kind: "range", low: target.target_temp_low, high: target.target_temp_high };
+      if (!this.usesBoostFromStep(host, c) || everydayTemperatureButtons(host._config) !== "boost"
+        || !this.canStartBoostFromStep(c, temperatureStep.field)) return;
+      proposedTarget = this.steppedTarget(host, c, temperatureStep);
+      if (!proposedTarget) return;
     }
+    this.closeQuickBoost();
     dismissInlineHelpWithin(this);
     this.thermostatSwipe.resetGesture();
     this.clearThermostatMotion();
@@ -983,10 +1264,11 @@ export class VelairEverydayClimate extends LitElement {
     if (page === "boost" && c.canBoost) {
       host._openClimateCardBoost(entityId);
       const current = proposedTarget ?? this.targetForDisplay(c);
-      const mode = requestedMode
-        ?? (c.override?.kind === "boost" ? c.runtime?.target_hvac_mode ?? c.runtime?.hvac_mode : undefined)
-        ?? (c.boostModes.includes(c.mode) ? c.mode : c.boostModes[0]);
-      if (mode && c.boostModes.includes(mode)) host._updateClimateCardBoostOption("hvacMode", mode);
+      const activeMode = c.override?.kind === "boost" ? c.runtime?.target_hvac_mode ?? c.runtime?.hvac_mode : undefined;
+      const preferredMode = requestedMode ?? activeMode ?? c.mode;
+      const fallbackMode = c.restrictedModes || activeMode ? undefined : c.boostModes[0];
+      const mode = c.boostModes.includes(preferredMode) ? preferredMode : fallbackMode;
+      if (mode) host._updateClimateCardBoostOption("hvacMode", mode);
       if (proposedTarget) host._updateClimateCardBoostOption("targetKind", proposedTarget.kind);
       const { temperature, target_temp_low: low, target_temp_high: high } = c.state?.attributes ?? {};
       const draftValue = (value?: number | null) => typeof value === "number" && Number.isFinite(value)
@@ -1126,8 +1408,9 @@ export class VelairEverydayClimate extends LitElement {
         <header class="dialog-header">
           <span class="dialog-symbol" aria-hidden="true"><ha-icon icon=${ACTION_ICONS[page]}></ha-icon></span>
           <div class="dialog-heading"><p>${name}</p><h3 id="dialog-title" tabindex="-1">${title}</h3></div>
-          <button type="button" class="dialog-close" aria-label=${host._t("close")} ?disabled=${this.busy}
-            @click=${() => this.closeDialog()}><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button>
+          <button type="button" class="dialog-close" aria-label=${host._t("close")}
+            ?disabled=${page === "boost" ? c.busy : this.busy}
+            @click=${page === "boost" ? this.back : () => this.closeDialog()}><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon></button>
         </header>
         ${this.renderDialogBody(host, c, page)}
     </dialog>`;
@@ -1161,9 +1444,9 @@ export class VelairEverydayClimate extends LitElement {
     }) : undefined;
     const timeError = showDuration && !indefinite && minutes === undefined;
     const boostAlreadyActive = this.boostFromTemperatureStep && c.override?.kind === "boost";
-    const canApply = page === "boost" ? Boolean(boost && c.canBoost && !boostAlreadyActive && !boostError && !timeError)
+    const canApply = page === "boost" ? Boolean(boost && this.canApplyBoostMode(c, boost.hvacMode) && !boostAlreadyActive && !boostError && !timeError)
       : page === "pause" ? c.localPause || Boolean(pause && c.canPause && !timeError)
-        : c.canEnterManual || c.canResumeManual;
+        : c.canResumeManual || (c.canEnterManual && (!this.turnOff || c.modes.includes("off")));
     const label: TranslationKey = page === "manual" ? c.owner === "manual" ? "resumeAutomaticControl" : this.turnOff ? "off" : "manualAdjustment"
       : page === "pause" && c.localPause ? "resume" : "apply";
     const summary = page === "manual"
@@ -1173,8 +1456,10 @@ export class VelairEverydayClimate extends LitElement {
     const end = minutes === undefined || indefinite ? undefined
       : new Date((this.now ?? host._currentTimelineNow()).getTime() + minutes * 60000).toISOString();
     const canCancelBoost = page === "boost" && c.override?.kind === "boost" && !this.boostFromTemperatureStep;
+    const showApply = Boolean(boost || pause || page === "manual" || c.localPause && page === "pause");
     const formats = boost ? targetFormatsForEntity(c.data, c.entityId, c.device, boost.hvacMode) : undefined;
-    const singleBoostMode = c.boostModes.length === 1 && boost?.hvacMode === c.boostModes[0] ? boost.hvacMode : undefined;
+    const selectedBoostMode = boost?.hvacMode && c.boostModes.includes(boost.hvacMode) ? boost.hvacMode : "";
+    const singleBoostMode = c.boostModes.length === 1 ? selectedBoostMode : "";
     return html`<form class="adjustment" novalidate @submit=${(event: SubmitEvent) => {
       event.preventDefault();
       if (this.boostFromTemperatureStep && this.context(host, c.entityId).override?.kind === "boost") return;
@@ -1226,13 +1511,13 @@ export class VelairEverydayClimate extends LitElement {
         ${singleBoostMode ? html`<span class="boost-mode">
           <ha-icon class="choice-icon" data-value=${singleBoostMode} icon=${climateCardModeIcon(singleBoostMode)} aria-hidden="true"></ha-icon>
           <span>${host._modeLabel(singleBoostMode)}</span>
-        </span>` : this.renderModePicker(host, boost.hvacMode ?? "", ["", ...c.boostModes], mode => {
+        </span>` : this.renderModePicker(host, selectedBoostMode, c.restrictedModes ? c.boostModes : ["", ...c.boostModes], mode => {
           host._updateClimateCardBoostOption("hvacMode", mode);
           this.requestUpdate();
         }, { inDialog: true, disabled: c.busy })}
       </div>` : nothing}
       ${pause ? html`<div class="field"><span class="field-label">${host._t("profilePauseAction")}</span>
-        ${this.renderChoicePicker({
+        ${c.pauseCanTurnOff ? this.renderChoicePicker({
           id: "pause-action", label: host._t("profilePauseAction"), value: pause.action, disabled: c.busy,
           choices: [
             { value: "none", label: host._t("profilePauseKeep") },
@@ -1242,9 +1527,9 @@ export class VelairEverydayClimate extends LitElement {
             host._updateClimateCardPause("action", action);
             this.requestUpdate();
           },
-        })}
+        }) : html`<span>${host._t("profilePauseKeep")}</span>`}
       </div>` : nothing}
-      ${showDuration ? this.renderDuration(host, c, indefinite, timeError) : nothing}
+      ${showDuration ? this.renderDuration(host, c, indefinite, timeError, page === "boost") : nothing}
       ${pause ? html`<label class="indefinite"><input type="checkbox" .checked=${indefinite} ?disabled=${c.busy}
           @change=${(event: Event) => {
             host._updateClimateCardPause("indefinite", (event.currentTarget as HTMLInputElement).checked);
@@ -1262,13 +1547,12 @@ export class VelairEverydayClimate extends LitElement {
       </p>` : nothing}
       ${this.formError ? html`<p class="field-error" role="alert">${this.formError}</p>` : nothing}
       </div>
-      <footer class="form-actions">
-        <button type="button" ?disabled=${c.busy} @click=${this.back}>${host._t("cancel")}</button>
+      ${page !== "boost" || canCancelBoost || showApply ? html`<footer class="form-actions">
+        ${page !== "boost" ? html`<button type="button" ?disabled=${c.busy} @click=${this.back}>${host._t("cancel")}</button>` : nothing}
         ${canCancelBoost ? html`<button type="button" class="stop" ?disabled=${c.busy}
           @click=${() => void this.runAction(host, () => host._runClimateCardService("cancel-boost", c.entityId))}>${host._t("cancelBoost")}</button>` : nothing}
-        ${boost || pause || page === "manual" || c.localPause && page === "pause"
-          ? html`<button type="submit" class="apply" ?disabled=${!canApply || c.busy}>${host._t(label)}</button>` : nothing}
-      </footer>
+        ${showApply ? html`<button type="submit" class="apply" ?disabled=${!canApply || c.busy}>${host._t(label)}</button>` : nothing}
+      </footer>` : nothing}
     </form>`;
   }
 
@@ -1298,7 +1582,7 @@ export class VelairEverydayClimate extends LitElement {
     </div>`;
   }
 
-  private renderDuration(host: VelairViewHost, c: EverydayContext, inactive: boolean, invalid: boolean) {
+  private renderDuration(host: VelairViewHost, c: EverydayContext, inactive: boolean, invalid: boolean, isBoost: boolean) {
     const hoursShort = host._t("everydayDurationHoursShort");
     const minutesShort = host._t("everydayDurationMinutesShort");
     const disabled = c.busy || inactive;
@@ -1307,6 +1591,7 @@ export class VelairEverydayClimate extends LitElement {
       <div class="duration">
         <input id="duration-amount" type="text" .value=${live(this.durationAmount)}
           inputmode=${this.durationUnit === "hours" ? "decimal" : "numeric"} ?disabled=${disabled}
+          @focus=${isBoost ? this.selectDurationText : nothing} @click=${isBoost ? this.selectDurationOnClick : nothing}
           aria-invalid=${String(invalid)} @input=${(event: Event) => { this.durationAmount = (event.currentTarget as HTMLInputElement).value; }}>
         ${this.renderChoicePicker<EverydayDurationUnit>({
           id: "duration-unit", label: host._t("everydayDurationUnit"), value: this.durationUnit, disabled,
@@ -1325,13 +1610,21 @@ export class VelairEverydayClimate extends LitElement {
     </div>`;
   }
 
+  private canApplyBoostMode(c: EverydayContext, mode: string | undefined): boolean {
+    // An implicit Boost mode can turn an off thermostat on in its first supported mode.
+    return c.canBoost && (mode ? c.boostModes.includes(mode) : !c.restrictedModes);
+  }
+
   private applyAction(host: VelairViewHost, c: EverydayContext, page: Action, minutes?: number, offset?: number) {
     const id = c.entityId;
     if (page === "boost" && minutes !== undefined) {
+      const boost = host._climateCardBoost;
+      if (!boost || !this.canApplyBoostMode(this.context(host, id), boost.hvacMode)) return;
       host._updateClimateCardBoost("durationMinutes", String(minutes));
       return this.runAction(host, () => host._runClimateCardService("boost", id, { temperatureOffset: offset }));
     }
     if (page === "pause") {
+      if (!c.localPause && !this.context(host, id).pauseCanTurnOff) host._updateClimateCardPause("action", "none");
       if (minutes !== undefined && !c.localPause) host._updateClimateCardPause("durationMinutes", String(minutes));
       return this.runAction(host, () => host._runClimateCardService(c.localPause ? "resume" : "pause", id,
         { pauseId: EVERYDAY_CLIMATE_PAUSE_ID }));
@@ -1340,8 +1633,9 @@ export class VelairEverydayClimate extends LitElement {
       return this.runAction(host, async () => {
         if (c.owner === "manual") await host._resumeAutomaticControl(id);
         else {
+          if (this.turnOff && !this.context(host, id).modes.includes("off")) return;
           await host._enterManualAdjustment(id);
-          if (this.turnOff && !host._error) await host._setClimateCardHvacMode(id, "off");
+          if (this.turnOff && !host._error && this.context(host, id).modes.includes("off")) await host._setClimateCardHvacMode(id, "off");
         }
       });
     }

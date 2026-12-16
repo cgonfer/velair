@@ -1,4 +1,4 @@
-import { controlUnitId, controlUnitIds, controlUnitName, controlUnitLabel, everydayClimateEntityIds, filteredPhysicalClimateIds } from "../domain/control-units";
+import { controlUnitId, controlUnitIds, controlUnitName, controlUnitLabel, controlUnitState, everydayClimateEntityIds, filteredPhysicalClimateIds } from "../domain/control-units";
 import { acquireLovelaceScheduleSession } from "../controllers/lovelace-schedule-sessions";
 import { rawScheduleHass } from "../controllers/panel-schedule-session";
 import { isRuntimeScheduleSnapshot } from "../controllers/schedule-runtime-updates";
@@ -8,7 +8,14 @@ import { repeat } from "lit/directives/repeat.js";
 import { LOVELACE_CARD_VIEWS, WEEKDAYS } from "../constants";
 import { validClimateCardActionColor, validClimateCardActionIcon } from "../domain/climate-card-menu";
 import { climateCardConfiguredActions, everydayClimateConfiguredActions, EVERYDAY_CLIMATE_COMMANDS } from "../domain/climate-card-actions";
-import { everydayComfortHumidity, everydayHumidityEntity, everydayThermostatLayout, everydayThermostatName, everydayThermostatTransition } from "../domain/everyday-climate";
+import { climateCardPublishedHvacModes } from "../domain/climate-card-controls";
+import { entityArea } from "../domain/entity-name";
+import {
+  everydayComfortHumidity, everydayExcludedHvacModes, everydayHasModeRestrictions, everydayHumidityEntity,
+  everydayModeChangesEnabled, everydayQuickBoostSettings, everydayTemperatureButtons,
+  everydayThermostatLayout, everydayThermostatName, everydayThermostatTransition, everydayWindowEntities,
+  MAX_DURATION_MINUTES,
+} from "../domain/everyday-climate";
 import {
   DEFAULT_EVERYDAY_TIMELINE_COLOR, MAX_EVERYDAY_TIMELINE_RANGES, everydayTimelineLabels, everydayTimelineMergedRange,
   everydayTimelineRangeIndex, everydayTimelineTemperatureColors, everydayTimelineTemperatureUnit,
@@ -16,7 +23,7 @@ import {
 import { dateLocale } from "../domain/formatters";
 import { parseTemperatureInput } from "../domain/temperature-input";
 import { convertAbsoluteTemperature } from "../domain/temperature-units";
-import { languageFromHass, translate, weekdayName } from "../i18n";
+import { dictionaryLabel, languageFromHass, translate, weekdayName } from "../i18n";
 import { everydayTimelineColorStyles } from "../styles/everyday-timeline-colors";
 import { inlineHelpStyles } from "../styles/inline-help-styles";
 import { dismissDisconnectedInlineHelp, dismissInlineHelpWithin, renderInlineHelp } from "./inline-help";
@@ -26,6 +33,7 @@ import type {
   ClimateCardAction,
   ClimateCardCustomAction,
   EverydayClimateAction,
+  EverydayQuickBoostSettings,
   EverydayTimelineTemperatureColors,
   HomeAssistant,
   HassConnection,
@@ -78,6 +86,7 @@ type RoomAssistVisibilityField = typeof ROOM_ASSIST_VISIBILITY_FIELDS[number][0]
 type CardVisibilityField = ComfortVisibilityField | RoomAssistVisibilityField;
 type EditableClimateAction = ClimateCardAction | EverydayClimateAction;
 type TimelineRangeEdit = { kind: "add"; limit: string; color: string } | { kind: "remove"; index: number };
+type SensorOption = { id: string; label: string; context: string; areaId?: string };
 const BUILT_IN_CLIMATE_ACTIONS = {
   manual: { label: "overviewControlManual", icon: "mdi:hand-back-right-outline", toggle: "everydayShowManualAction" },
   boost: { label: "boost", icon: "mdi:lightning-bolt", toggle: "climateCardShowBoostAction" },
@@ -159,7 +168,7 @@ export class VelairCardEditor extends LitElement {
       if (this._scheduleData && isRuntimeScheduleSnapshot(data)) {
         if (this._selectedView() !== "climate-everyday") return;
         const sourceChanged = this._config.everyday_show_humidity !== false && this._selectedEntities().some(id =>
-          this._everydayHumidityAutomaticLabel(this._scheduleData, id) !== this._everydayHumidityAutomaticLabel(data, id));
+          this._everydayHumidityAutomaticSource(this._scheduleData, id).label !== this._everydayHumidityAutomaticSource(data, id).label);
         this._scheduleData = data;
         if (sourceChanged) this.requestUpdate();
         return;
@@ -197,6 +206,11 @@ export class VelairCardEditor extends LitElement {
     this._syncLiveScheduleSession(viewChanged);
     // Native option selectedness survives user changes; inserting/removing or
     // moving options can otherwise change the displayed choice after Lit binds it.
+    for (const select of this.renderRoot.querySelectorAll<HTMLSelectElement>(".climate-card-humidity-source select")) {
+      const thermostatId = select.dataset.entity;
+      const source = thermostatId ? everydayHumidityEntity(this._config, thermostatId) : this._config.climate_humidity_entity;
+      if (select.value !== (source ?? "")) select.value = source ?? "";
+    }
     const supplySelect = this.renderRoot.querySelector<HTMLSelectElement>(".supply-live-selector");
     const selectedSupply = this._config.supply_id ?? "";
     if (supplySelect && supplySelect.value !== selectedSupply) supplySelect.value = selectedSupply;
@@ -432,8 +446,8 @@ export class VelairCardEditor extends LitElement {
         ${this._renderClimateToggle("climateCardShowCurrentHumidity", "climate_show_current_humidity")}
         ${this._config.climate_show_current_humidity !== false ? html`<div class="nested-option climate-card-humidity-source"><label>
           <span>${this._t("climateCardHumiditySource")}</span>
-          ${this._renderHumiditySourceSelect(this._humiditySensorIds(), this._config.climate_humidity_entity,
-            value => this._setStringConfig("climate_humidity_entity", value))}
+          ${this._renderHumiditySourceSelect(this._humiditySensorOptions(), this._config.climate_humidity_entity,
+            value => this._setStringConfig("climate_humidity_entity", value), selected)}
           <small>${this._t("climateCardHumiditySourceDescription")}</small>
         </label></div>` : nothing}
         <label class="visibility-option"><input type="checkbox" .checked=${showOutdoor} ?disabled=${!temperatureSensors.length} @change=${(event: Event) => this._toggleClimateOutdoor(Boolean((event.currentTarget as HTMLInputElement).checked), temperatureSensors[0])}><span>${this._t("climateCardShowOutdoorTemperature")}</span></label>
@@ -497,7 +511,7 @@ export class VelairCardEditor extends LitElement {
 
   private _renderEverydaySection(section: string, title: TranslationKey, body: TemplateResult, initiallyOpen = false) {
     return html`<details class="climate-card-option-group" data-everyday-section=${section} ?open=${initiallyOpen}>
-      <summary><span class="section-label">${this._t(title)}</span><ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon></summary>
+      <summary><span id=${`everyday-${section}-heading`} class="section-label">${this._t(title)}</span><ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon></summary>
       <div class="climate-card-option-content">${body}</div>
     </details>`;
   }
@@ -523,6 +537,10 @@ export class VelairCardEditor extends LitElement {
         ${this._renderClimateToggle("everydayShowDiagnostics", "everyday_show_diagnostics")}
         ${this._renderClimateToggle("everydayShowOverride", "everyday_show_override")}
       `)}
+      ${this._renderEverydaySection("windows", "everydayWindowContacts", this._renderEverydayWindowOptions(selected))}
+      ${this._renderEverydaySection("mode", "everydayThermostatMode", this._renderEverydayModeOptions(selected))}
+      ${this._renderEverydaySection("temperature-buttons", "everydayTemperatureButtons", this._renderEverydayTemperatureButtons())}
+      ${this._renderClimateActionsGroup()}
       ${this._renderEverydaySection("timeline", "everydayTimelineAndNextEvent", html`
         ${this._renderClimateToggle("climateCardShowTimeline", "everyday_show_timeline")}
         ${showTimeline ? html`
@@ -531,10 +549,53 @@ export class VelairCardEditor extends LitElement {
         ` : nothing}
         ${this._renderClimateToggle("everydayShowNextEvent", "everyday_show_next_event")}
       `)}
-      ${this._renderClimateActionsGroup()}
-      ${this._renderClimateToggle("everydayAnimateBackground", "everyday_animate_background", false)}
-      ${this._renderClimateToggle("everydayLogoOpensPanel", "everyday_logo_opens_panel", false)}
+      ${this._renderEverydaySection("appearance", "everydayAppearanceAndFooter", html`
+        ${this._renderClimateToggle("everydayAnimateBackground", "everyday_animate_background", false)}
+        ${this._renderClimateToggle("everydayLogoOpensPanel", "everyday_logo_opens_panel", false)}
+      `)}
     </section>`;
+  }
+
+  private _renderEverydayModeOptions(selected: string[]) {
+    const editable = everydayModeChangesEnabled(this._config);
+    const units = new Map(selected.map(id => [controlUnitId(this._scheduleData, id), id]));
+    const language = languageFromHass(this.hass);
+    return html`<label><span>${this._t("everydayModeControl")}</span>
+      <select name="everyday_mode_control" .value=${editable ? "change" : "show"}
+        @change=${(event: Event) => this._setStringConfig("everyday_mode_control", this._inputValue(event) === "show" ? "show" : "")}>
+        <option value="show" ?selected=${!editable}>${this._t("everydayModeShowOnly")}</option>
+        <option value="change" ?selected=${editable}>${this._t("everydayModeShowAndChange")}</option>
+      </select>
+    </label>
+    ${editable ? html`<small class="option-description">${this._t("everydayModeOptionsHelp")}</small>
+      ${Array.from(units, ([unit, member]) => {
+        const state = controlUnitState(this._scheduleData, this.hass, unit) ?? this.hass?.states?.[member];
+        const modes = climateCardPublishedHvacModes(state);
+        if (!modes.length) return nothing;
+        const name = (unit === member && everydayThermostatName(this._config, member, selected.length === 1))
+          || this._friendlyEntityName(unit);
+        const excluded = everydayExcludedHvacModes(this._config, unit);
+        return html`<div class="nested-option" role="group" aria-label=${name}>
+          <p>${name}</p>
+          ${modes.map(mode => html`<label class="visibility-option">
+            <input type="checkbox" name="everyday_hvac_mode" data-unit=${unit} value=${mode} .checked=${!excluded.includes(mode)}
+              @change=${(event: Event) => this._setEverydayModeEnabled(unit, mode, (event.currentTarget as HTMLInputElement).checked)}>
+            <span>${dictionaryLabel(language, "hvacModes", mode)}</span>
+          </label>`)}
+        </div>`;
+      })}` : nothing}`;
+  }
+
+  private _setEverydayModeEnabled(unit: string, mode: string, enabled: boolean): void {
+    const next = { ...this._config };
+    const exclusions = { ...next.everyday_excluded_hvac_modes };
+    const excluded = everydayExcludedHvacModes(next, unit).filter(value => value !== mode);
+    if (!enabled) excluded.push(mode);
+    if (excluded.length) exclusions[unit] = excluded;
+    else delete exclusions[unit];
+    if (Object.keys(exclusions).length) next.everyday_excluded_hvac_modes = exclusions;
+    else delete next.everyday_excluded_hvac_modes;
+    this._emitConfig(next);
   }
 
   private _renderEverydayThermostatOptions(selected: string[]) {
@@ -588,34 +649,123 @@ export class VelairCardEditor extends LitElement {
     `;
   }
 
-  private _humiditySensorIds(): string[] {
+  private _sensorOption(id: string): SensorOption {
+    const name = this._friendlyEntityName(id);
+    const area = entityArea(this.hass, id);
+    const context = area?.name ? `${area.name} · ${id}` : id;
+    return { id, label: name === id ? context : `${name} · ${context}`, context, areaId: area?.id };
+  }
+
+  private _humiditySensorOptions(): SensorOption[] {
     return Object.entries(this.hass?.states ?? {})
-      .filter(([entityId, state]) => entityId.startsWith("sensor.") && (
-        state.attributes?.device_class === "humidity"
-        || String(state.attributes?.unit_of_measurement ?? "").trim() === "%"
-      ))
-      .map(([entityId]) => entityId)
-      .sort((left, right) => this._friendlyEntityName(left).localeCompare(this._friendlyEntityName(right)));
+      .filter(([entityId, state]) => {
+        const { device_class, unit_of_measurement } = state.attributes ?? {};
+        return entityId.startsWith("sensor.") && (device_class === "humidity"
+          || (!device_class && String(unit_of_measurement ?? "").trim() === "%"));
+      })
+      .map(([id]) => this._sensorOption(id))
+      .sort((left, right) => left.label.localeCompare(right.label));
   }
 
   private _renderHumiditySourceSelect(
-    sensors: string[], selected: string | undefined, change: (value: string) => void, thermostatId?: string, labelledBy?: string,
+    sensors: SensorOption[], selected: string | undefined, change: (value: string) => void,
+    thermostatId: string, everyday?: { labelledBy: string; automaticLabel: string },
   ) {
-    const available = selected && !sensors.includes(selected) ? [selected, ...sensors] : sensors;
-    return html`<select name=${thermostatId ? "everyday_humidity_entities" : "climate_humidity_entity"}
-      data-entity=${thermostatId ?? nothing} aria-labelledby=${labelledBy ?? nothing}
-      aria-describedby=${thermostatId ? EVERYDAY_HUMIDITY_HELP_ID : nothing}
+    const ordered = this._preferSensorsInThermostatArea(sensors, thermostatId);
+    const selectedOption = selected ? sensors.find(sensor => sensor.id === selected) : undefined;
+    const retained = selected && !selectedOption ? this._sensorOption(selected) : undefined;
+    const context = (selectedOption ?? retained)?.context;
+    return html`<select name=${everyday ? "everyday_humidity_entities" : "climate_humidity_entity"}
+      data-entity=${everyday ? thermostatId : nothing} aria-labelledby=${everyday?.labelledBy ?? nothing}
+      aria-describedby=${everyday ? EVERYDAY_HUMIDITY_HELP_ID : nothing}
       .value=${selected ?? ""} @change=${(event: Event) => change(this._inputValue(event))}>
-      <option value="" ?selected=${!selected}>${thermostatId
-        ? this._everydayHumidityAutomaticLabel(this._scheduleData, thermostatId)
-        : this._t("climateCardHumidityClimateSource")}</option>
-      ${available.map(id => html`<option value=${id} ?selected=${id === selected}>${this._friendlyEntityName(id)}</option>`)}
-    </select>`;
+      <option value="" ?selected=${!selected}>${everyday?.automaticLabel ?? this._t("climateCardHumidityClimateSource")}</option>
+      ${retained ? html`<option value=${retained.id} selected disabled>${retained.label}</option>` : nothing}
+      ${ordered.map(sensor => html`<option value=${sensor.id} ?selected=${sensor.id === selected}>${sensor.label}</option>`)}
+    </select>
+    ${!everyday && context ? html`<small class="humidity-source-selection">${context}</small>` : nothing}`;
+  }
+
+  private _preferSensorsInThermostatArea(sensors: SensorOption[], thermostatId: string): SensorOption[] {
+    const areaId = entityArea(this.hass, thermostatId)?.id;
+    return areaId ? [...sensors.filter(sensor => sensor.areaId === areaId), ...sensors.filter(sensor => sensor.areaId !== areaId)] : sensors;
+  }
+
+  private _renderEverydayWindowOptions(thermostats: string[]) {
+    const { everyday_show_open_windows: open, everyday_show_closed_windows: closed } = this._config;
+    const display = open === true ? closed === true ? "both" : "open" : closed === true ? "closed" : "none";
+    const options = [
+      ["none", "none"], ["open", "everydayShowOpenWindows"],
+      ["closed", "everydayShowClosedWindows"], ["both", "everydayShowAllWindows"],
+    ] as const;
+    return html`<label><span>${this._t("climateCardWindowDisplay")}</span>
+      <select name="everyday_window_display" .value=${display} @change=${(event: Event) => {
+        const value = this._inputValue(event);
+        const next = { ...this._config };
+        delete next.everyday_show_open_windows;
+        delete next.everyday_show_closed_windows;
+        if (value === "open" || value === "both") next.everyday_show_open_windows = true;
+        if (value === "closed" || value === "both") next.everyday_show_closed_windows = true;
+        this._emitConfig(next);
+      }}>
+        ${options.map(([value, key]) => html`<option value=${value} ?selected=${value === display}>${this._t(key)}</option>`)}
+      </select>
+    </label>
+    ${thermostats.length ? this._renderEverydayWindowContacts(thermostats) : nothing}`;
+  }
+
+  private _renderEverydayWindowContacts(thermostats: string[]) {
+    const contacts = Object.entries(this.hass?.states ?? {})
+      .filter(([id, state]) => id.startsWith("binary_sensor.") && ["window", "door", "opening"].includes(state.attributes?.device_class ?? ""))
+      .map(([id]) => this._sensorOption(id))
+      .sort((left, right) => left.label.localeCompare(right.label));
+    const addLabel = this._t("everydayAddWindowContact");
+    return html`<div class="nested-option">
+      ${repeat(thermostats, id => id, id => {
+        const selected = everydayWindowEntities(this._config, id);
+        const available = this._preferSensorsInThermostatArea(contacts.filter(contact => !selected.includes(contact.id)), id);
+        const name = everydayThermostatName(this._config, id, thermostats.length === 1) ?? controlUnitLabel(this._scheduleData, this.hass, id);
+        return html`<div class="climate-card-window-editor" role="group" aria-label=${name}>
+          ${thermostats.length > 1 ? html`<small>${name}</small>` : nothing}
+          ${repeat(selected, contact => contact, contact => {
+            const label = this._sensorOption(contact).label;
+            return html`<div class="climate-card-window-row everyday-window-contact-row">
+              <span>${label}</span>
+              <button type="button" class="icon-button danger" title=${this._t("remove")} aria-label=${`${this._t("remove")} · ${label}`}
+                @click=${() => this._updateEverydayWindowContacts(id, selected.filter(existing => existing !== contact))}>
+                <ha-icon icon="mdi:trash-can" aria-hidden="true"></ha-icon>
+              </button>
+            </div>`;
+          })}
+          <select name="everyday_window_entities" data-entity=${id} aria-label=${`${addLabel} · ${name}`} ?disabled=${!available.length}
+            @change=${(event: Event) => {
+              const control = event.currentTarget as HTMLSelectElement;
+              const contact = control.value;
+              control.value = "";
+              if (available.some(sensor => sensor.id === contact)) this._updateEverydayWindowContacts(id, [...selected, contact]);
+            }}>
+            <option value="">${available.length ? addLabel : this._t("everydayNoWindowContacts")}</option>
+            ${available.map(sensor => html`<option value=${sensor.id}>${sensor.label}</option>`)}
+          </select>
+        </div>`;
+      })}
+    </div>`;
+  }
+
+  private _updateEverydayWindowContacts(thermostatId: string, contacts: string[]): void {
+    const next = { ...this._config };
+    const mapping = { ...next.everyday_window_entities };
+    if (contacts.length) mapping[thermostatId] = contacts;
+    else delete mapping[thermostatId];
+    if (Object.keys(mapping).length) next.everyday_window_entities = mapping;
+    else delete next.everyday_window_entities;
+    this._emitConfig(next);
   }
 
   private _renderEverydayHumiditySources(thermostats: string[]) {
-    const sensors = this._humiditySensorIds();
+    const sensors = this._humiditySensorOptions();
     const sourceLabel = this._t("climateCardHumiditySource");
+    const sourceCaption = this._t("comfortMetricSource");
     const showNames = thermostats.length > 1;
     return html`<div class="nested-option climate-card-humidity-source" role="group" aria-labelledby=${EVERYDAY_HUMIDITY_HEADING_ID}>
       <div class="climate-card-humidity-heading">
@@ -624,23 +774,28 @@ export class VelairCardEditor extends LitElement {
       </div>
       ${repeat(thermostats, id => id, id => {
         const nameId = `everyday-humidity-name-${id}`;
-        const labelId = showNames ? `${EVERYDAY_HUMIDITY_HEADING_ID} ${nameId}` : EVERYDAY_HUMIDITY_HEADING_ID;
-        return html`<label>
-          ${showNames ? html`<span id=${nameId}>${controlUnitLabel(this._scheduleData, this.hass, id)}</span>` : nothing}
-          ${this._renderHumiditySourceSelect(sensors, everydayHumidityEntity(this._config, id),
-            value => this._setEverydayHumidityEntity(id, value), id, labelId)}
+        const labelledBy = showNames ? `${EVERYDAY_HUMIDITY_HEADING_ID} ${nameId}` : EVERYDAY_HUMIDITY_HEADING_ID;
+        const selected = everydayHumidityEntity(this._config, id);
+        const automatic = this._everydayHumidityAutomaticSource(this._scheduleData, id);
+        return html`<label class="everyday-humidity-source">
+          <span class="humidity-source-row-heading">
+            ${showNames ? html`<span id=${nameId}>${controlUnitLabel(this._scheduleData, this.hass, id)}</span>` : nothing}
+            <small class="humidity-source-selection">${sourceCaption} <code>${selected ?? automatic.id}</code></small>
+          </span>
+          ${this._renderHumiditySourceSelect(sensors, selected,
+            value => this._setEverydayHumidityEntity(id, value), id, { labelledBy, automaticLabel: automatic.label })}
         </label>`;
       })}
     </div>`;
   }
 
-  private _everydayHumidityAutomaticLabel(data: ScheduleResponse | undefined, entityId: string): string {
+  private _everydayHumidityAutomaticSource(data: ScheduleResponse | undefined, entityId: string) {
     const humidity = everydayComfortHumidity(data, entityId);
-    const automatic = this._t("overviewControlAutomatic");
-    const source = humidity?.entity_id && humidity.entity_id !== entityId
-      ? this._friendlyEntityName(humidity.entity_id) : this._t("thermostat");
+    const id = humidity?.entity_id ?? entityId;
+    const name = id === entityId ? this._t("thermostat") : this._friendlyEntityName(id);
     const backup = humidity?.using_fallback ? ` (${this._t("comfortBackupInUse")})` : "";
-    return `${automatic} · ${source}${backup}`;
+    const source = name === id ? id : `${name} · ${id}`;
+    return { id, label: `${this._t("overviewControlAutomatic")} · ${source}${backup}` };
   }
 
   private _renderEverydayTimelineOptions() {
@@ -982,6 +1137,8 @@ export class VelairCardEditor extends LitElement {
     const scripts = Object.keys(this.hass?.states ?? {})
       .filter((entityId) => entityId.startsWith("script."))
       .sort((left, right) => this._friendlyEntityName(left).localeCompare(this._friendlyEntityName(right)));
+    const restrictedModes = everyday && everydayHasModeRestrictions(this._config,
+      this._selectedEntities().map(id => controlUnitId(this._scheduleData, id)));
     return html`<details class=${everyday ? "climate-card-actions-editor climate-card-option-group" : "climate-card-actions-editor"}
       data-everyday-section=${everyday ? "controls" : nothing} ?open=${!everyday}>
       <summary><span class="section-label">${this._t(everyday ? "everydayActionsTitle" : "climateCardActions")}</span><ha-icon icon="mdi:chevron-down"></ha-icon></summary>
@@ -990,6 +1147,7 @@ export class VelairCardEditor extends LitElement {
       ${shown ? html`<div class="climate-card-feature-editor-body">
         <div class="climate-card-custom-actions">
           <div><small>${this._t(everyday ? "everydayActionsOrderDescription" : "climateCardActionsOrderDescription")}</small><small>${this._t("climateCardCustomActionsDescription")}</small></div>
+          ${restrictedModes ? html`<small class="option-description">${this._t("everydayRestrictedModeScripts")}</small>` : nothing}
           ${rows.map(({ action, index }) => this._renderClimateAction(action, index, moveIndices, scripts, everyday))}
           <button class="add-window" type="button" ?disabled=${!scripts.length} @click=${() => this._addClimateCustomAction(scripts[0])}><ha-icon icon="mdi:plus"></ha-icon>${this._t("climateCardAddCustomAction")}</button>
           ${scripts.length ? nothing : html`<small class="option-description">${this._t("climateCardNoScripts")}</small>`}
@@ -1011,29 +1169,76 @@ export class VelairCardEditor extends LitElement {
     const color = builtIn
       ? undefined
       : validClimateCardActionColor(action.color) ?? "var(--primary-color)";
-    const expanded = this._expandedClimateAction === index;
+    const inlineToggle = everyday && builtIn;
+    const expanded = !inlineToggle && this._expandedClimateAction === index;
     const toggleLabel = builtIn ? this._t(BUILT_IN_CLIMATE_ACTIONS[action.type].toggle) : undefined;
+    const toggle = builtIn ? html`<input type="checkbox" aria-label=${toggleLabel}
+      .checked=${action.enabled !== false}
+      @change=${(event: Event) => this._toggleClimateAction(index, (event.currentTarget as HTMLInputElement).checked)}>` : nothing;
     return html`<div class=${`climate-card-action-editor ${builtIn ? `climate-card-fixed-action ${action.type}` : "climate-card-custom-action"}`} data-action=${action.type}>
       <div class="climate-card-action-heading">
         ${moveIndices.includes(index) ? this._renderClimateActionMoveControls(index, moveIndices) : nothing}
         <ha-icon icon=${icon} style=${color ? `color:${color}` : ""}></ha-icon>
         <span><strong>${name}</strong><small>${subtitle}</small></span>
-        ${builtIn ? nothing : html`<button class="icon-button climate-card-action-remove" type="button" title=${this._t("climateCardRemoveCustomAction")} aria-label=${this._t("climateCardRemoveCustomAction")} @click=${() => this._removeClimateCustomAction(index)}><ha-icon icon="mdi:delete-outline"></ha-icon></button>`}
-        <button class="icon-button climate-card-action-disclosure" type="button" aria-expanded=${String(expanded)} aria-label=${this._t(expanded ? "climateCardCollapseAction" : "climateCardExpandAction", { name })} @click=${() => this._toggleClimateActionExpanded(index)}><ha-icon icon="mdi:chevron-down"></ha-icon></button>
+        ${builtIn ? nothing : html`<button class="icon-button danger climate-card-action-remove" type="button" title=${this._t("climateCardRemoveCustomAction")} aria-label=${this._t("climateCardRemoveCustomAction")} @click=${() => this._removeClimateCustomAction(index)}><ha-icon icon="mdi:trash-can" aria-hidden="true"></ha-icon></button>`}
+        ${inlineToggle ? html`<label class="climate-card-action-toggle" title=${toggleLabel}>${toggle}</label>` : html`
+          <button class="icon-button climate-card-action-disclosure" type="button" aria-expanded=${String(expanded)} aria-label=${this._t(expanded ? "climateCardCollapseAction" : "climateCardExpandAction", { name })} @click=${() => this._toggleClimateActionExpanded(index)}><ha-icon icon="mdi:chevron-down"></ha-icon></button>
+        `}
       </div>
       ${expanded ? html`<div class="climate-card-custom-action-body">
-        ${builtIn ? html`<label class="visibility-option"><input type="checkbox" aria-label=${toggleLabel}
-          .checked=${action.enabled !== false} @change=${(event: Event) => this._toggleClimateAction(index, Boolean((event.currentTarget as HTMLInputElement).checked))}><span>${toggleLabel}</span></label>` : nothing}
-        ${everyday && action.type === "boost" && action.enabled !== false ? html`
-          ${this._renderClimateToggle("everydayBoostFromTemperatureButtons", "everyday_boost_from_temperature_buttons", false, "everyday-boost-from-temperature-buttons-help")}
-          <small class="option-description" id="everyday-boost-from-temperature-buttons-help">${this._t("everydayBoostFromTemperatureButtonsHelp")}</small>
-        ` : nothing}
+        ${builtIn ? html`<label class="visibility-option">${toggle}<span>${toggleLabel}</span></label>` : nothing}
         ${!everyday && action.type !== "manual" ? html`
           ${this._renderClimateActionPlacement(action, index)}
           ${this._renderClimateActionNameVisibility(action, index)}
         ` : nothing}
         ${builtIn ? nothing : this._renderClimateCustomActionFields(action, index, scripts)}
       </div>` : nothing}
+    </div>`;
+  }
+
+  private _renderEverydayTemperatureButtons() {
+    const behavior = everydayTemperatureButtons(this._config);
+    return html`<select name="everyday_temperature_buttons" .value=${behavior}
+      aria-labelledby="everyday-temperature-buttons-heading"
+      aria-describedby=${behavior === "boost" ? "everyday-temperature-buttons-help" : nothing}
+      @change=${(event: Event) => this._setEverydayTemperatureButtons(this._inputValue(event))}>
+      <option value="policy" ?selected=${behavior === "policy"}>${this._t("everydayTemperatureButtonsPolicy")}</option>
+      <option value="boost" ?selected=${behavior === "boost"}>${this._t("everydayTemperatureButtonsBoost")}</option>
+      <option value="quick-boost" ?selected=${behavior === "quick-boost"}>${this._t("everydayTemperatureButtonsQuickBoost")}</option>
+    </select>
+    ${behavior === "boost" ? html`<small id="everyday-temperature-buttons-help" class="option-description">
+      ${this._t("everydayTemperatureButtonsHelp")}
+    </small>` : nothing}
+    ${behavior === "quick-boost" ? this._renderEverydayQuickBoostSettings() : nothing}`;
+  }
+
+  private _setEverydayTemperatureButtons(value: string): void {
+    const next = { ...this._config };
+    delete next.everyday_boost_from_temperature_buttons;
+    if (value === "boost" || value === "quick-boost") next.everyday_temperature_buttons = value;
+    else delete next.everyday_temperature_buttons;
+    this._emitConfig(next);
+  }
+
+  private _renderEverydayQuickBoostSettings() {
+    const settings = everydayQuickBoostSettings(this._config);
+    const input = (field: keyof EverydayQuickBoostSettings, label: TranslationKey, min: number, max: number) => html`
+      <label><span>${this._t(label)}</span>
+        <input type="number" name=${field} required min=${min} max=${max} step="1" .value=${String(settings[field])}
+          @change=${(event: Event) => {
+            const control = event.currentTarget as HTMLInputElement;
+            const value = control.valueAsNumber;
+            if (!Number.isInteger(value) || value < min || value > max) {
+              control.value = String(settings[field]);
+              return;
+            }
+            this._emitConfig({ ...this._config, everyday_quick_boost: { ...settings, [field]: value } });
+          }}>
+      </label>`;
+    return html`<div class="nested-option everyday-quick-boost-settings">
+      ${input("min_minutes", "everydayQuickBoostMinimum", 0, settings.max_minutes)}
+      ${input("max_minutes", "everydayQuickBoostMaximum", settings.min_minutes, MAX_DURATION_MINUTES)}
+      ${input("step_minutes", "everydayQuickBoostStep", 1, MAX_DURATION_MINUTES)}
     </div>`;
   }
 
@@ -1652,6 +1857,14 @@ export class VelairCardEditor extends LitElement {
     .climate-card-option-group[open] > summary > ha-icon, .climate-card-actions-editor[open] > summary > ha-icon { transform: rotate(180deg); }
     .climate-card-option-content { display: grid; gap: 10px; padding-top: 10px; }
     .climate-card-option-group label > small { color: var(--secondary-text-color); display: block; font-size: 11px; line-height: 1.4; margin-top: 5px; }
+    .humidity-source-selection { overflow-wrap: anywhere; }
+    .everyday-humidity-source { min-width: 0; }
+    label > .humidity-source-row-heading {
+      align-items: baseline; display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between;
+    }
+    .humidity-source-row-heading > span { color: var(--primary-text-color); font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+    .humidity-source-row-heading > small { font-size: 11px; }
+    .humidity-source-selection > code { font-size: inherit; }
     .climate-card-name-row { align-items: center; display: grid; gap: 7px; grid-template-columns: minmax(0, 1fr) auto; }
     .climate-card-name-row .icon-button { min-height: 40px; width: 40px; }
     .climate-card-feature-editor-body { border-left: 2px solid color-mix(in srgb, var(--primary-color) 32%, var(--divider-color)); display: grid; gap: 9px; padding-left: 10px; }
@@ -1669,14 +1882,15 @@ export class VelairCardEditor extends LitElement {
     .everyday-timeline-range-result { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
     .everyday-timeline-range-limit > span { display: inline; margin: 0; }
     .everyday-timeline-range-limit > input { padding-inline: 5px; width: 7ch; }
-    .everyday-timeline-range > button { min-height: 40px; width: 40px; }
-    .everyday-timeline-range > .icon-button.danger {
+    :is(.everyday-timeline-range, .everyday-window-contact-row, .climate-card-action-heading) > .icon-button.danger {
       background: transparent;
       border-color: transparent;
       color: var(--error-color, #c62828);
+      min-height: 40px;
       padding: 0;
+      width: 40px;
     }
-    .everyday-timeline-range > .icon-button.danger:enabled:hover {
+    :is(.everyday-timeline-range, .everyday-window-contact-row, .climate-card-action-heading) > .icon-button.danger:enabled:hover {
       background: color-mix(in srgb, var(--error-color, #c62828) 10%, transparent);
     }
     .everyday-timeline-range-color > input, .everyday-timeline-new-range input[type="color"] { padding: 4px; width: 40px; }
@@ -1694,6 +1908,7 @@ export class VelairCardEditor extends LitElement {
       .everyday-timeline-range-color { flex-direction: column; }
     }
     .climate-card-window-row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
+    .everyday-window-contact-row { align-items: center; font-size: 12px; overflow-wrap: anywhere; }
     .add-window { align-items: center; background: transparent; border: 1px dashed var(--divider-color); border-radius: 8px; color: var(--primary-color); cursor: pointer; display: inline-flex; gap: 6px; justify-content: center; padding: 8px; }
     .add-window:disabled { color: var(--disabled-text-color, var(--secondary-text-color)); cursor: default; opacity: .65; }
     .climate-card-custom-actions { border-top: 1px solid var(--divider-color); display: grid; gap: 10px; padding-top: 10px; }
@@ -1701,6 +1916,8 @@ export class VelairCardEditor extends LitElement {
     .climate-card-custom-actions > div:first-child small { color: var(--secondary-text-color); line-height: 1.4; }
     .climate-card-action-editor { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 9px; padding: 9px 10px; }
     .climate-card-action-heading { align-items: center; display: grid; gap: 7px; grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+    .climate-card-action-heading:has(> .climate-card-action-toggle) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+    .climate-card-action-toggle { cursor: pointer; display: grid; min-height: 44px; min-width: 44px; place-items: center; }
     .climate-card-action-heading > ha-icon { --mdc-icon-size: 20px; }
     .climate-card-fixed-action.boost .climate-card-action-heading > ha-icon { color: var(--warning-color, #e69b35); }
     .climate-card-fixed-action.planned-return .climate-card-action-heading > ha-icon { color: var(--velair-planned-return-color, #9575cd); }
@@ -1714,11 +1931,11 @@ export class VelairCardEditor extends LitElement {
     .climate-card-action-disclosure ha-icon { transition: transform .16s ease; }
     .climate-card-action-disclosure { grid-column: -2 / -1; }
     .climate-card-action-disclosure[aria-expanded="true"] ha-icon { transform: rotate(180deg); }
-    .climate-card-action-remove { color: color-mix(in srgb, var(--error-color, #db5a5a) 78%, var(--primary-text-color)); }
-    .climate-card-action-remove:hover, .climate-card-action-remove:focus-visible { background: color-mix(in srgb, var(--error-color, #db5a5a) 10%, var(--card-background-color)); border-color: color-mix(in srgb, var(--error-color, #db5a5a) 45%, var(--divider-color)); }
-    .climate-card-custom-action-appearance { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) 72px; }
+    .climate-card-custom-action-appearance { display: grid; gap: 4px 8px; grid-template-columns: minmax(0, 1fr) 72px; }
+    .climate-card-custom-action-appearance > label { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+    .climate-card-custom-action-appearance > label > span { align-self: start; margin: 0; overflow-wrap: anywhere; }
     label .climate-card-custom-action-icon-heading { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 8px; }
-    .climate-card-custom-action-icon-heading > a { color: var(--link-text-color, var(--primary-color)); font-size: 12px; line-height: 1.3; text-decoration: none; white-space: nowrap; }
+    .climate-card-custom-action-icon-heading > a { color: var(--link-text-color, var(--primary-color)); font-size: 12px; line-height: 1.3; text-decoration: none; }
     .climate-card-custom-action-icon-heading > a:hover { text-decoration: underline; }
     .climate-card-custom-action-icon-heading > a:focus-visible { border-radius: 3px; outline: 2px solid var(--primary-color); outline-offset: 2px; }
     .climate-card-custom-action input[type="color"] { cursor: pointer; padding: 4px; }
@@ -1810,7 +2027,7 @@ export class VelairCardEditor extends LitElement {
       padding: 8px;
     }
 
-    .visibility-option input {
+    .visibility-option input, .climate-card-action-toggle input {
       cursor: pointer;
       height: 16px;
       margin: 0;

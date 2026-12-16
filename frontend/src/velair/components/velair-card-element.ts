@@ -2435,9 +2435,12 @@ export class VelairCard extends LitElement {
           apply_current_schedule: true,
           ...(options?.pauseId ? { pause_id: options.pauseId } : { resume_all: true }),
         });
-        this._showSuccess(this._t("climateCardZoneResumed"));
       }
       await this._loadSchedule(true);
+      if (action === "resume") {
+        const runtime = this._data?.zone_runtime?.[controlUnitId(this._data, entityId)];
+        if (!options?.pauseId || runtime?.state !== "paused") this._showSuccess(this._t("climateCardZoneResumed"));
+      }
     } catch (error) {
       this._error = error instanceof Error ? error.message : this._t("climateCardActionFailed");
     } finally {

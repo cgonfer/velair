@@ -12,6 +12,7 @@ const basement = "climate.basement";
 const officeSensor = "sensor.office_humidity";
 const atticSensor = "sensor.attic_relative_humidity";
 const absentSensor = "sensor.removed_hygrometer";
+const batterySensor = "sensor.office_battery";
 const humidityChip = '.measurement[data-kind="humidity"]';
 const temperatureChip = '.measurement[data-kind="temperature"]';
 const humidityToggle = 'input[name="everyday_show_humidity"]';
@@ -42,6 +43,8 @@ function fixture(comfort?: ScheduleResponse["comfort"]) {
     [basement]: thermostat("Basement radiator", "heat", 55),
     [officeSensor]: { state: "51", attributes: { friendly_name: "Office hygrometer", device_class: "humidity" } },
     [atticSensor]: { state: "73", attributes: { friendly_name: "Attic hygrometer", unit_of_measurement: " % " } },
+    [batterySensor]: { state: "95", attributes: { friendly_name: "Office battery", device_class: "battery", unit_of_measurement: "%" } },
+    "sensor.signal_quality": { state: "83", attributes: { device_class: "power_factor", unit_of_measurement: "%" } },
     "sensor.outside_temperature": { state: "12", attributes: { device_class: "temperature", unit_of_measurement: "°C" } },
     "input_number.humidity_target": { state: "50", attributes: { unit_of_measurement: "%" } },
   };
@@ -208,12 +211,17 @@ describe("Everyday climate humidity sources", () => {
     expect(officeSelect.getAttribute("aria-describedby")).toBe("everyday-humidity-automatic-help");
     expect(atticSelect.getAttribute("aria-describedby")).toBe("everyday-humidity-automatic-help");
     const automatic = (select: HTMLSelectElement) => label(select.options[0]);
-    expect(automatic(officeSelect)).toBe("Automatic · Office hygrometer");
-    expect(automatic(atticSelect)).toBe("Automatic · Thermostat");
+    const displayedId = (select: HTMLSelectElement) => label(required(select.previousElementSibling!, ".humidity-source-selection code"));
+    expect(automatic(officeSelect)).toBe(`Automatic · Office hygrometer · ${officeSensor}`);
+    expect(automatic(atticSelect)).toBe(`Automatic · Thermostat · ${attic}`);
+    expect(displayedId(officeSelect)).toBe(officeSensor);
+    expect(displayedId(atticSelect)).toBe(attic);
     const group = required(ui.root, ".climate-card-humidity-source");
     expect(group.querySelectorAll("strong")).toHaveLength(1);
     expect(label(required(group, "strong"))).toBe("Humidity source");
-    expect(label(required(group, "label > span"))).toBe("Office radiator");
+    expect(label(required(officeSelect.previousElementSibling!, "span[id]"))).toBe("Office radiator");
+    expect(label(required(atticSelect.previousElementSibling!, "span[id]"))).toBe("Attic heat pump");
+    expect(label(required(officeSelect.previousElementSibling!, ".humidity-source-selection"))).toBe(`Source ${officeSensor}`);
     expect(group.textContent).not.toContain("Current source:");
     const info = required<HTMLButtonElement>(group, "button.inline-help");
     info.click();
@@ -223,16 +231,18 @@ describe("Everyday climate humidity sources", () => {
     expect(info.getAttribute("aria-expanded")).toBe("false");
 
     mock.pushComfort({ [office]: comfortHumidity({ entity_id: atticSensor }) });
-    await vi.waitFor(() => expect(automatic(officeSelect)).toBe("Automatic · Attic hygrometer"));
+    await vi.waitFor(() => expect(automatic(officeSelect)).toBe(`Automatic · Attic hygrometer · ${atticSensor}`));
     expect(officeSelect.value).toBe(officeSensor);
+    expect(displayedId(officeSelect)).toBe(officeSensor);
 
     await chooseSource(ui.editor, officeSelect, "");
     expect(ui.saved.everyday_humidity_entities).toBeUndefined();
-    expect(automatic(officeSelect)).toBe("Automatic · Attic hygrometer");
+    expect(displayedId(officeSelect)).toBe(atticSensor);
     mock.pushComfort({ [office]: comfortHumidity({ source: "climate", entity_id: office, using_fallback: true }) });
-    await vi.waitFor(() => expect(automatic(officeSelect)).toBe("Automatic · Thermostat (Backup in use)"));
+    await vi.waitFor(() => expect(automatic(officeSelect)).toBe(`Automatic · Thermostat · ${office} (Backup in use)`));
+    expect(displayedId(officeSelect)).toBe(office);
     mock.pushComfort({ [office]: comfortHumidity({ entity_id: atticSensor }) });
-    await vi.waitFor(() => expect(automatic(officeSelect)).toBe("Automatic · Attic hygrometer"));
+    await vi.waitFor(() => expect(displayedId(officeSelect)).toBe(atticSensor));
 
     const card = mountCard(mock.hass, ui.saved);
     await expectHumidity(card, "61 %");
@@ -241,7 +251,7 @@ describe("Everyday climate humidity sources", () => {
     mock.pushComfort({ [office]: comfortHumidity({ value: 62 }) });
     await expectHumidity(card, "62 %");
     ui.editor.setConfig(ui.saved);
-    await vi.waitFor(() => expect(automatic(sourceSelectors(ui.root)[0])).toBe("Automatic · Office hygrometer"));
+    await vi.waitFor(() => expect(automatic(sourceSelectors(ui.root)[0])).toBe(`Automatic · Office hygrometer · ${officeSensor}`));
     expect(ui.changes).toHaveBeenCalledTimes(1);
     expectReadOnly(mock);
   });
@@ -326,6 +336,67 @@ describe("Everyday climate humidity sources", () => {
     expectReadOnly(mock);
   });
 
+  it("identifies duplicate humidity sensors by area and ID and puts each thermostat's area first", async () => {
+    const mock = fixture({ [office]: comfortHumidity() });
+    const unassignedSensor = "sensor.moveable_hygrometer";
+    const hass: HomeAssistant = {
+      ...mock.hass,
+      states: {
+        ...mock.hass.states,
+        [officeSensor]: { state: "51", attributes: { friendly_name: "Humidity", device_class: "humidity" } },
+        [atticSensor]: { state: "73", attributes: { friendly_name: "Humidity", unit_of_measurement: "%" } },
+        [unassignedSensor]: { state: "65", attributes: { friendly_name: "Humidity", device_class: "humidity" } },
+      },
+      entities: {
+        [office]: { device_id: "office_radiator" },
+        [attic]: { area_id: "attic", device_id: "office_radiator" },
+        [officeSensor]: { device_id: "office_sensor" },
+        [atticSensor]: { area_id: "attic", device_id: "office_sensor" },
+      },
+      devices: {
+        office_radiator: { area_id: "office" },
+        office_sensor: { parent_device_id: "office_radiator" },
+      },
+      areas: { office: { name: "Office" }, attic: { name: "Attic" } },
+    };
+    const everyday = await mountEditor(hass);
+    const technical = await mountEditor(hass, config({ view: "climate", selected_entity: office }));
+    const [officeSelect, atticSelect] = sourceSelectors(everyday.root);
+    const [technicalSelect] = sourceSelectors(technical.root);
+
+    expect(options(officeSelect)).toEqual(["", officeSensor, atticSensor, unassignedSensor]);
+    expect(options(atticSelect)).toEqual(["", atticSensor, officeSensor, unassignedSensor]);
+    expect(options(technicalSelect)).toEqual(options(officeSelect));
+    expect([...officeSelect.options].map(option => label(option))).toEqual([
+      `Automatic · Humidity · ${officeSensor}`,
+      `Humidity · Office · ${officeSensor}`,
+      `Humidity · Attic · ${atticSensor}`,
+      `Humidity · ${unassignedSensor}`,
+    ]);
+    expect(everyday.changes).not.toHaveBeenCalled();
+    expect(label(required(everyday.root, ".humidity-source-selection code"))).toBe(officeSensor);
+
+    await chooseSource(everyday.editor, officeSelect, officeSensor);
+    expect(label(required(everyday.root, ".humidity-source-selection code"))).toBe(officeSensor);
+    expectReadOnly(mock);
+  });
+
+  it("preserves a previously selected battery until the user chooses another source", async () => {
+    const mock = fixture();
+    const ui = await mountEditor(mock.hass, config({ everyday_humidity_entities: { [office]: batterySensor } }));
+    const [officeSelect, atticSelect] = sourceSelectors(ui.root);
+
+    expect(officeSelect.value).toBe(batterySensor);
+    expect(officeSelect.selectedOptions[0].disabled).toBe(true);
+    expect(options(atticSelect)).not.toContain(batterySensor);
+    expect(ui.changes).not.toHaveBeenCalled();
+
+    await chooseSource(ui.editor, officeSelect, "");
+    expect(ui.saved.everyday_humidity_entities).toBeUndefined();
+    expect(options(officeSelect)).not.toContain(batterySensor);
+    expectReadOnly(mock);
+  });
+
   it("uses the existing localized humidity source labels in the Everyday editor", async () => {
     const mock = fixture();
     const hass = { ...mock.hass, language: "es", locale: { language: "es", time_format: "24" } };
@@ -333,7 +404,8 @@ describe("Everyday climate humidity sources", () => {
     const everyday = await mountEditor(hass, config({ entities: [office] }));
     const technicalSelect = required<HTMLSelectElement>(technical.root, 'select[name="climate_humidity_entity"]');
     const everydaySelect = required<HTMLSelectElement>(everyday.root, 'select[name="everyday_humidity_entities"]');
-    expect(label(everydaySelect.options[0])).toBe("Automático · Termostato");
+    expect(label(everydaySelect.options[0])).toBe(`Automático · Termostato · ${office}`);
+    expect(label(required(everydaySelect.previousElementSibling!, ".humidity-source-selection"))).toBe(`Origen ${office}`);
     expect(label(technicalSelect.options[0])).toBe("Humedad proporcionada por el termostato");
     expect(everydaySelect.getAttribute("aria-labelledby")).toBe("everyday-humidity-source");
     expect(label(required(everyday.root, "#everyday-humidity-source"))).toBe("Origen de la humedad");

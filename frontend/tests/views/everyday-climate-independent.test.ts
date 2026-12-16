@@ -237,23 +237,26 @@ describe("Everyday climate dashboard acceptance", () => {
     expect(mock.callService).not.toHaveBeenCalled();
   });
 
-  it("changes HVAC activity help independently of the selected mode and opens detail on tap", async () => {
+  it("shows current HVAC activity in the mode selector without changing the selected mode", async () => {
     const mock = backend();
     const { card, view } = await mount(mock, { selected_entity: bedroom });
     const mode = () => query<HTMLElement>(view, '[data-picker="mode"] [aria-current="true"]').dataset.value;
-    const activity = () => query<HTMLButtonElement>(view, ".mode .indicator-button");
+    const trigger = query<HTMLElement>(view, '.mode details[data-picker="mode"] summary');
+    const activity = () => text(query(view, ".mode .choice-status"));
     expect(mode()).toBe("heat");
-    expect(activity().ariaLabel).toBe("Heating");
+    expect(trigger.getAttribute("aria-description")).toBe("Heating");
     expect(query<HTMLElement>(view, ".everyday").dataset.halo).toBe("heat");
-    activity().click();
-    expect(activity().getAttribute("aria-expanded")).toBe("true");
+    trigger.click();
+    expect(trigger.closest("details")?.open).toBe(true);
+    expect(activity()).toBe("Heating");
     card.hass = { ...mock.hass, states: { ...mock.states,
       [bedroom]: thermostat("heat", { friendly_name: "Bedroom", temperature: 22, hvac_action: "idle", hvac_modes: ["off", "heat"] }),
     } };
     await settle(card);
     expect(mode()).toBe("heat");
-    expect(activity().ariaLabel).toBe("Idle");
-    expect(activity().dataset.tone).toBe("muted");
+    expect(trigger.getAttribute("aria-description")).toBe("Idle");
+    expect(activity()).toBe("Idle");
+    expect(query<HTMLElement>(view, ".mode").dataset.tone).toBe("muted");
     expect(query<HTMLElement>(view, ".everyday").dataset.halo).toBe("idle");
   });
 
@@ -467,6 +470,26 @@ describe("Everyday climate dashboard acceptance", () => {
     expect(view.querySelector('.override[data-kind="manual"]')).toBeNull();
   });
 
+  it("keeps the same mode restrictions when switching between thermostats in a Room group", async () => {
+    const mock = backend();
+    mock.schedule.member_to_unit = { [bedroom]: group, [studio]: group };
+    mock.schedule.control_units = [group];
+    mock.schedule.room_groups = { [group]: { name: "Shared room", members: [bedroom, studio] } } as ScheduleResponse["room_groups"];
+    mock.schedule.control_unit_states = { [group]: thermostat("heat", { hvac_modes: ["off", "heat", "cool"] }) };
+    mock.schedule.zones[group] = mock.schedule.zones[bedroom];
+    mock.schedule.zone_runtime![group] = manual();
+    const { card, view } = await mount(mock, { entities: [bedroom, studio], everyday_excluded_hvac_modes: { [group]: ["cool"] } });
+    const mode = '.mode details[data-picker="mode"]';
+    expect(view.querySelector(`${mode} button[data-value="cool"]`)).toBeNull();
+    click(view, ".thermostat-tabs button:last-child");
+    await settle(card);
+    expect(text(query(view, `${mode} summary`))).toBe("Cool");
+    expect(view.querySelector(`${mode} button[data-value="cool"]`)).toBeNull();
+    choose(view, "mode", "heat");
+    await settle(card);
+    expect(mock.callService.mock.calls).toEqual([["velair", "set_hvac_mode", { entity_id: studio, hvac_mode: "heat" }]]);
+  });
+
   it("confirms automatic Off by entering Manual before sending the thermostat its mode", async () => {
     const mock = backend();
     const { card, view } = await mount(mock, { selected_entity: bedroom });
@@ -571,6 +594,51 @@ describe("Everyday climate dashboard acceptance", () => {
     await settle(card);
     expect(view.querySelector('.override[data-kind="pause"]')).not.toBeNull();
     expect(view.querySelector('button.override[data-kind="pause"]')).toBeNull();
+  });
+
+  it.each([
+    { reason: "the only pause", otherPause: false },
+    { reason: "one of several pauses", otherPause: true },
+  ])("resumes Everyday directly from the chip when it owns $reason", async ({ otherPause }) => {
+    vi.setSystemTime(new Date(now));
+    const mock = backend();
+    mock.schedule.zone_runtime![bedroom] = {
+      state: "paused", control_mode: "automatic", pause_count: otherPause ? 2 : 1,
+      pause_ids: otherPause ? ["velair.card.everyday", "window-contact"] : ["velair.card.everyday"],
+      pause_ends_at: expires,
+    };
+    const { card, view } = await mount(mock, { selected_entity: bedroom });
+    const chip = query(view, '.override-chip[data-kind="pause"]');
+    expect(text(query(chip, "button.override > span"))).toBe("16:00");
+    click(chip, "button.override > span");
+    await settle(card);
+    expect(text(query(view, apply))).toBe("Resume");
+    click(view, ".dialog-close");
+    await settle(card);
+    expect(mock.callService).not.toHaveBeenCalled();
+
+    mock.callService.mockImplementationOnce(async () => {
+      mock.push({ configuration_revision: 2, zone_runtime: {
+        [bedroom]: otherPause
+          ? { state: "paused", control_mode: "automatic", pause_count: 1, pause_ids: ["window-contact"] }
+          : automatic(22),
+      } });
+    });
+    click(chip, 'button.override-action[aria-label="Resume"]');
+    await settle(card);
+    expect(mock.callService.mock.calls).toEqual([["velair", "resume_zone", {
+      entity_id: bedroom, apply_current_schedule: true, pause_id: "velair.card.everyday",
+    }]]);
+    expect(view.querySelector('dialog[open]')).toBeNull();
+    expect(view.querySelector(".override-action")).toBeNull();
+    const indicator = '.override[data-kind="pause"]';
+    if (otherPause) {
+      expect(text(query(view, `span${indicator}`))).toBe("Paused");
+      expect(text(card.shadowRoot!)).not.toContain("Climate resumed");
+    } else {
+      expect(view.querySelector(indicator)).toBeNull();
+      expect(text(card.shadowRoot!)).toContain("Climate resumed");
+    }
   });
 
   it("only shows a Manual expiry when the backend provides one", async () => {

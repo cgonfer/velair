@@ -12,4 +12,6 @@ export const everydayTimelineColorStyles = css`
     );
     color: var(--primary-text-color);
   }
+  .overview-timeline-boost[data-setpoint-color] { --timeline-handle: var(--everyday-timeline-color); }
+  .overview-timeline-boost[data-setpoint-color] ha-icon { color: var(--primary-text-color); }
 `;

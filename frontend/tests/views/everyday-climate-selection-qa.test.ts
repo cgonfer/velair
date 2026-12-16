@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../src/velair-card";
 import type { VelairCard } from "../../src/velair/components/velair-card-element";
-import type { HomeAssistant, ScheduleResponse } from "../../src/velair/types";
+import type { HomeAssistant, ScheduleResponse, ZoneRuntimeStatus } from "../../src/velair/types";
 
 const entityId = "climate.study";
 const amount = "#duration-amount";
@@ -11,7 +11,7 @@ const scalar = 'input[aria-label="Target temperature"]';
 const low = 'input[aria-label="Lower target"]';
 const high = 'input[aria-label="Upper target"]';
 
-function backend(range = false, language = "en", policy: "keep_automatic" | "for_duration" = "keep_automatic") {
+function backend(range = false, language = "en", policy: "keep_automatic" | "for_duration" = "keep_automatic", runtime?: Partial<ZoneRuntimeStatus>) {
   const schedule = {
     configured_entities: [entityId], configuration_revision: 1,
     global: { mode: "auto" }, operational_status: "running", active_overrides: {},
@@ -21,7 +21,7 @@ function backend(range = false, language = "en", policy: "keep_automatic" | "for
     zones: { [entityId]: { enabled: true, schedule: {}, external_change_policy: { action: policy, duration_minutes: 60 } } },
     zone_runtime: {
       [entityId]: { state: "scheduled", control_mode: "automatic", manual_adjustment_allowed: true,
-        target_action: "set_temperature", target_temperature: 22 },
+        target_action: "set_temperature", target_temperature: 22, ...runtime },
     },
   } as unknown as ScheduleResponse;
   const callService = vi.fn(async (_domain: string, _service: string, _payload?: Record<string, unknown>) => undefined);
@@ -125,9 +125,96 @@ async function command(ui: Awaited<ReturnType<typeof mount>>, action: string) {
 afterEach(() => document.body.replaceChildren());
 
 describe("Everyday Use selection and draft acceptance", () => {
+  it("edits an active Boost from its name or time, and cancels it directly from the same chip", async () => {
+    const mock = backend(false, "es", "keep_automatic", {
+      state: "boost", target_hvac_mode: "heat", until: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    });
+    const ui = await mount(mock);
+    const chip = find(ui.view, '.override-chip[data-kind="boost"]');
+    const stop = find<HTMLButtonElement>(chip, ".override-action");
+    expect(Array.from(chip.children, (element) => element.tagName)).toEqual(["BUTTON", "BUTTON"]);
+    expect(stop.getAttribute("aria-label")).toBe("Cancelar refuerzo");
+
+    for (const selector of ["strong", "span"]) {
+      find<HTMLElement>(chip, `button.override > ${selector}`).click();
+      await ui.settle();
+      const dialog = find(ui.view, 'dialog[data-page="boost"]');
+      find<HTMLButtonElement>(dialog, ".dialog-close").click();
+      await ui.settle();
+    }
+    expect(mock.callService).not.toHaveBeenCalled();
+
+    const request = Promise.withResolvers<void>();
+    mock.callService.mockReturnValueOnce(request.promise);
+    stop.click();
+    stop.click();
+    await ui.settle();
+    expect(stop.disabled).toBe(true);
+    expect(ui.view.querySelector("dialog")).toBeNull();
+    expect(mock.callService.mock.calls).toEqual([["velair", "cancel_boost", { entity_id: entityId }]]);
+    request.resolve();
+    await vi.waitFor(() => expect(stop.disabled).toBe(false));
+  });
+
+  it("discards edits with Close, reopens Controls, and offers a separate action to stop an active Boost", async () => {
+    const mock = backend(false, "en", "keep_automatic", {
+      state: "boost", target_hvac_mode: "heat", until: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    });
+    const ui = await mount(mock);
+    const { dialog } = await command(ui, "boost");
+    const actions = [...dialog.querySelectorAll(".form-actions button")];
+    expect(actions.map(button => button.textContent?.trim())).toEqual(["Cancel boost", "Apply"]);
+    input(dialog, amount, "4");
+    await ui.settle();
+
+    find<HTMLButtonElement>(dialog, ".dialog-close").click();
+    const commands = picker(ui.view, "commands");
+    const boost = row(commands, "boost");
+    await vi.waitFor(() => {
+      expect(ui.view.querySelector('[role="dialog"]')).toBeNull();
+      expect(commands.open).toBe(true);
+      expect(ui.view.activeElement).toBe(boost);
+    });
+    expect(mock.callService).not.toHaveBeenCalled();
+
+    boost.click();
+    await ui.settle();
+    const reopened = find(ui.view, '[role="dialog"]');
+    expect(input(reopened, amount)).not.toBe("4");
+    find<HTMLButtonElement>(reopened, ".form-actions .stop").click();
+    await ui.settle();
+    expect(mock.callService.mock.calls).toEqual([["velair", "cancel_boost", { entity_id: entityId }]]);
+  });
+
+  it("selects the Boost duration on focus and tap so it can be replaced without clearing the draft", async () => {
+    const mock = backend();
+    const ui = await mount(mock);
+    const { dialog } = await command(ui, "boost");
+    const field = find<HTMLInputElement>(dialog, amount);
+    field.focus();
+    expect(field.value).toBe("1");
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 1]);
+
+    input(dialog, amount, "12");
+    await ui.settle();
+    field.setSelectionRange(1, 1);
+    field.click();
+    expect(field.value).toBe("12");
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 2]);
+    expect(mock.callService).not.toHaveBeenCalled();
+
+    field.setRangeText("2", 0, 2, "end");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await ui.settle();
+    find<HTMLButtonElement>(dialog, 'button[type="submit"]').click();
+    await ui.settle();
+    expect(mock.callService).toHaveBeenCalledWith("velair", "boost", expect.objectContaining({ duration_minutes: 120 }));
+  });
+
   it("uses the same disclosure for the Velair commands and the mode choices", async () => {
     const mock = backend();
     const ui = await mount(mock);
+    expect(ui.view.querySelector(".override-action")).toBeNull();
     const commands = picker(ui.view, "commands");
     const mode = picker(ui.view, "mode");
     expect(trigger(commands).querySelector('ha-icon[icon="mdi:format-list-bulleted"]')).not.toBeNull();

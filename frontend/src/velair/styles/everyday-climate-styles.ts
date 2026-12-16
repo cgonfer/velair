@@ -246,6 +246,122 @@ export const everydayClimateStyles = css`
   }
   .setpoint small { color: var(--secondary-text-color); }
   .setpoint strong span { font-size: .43em; font-weight: 600; letter-spacing: -.025em; margin-inline-start: .17em; }
+  .target-surface[data-quick-boost] .setpoint strong { color: var(--gold); }
+
+  .quick-boost {
+    display: grid;
+    gap: 7px;
+    box-sizing: border-box;
+    width: min(100%, 375px);
+    margin: 11px auto 10px;
+    padding: 9px 12px 10px;
+    border: 1px solid color-mix(in srgb, var(--gold) 31%, var(--surface));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--gold) 5%, var(--surface));
+    text-align: start;
+  }
+  .quick-boost-header, .quick-boost-header strong, .quick-boost-footer, .quick-boost-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .quick-boost-header, .quick-boost-footer { justify-content: space-between; }
+  .quick-boost-header { flex-wrap: wrap; }
+  .quick-boost-header strong { min-width: 0; font-size: .85rem; overflow-wrap: anywhere; }
+  .quick-boost-header ha-icon {
+    --mdc-icon-size: 17px;
+    flex: none;
+    padding: 5px;
+    border-radius: 7px;
+    color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 14%, var(--surface));
+  }
+  .quick-boost-duration {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--secondary-text-color);
+  }
+  .quick-boost-duration:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .quick-boost-duration[data-invalid] { border-color: var(--red); }
+  .quick-boost-duration label {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    padding-inline: 5px 8px;
+    position: relative;
+    font-size: .75rem;
+    line-height: 1.15;
+  }
+  .quick-boost-duration label + label::before {
+    content: "";
+    position: absolute;
+    inset-block: 11px;
+    inset-inline-start: 0;
+    border-inline-start: 1px solid var(--line);
+  }
+  .quick-boost-duration input {
+    box-sizing: border-box;
+    width: 2.5ch;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--gold);
+    font-size: max(16px, 1rem);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .quick-boost-duration input[name="quick-boost-hours"] { width: 3.2ch; }
+  .quick-boost-duration input:focus-visible { outline-offset: -3px; }
+  .quick-boost-range {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    --quick-boost-direction: to right;
+    --quick-boost-track: linear-gradient(var(--quick-boost-direction), var(--gold) var(--quick-boost-progress), var(--line) 0);
+  }
+  .quick-boost-range:dir(rtl) { --quick-boost-direction: to left; }
+  .quick-boost-range::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: var(--quick-boost-track); }
+  .quick-boost-range::-moz-range-track { height: 5px; border-radius: 99px; background: var(--quick-boost-track); }
+  .quick-boost-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 19px;
+    height: 19px;
+    margin-top: -7px;
+    border: 2px solid color-mix(in srgb, var(--gold) 70%, white);
+    border-radius: 50%;
+    background: var(--gold);
+  }
+  .quick-boost-range::-moz-range-thumb { width: 15px; height: 15px; border: 2px solid color-mix(in srgb, var(--gold) 70%, white); border-radius: 50%; background: var(--gold); }
+  .quick-boost-limits { display: flex; justify-content: space-between; }
+  .quick-boost-limits, .quick-boost-end, .quick-boost .field-error { font-size: .72rem; }
+  .quick-boost-limits, .quick-boost-end { color: var(--secondary-text-color); }
+  .quick-boost-footer, .quick-boost-actions { flex-wrap: wrap; }
+  .quick-boost-actions { margin-inline-start: auto; }
+  .quick-boost-actions button {
+    min-height: 44px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--soft-surface);
+    font-size: .77rem;
+    font-weight: 600;
+  }
+  .quick-boost-actions button.quick-boost-apply {
+    border-color: color-mix(in srgb, var(--accent) 41%, var(--surface));
+    background: color-mix(in srgb, var(--accent) 27%, var(--surface));
+  }
   .step {
     width: clamp(44px, 12cqi, 56px);
     aspect-ratio: 1;
@@ -266,7 +382,7 @@ export const everydayClimateStyles = css`
   }
   .step[data-policy-lock] { opacity: .63; }
   .inline-help-tooltip { z-index: 10; }
-  :is(.step-help, .measurements, .mode) .inline-help-tooltip {
+  :is(.step-help, .measurements, .mode, [data-window-indicator]) .inline-help-tooltip {
     border-color: var(--line);
     border-radius: 9px;
     background: var(--surface);
@@ -348,6 +464,19 @@ export const everydayClimateStyles = css`
   }
   .indicator-button { width: 40px; padding: 0; cursor: help; }
   .indicators .indicator-button { font-size: var(--reading-size); }
+  [data-window-indicator] .indicator-button {
+    width: auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 7px;
+    gap: 5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-window-indicator] .indicator-button span { color: var(--secondary-text-color); }
+  [data-window-indicator] .indicator-button svg { width: 1em; height: 1em; }
+  [data-window-indicator] .indicator-button::before { display: none; }
+  [data-window-indicator] .inline-help-tooltip-content { gap: 3px; }
   .indicator-button::before, .override::before {
     content: "";
     position: absolute;
@@ -360,7 +489,7 @@ export const everydayClimateStyles = css`
     background: color-mix(in srgb, var(--tone) 24%, var(--surface));
   }
   :is(.indicator-button, .comfort-help)[data-tone="good"] { --tone: var(--green); }
-  :is(.indicator-button, .comfort-help)[data-tone="warning"], .override[data-kind="pause"], .next[data-kind="pause"] { --tone: var(--gold); }
+  :is(.indicator-button, .comfort-help)[data-tone="warning"], :is(.override, .next, .override-chip)[data-kind="pause"] { --tone: var(--gold); }
   :is(.indicator-button, .comfort-help)[data-tone="bad"] { --tone: var(--red); }
   :is(.indicator-button, .comfort-help)[data-tone="muted"] { --tone: var(--secondary-text-color); }
   .indicator-button[data-tone="preparing"] { --tone: var(--violet); }
@@ -368,37 +497,131 @@ export const everydayClimateStyles = css`
   .indicator-button[data-tone="cool"] { --tone: var(--cool); }
   .override { gap: 5px; padding: 0 9px; font-size: .76rem; }
   .override::before { inset-inline: 0; inset-block: 7px; }
-  :is(.override, .next)[data-kind="boost"] { --tone: var(--gold); }
-  .everyday[data-boost-cooling] :is(.override, .next)[data-kind="boost"] { --tone: var(--cool); }
+  :is(.override, .next, .override-chip)[data-kind="boost"] { --tone: var(--gold); }
+  .everyday[data-boost-cooling] :is(.override, .next, .override-chip)[data-kind="boost"] { --tone: var(--cool); }
 
-  .thermostat-controls { display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .measurements ~ .thermostat-controls { margin-top: 6px; }
-  .controls-divider { flex: 0 0 1px; height: 15px; background: var(--line); }
+  .override-chip {
+    display: inline-flex;
+    align-items: stretch;
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 999px;
+  }
+  .override-chip::before, .override-action::before {
+    content: "";
+    position: absolute;
+    inset: 7px 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .override-chip::before { background: color-mix(in srgb, var(--tone) 17%, var(--surface)); }
+  .override-chip .override {
+    min-width: 0;
+    padding-inline: 11px 9px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .override-chip .override :is(strong, span) { min-width: 0; overflow-wrap: anywhere; }
+  .override-chip .override::before { background: transparent; }
+  .override-action {
+    --action-tone: var(--accent);
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-start-end-radius: 999px;
+    border-end-end-radius: 999px;
+    color: var(--action-tone);
+    background: transparent;
+  }
+  .override-chip[data-kind="boost"] .override-action { --action-tone: var(--red); }
+  .override-action::before {
+    border-inline-start: 1px solid color-mix(in srgb, var(--action-tone) 34%, var(--surface));
+    background: color-mix(in srgb, var(--action-tone) 15%, var(--surface));
+  }
+  .override-action:hover:not(:disabled)::before { background: color-mix(in srgb, var(--action-tone) 23%, var(--surface)); }
+  .override-action::after { content: ""; width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
+  .override-chip[data-kind="pause"] .override-action::after {
+    height: 12px;
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .thermostat-controls {
+    --controls-padding: 5px;
+    --controls-highlight: color-mix(in srgb, var(--secondary-text-color) 7%, transparent);
+    --controls-mode-highlight: transparent;
+    --controls-command-highlight: transparent;
+    --controls-highlight-direction: to right;
+    --controls-split: 100%;
+    position: relative;
+    display: grid;
+    align-items: center;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+    margin: 9px auto 0;
+    padding-inline: var(--controls-padding);
+    border-radius: 999px;
+  }
+  .thermostat-controls[data-has-commands] {
+    --controls-mode-share: .45;
+    --controls-split: calc((100% - 2 * var(--controls-padding) - 1px) * var(--controls-mode-share) + var(--controls-padding) + .5px);
+    width: min(100%, 246px);
+    grid-template-columns: minmax(0, calc((100% - 1px) * var(--controls-mode-share))) 1px minmax(0, 1fr);
+  }
+  .thermostat-controls:dir(rtl) { --controls-highlight-direction: to left; }
+  /* Paint the hover and open states on the shared surface to keep the hit targets and menus intact. */
+  .thermostat-controls:is([data-has-commands], :has(.mode[data-editable]))::before {
+    content: "";
+    position: absolute;
+    inset: 4px 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(var(--controls-highlight-direction),
+      var(--controls-mode-highlight) var(--controls-split), var(--controls-command-highlight) var(--controls-split)),
+      color-mix(in srgb, var(--secondary-text-color) 9%, var(--surface));
+  }
+  .thermostat-controls:has(.mode > .choice-picker[open], .mode > .choice-picker > summary[aria-disabled="false"]:hover) {
+    --controls-mode-highlight: var(--controls-highlight);
+  }
+  .thermostat-controls:has(> .direct-command:enabled:hover, > .choice-picker[open], > .choice-picker > summary[aria-disabled="false"]:hover) {
+    --controls-command-highlight: var(--controls-highlight);
+  }
+  .controls-divider {
+    block-size: 16px;
+    background: color-mix(in srgb, var(--secondary-text-color) 25%, transparent);
+  }
   .mode {
     display: flex;
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
+    gap: 0 6px;
     min-width: 0;
-    min-height: 37px;
+    min-height: 44px;
     color: var(--secondary-text-color);
     font-size: .84rem;
+    font-weight: 550;
   }
+  .mode[data-tone="heat"] { --mode-icon-color: var(--warm); }
+  .mode[data-tone="cool"] { --mode-icon-color: var(--cool); }
+  .mode > span:not(.indicator) { min-width: 0; overflow-wrap: anywhere; }
   .mode .indicator-button {
-    box-sizing: border-box;
-    width: 36px;
-    justify-content: flex-end;
-    padding-inline-end: 5px;
-    font-size: var(--reading-size);
+    width: auto;
+    min-height: 44px;
+    padding: 0;
+    font-size: 16px;
   }
-  .mode .indicator-button::before {
-    inset-inline: auto 0;
-    width: calc(1em + 10px);
-    background: transparent;
-  }
-  .mode .indicator-button:hover::before { background: var(--soft-surface); }
-  .mode small { margin-inline-start: 8px; }
-  .thermostat-controls:has(> .direct-command) > .mode { flex-shrink: 0; max-width: 55%; }
+  .mode .indicator-button::before { display: none; }
+  .mode small { flex-basis: 100%; overflow-wrap: anywhere; }
   .choice-picker { position: relative; min-width: 0; }
   .choice-picker[open]:not([data-in-dialog]) { z-index: 19; }
   .choice-picker summary {
@@ -414,25 +637,29 @@ export const everydayClimateStyles = css`
   .choice-picker summary[aria-disabled="true"] { cursor: default; opacity: .48; }
   .choice-picker summary .chevron { margin-inline-start: auto; }
   .choice-picker[open] summary .chevron { transform: rotate(180deg); }
-  .choice-picker[data-picker="commands"] { flex-shrink: 0; }
-  .direct-command { display: flex; align-items: center; gap: 6px; min-width: 0; border: 0; border-radius: 8px; }
-  .direct-command > span { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+  .thermostat-controls .choice-picker { width: 100%; }
+  .direct-command { display: flex; align-items: center; gap: 6px; min-width: 0; border: 0; }
+  .thermostat-controls :is(.direct-command > span, .choice-trigger-label) { min-width: 0; overflow-wrap: anywhere; text-align: start; }
   .direct-command .choice-icon { flex: none; }
-  .choice-picker[data-picker="commands"] summary, .direct-command {
+  .thermostat-controls :is(.choice-picker summary, .direct-command) {
     justify-content: center;
-    min-height: 32px;
-    padding-inline: 8px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-inline: 6px;
+    border-radius: 999px;
     background: transparent;
-    color: var(--secondary-text-color);
-    font-size: .84rem;
-    font-weight: 600;
-  }
-  .direct-command:enabled:hover,
-  .choice-picker[data-picker="commands"] summary[aria-disabled="false"]:hover,
-  .choice-picker[data-picker="commands"][open] summary {
     color: var(--primary-text-color);
+    font-size: .84rem;
+    font-weight: 550;
   }
-  .choice-trigger-icon { --mdc-icon-size: 20px; }
+  .thermostat-controls .choice-trigger-icon { --mdc-icon-size: 17px; color: var(--secondary-text-color); flex: none; }
+  .mode .choice-trigger-icon { --mdc-icon-size: 16px; color: var(--mode-icon-color, var(--secondary-text-color)); }
+  .thermostat-controls .choice-picker summary .chevron {
+    --mdc-icon-size: 14px;
+    flex: none;
+    margin-inline-start: 2px;
+    color: var(--secondary-text-color);
+  }
   .choice-picker[data-in-dialog] summary {
     box-sizing: border-box;
     min-height: 36px;
@@ -463,6 +690,13 @@ export const everydayClimateStyles = css`
     background: var(--surface);
     color: var(--primary-text-color);
     box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+  }
+  .choice-status {
+    padding: 3px 8px;
+    border-block-end: 1px solid var(--line);
+    color: var(--secondary-text-color);
+    font-size: .73rem;
+    text-align: start;
   }
   .choice-picker[data-opens-up] .choice-options { inset-block: auto calc(100% + 4px); }
   .choice-picker[data-in-dialog] .choice-options {
@@ -548,28 +782,9 @@ export const everydayClimateStyles = css`
   .timeline .overview-timeline-track { height: 29px; }
   .timeline .overview-timeline-now-line { z-index: 6; }
   .timeline .overview-timeline-block { padding-inline: 3px; }
-  .timeline .overview-timeline-block .overview-timeline-block-main {
-    display: flex;
-    align-content: start;
-    width: 100%;
-    height: 1.15em;
-    gap: 0;
-    font-size: 11px;
-    line-height: 1.15;
-  }
-  /* A zero-width first item lets an oversized label wrap out of the visible line. */
-  .timeline .overview-timeline-block .overview-timeline-block-main::before {
-    content: "";
-    flex: 0 0 0px;
-    height: 1.15em;
-  }
-  .timeline .overview-timeline-block .overview-timeline-block-main > :is(span, small) {
-    display: block;
-    flex: none;
-    font-size: inherit;
-  }
-  .timeline .overview-timeline-block .overview-timeline-block-main > small { margin-inline-start: 4px; }
-  .timeline .overview-timeline-block-main > small::before { content: "· "; }
+  .timeline .overview-timeline-block .overview-timeline-block-main > small,
+  .timeline .overview-timeline-boost-label > small { font-size: inherit; }
+  .timeline :is(.overview-timeline-block-main, .overview-timeline-boost-label) > small::before { content: "· "; }
   .timeline .overview-timeline-tap-detail {
     display: flex;
     top: auto;
@@ -843,12 +1058,23 @@ export const everydayClimateStyles = css`
     background: var(--soft-surface);
     font-weight: 600;
   }
-  .form-actions button.stop { color: var(--red); }
+  .dialog[data-page="boost"] .form-actions { flex-wrap: nowrap; }
+  .dialog[data-page="boost"] .form-actions button.apply { flex: none; }
+  .form-actions button.stop {
+    margin-inline-end: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 12%, var(--surface));
+  }
   .form-actions button.apply { color: var(--primary-text-color); background: color-mix(in srgb, var(--accent) 27%, var(--surface)); }
   .form-actions button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 19%, var(--soft-surface)); }
+  .form-actions button.stop:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 20%, var(--surface)); }
 
   @container everyday (max-width: 240px) {
     .content { padding-inline: 9px; }
+    .thermostat-controls { --controls-padding: 3px; }
+    .thermostat-controls :is(.choice-picker summary, .direct-command) { padding-inline: 4px; gap: 4px; }
   }
   @container everyday-dialog (max-width: 240px) {
     .field { grid-template-columns: 1fr; }
@@ -856,7 +1082,6 @@ export const everydayClimateStyles = css`
   @media (pointer: coarse) {
     .thermostat-navigation { --thermostat-arrow-width: 44px; --thermostat-fade-width: 3px; }
     .thermostat-scroll-arrow, .thermostat-tabs button, .choice-picker summary, .choice-picker[data-in-dialog] summary, .choice-options .selection-row { min-height: 44px; }
-    .choice-picker[data-picker="commands"] summary, .direct-command { min-height: 44px; }
     .velair-panel-shortcut { min-height: 44px; }
     .dialog { --dialog-close-size: 44px; }
     .form-actions button { min-height: 44px; }

@@ -158,6 +158,9 @@ function positionTooltip(button: HTMLElement, tooltip: HTMLElement): void {
   // Respect the reading-width cap as well as the available viewport space.
   tooltip.style.maxWidth = `min(var(--inline-help-max-width, 260px), ${availableWidth}px)`;
   tooltip.style.maxHeight = `${availableHeight}px`;
+  // A transformed dialog can give a fixed tooltip its own coordinate origin.
+  tooltip.style.left = "0px";
+  tooltip.style.top = "0px";
   const tooltipRect = tooltip.getBoundingClientRect();
   const maxLeft = Math.max(
     viewport.left + VIEWPORT_MARGIN,
@@ -178,8 +181,9 @@ function positionTooltip(button: HTMLElement, tooltip: HTMLElement): void {
     : above >= viewport.top + VIEWPORT_MARGIN
       ? above
       : Math.min(Math.max(below, viewport.top + VIEWPORT_MARGIN), maxTop);
-  tooltip.style.left = `${left}px`;
-  tooltip.style.top = `${mobile ? Math.min(Math.max(top, viewport.top + VIEWPORT_MARGIN), maxTop) : top}px`;
+  const clampedTop = mobile ? Math.min(Math.max(top, viewport.top + VIEWPORT_MARGIN), maxTop) : top;
+  tooltip.style.left = `${left - tooltipRect.left}px`;
+  tooltip.style.top = `${clampedTop - tooltipRect.top}px`;
 }
 
 function repositionActive(): void {

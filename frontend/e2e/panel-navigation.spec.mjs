@@ -433,12 +433,18 @@ test("customizes tabs with the standard selector and keeps icon-only tabs access
         chevron: [chevron.width, chevron.height, chevron.borderBottomWidth, chevron.right, chevron.transform],
       };
     };
+    const dark = Boolean(testInfo.project.use.hasTouch);
+    const waitForTheme = () => page.waitForFunction(expectedDark =>
+      document.querySelector("home-assistant")?.hass?.themes?.darkMode === expectedDark, dark);
+    await page.emulateMedia({ colorScheme: dark ? "dark" : "light" });
     const settings = await openPanel(page, "/settings");
-    await theme(page, Boolean(testInfo.project.use.hasTouch));
+    await theme(page, dark);
+    await waitForTheme();
     const weekday = settings.getByRole("combobox", { name: "First day of week", exact: true });
     const standardAppearance = await weekday.evaluate(selectAppearance);
     const standardHeight = await weekday.evaluate(element => element.getBoundingClientRect().height);
     await openPanel(page, "/schedules/default");
+    await waitForTheme();
     const panel = page.locator("velair-sidebar-panel");
     const more = panel.getByRole("link", { name: "Edit menu", exact: true });
     await more.click();
@@ -457,7 +463,7 @@ test("customizes tabs with the standard selector and keeps icon-only tabs access
     const schedules = panel.locator('ha-tab-group-tab[panel="schedules"]');
     await expect(overviewDisplay).toHaveValue("text");
     await expect(overviewDisplay.locator("option")).toHaveCount(3);
-    expect(await overviewDisplay.evaluate(selectAppearance)).toEqual(standardAppearance);
+    await expect.poll(() => overviewDisplay.evaluate(selectAppearance)).toEqual(standardAppearance);
     const displayHeight = await overviewDisplay.evaluate(element => element.getBoundingClientRect().height);
     if (testInfo.project.use.hasTouch) expect(displayHeight).toBeGreaterThanOrEqual(44);
     else expect(displayHeight).toBe(standardHeight);

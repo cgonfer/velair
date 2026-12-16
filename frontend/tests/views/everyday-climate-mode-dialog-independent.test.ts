@@ -102,8 +102,8 @@ function choose(root: HTMLDetailsElement, value: string) {
   choice.click();
 }
 
-function formAction(dialog: ParentNode, type: "button" | "submit") {
-  return required<HTMLButtonElement>(dialog, `footer button[type="${type}"]`);
+function submitAction(dialog: ParentNode) {
+  return required<HTMLButtonElement>(dialog, 'footer button[type="submit"]');
 }
 
 function fill(root: ParentNode, selector: string, value: string) {
@@ -215,6 +215,31 @@ describe("Everyday mode selector under Keep automatic", () => {
     expect(view.querySelector("dialog")).toBeNull();
   });
 
+  it("keeps the mode beside Controls when it changes from a selector to read only", async () => {
+    const mock = fixture({ policy: "for_duration" });
+    const { card, view } = await mount(mock);
+    const bar = required(view, ".thermostat-controls[data-has-commands]");
+    const summary = trigger(picker(bar, "mode"));
+    const icon = required<HTMLElement>(summary, 'ha-icon[icon="mdi:fire"]');
+    expect(summary.getAttribute("title")).toBeTruthy();
+    icon.click();
+    expect(picker(bar, "mode").open).toBe(true);
+    expect(required(bar, '.controls-divider').nextElementSibling).toBe(picker(bar, "commands"));
+    expect(trigger(picker(bar, "commands")).querySelector(".chevron")).not.toBeNull();
+
+    card.setConfig({ type: "custom:velair-card", view: "climate-everyday", selected_entity: entityId, everyday_mode_control: "show" });
+    await settle(card);
+    const mode = required(bar, ".mode");
+    expect(mode.textContent).toContain("Heat");
+    expect(mode.querySelector('ha-icon[icon="mdi:fire"]')).not.toBeNull();
+    expect(mode.querySelector("details, .chevron")).toBeNull();
+    expect(mode.nextElementSibling?.classList.contains("controls-divider")).toBe(true);
+    choose(picker(bar, "commands"), "pause");
+    await settle(card);
+    expect(required(view, 'dialog[data-page="pause"]')).toBeTruthy();
+    expect(mock.callService).not.toHaveBeenCalled();
+  });
+
   it("preserves the temperature step shortcut and the internal mode change in a dedicated Boost", async () => {
     const mock = fixture();
     const { card, view } = await mount(mock, { everyday_boost_from_temperature_buttons: true });
@@ -224,7 +249,7 @@ describe("Everyday mode selector under Keep automatic", () => {
     const shortcut = required<HTMLDialogElement>(view, 'dialog[data-page="boost"]');
     expect(required<HTMLInputElement>(shortcut, 'input[aria-label="Target temperature"]').value).toBe("22.5");
     expect(mock.callService).not.toHaveBeenCalled();
-    formAction(shortcut, "button").click();
+    required<HTMLButtonElement>(shortcut, ".dialog-close").click();
     await settle(card);
     expect(view.activeElement).toBe(increase);
 
@@ -234,7 +259,7 @@ describe("Everyday mode selector under Keep automatic", () => {
     await settle(card);
     expect(visibleGuidance(view)).toBeNull();
     expect(mock.callService).not.toHaveBeenCalled();
-    formAction(dialog, "submit").click();
+    submitAction(dialog).click();
     await settle(card);
     expect(mock.callService.mock.calls).toEqual([["velair", "boost", {
       entity_id: entityId, temperature: 22, duration_minutes: 120, hvac_mode: "cool",
@@ -244,6 +269,37 @@ describe("Everyday mode selector under Keep automatic", () => {
 });
 
 describe("Everyday modal option and input interactions", () => {
+  it.each([["mode", "off"], ["boost-type", "relative"], ["duration-unit", "minutes"]] as const)(
+    "keeps focus until the %s option click is delivered", async (pickerId, value) => {
+      const mainMode = pickerId === "mode";
+      const mock = fixture(mainMode ? { runtime: manual } : {});
+      const { card, view } = await mount(mock);
+      const root = mainMode ? view : await openAction(card, view, "boost");
+      const control = picker(root, pickerId);
+      const summary = trigger(control);
+      summary.focus();
+      summary.click();
+      const choice = option(control, value);
+
+      // WebKit's compatibility mousedown can transfer focus before the click.
+      const mouseDown = new MouseEvent("mousedown", { button: 0, bubbles: true, cancelable: true });
+      expect(choice.dispatchEvent(mouseDown)).toBe(false);
+      expect(control.open).toBe(true);
+      expect(view.activeElement).toBe(summary);
+      choice.click();
+      await settle(card);
+
+      expect(control.open).toBe(false);
+      expect(view.activeElement).toBe(summary);
+      if (mainMode) {
+        expect(mock.callService.mock.calls).toEqual([["climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: "off" }]]);
+      } else {
+        expect(option(control, value).getAttribute("aria-current")).toBe("true");
+        expect(mock.callService).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   it.each([
     ["boost", "boost-type", "relative"], ["boost", "mode", "cool"], ["boost", "duration-unit", "minutes"],
     ["pause", "pause-action", "turn_off"], ["pause", "duration-unit", "minutes"],
@@ -287,13 +343,90 @@ describe("Everyday modal option and input interactions", () => {
     await settle(card);
     const description = view.getElementById(offset.getAttribute("aria-describedby")!);
     expect(description?.textContent).toMatch(/valid|number/i);
-    expect(formAction(dialog, "submit").disabled).toBe(true);
+    expect(submitAction(dialog).disabled).toBe(true);
 
     fill(dialog, "#boost-offset", "-1.5");
     fill(dialog, "#duration-amount", "1");
     await settle(card);
     expect(description?.textContent).not.toMatch(/valid|number/i);
-    expect(formAction(dialog, "submit").disabled).toBe(false);
+    expect(submitAction(dialog).disabled).toBe(false);
     expect(mock.callService).not.toHaveBeenCalled();
+  });
+});
+
+describe("Everyday mode restrictions", () => {
+  it("shows a mode selected outside the card without offering it as a destination", async () => {
+    const mock = fixture({ runtime: manual });
+    const { card, view } = await mount(mock, { everyday_excluded_hvac_modes: { [entityId]: ["cool"] } });
+    const control = picker(view, "mode");
+    expect(trigger(control).textContent).toContain("Heat");
+    card.hass = { ...mock.hass, states: {
+      ...mock.hass.states, [entityId]: { ...mock.hass.states[entityId], state: "cool" },
+    } };
+    await settle(card);
+    expect(trigger(control).textContent).toContain("Cool");
+    expect(trigger(control).getAttribute("aria-label")).toContain("Cool");
+    expect([...control.querySelectorAll<HTMLButtonElement>("button[data-value]")].map(button => button.dataset.value))
+      .toEqual(["off", "heat"]);
+    choose(control, "heat");
+    await settle(card);
+    expect(mock.callService.mock.calls).toEqual([["climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: "heat" }]]);
+  });
+
+  it.each(["off", "cool"])("requires an explicit permitted Boost mode when the thermostat reports %s", async mode => {
+    const mock = fixture({ mode, published: ["off", "cool", "heat"] });
+    const { card, view } = await mount(mock, {
+      everyday_excluded_hvac_modes: { [entityId]: ["cool"] }, everyday_boost_from_temperature_buttons: true,
+    });
+    expect(required<HTMLButtonElement>(view, 'button[aria-label^="Increase target temperature"]').disabled).toBe(true);
+    const dialog = await openAction(card, view, "boost");
+    const control = picker(dialog, "mode");
+    expect(trigger(control).textContent).toContain("Choose a mode");
+    expect([...control.querySelectorAll<HTMLButtonElement>("button[data-value]")].map(button => button.dataset.value)).toEqual(["heat"]);
+    expect(submitAction(dialog).disabled).toBe(true);
+    choose(control, "heat");
+    await settle(card);
+    expect(submitAction(dialog).disabled).toBe(false);
+    submitAction(dialog).click();
+    await settle(card);
+    expect(mock.callService.mock.calls).toEqual([["velair", "boost", {
+      entity_id: entityId, temperature: 22, duration_minutes: 60, hvac_mode: "heat",
+    }]]);
+  });
+
+  it("revalidates a drafted Boost when the card's permitted modes change", async () => {
+    const mock = fixture();
+    const { card, view } = await mount(mock);
+    const dialog = await openAction(card, view, "boost");
+    choose(picker(dialog, "mode"), "cool");
+    await settle(card);
+    expect(submitAction(dialog).disabled).toBe(false);
+    card.setConfig({ type: "custom:velair-card", view: "climate-everyday", selected_entity: entityId,
+      everyday_excluded_hvac_modes: { [entityId]: ["cool"] } });
+    await settle(card);
+    expect(trigger(picker(dialog, "mode")).textContent).toContain("Choose a mode");
+    expect(submitAction(dialog).disabled).toBe(true);
+    dialog.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    expect(mock.callService).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { everyday_mode_control: "show" },
+    { everyday_excluded_hvac_modes: { [entityId]: ["off", "cool"] } },
+  ] satisfies Partial<VelairCardConfig>[])("keeps the active mode visible and prevents Pause turning off via %j", async config => {
+    const mock = fixture({ policy: "for_duration" });
+    const { card, view } = await mount(mock, config);
+    expect(required(view, ".mode > span:last-child").textContent).toBe("Heat");
+    expect(view.querySelector('.mode details[data-picker="mode"]')).toBeNull();
+    const commands = picker(view, "commands");
+    expect(option(commands, "boost").disabled).toBe(config.everyday_mode_control === "show");
+    const dialog = await openAction(card, view, "pause");
+    expect(dialog.textContent).toContain("Leave climate unchanged");
+    expect(dialog.querySelector('button[data-value="turn_off"]')).toBeNull();
+    submitAction(dialog).click();
+    await settle(card);
+    expect(mock.callService.mock.calls).toEqual([["velair", "pause_zone", {
+      entity_id: entityId, duration_minutes: 60, action: "none", pause_id: "velair.card.everyday",
+    }]]);
   });
 });

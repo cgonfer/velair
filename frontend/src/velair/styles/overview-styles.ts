@@ -670,6 +670,41 @@ ${plannedReturnDepartureStatusStyles}
   display: none;
 }
 
+.overview-timeline-fit-labels .overview-timeline-block .overview-timeline-block-main,
+.overview-timeline-fit-labels .overview-timeline-boost-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  height: 1.15em;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.overview-timeline-fit-labels .overview-timeline-block .overview-timeline-block-main { width: 100%; gap: 0; }
+
+/* A zero-width first item lets an oversized label wrap out of the visible line. */
+.overview-timeline-fit-labels .overview-timeline-block .overview-timeline-block-main::before,
+.overview-timeline-fit-labels .overview-timeline-boost-label::before {
+  content: "";
+  flex: 0 0 0px;
+  height: 1.15em;
+  order: -2;
+}
+
+.overview-timeline-fit-labels .overview-timeline-block .overview-timeline-block-main > :is(span, small),
+.overview-timeline-fit-labels .overview-timeline-boost-label > :is(span, small) {
+  display: block;
+  flex: none;
+}
+
+.overview-timeline-fit-labels .overview-timeline-carry-target {
+  order: -1;
+  font-size: inherit;
+}
+
+.overview-timeline-fit-labels :is(.overview-timeline-block-main, .overview-timeline-boost-label) > small:not(.overview-timeline-carry-target),
+.overview-timeline-fit-labels .overview-timeline-carry-source { margin-inline-start: 4px; }
+
 @keyframes velair-overview-boost-bars {
   0% {
     background-position: -72% 0;

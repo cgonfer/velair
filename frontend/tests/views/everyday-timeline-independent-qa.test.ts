@@ -218,10 +218,24 @@ describe("Everyday climate timeline independent acceptance", () => {
     expect(off).not.toMatch(/°C/);
   });
 
+  it("keeps the complete temperature in the detail of a short Boost with a separate visual label", async () => {
+    vi.setSystemTime(new Date(monday));
+    const { hass } = homeAssistant({ monday: [setpoint("00:00", 21, "heat")] }, "°C", {
+      override: { type: "boost", started_at: monday, until: "2026-12-07T14:15:00Z", temperature: 18.5, hvac_mode: "heat" },
+    });
+    const { card, view } = await mountCard(hass, { everyday_timeline_labels: "temperature" });
+    const boost = find<HTMLButtonElement>(view, ".overview-timeline-boost");
+    const target = find(boost, ".overview-timeline-boost-label > span");
+
+    expect(words(target)).toMatch(/18\.5\s*°C/);
+    expect(boost.getAttribute("aria-label")).toMatch(/18\.5\s*°C/);
+    expect(await detail(card, view, ".overview-timeline-boost")).toMatch(/14:00–14:15.*Boost.*18\.5\s*°C/);
+  });
+
   it.each([
     { unit: "°C", values: [18, 18.1, 22, 22.1, 19] },
     { unit: "°F", values: [64.4, 64.58, 71.6, 71.78, 66.2] },
-  ] as const)("keeps physical band boundaries and Boost styling in $unit", async ({ unit, values }) => {
+  ] as const)("shares temperature bands between the schedule and Boost in $unit", async ({ unit, values }) => {
     vi.setSystemTime(new Date(monday));
     const [lowerEdge, overLower, upperEdge, overUpper, between] = values;
     const { hass } = homeAssistant({ monday: [
@@ -232,14 +246,32 @@ describe("Everyday climate timeline independent acceptance", () => {
     ] }, unit, { override: { type: "boost", started_at: "2026-12-07T13:00:00Z", until: "2026-12-07T16:00:00Z", temperature: between } });
     const { card, view } = await mountCard(hass, { everyday_timeline_temperature_colors: colors });
     expect(appliedBases(view)).toEqual([palette[0], palette[1], palette[1], palette[2], palette[1], null, null]);
-    const boost = find(view, ".overview-timeline-boost");
+    const boost = find<HTMLElement>(view, ".overview-timeline-boost");
     expect(boost.getAttribute("aria-label")).toMatch(/boost/i);
-    expect(boost.getAttribute("style")).not.toMatch(/#[\da-f]{6}/i);
+    expect(boost.dataset.setpointColor).toBe(palette[1]);
+    expect(boost.style.getPropertyValue("--everyday-timeline-color")).toBe(palette[1]);
+    expect(boost.querySelector('ha-icon[icon="mdi:lightning-bolt"]')).not.toBeNull();
     expect(graphicLabels(view)[2]).toMatch(/cool/i);
 
     card.setConfig(configFor({ everyday_timeline_temperature_colors: { ...colors, enabled: false } }));
     await settled(card);
     expect(appliedBases(view)).toEqual(Array(7).fill(null));
+    expect(boost.dataset.setpointColor).toBeUndefined();
+    expect(boost.style.getPropertyValue("--everyday-timeline-color")).toBe("");
+  });
+
+  it.each([
+    { target: { target_temp_low: 19, target_temp_high: 22 }, expected: palette[1] },
+    { target: { target_temp_low: 18, target_temp_high: 22 }, expected: undefined },
+  ])("colors a Boost range $target only when both targets belong to one band", async ({ target, expected }) => {
+    vi.setSystemTime(new Date(monday));
+    const { hass } = homeAssistant({ monday: [setpoint("00:00", 20, "heat")] }, "°C", {
+      override: { type: "boost", started_at: monday, until: "2026-12-07T16:00:00Z", hvac_mode: "heat_cool", ...target },
+    });
+    const { view } = await mountCard(hass, { everyday_timeline_temperature_colors: colors });
+    const boost = find<HTMLElement>(view, ".overview-timeline-boost");
+    expect(boost.dataset.setpointColor).toBe(expected);
+    expect(boost.querySelector('ha-icon[icon="mdi:lightning-bolt"]')).not.toBeNull();
   });
 
   it("uses normal styling for malformed persisted palettes and active Pause", async () => {
