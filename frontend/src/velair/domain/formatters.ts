@@ -36,16 +36,22 @@ export function formatDateTime(
   value: string,
   locale: string,
   timeFormat?: string,
+  timeZone?: string,
 ): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
 
-  return date.toLocaleString(locale, {
+  const options: Intl.DateTimeFormatOptions = {
     ...timeOptions(timeFormat),
     weekday: "short",
-  });
+  };
+  if (timeZone) {
+    try { return date.toLocaleString(locale, { ...options, timeZone }); }
+    catch { /* An invalid Home Assistant timezone falls back to local formatting. */ }
+  }
+  return date.toLocaleString(locale, options);
 }
 
 export function formatDiagnosticDateTime(

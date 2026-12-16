@@ -1,15 +1,64 @@
 import { WEEKDAYS } from "../constants";
-import type { PlannedReturnConfig, PlannedReturnStatus } from "../types";
+import type { PlannedReturnConfig, PlannedReturnStatus, PlannedReturnTarget, ScheduleResponse } from "../types";
+import type { TranslationKey } from "../translations";
+
+export type PlannedReturnDraft = Omit<PlannedReturnConfig, "away_mode_id" | "destination_mode_id"> & {
+  away_target: PlannedReturnTarget;
+  destination_target: PlannedReturnTarget;
+};
+
+/** Typed references take precedence; old Mode IDs only support older backends. */
+export function plannedReturnTarget(target?: PlannedReturnTarget | null, modeId?: string | null): PlannedReturnTarget | undefined {
+  return target ?? (modeId ? modeId === "default" ? { kind: "default" } : { kind: "mode", id: modeId } : undefined);
+}
+
+/** Diagnostic event fields are untyped and may come from an older backend. */
+export function plannedReturnTargetValue(value: unknown): PlannedReturnTarget | undefined {
+  if (!value || typeof value !== "object" || !("kind" in value)) return undefined;
+  if (value.kind === "default") return { kind: "default" };
+  if ((value.kind === "mode" || value.kind === "profile") && "id" in value && typeof value.id === "string" && value.id) {
+    return { kind: value.kind, id: value.id };
+  }
+  return undefined;
+}
+
+export function plannedReturnTargetKey(target?: PlannedReturnTarget): string {
+  return target ? target.kind === "default" ? "default" : `${target.kind}:${target.id}` : "";
+}
+
+export function plannedReturnTargetFromKey(value: string): PlannedReturnTarget {
+  if (value === "default") return { kind: "default" };
+  const separator = value.indexOf(":");
+  const kind = value.slice(0, separator);
+  if ((kind !== "mode" && kind !== "profile") || !value.slice(separator + 1)) throw new Error("Invalid return selection");
+  return { kind, id: value.slice(separator + 1) };
+}
+
+export function plannedReturnTargetPresentation(
+  target: PlannedReturnTarget | undefined,
+  data: Pick<ScheduleResponse, "modes" | "profiles"> | undefined,
+  t: (key: TranslationKey, values?: Record<string, string | number>) => string,
+): { label: string; icon: string } {
+  if (!target) return { label: "", icon: "mdi:calendar-clock-outline" };
+  if (target.kind === "default") return { label: t("modeDefault"), icon: "mdi:calendar-clock-outline" };
+  const item = target.kind === "mode" ? data?.modes?.find(mode => mode.key === target.id)
+    : data?.profiles?.find(profile => profile.key === target.id);
+  return {
+    label: `${t(target.kind === "mode" ? "plannedReturnModeKind" : "plannedReturnProfileKind")}: ${item?.name ?? target.id}`,
+    icon: item && "icon" in item && typeof item.icon === "string" && item.icon
+      ? item.icon : target.kind === "mode" ? "mdi:format-list-bulleted" : "mdi:account-outline",
+  };
+}
 
 type LegacyPlannedReturnConfig = Omit<PlannedReturnConfig, "occupancy_entity_ids"> & { occupancy_entity_id: string | null };
-export function plannedReturnDraft(config?: PlannedReturnConfig | LegacyPlannedReturnConfig): PlannedReturnConfig {
+export function plannedReturnDraft(config?: PlannedReturnConfig | LegacyPlannedReturnConfig): PlannedReturnDraft {
   return {
     enabled: config?.enabled ?? false,
     occupancy_entity_ids: config && "occupancy_entity_ids" in config
       ? [...config.occupancy_entity_ids]
       : config?.occupancy_entity_id ? [config.occupancy_entity_id] : [],
-    away_mode_id: config?.away_mode_id ?? "default",
-    destination_mode_id: config?.destination_mode_id ?? "default",
+    away_target: { ...(plannedReturnTarget(config?.away_target, config?.away_mode_id) ?? { kind: "default" }) },
+    destination_target: { ...(plannedReturnTarget(config?.destination_target, config?.destination_mode_id) ?? { kind: "default" }) },
     absence_delay_minutes: config?.absence_delay_minutes ?? 10,
     weekly: Object.fromEntries(WEEKDAYS.map((day) => [day, config?.weekly[day] ?? null])),
   };

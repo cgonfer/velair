@@ -42,6 +42,28 @@ export const documentationStyles = css`
     outline-offset: -2px;
   }
 
+  .documentation-help-inline { display: inline; }
+
+  .documentation-help-inline .documentation-help-button {
+    border-radius: 2px;
+    color: inherit;
+    display: inline;
+    font: inherit;
+    height: auto;
+    padding: 0;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    width: auto;
+  }
+
+  .documentation-help-inline .documentation-help-button:hover {
+    background: transparent;
+    color: var(--primary-color);
+  }
+
+  .documentation-help-inline .documentation-help-button:focus-visible { outline-offset: 2px; }
+
   .documentation-dialog {
     background: var(--card-background-color);
     border: 1px solid var(--divider-color);

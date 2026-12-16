@@ -176,7 +176,7 @@ class BootstrapNotificationTest(unittest.IsolatedAsyncioTestCase):
             async_load_policy=AsyncMock(), observe_delivery=Mock(), observe_target_applied=Mock(),
             async_start=Mock(), async_stop=Mock(), async_finish_startup=Mock(),
         )
-        shared = SimpleNamespace(request_refresh=Mock(), async_start=AsyncMock())
+        shared = SimpleNamespace(request_refresh=Mock(), async_start=AsyncMock(), get_statuses=lambda: {})
         monitor = SimpleNamespace(async_start=Mock(), async_stop=Mock())
         self.hass = SimpleNamespace(
             data={}, services=SimpleNamespace(async_call=AsyncMock()), async_create_task=self.spawn,

@@ -8,7 +8,6 @@ export const roomGroupsStyles = css`
   .room-group-detail-header { align-items: end; margin-bottom: 12px; }
   .room-group-detail-header .template-name-field { flex: 1; }
   .room-group-detail-header .pill + .template-name-input-wrap { margin-top: 8px; }
-  .room-group-detail-header .template-detail-actions { flex: 0 0 auto; margin-right: 0; }
   .room-group-fields { display: grid; gap: 12px; margin-top: 12px; min-width: 0; }
   .room-group-field { display: grid; gap: 6px; min-width: 0; }
   .room-group-editor section.settings-disclosure .label { color: var(--primary-text-color); font-size: 13px; font-weight: 600; }

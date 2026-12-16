@@ -54,6 +54,24 @@ describe("timeline domain helpers", () => {
     });
   });
 
+  it("clips overlays to today's date in Home Assistant's timezone", () => {
+    const now = new Date("2026-08-10T00:30:00Z");
+    const timeZone = "America/Los_Angeles";
+    const started_at = "2026-08-09T05:30:00Z";
+    const until = "2026-08-10T09:00:00Z";
+    expect(timelineBoostBlockFromOverride({ type: "boost", started_at, until, temperature: 23 }, now, timeZone))
+      .toMatchObject({ startMinute: 0, endMinute: 1440 });
+    expect(timelinePauseBlockFromOverride({ type: "pause", started_at: "2026-08-10T00:00:00Z", until }, now, timeZone))
+      .toMatchObject({ startMinute: 1020, endMinute: 1440 });
+  });
+
+  it("uses wall time for overlays on a day when the clock jumps forward", () => {
+    const now = new Date("2026-03-08T09:45:00Z");
+    const pause = { type: "pause", started_at: "2026-03-08T09:30:00Z", until: "2026-03-08T10:30:00Z" };
+    expect(timelinePauseBlockFromOverride(pause, now, "America/Los_Angeles"))
+      .toMatchObject({ startMinute: 90, endMinute: 210 });
+  });
+
   it("creates stable now markers and mode classes", () => {
     expect(timelineNowMarker(new Date(2026, 5, 8, 6, 30))).toEqual({
       label: "06:30",

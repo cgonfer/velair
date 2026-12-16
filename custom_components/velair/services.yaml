@@ -318,7 +318,7 @@ clear_profile_overrides:
 
 boost:
   name: Boost
-  description: Temporarily override one zone with a single target or target range, then return that zone to its active schedule.
+  description: Temporarily override one zone with an absolute target, a target range, or an offset calculated once from its current equipment setpoint. Return using the normal Boost behavior when it ends.
   fields:
     entity_id:
       required: true
@@ -328,7 +328,7 @@ boost:
           domain: climate
     temperature:
       name: Target temperature
-      description: Single boost target. Leave empty when using a lower and upper target range.
+      description: Single absolute boost target. Leave empty when using a target range or temperature offset.
       required: false
       example: 22
       selector:
@@ -347,6 +347,14 @@ boost:
       description: Upper boost target for a temperature range. Use together with the lower target and leave the single target empty.
       required: false
       example: 24
+      selector:
+        number:
+          mode: box
+    temperature_offset:
+      name: Temperature offset
+      description: Signed difference in Home Assistant's configured temperature unit, calculated once from the reported equipment setpoint before Boost starts. Shifts a range as a whole. Cannot be combined with absolute targets. Device limits reduce the adjustment and create a persistent notification; ordinary step rounding does not.
+      required: false
+      example: -3
       selector:
         number:
           mode: box
@@ -759,6 +767,22 @@ cancel_planned_return:
   name: Cancel planned return
   description: Cancel a planned return or close an ended return notice. After Away was applied, including immediate manual Away before monitored departure confirmation, restores the Mode and Profiles selected before the episode started. A normal pending departure leaves selection unchanged. Removes return preparation and prevents automatic rearming while away. An explicit new return can replace the ended episode.
   fields: {}
+
+get_notification_text:
+  name: Get notification text
+  description: Return title and message templates for a Velair blueprint notification in Home Assistant's general language, with English fallback. This action only returns text and does not create a notification or change climate control.
+  fields:
+    notification:
+      name: Notification
+      description: Blueprint notification to translate. Format the returned named placeholders with the automation's context before displaying it.
+      required: true
+      selector:
+        select:
+          options:
+            - window_unavailable
+            - occupancy_unavailable
+            - seasonal_sensor
+            - seasonal_configuration
 
 enter_manual_adjustment:
   name: Enter Manual adjustment

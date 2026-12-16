@@ -17,11 +17,11 @@ setup. See [base and zone exceptions](climate-profiles.md#a-base-with-independen
 
 Planned Return prepares the home for a regular or one-off arrival time after
 the selected occupancy signals confirm that the whole home is empty, or after
-an explicit one-off start without occupancy sources or with **Apply Away mode now**
+an explicit one-off start without occupancy sources or with **Apply Away setup now**
 selected. Configure it in Velair;
 no additional blueprint or daily action is required for a stable weekly routine.
 The automatic routine is disabled by default and runs locally in Home Assistant.
-One-off returns need saved Away/Return Modes and operational Automatic scheduling;
+One-off returns need saved Away/Return setups and operational Automatic scheduling;
 occupancy sources are optional for explicit starts. The weekly routine requires
 at least one occupancy source.
 
@@ -32,10 +32,10 @@ routine. Absence detection takes effect for a started one-off return or when
 the saved weekly routine is enabled. These fields do not define a separate
 always-running Home/Away automation. The confirmation time measures continuous
 detected absence, not elapsed time since saving the configuration. The Away
-Mode is normally applied after departure is confirmed; eligible rooms may prepare before
-the destination Mode is applied at arrival.
+setup is normally applied after departure is confirmed; eligible rooms may prepare before
+the destination setup is applied at arrival.
 
-Without occupancy sources, starting a one-off return applies the Away Mode
+Without occupancy sources, starting a one-off return applies the Away setup
 immediately and does not use the confirmation delay. The settings show this
 exception beside the delay when no sources are selected.
 
@@ -46,7 +46,21 @@ explicit **Heat** or **Cool** destination block when return preparation should
 start the equipment. Selecting the destination at arrival still respects the
 block's policy.
 
-1. Create the desired Away and Home Modes, or use Default as the destination.
+Both **Away and return** selectors offer **Default**, saved **Modes** and saved
+**Profiles**. Each selector is independent: for example, use an Away Profile and
+a Home Mode, or two Profiles without creating any Modes. The type remains visible
+with the selected name so a Mode and a Profile can share a name.
+
+A directly selected Profile becomes the complete base selection. It clears
+per-room Profile exceptions and rooms outside that Profile use their Default
+schedules. A Mode selects its mapped Profiles as before. These are live references:
+renaming keeps the selection and schedule edits are used without copying blocks.
+To delete a referenced Mode or Profile, first choose another setup here and save.
+Cancelling a confirmed departure restores the recorded base and room exceptions,
+including when either endpoint uses a Profile directly.
+
+1. Create the Profiles you want to use while away and after returning, or use
+   existing Modes that combine Profiles. Either selector also offers Default.
    Away Profiles can turn climates off or use lower-demand weekly schedules.
 2. Open the **Planned return** tab,
    and add occupancy signals for monitored or weekly departures. Use binary sensors, input booleans, groups or the
@@ -54,9 +68,9 @@ block's policy.
    remain in the home, including guests. Home Assistant remains responsible for
    tracking people and locations; complex rules can still be combined in a helper.
 3. In **Away and return**, choose how long the home must remain empty, which
-   Away Mode to activate and which destination Mode to use when you return.
+   Away setup to activate and which destination setup to use when you return.
    The default delay is ten minutes; the compact control accepts minutes or
-   hours. Arrival is acknowledged immediately. The destination Mode's help
+   hours. Arrival is acknowledged immediately. The destination setup's help
    explains adaptive preparation and operation at arrival without a valid estimate.
 4. In **Arrival times**, enter the usual time for each applicable weekday.
    Weekly arrivals apply to the day the home becomes empty. Days without a time
@@ -66,10 +80,10 @@ block's policy.
 5. Enable Adaptive Preconditioning for zones that should start early. Existing
    settings and local heating/cooling learning are reused.
 6. Enable **Weekly routine** with its switch in the status bar, then Save.
-   This activates automatic absence confirmation, Away Mode selection and the
+   This activates automatic absence confirmation, Away setup selection and the
    weekly **Arrival times**. Entering arrival times alone does not enable the
    routine. One-off returns can still be started with the switch off. The switch
-   edits the draft; Cancel restores the saved setting. Stop any Home/Away automation that selects Modes
+   edits the draft; Cancel restores the saved setting. Stop any Home/Away automation that selects Modes or Profiles
    for this same household; two controllers would compete.
 
 Weekdays follow the **First weekday** preference saved in Velair Settings.
@@ -82,7 +96,7 @@ right of the configuration footer.
 
 The top summary groups three parts of the routine in separate bordered containers
 matching the settings sections, without an enclosing card or shared side rule. The weekly routine shows the
-Away Mode, absence confirmation delay, adaptive preparation and destination Mode
+Away setup, absence confirmation delay, adaptive preparation and destination setup
 as a simple flow; the switch edits the routine's enabled setting. The delay is
 the time the home must stay empty, not an estimate of preparation time.
 The occupancy section shows the combined result and source counts; expand it to
@@ -92,9 +106,9 @@ the current episode's arrival controls together. Runtime actions use the saved
 configuration, so save or cancel pending configuration changes before announcing
 a new departure.
 
-The form groups occupancy sources, absence delay, Away Mode and destination Mode
-in **Away and return**. On wide containers, the delay and both Modes share a row.
-On tablets, the delay sits above the two Modes; on mobile, all three controls stack
+The form groups occupancy sources, absence delay, Away setup and destination setup
+in **Away and return**. On wide containers, the delay and both setup selectors share a row.
+On tablets, the delay sits above the two setup selectors; on mobile, all three controls stack
 in that order. Each control keeps its help beside it. **Arrival times** contains
 only the weekday time fields, their explanation and the Home Assistant time zone. Presence sources
 use the block editor's circular green Add action when a source is selected.
@@ -116,7 +130,7 @@ Recognized occupied states are `on` and `home`; empty states are `off` and
 means occupied. Any occupied signal makes the home occupied; only all signals
 reporting absence make it empty. If no signal reports presence and one is unknown
 or unavailable, occupancy is unknown: automatic absences cannot start. An explicit
-**Apply Away mode now** request can still activate Away, but cannot confirm
+**Apply Away setup now** request can still activate Away, but cannot confirm
 departure while occupancy is unknown. An accepted
 return remains scheduled. The panel shows the combined result and each source.
 
@@ -136,12 +150,17 @@ settings or send climate commands. The same overview applies to weekly and one-o
 returns.
 
 Each row identifies the room, its destination schedule source and preparation
-status. A climate absent from the destination Mode's Profiles still uses its
+status. If the destination block uses a Velair preset, a thermometer icon appears
+beside the arrival objective or action. Hover, tap or keyboard focus reveals
+**Preset: full name** in the standard contextual help. This is the destination
+preset, including while Away pauses the room, rather than the preset currently
+active during absence. Direct destination settings have no preset marker.
+A climate absent from the destination setup's Profile or mapped Profiles still uses its
 **Default** schedule; an explicit normal behavior also uses Default. A Profile
 schedule uses that Profile's name. A destination Profile pause, disabled zone or
 external execution is identified separately rather than labelled arrival-only.
 Without Adaptive Preconditioning, a local enabled room follows its effective
-schedule at arrival; it is not automatically excluded from Mode changes.
+schedule at arrival; it is not automatically excluded from setup changes.
 
 Without a future return, this list describes saved configuration capability,
 not a prediction that the room will start early. Once a return is accepted, it
@@ -149,7 +168,7 @@ resolves each destination target at that arrival time and shows pending,
 preparing, target reached, suspended or unavailable status with the relevant
 reason. Missing temperature data or a valid estimate prevents advance preparation;
 Boost, Manual adjustment and explicit pauses retain their normal priority.
-Without **Apply Away mode now**, an unconfirmed departure cannot be shown as preparing.
+Without **Apply Away setup now**, an unconfirmed departure cannot be shown as preparing.
 **Preparing** describes Velair's active preparation intent, not confirmation that
 the device received a command or is physically running. **Target reached** is a
 current measured temperature within the preparation tolerance and can already be
@@ -179,7 +198,7 @@ Date and time sit together. On mobile, **Plan return** sits on the next row,
 aligned with the time field's right edge; larger layouts keep the action beside
 the fields. The explanation is below the controls.
 You can do this before leaving or when already away. Velair
-uses the saved Mode and presence settings. By default, with configured occupancy sources,
+uses the saved setup and presence settings. By default, with configured occupancy sources,
 it keeps the request pending and applies Away only after every source reports
 absence for the confirmation delay, protecting people who remain at home.
 With no saved occupancy sources, pressing **Plan return** is your explicit
@@ -189,9 +208,9 @@ prepares rooms normally and activates the destination at the saved arrival.
 A configured unknown/unavailable source still waits by default; a missing entity cannot
 be treated as an empty source list.
 
-With saved occupancy sources, **Apply Away mode now** is an optional checkbox
+With saved occupancy sources, **Apply Away setup now** is an optional checkbox
 for each one-off return. It starts unchecked and is not a saved routine setting.
-Selecting it applies the configured Away Mode immediately, even while you are
+Selecting it applies the configured Away setup immediately, even while you are
 still home. Preparation and the timed destination change are active immediately.
 Automatic return from presence is held until all sources continuously report
 absence for the configured confirmation delay. Presence or an unknown reading
@@ -201,7 +220,7 @@ For example, with a ten-minute delay and an 18:00 return:
 
 | Time | Observation | Result |
 | --- | --- | --- |
-| 08:00 | Plan return with Apply Away mode now checked, while still home. | Away applies; timed return and preparation are active. |
+| 08:00 | Plan return with Apply Away setup now checked, while still home. | Away applies; timed return and preparation are active. |
 | 08:10 | Every source reports absence. | Start ten-minute confirmation. |
 | 08:15 | Presence after a short trip outside. | Reset confirmation; keep Away. |
 | 08:30 | Every source reports absence again. | Start a fresh ten minutes. |
@@ -233,7 +252,7 @@ immediate-start behavior is unchanged.
 The one-off date and time override the weekly time for this absence only. It also works
 with the automatic routine disabled. You can change or cancel the pending notice;
 if a normal pending departure is not confirmed before its arrival time, it expires without changing
-Modes. If all sources already indicate absence and there is no active episode,
+the active setup. If all sources already indicate absence and there is no active episode,
 planning the return starts the configured confirmation delay immediately; no
 new sensor change is required. If an absence is already active, change the
 arrival date and time using the episode's existing editor;
@@ -249,9 +268,9 @@ Completed, skipped and cancelled episodes remain latched for the automatic
 routine until occupancy is detected, so an empty home does not start another
 weekly departure by itself. You can explicitly choose **Plan return** after any
 inactive episode without waiting to be home. The new request uses the current
-presence sources and Modes. With sources, it confirms absence again for the
+presence sources and setups. With sources, it confirms absence again for the
 configured delay even if everyone is already away, without immediately changing
-the Mode. With no sources, explicit registration activates Away immediately. Both the sidebar and dashboard card show a fresh planning form as soon as an
+the active setup. With no sources, explicit registration activates Away immediately. Both the sidebar and dashboard card show a fresh planning form as soon as an
 episode becomes inactive. If planning is unavailable, the form remains visible
 with **Plan return** disabled and an explanation of the required saved settings
 and scheduler state. An active return can still be cancelled in that situation.
@@ -259,10 +278,10 @@ and scheduler state. An active return can still be cancelled in that situation.
 After confirmed departure, use **Cancel** to stop the return and restore the
 recorded previous Mode and Profiles, or **Change arrival** to update its date
 and time. During absence confirmation, cancelling leaves the active selection
-unchanged because the Away Mode has not been applied. For an immediate manual
+unchanged because the Away setup has not been applied. For an immediate manual
 Away, Cancel restores the previous selection even while monitored departure is
 still being confirmed. Disabling the automatic routine or editing weekly times
-does not cancel a manual return. Changing its presence sources or Modes invalidates
+does not cancel a manual return. Changing its presence sources or setups invalidates
 the previous notice. Explicit Mode/Profile selections cancel pending and active
 returns. A stopped scheduler does not execute the return.
 
@@ -279,7 +298,7 @@ The sidebar does not repeat those indicators. Hover it for a short explanation o
 During absence confirmation, a light timer row explains that Velair is checking
 whether the home stays empty. **Until** shows the backend confirmation deadline
 in Home Assistant local time, including the date if it differs from today.
-Velair activates the Away Mode after confirmation only if every selected source
+Velair activates the Away setup after confirmation only if every selected source
 still indicates absence. This is a deadline, not a live countdown or a confirmed
 departure. The same process appears while the weekly routine is confirming an
 absence before an episode exists; missing deadline data does not invent a time.
@@ -332,10 +351,10 @@ data:
   return_time: "19:25"
 ```
 
-This uses the saved presence and Mode settings and the same confirmation,
+This uses the saved presence and setup settings and the same confirmation,
 preparation, and override behavior as **Plan return**. It works while the weekly
 routine is disabled and updates the arrival date and time if an absence is already
-active, without applying Away again. Saved Modes and Automatic scheduling must be operational. Sources are optional
+active, without applying Away again. Saved setups and Automatic scheduling must be operational. Sources are optional
 for one-off returns: an empty saved source list applies Away immediately;
 configured sources retain the normal confirmation rules unless `apply_away_now: true`
 is supplied. An arrival in the past or at the current instant
@@ -361,17 +380,17 @@ inactive episode. Both the sidebar and card use this same cancellation action.
 
 ## Cancelling a Return: Examples
 
-The absence confirmation delay happens **before** the Away Mode is applied.
+The absence confirmation delay happens **before** the Away setup is applied.
 Cancelling during that delay does not need to restore anything: the previous
 Mode and Profiles are still active. Cancelling after confirmed departure
 restores the selection recorded at the start of that episode, rather than
-activating the configured Return Mode immediately.
+activating the configured Return setup immediately.
 
 For the following examples, assume:
 
 - **Comfort** is active, selecting the **Living room comfort** and
   **Bedroom comfort** Profiles.
-- The Away Mode is **Away**, the Return Mode is **Evening**, and arrival is
+- The Away setup is **Away**, the Return setup is **Evening**, and arrival is
   planned for 18:00.
 - Occupancy sources report an empty home at 13:00 and the confirmation delay
   is five minutes.
@@ -396,7 +415,7 @@ This is a separate episode using the same starting configuration:
 | 13:05 | Every configured source still reports absence. | Velair applies Away and its Profiles. |
 | 13:10 | Select **Cancel**. | Velair restores Comfort and the original two Profiles, then withdraws the arrival. |
 
-The result is Comfort, **not** the configured Evening Return Mode. If
+The result is Comfort, **not** the configured Evening Return setup. If
 preparation for Evening had already started, cancellation also removes that
 preparation and restores the original selection. Active Boosts, Manual
 adjustments and independent pauses keep their priority.
@@ -467,8 +486,8 @@ preparation settings remain available for compatible targets.
 
 ### Preparation And Room Assist
 
-The destination Mode defines the configuration needed at arrival. Each zone
-starts at its own estimated time; the whole Mode is selected at arrival, rather
+The destination setup defines the configuration needed at arrival. Each zone
+starts at its own estimated time; the whole setup is selected at arrival, rather
 than when the first zone starts preparing. Zones that have not started yet
 continue following the Away schedule.
 
@@ -481,7 +500,7 @@ return at 19:25:
 | 09:25, absence confirmed | Away requests 16 degrees |
 | 16:25, this zone starts preparing | The arrival schedule requests 21 degrees |
 | 17:00, an Away block requests 18 degrees | Preparation continues toward 21 degrees |
-| 19:25, planned arrival | The destination Mode starts its normal schedule |
+| 19:25, planned arrival | The destination setup starts its normal schedule |
 
 An Away schedule block does not cancel the zone's return preparation. This
 priority also applies to cooling and temperature ranges.
@@ -520,7 +539,7 @@ remembers completed or cancelled absences until the home is occupied again.
 
 This explicit selection also cancels preparation already running for the episode,
 including when the selected Mode or Profile configuration is already active.
-It differs from a scheduled temperature change inside the Away Mode, which does
+It differs from a scheduled temperature change inside the Away setup, which does
 not cancel preparation. Neither the sidebar nor card includes Skip, I'm home
 or Close buttons; the shared return controls are Cancel and Change arrival. The
 backend retains separate skip and arrival operations for API consumers; their
@@ -537,7 +556,7 @@ explicit **Plan return** can still start a new episode.
 
 For a one-off return, Velair records the selection when you select **Plan
 return**. For the weekly routine, it records the selection when absence is
-confirmed, immediately before applying the Away Mode.
+confirmed, immediately before applying the Away setup.
 
 The previous selection survives arrival edits and Home Assistant restarts. This
 restores Profile selection, not historical temperatures or device states; the
@@ -566,7 +585,7 @@ completed. The scheduled arrival remains authoritative in either case.
 - Without enabled preconditioning, a temperature reading, or a thermal target,
   the destination still changes at arrival but that zone does not prepare early.
 - Transitions affecting externally executed zones are rejected before changing
-  the Mode; Velair does not take local control from their controller.
+  the active setup; Velair does not take local control from their controller.
 - The existing generic Home/Away blueprint is unchanged and remains useful for
   other installations and actions.
 - Portable backups include the routine's configuration, not occupancy episodes
@@ -582,7 +601,7 @@ or when an incidence needs attention. It identifies the origin and state, and
 shows the confirmation deadline or expected arrival where applicable. For an
 accepted return, compact icon counters provide preparation counts with help on
 hover, keyboard focus or tap. A confirmed departure adds a read-only timeline
-with departure and arrival times, the Modes selected for those endpoints and
+with departure and arrival times, the setups selected for those endpoints and
 estimated preparation points for each eligible climate, with a matching color
 and name in the legend below. Each legend entry also shows its estimated
 preparation start beside the name on the same line, using Home Assistant's time zone and time
@@ -621,7 +640,7 @@ known expiry only when all active blockers have one; the expiry does not promise
 that preparation will start then. Rows use the same compact layout for weekly
 and return events: climate name, short source label, times, action and HVAC mode.
 The information helper at the end of each row provides the full phase, arrival
-Mode, suspension reason/known expiry and current weekly event reference when
+setup, suspension reason/known expiry and current weekly event reference when
 return takes priority. Open it by hover, keyboard focus or tap. No state subtitle
 is added below the climate name. Column widths are shared across all rows and
 fit the widest displayed value, avoiding fixed empty space in time, action and
@@ -639,7 +658,7 @@ existing operating state remains visible: this signal explains the origin rather
 than replacing heating, cooling, paused, scheduled or preconditioning status.
 Future start estimates are labelled separately. Manual control, Boost and
 independent pauses retain their priority. Away attribution covers the episode's
-effective Away Profiles, or Default when explicitly selected as the Away Mode;
+effective Away Profiles, or Default when explicitly selected as the Away setup;
 it does not cover an unmapped climate merely retaining its Default schedule.
 Preparation can legitimately use the destination's Default fallback when the
 backend selects that climate's arrival target.
@@ -673,7 +692,7 @@ and earliest eligible estimated start. The household timeline uses the panel's
 graphic: matching date typography, a dark editable arrival field, a neutral Now
 tick and individual eligible climate preparation points. Its legend initially
 occupies one line, expands inside the card with +N and collapses with Show less.
-Mode labels remain below the rail. Each climate's name and estimated start
+Setup labels remain below the rail. Each climate's name and estimated start
 remain accessible through point and legend helpers. Contextual helpers also
 explain the departure time, arrival icon, current phase, presence counters and
 confirmation delay using hover, keyboard focus or tap. Presence help lists the
@@ -704,7 +723,7 @@ sidebar and card share the title-attached phase subtitle, arrival editing and
 timeline. During confirmation, the timer process block replaces the subtitle.
 This household view has no thermostat filter.
 
-The **Climate: status and control** card can also expose **One-off return** as a
+The **Climate: Technical view** card can also expose **One-off return** as a
 Velair-provided quick action alongside Boost and Pause. Enable it in that card's
 action editor, choose whether to show its name, or place it in More. The editor
 groups Boost, Pause and One-off return first, even when they are disabled.
@@ -734,7 +753,7 @@ Assistant's card picker include it enabled; YAML configurations must opt in with
 `type: planned-return` in `climate_actions`.
 
 During **Away** and **Preparing for arrival**, the card shows the Away
-application time and the saved arrival with the episode's Away and Return Mode
+application time and the saved arrival with the episode's Away and Return setup
 names. With immediate manual Away, this application can precede confirmed physical
 departure.
 A current-time indicator, identified by its **Now** helper, advances according to elapsed UTC time, including across clock
@@ -751,7 +770,7 @@ departure and editable arrival times sit above the rail. Both dates use the same
 typography. The arrival date
 appears in a darker field-like surface that opens the editor when pressed,
 without a pencil icon or link underline. Away and destination
-Mode labels sit below it. A neutral vertical tick shows Now at the end of the
+Setup labels sit below it. A neutral vertical tick shows Now at the end of the
 elapsed segment. Eligible climates have small colored preparation points and
 a matching legend showing each name and estimated preparation start, with
 their own estimated-start helpers. Overlapping points

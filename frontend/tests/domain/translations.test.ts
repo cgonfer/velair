@@ -202,10 +202,12 @@ describe("supported translations", () => {
       for (const [key, translated] of entries) {
         const source = sourceEntries.get(key)!;
         for (const term of RESERVED_TRANSLATION_TERMS) {
+          const expected = occurrenceCount(source, term);
+          if (expected === 0) continue;
           expect(
             occurrenceCount(translated, term),
             `${language}.${key} must preserve ${term}`,
-          ).toBeGreaterThanOrEqual(occurrenceCount(source, term));
+          ).toBeGreaterThanOrEqual(expected);
         }
       }
     }
@@ -329,7 +331,8 @@ describe("supported translations", () => {
 
   it("explains maximum Room Assist correction for both heating and cooling", () => {
     expect(en.roomSensorAssistMaxDeltaHelp).toContain("stop heating or cooling");
-    expect(en.roomSensorAssistMaxDeltaHelp).toContain("only used when needed");
+    expect(en.roomSensorAssistMaxDeltaHelp).toContain("does not force a larger correction");
+    expect(en.roomSensorAssistMaxDeltaHelp).toContain("including Minimum control margin");
     expect(en.roomSensorAssistMaxDeltaHelp).not.toContain("valve");
     expect(es.roomSensorAssistMaxDeltaHelp).toContain("dejar de calentar o enfriar");
   });

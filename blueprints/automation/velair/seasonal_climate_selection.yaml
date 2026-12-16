@@ -1,5 +1,5 @@
-# Velair blueprint version: 1.1.0
-# Released with Velair: 1.9.0-beta.4 (Velair is only required by configured actions)
+# Velair blueprint version: 1.2.0
+# Released with Velair: 1.9.3-beta.7 (Velair is only required by configured actions)
 # Minimum Home Assistant version: 2024.6.0
 # Velair is only required by configured actions.
 blueprint:
@@ -99,10 +99,11 @@ blueprint:
           selector:
             duration: {}
         notification_language:
-          name: Language for diagnostic notifications
+          name: Fallback language for diagnostic notifications
           description: >-
-            Home Assistant does not expose its language to blueprints. Choose
-            a Velair-supported language for sensor and configuration warnings.
+            Notifications use Home Assistant's general language when Velair's
+            notification text service is available. This choice is used only
+            without that service.
           default: en
           selector:
             select:
@@ -350,12 +351,32 @@ action:
   - choose:
       - conditions: "{{ not sensor_valid }}"
         sequence:
+          - variables:
+              localized_notification_text:
+                title: "{{ notification_text.sensor_title }}"
+                message: "{{ notification_text.sensor_message }}"
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set support = namespace(available=false) %}
+                  {% for entity_id in integration_entities('velair') %}
+                    {% if state_attr(entity_id, 'velair_notification_text') == 1 %}
+                      {% set support.available = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ support.available }}
+            then:
+              - service: velair.get_notification_text
+                continue_on_error: true
+                data:
+                  notification: seasonal_sensor
+                response_variable: localized_notification_text
           - service: persistent_notification.create
             data:
               notification_id: "{{ sensor_notification_id }}"
-              title: "{{ notification_text.sensor_title }}"
+              title: "{{ localized_notification_text.title }}"
               message: >-
-                {{ notification_text.sensor_message.format(
+                {{ localized_notification_text.message.format(
                      automation_name=this.attributes.friendly_name | default(this.entity_id),
                      automation_id=this.entity_id,
                      sensor_name=state_attr(reference_sensor, 'friendly_name') or reference_sensor,
@@ -384,12 +405,32 @@ action:
   - choose:
       - conditions: "{{ not configuration_valid }}"
         sequence:
+          - variables:
+              localized_notification_text:
+                title: "{{ notification_text.configuration_title }}"
+                message: "{{ notification_text.configuration_message }}"
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set support = namespace(available=false) %}
+                  {% for entity_id in integration_entities('velair') %}
+                    {% if state_attr(entity_id, 'velair_notification_text') == 1 %}
+                      {% set support.available = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ support.available }}
+            then:
+              - service: velair.get_notification_text
+                continue_on_error: true
+                data:
+                  notification: seasonal_configuration
+                response_variable: localized_notification_text
           - service: persistent_notification.create
             data:
               notification_id: "{{ configuration_notification_id }}"
-              title: "{{ notification_text.configuration_title }}"
+              title: "{{ localized_notification_text.title }}"
               message: >-
-                {{ notification_text.configuration_message.format(
+                {{ localized_notification_text.message.format(
                      automation_name=this.attributes.friendly_name | default(this.entity_id),
                      automation_id=this.entity_id) }}
     default:

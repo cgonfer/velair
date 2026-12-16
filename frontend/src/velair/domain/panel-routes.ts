@@ -3,6 +3,7 @@ import type { ResourceUsage, VelairPanelView } from "../types";
 
 export type PanelSubsection = "default" | "profiles" | "templates" | "presets" | "preconditioning" | "planned-return";
 export type PanelDestination = { view: VelairPanelView; subsection?: PanelSubsection };
+export type PanelRouteDestination = PanelDestination | { view: "more" };
 
 /** A transient cross-dashboard jump; the panel consumes it after accepting navigation. */
 export function scheduleUsagePath(usage: ResourceUsage, prefix = "/velair"): string {
@@ -30,15 +31,17 @@ export function panelDestination(view: VelairPanelView, subsection?: string): Pa
   return { view };
 }
 
-export function parsePanelPath(path: string, prefix = "/velair"): PanelDestination {
+export function parsePanelPath(path: string, prefix = "/velair"): PanelRouteDestination {
   const relative = path === prefix ? "" : path.startsWith(`${prefix}/`) ? path.slice(prefix.length) : path;
   const [rawView, subsection] = relative.replace(/^\/+/, "").split("/");
+  if (rawView === "more") return { view: "more" };
   // Preserve bookmarks from the feature's initial Groups tab.
   const view = rawView === "profiles" ? "modes" : rawView === "groups" ? "supply-control" : rawView;
   return panelDestination(PANEL_VIEWS.includes(view as VelairPanelView) ? view as VelairPanelView : "overview", subsection);
 }
 
-export function panelPath(destination: PanelDestination, prefix = "/velair"): string {
+export function panelPath(destination: PanelRouteDestination, prefix = "/velair"): string {
+  if (destination.view === "more") return `${prefix}/more`;
   const normalized = panelDestination(destination.view, destination.subsection);
   return normalized.view === "overview" ? prefix : `${prefix}/${normalized.view}${normalized.subsection ? `/${normalized.subsection}` : ""}`;
 }

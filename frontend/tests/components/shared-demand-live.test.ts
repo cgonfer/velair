@@ -7,11 +7,12 @@ import type { HomeAssistant, ScheduleResponse, SharedDemandStatus, SharedSupply 
 import type { VelairViewHost } from "../../src/velair/host-types";
 import { en } from "../../src/velair/translations/en";
 
+let restoreMotion: (() => void) | undefined;
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
 });
-afterEach(() => { document.body.replaceChildren(); vi.useRealTimers(); });
+afterEach(() => { document.body.replaceChildren(); restoreMotion?.(); restoreMotion = undefined; vi.unstubAllGlobals(); vi.useRealTimers(); });
 const saved = (): SharedSupply => ({ id: "boiler", name: "Boiler", enabled: true, switch_entity_id: "switch.boiler", direction: "heat", hysteresis: .3, minimum_off_seconds: 0, off_delay_seconds: 0, zones: { "climate.room": {} }, suspended: false });
 const status = (cool = false): SharedDemandStatus => ({ status: "demand", output_state: "on", demand: true, zones: { "climate.room": { demand: true, source: "room_assist", temperature: cool ? 25 : 20.5, target: cool ? 24 : 21, start_temperature: cool ? 24.3 : 20.7, stop_temperature: cool ? 24 : 21, temperature_unit: "°C", sensor_entity_id: "sensor.room" } } });
 async function setup(pending?: Promise<() => void>) {
@@ -20,13 +21,41 @@ async function setup(pending?: Promise<() => void>) {
   const listeners = new Map<string, () => void>();
   const subscribe = vi.fn((callback) => { receive = callback; return pending ?? Promise.resolve(unsubscribe); });
   const hass = { language: "en", connection: { subscribeMessage: subscribe, addEventListener: (name: string, callback: () => void) => listeners.set(name, callback), removeEventListener: (name: string) => listeners.delete(name) } } as unknown as HomeAssistant;
-  const host = { hass, _friendlyEntityName: (id: string) => id === "climate.room" ? "Living room" : id, _t: (key: keyof typeof en, values?: Record<string, string | number>) => Object.entries(values ?? {}).reduce((copy, [name, value]) => copy.replace(`{${name}}`, String(value)), en[key]) } as unknown as VelairViewHost;
+  const host = { hass, _friendlyEntityName: (id: string) => id === "climate.room" ? "Living room" : id,
+    _hvacActionLabel: (action: keyof typeof en.hvacActions) => en.hvacActions[action],
+    _t: (key: keyof typeof en, values?: Record<string, string | number>) => Object.entries(values ?? {}).reduce((copy, [name, value]) => copy.replace(`{${name}}`, String(value)), en[key]) } as unknown as VelairViewHost;
   const element = document.createElement("velair-shared-demand-live") as VelairSharedDemandLive;
   element.host = host; element.hass = hass; element.supply = saved();
   document.body.append(element); await element.updateComplete;
   const trigger = element.shadowRoot!.querySelector<HTMLButtonElement>("[data-live-trigger]")!;
   trigger.click(); await element.updateComplete;
   return { element, host, hass, trigger, subscribe, unsubscribe, listeners, receive: (value: SharedDemandStatus) => receive({ loaded: true, shared_demand: { boiler: value } }), unavailable: () => receive({ loaded: false }) };
+}
+
+function motionStub() {
+  const preference = new EventTarget();
+  let matches = false;
+  Object.defineProperty(preference, "matches", { get: () => matches });
+  vi.stubGlobal("matchMedia", () => preference);
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "animate");
+  const animate = vi.fn((_frames, _timing) => ({ cancel: vi.fn(), finished: new Promise(() => undefined) }));
+  Object.defineProperty(HTMLElement.prototype, "animate", { configurable: true, value: animate });
+  restoreMotion = () => original ? Object.defineProperty(HTMLElement.prototype, "animate", original)
+    : Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  return {
+    animate,
+    reduce(value: boolean) {
+      matches = value;
+      preference.dispatchEvent(Object.assign(new Event("change"), { matches }));
+    },
+  };
+}
+
+function activity(demand: boolean | null, temperature = 20.4): SharedDemandStatus {
+  return {
+    status: demand ? "demand" : "idle", output_state: demand ? "on" : "off", demand: demand === true,
+    zones: { "climate.room": { demand, source: "thermostat_activity", temperature, target: 21, temperature_unit: "°C" } },
+  };
 }
 
 describe("live dialog alignment", () => {
@@ -56,6 +85,113 @@ describe("live dialog alignment", () => {
 });
 
 describe("supply live status", () => {
+  it.each([false, true])("draws reported temperature, target, and one activity pulse for cooling=%s", async cool => {
+    const motion = motionStub();
+    const { element, receive } = await setup();
+    element.supply = { ...saved(), direction: cool ? "cool" : "heat", demand_source: "thermostat_activity" };
+    receive(activity(true));
+    await element.updateComplete;
+    const root = element.shadowRoot!;
+    expect(root.querySelector(".activity-state dd")?.textContent?.trim()).toBe(cool ? "Cooling" : "Heating");
+    expect(root.querySelector(".activity-waves")).not.toBeNull();
+    expect(motion.animate).not.toHaveBeenCalled();
+    receive(activity(false));
+    await element.updateComplete;
+    expect(root.querySelector(".activity-waves")).toBeNull();
+    receive(activity(true)); await element.updateComplete;
+    expect(motion.animate).toHaveBeenCalledOnce();
+    expect(motion.animate.mock.calls[0][1]).toMatchObject({ duration: 920, iterations: 1 });
+    expect(root.querySelector(".activity-axis")?.textContent).toContain("20.4 °C");
+    expect(root.querySelector(".activity-axis")?.textContent).toContain("21 °C");
+    expect(root.querySelector(".live-demand, .live-band, .legend-demand, .legend-band")).toBeNull();
+    receive(activity(true, 20.6));
+    await element.updateComplete;
+    expect(motion.animate).toHaveBeenCalledOnce();
+    expect(motion.animate.mock.results[0].value.cancel).not.toHaveBeenCalled();
+    motion.reduce(true);
+    expect(motion.animate.mock.results[0].value.cancel).toHaveBeenCalledOnce();
+    expect(root.querySelector(".activity-waves")).not.toBeNull();
+    receive(activity(false)); await element.updateComplete;
+    receive(activity(true)); await element.updateComplete;
+    expect(motion.animate).toHaveBeenCalledOnce();
+    motion.reduce(false);
+    expect(motion.animate).toHaveBeenCalledOnce();
+    receive(activity(false)); await element.updateComplete;
+    receive(activity(true)); await element.updateComplete;
+    expect(motion.animate).toHaveBeenCalledTimes(2);
+    root.querySelector<HTMLDialogElement>("dialog")!.close();
+    expect(motion.animate.mock.results[1].value.cancel).toHaveBeenCalledOnce();
+  });
+
+  it("uses both reported range setpoints and still renders known observations when current is missing", async () => {
+    const { element, receive } = await setup();
+    const running = activity(true);
+    Object.assign(running.zones!["climate.room"], { target: undefined, target_low: 19, target_high: 23 });
+    receive(running); await element.updateComplete;
+    const root = element.shadowRoot!;
+    expect(root.querySelectorAll(".activity-axis .live-target")).toHaveLength(2);
+    expect(root.querySelector(".activity-axis")?.textContent).toContain("19 °C");
+    expect(root.querySelector(".activity-axis")?.textContent).toContain("23 °C");
+    const fallback = { ...running, zones: { "climate.room": { ...running.zones!["climate.room"], temperature: undefined } } };
+    receive(fallback); await element.updateComplete;
+    expect(root.querySelector(".activity-axis")).toBeNull();
+    expect(root.querySelector(".live-values")?.textContent).toContain("19 °C");
+    expect(root.querySelector(".live-values")?.textContent).not.toContain("Current");
+    expect(root.querySelector(".activity-state .activity-waves")).not.toBeNull();
+  });
+
+  it("primes after an unavailable snapshot and a same-supply direction change", async () => {
+    const motion = motionStub();
+    const { element, receive, unavailable, subscribe } = await setup();
+    receive(activity(false)); await element.updateComplete;
+    unavailable();
+    receive(activity(true)); await element.updateComplete;
+    expect(motion.animate).not.toHaveBeenCalled();
+    receive(activity(false)); await element.updateComplete;
+    element.supply = { ...saved(), direction: "cool" };
+    await element.updateComplete;
+    expect(subscribe).toHaveBeenCalledTimes(2);
+    receive(activity(true)); await element.updateComplete;
+    expect(motion.animate).not.toHaveBeenCalled();
+    expect(element.shadowRoot!.querySelector(".activity-state dd")?.textContent?.trim()).toBe("Cooling");
+    receive(activity(false)); await element.updateComplete;
+    receive(activity(true)); await element.updateComplete;
+    expect(motion.animate).toHaveBeenCalledOnce();
+  });
+
+  it("only labels supply activity from a matching committed direction even when updates arrive out of order", async () => {
+    const motion = motionStub();
+    const { element, receive, subscribe } = await setup();
+    const heating: SharedDemandStatus = { ...activity(true), direction: "heat" };
+    const cooling: SharedDemandStatus = { ...activity(true), direction: "cool" };
+    const activityLabel = () => element.shadowRoot!.querySelector(".activity-state dd")?.textContent?.trim();
+    receive(heating); await element.updateComplete;
+    receive(cooling); await element.updateComplete;
+    expect(activityLabel()).toBe("Heating");
+    element.supply = { ...saved(), direction: "cool" };
+    await element.updateComplete;
+    expect(subscribe).toHaveBeenCalledTimes(2);
+    receive(heating); await element.updateComplete;
+    expect(activityLabel()).toBeUndefined();
+    receive(cooling); await element.updateComplete;
+    expect(activityLabel()).toBe("Cooling");
+    expect(motion.animate).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false, null])("shows the activity source with demand %s and no hysteresis graph", async demand => {
+    const { element, receive } = await setup();
+    element.supply = { ...saved(), demand_source: "thermostat_activity" };
+    receive({
+      status: demand ? "demand" : "idle", output_state: demand ? "on" : "off", demand: demand === true,
+      zones: { "climate.room": { demand, source: "thermostat_activity", reason: demand == null ? "missing_hvac_action" : null } },
+    });
+    await element.updateComplete;
+    const room = element.shadowRoot!.querySelector(".live-room")!;
+    expect(room.querySelector(".live-source")?.textContent).toContain("Thermostat activity");
+    expect(room.querySelector(".live-room-header .pill")?.textContent).toBe(demand == null ? "Unknown" : demand ? "Requesting supply" : "No supply requested");
+    expect(room.querySelector(".live-reason")?.textContent).toBe(demand == null ? "Thermostat activity is unavailable." : undefined);
+    expect(room.querySelector(".live-axis")).toBeNull();
+  });
   it.each(["climate.room", "group.room"])("omits a reference duplicating the displayed control unit %s", async id => {
     const { element, receive } = await setup();
     element.supply = { ...saved(), zones: { [id]: {} } };

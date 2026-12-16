@@ -29,10 +29,16 @@ export function nextCountdownExpirationMs(
   global: SchedulerGlobalState,
   activeOverrides: ScheduleResponse["active_overrides"] | undefined,
   now = Date.now(),
+  roomAssist?: ScheduleResponse["room_sensor_assist"],
 ): number | undefined {
   const timestamps = [
     pauseExpirationMs(global),
     ...Object.values(activeOverrides ?? {}).map((override) => dateMs(override.until)),
+    ...Object.values(roomAssist ?? {}).map(assist => {
+      const shutdown = assist.equipment_shutdown;
+      return shutdown?.enabled && shutdown.applicable && ["minimum_on", "minimum_off"].includes(shutdown.status)
+        ? dateMs(shutdown.pending_until) : undefined;
+    }),
   ].filter((value): value is number => typeof value === "number" && value > now);
 
   return timestamps.length ? Math.min(...timestamps) : undefined;

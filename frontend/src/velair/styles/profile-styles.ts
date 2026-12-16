@@ -503,6 +503,7 @@ export const profileStyles = css`
   .mode-item.built-in {
     grid-template-columns: minmax(0, 1fr) 32px 34px;
   }
+  .mode-item.built-in .mode-item-main { cursor: default; }
 
   .mode-item.built-in .mode-item-main,
   .mode-item.built-in .mode-lock {
@@ -610,10 +611,6 @@ export const profileStyles = css`
   }
 
   .mode-name-row {
-    align-items: center;
-    display: grid;
-    gap: 12px;
-    grid-template-columns: minmax(0, 1fr) auto;
     min-width: 0;
   }
 
@@ -848,24 +845,7 @@ export const profileStyles = css`
     color: var(--primary-color);
   }
 
-  .profile-group-save-actions { flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
-  .profile-group-save-actions .group-save-summary { flex-basis: 220px; }
-  .profile-workspace-save { align-items: center; flex-wrap: wrap; gap: 8px;
-    background: color-mix(in srgb, var(--card-background-color) 92%, transparent);
-    bottom: 8px;
-    display: flex;
-    justify-content: flex-end;
-    padding: 8px 0;
-    position: sticky;
-    z-index: 5;
-  }
-
-  .profile-workspace-save .group-save-summary-list { max-height: min(24dvh, 160px); overflow: auto; overscroll-behavior: contain; }
   .profile-workspace-save .group-save-summary-list:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-
-  .profile-workspace-save .command-button {
-    min-width: min(220px, 100%);
-  }
 
   .profile-actions,
   .zone-heading,
@@ -937,7 +917,6 @@ export const profileStyles = css`
     gap: 4px;
     min-width: 0;
   }
-
   .profile-field-label,
   .profile-metadata-row > label {
     color: var(--primary-text-color);
@@ -1178,6 +1157,14 @@ export const profileStyles = css`
     gap: 8px;
   }
 
+  .profile-dialog-actions {
+    justify-content: flex-end;
+  }
+
+  .profile-dialog-actions > .command-button {
+    width: auto;
+  }
+
   .profile-dialog-backdrop {
     align-items: center;
     background: rgb(0 0 0 / 45%);
@@ -1282,19 +1269,8 @@ export const profileStyles = css`
       width: auto;
     }
 
-    .profile-detail-heading {
-      align-items: center;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
     .profile-heading-main {
       min-width: 0;
-    }
-
-    .profile-detail-heading .template-detail-actions {
-      align-self: center;
-      margin-right: 0;
     }
   }
 
@@ -1380,8 +1356,7 @@ export const profileStyles = css`
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .profile-day-actions > button,
-    .profile-dialog-actions > button {
+    .profile-day-actions > button {
       flex: 1 1 auto;
     }
 

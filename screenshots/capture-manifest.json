@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "collection": "documentation",
-  "version": "1.9.0",
+  "version": "1.9.3-beta.10",
   "language": "en",
-  "capturedAt": "2026-11-09T22:32:27.461Z",
+  "capturedAt": "2026-12-12T12:08:21.473Z",
   "captures": [
     {
       "file": "room-groups-desktop.png",
@@ -15,8 +15,8 @@
         "height": 2200
       },
       "width": 2076,
-      "height": 1344,
-      "sha256": "922f28581a6c15a78a369d8e628f6e2d958d2dd12a80b1da95cad067450501f4"
+      "height": 1490,
+      "sha256": "2a26f17e8901fb978f010b1f270f75979437e46dbf49f48fa91b5f09b1890c4f"
     },
     {
       "file": "room-groups-tablet.png",
@@ -28,8 +28,8 @@
         "height": 2700
       },
       "width": 1476,
-      "height": 1700,
-      "sha256": "64643e04f6f8942fea0d1505a2b229bcfdf1aa1fc26e037a1d4eedbc22803d02"
+      "height": 1846,
+      "sha256": "7a949625c9ce88eb76d672d1990f16cb9d7bcd15fdf2c6cd80cb77efee0a6bac"
     },
     {
       "file": "room-groups-mobile.png",
@@ -41,8 +41,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 2676,
-      "sha256": "185e3499b9f7ffda5ccb372f42d0e0e7a45e95c7310d4e43dcb1cbb921e7deff"
+      "height": 2763,
+      "sha256": "facd2de4452ddcfc956d5c28fcf14bc363bd0c2b2179091fd3e27bc58123466a"
     },
     {
       "file": "presets-desktop.png",
@@ -54,8 +54,8 @@
         "height": 2200
       },
       "width": 2076,
-      "height": 1478,
-      "sha256": "318aea63c47e1788afff53cb0a314526f26bfc6ee89fc68344cce38958907025"
+      "height": 1692,
+      "sha256": "cc9822276a8007f38d2bef01fcdbb45c34b789840d683082f94ffc3189723ce7"
     },
     {
       "file": "presets-tablet.png",
@@ -67,8 +67,8 @@
         "height": 2700
       },
       "width": 1476,
-      "height": 1586,
-      "sha256": "3bb8bb05243157e0d7f9a6fedf5adce76880907aeb72a0f15c3fb422c854fd4c"
+      "height": 1800,
+      "sha256": "94dde92bd0b41a9acfb555bd0d60b6e44059948e79e6575b1dcf114323d8035d"
     },
     {
       "file": "presets-mobile.png",
@@ -80,8 +80,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 4524,
-      "sha256": "dd6ac118e82be7777965b43b99095e1c71921238219edcf178b875cff452a3d1"
+      "height": 4788,
+      "sha256": "77e06c78813b517d0e5cfd441e7c7c3fb417af50e478098b3fd9c2d01b26a9ef"
     },
     {
       "file": "supply-control-desktop.png",
@@ -93,8 +93,8 @@
         "height": 2200
       },
       "width": 1440,
-      "height": 1722,
-      "sha256": "1a38699d1cf7595405e5232e5e36fe9a665adab08c7d4bd9d658f0fc0d219dc1"
+      "height": 1862,
+      "sha256": "71eb7413cd60aac7f9b9cf41ea617ace810c358c157d7f0a82f66adbea54780c"
     },
     {
       "file": "supply-control-tablet.png",
@@ -106,8 +106,8 @@
         "height": 2700
       },
       "width": 1412,
-      "height": 1722,
-      "sha256": "1fe81c2bad1a469a21d208bc8cbbd8bf05897c832209469bbc5f5432379156a9"
+      "height": 1862,
+      "sha256": "51ccce6dc1f230a3955fef8cde3b732d1bff92a0cd8dcc1cf67bac886c32197a"
     },
     {
       "file": "supply-control-mobile.png",
@@ -119,8 +119,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 3123,
-      "sha256": "21985b0a86e5a23c47e8d7c38828c7d8db529cb47bbe16958a4651db87c6b8e6"
+      "height": 2979,
+      "sha256": "e32de5cca1bc02167c5b2abc6ff57e7fbb12cbd73ccfe8022692408be3796c87"
     },
     {
       "file": "comfort-desktop.png",
@@ -171,8 +171,8 @@
         "height": 2600
       },
       "width": 2076,
-      "height": 3954,
-      "sha256": "d42c5822e6f70f4ea3f78fb3cd86b3897df0c724cda1ab3236777a9d2575754f"
+      "height": 3978,
+      "sha256": "9e10da5c3859987381bb0037bd89b8203f3df8d0c66965b0a98da563f3947a50"
     },
     {
       "file": "overview-tablet.png",
@@ -184,8 +184,8 @@
         "height": 3100
       },
       "width": 1476,
-      "height": 4232,
-      "sha256": "2c1e62835ec317b815a3aad21d7576faac33b578861c30e07ee255a314c29869"
+      "height": 4206,
+      "sha256": "13776bd5fcd4e86752255b8e93876659aac6b74fc52fa69108598f163abe68e1"
     },
     {
       "file": "overview-mobile.png",
@@ -197,8 +197,47 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 8661,
-      "sha256": "3301cfe69ad22d9f23275e7709d7c017008f073f9ead6d1f05b8cb78a249c83f"
+      "height": 6978,
+      "sha256": "f6586713a5d135d66fbc36dfb919988636854a1fcee53688671697934d6743a6"
+    },
+    {
+      "file": "everyday-climate-desktop.png",
+      "view": "everyday-climate",
+      "phase": "household",
+      "framing": "real-lovelace-everyday-climate",
+      "viewport": {
+        "width": 1440,
+        "height": 1200
+      },
+      "width": 2368,
+      "height": 754,
+      "sha256": "cccac6e28e1d10c7eb64a4c8d0b392942d8de528ab10ded582e47f8e2eb5603a"
+    },
+    {
+      "file": "everyday-climate-tablet.png",
+      "view": "everyday-climate",
+      "phase": "household",
+      "framing": "real-lovelace-everyday-climate",
+      "viewport": {
+        "width": 820,
+        "height": 1100
+      },
+      "width": 1640,
+      "height": 754,
+      "sha256": "9306f95a2953a88e82fcb2bd5e52e651fe1d66de315c678fe78759de12d35899"
+    },
+    {
+      "file": "everyday-climate-mobile.png",
+      "view": "everyday-climate",
+      "phase": "household",
+      "framing": "real-lovelace-everyday-climate",
+      "viewport": {
+        "width": 390,
+        "height": 1000
+      },
+      "width": 1170,
+      "height": 1098,
+      "sha256": "fe61f01274a7cc41c4069218b0f2db679d39a3b8056f4665f811ea383ba65c50"
     },
     {
       "file": "climate-card-desktop.png",
@@ -211,7 +250,7 @@
       },
       "width": 1624,
       "height": 1476,
-      "sha256": "8e9a16402ab5602d91d7937d9c69907c192d95245f4f9deb6a11fbe1e07cfd0a"
+      "sha256": "41051c41cb4914e50a0eac658a320781ae2640c98e8a45ad874397bf9923ca0a"
     },
     {
       "file": "climate-card-tablet.png",
@@ -224,7 +263,7 @@
       },
       "width": 1576,
       "height": 1476,
-      "sha256": "704d46429267a29a77ee913877efb06fc8a56b0f51ff75c0bf2ad241b6174bc4"
+      "sha256": "d799c41d65162af44abf16d70f1e2d21f0b02765025650cc43933c760add2f47"
     },
     {
       "file": "climate-card-mobile.png",
@@ -236,8 +275,8 @@
         "height": 3700
       },
       "width": 1170,
-      "height": 2652,
-      "sha256": "e7eaa79e66ef002ee911c361f3251431f4524f6c02204f226e1a9aa120558366"
+      "height": 2592,
+      "sha256": "0d04cf97f83615bdc402b2384fd7e12fe7064a809573838cde0f0c78c898bc6c"
     },
     {
       "file": "schedules-desktop.png",
@@ -249,8 +288,8 @@
         "height": 2600
       },
       "width": 2076,
-      "height": 3102,
-      "sha256": "1d41de3dcf8a250a2322d91b5c7678a4aee721689d030f530fbcaf134d31f62d"
+      "height": 3106,
+      "sha256": "d9637420188e602ed39010cf796176fad983875cbd3b2c5112cbe6f21c334b1e"
     },
     {
       "file": "schedules-tablet.png",
@@ -262,8 +301,8 @@
         "height": 3100
       },
       "width": 1476,
-      "height": 3150,
-      "sha256": "a9ab76d6a6138e49b412a6c2d16efc22f1ff1323edf3a225cbd3aba5513ed1d4"
+      "height": 3106,
+      "sha256": "6148c3e3cdfbaf9b7e809f0ccddb719404b1e0c31443231db450ff499a56e95b"
     },
     {
       "file": "schedules-mobile.png",
@@ -275,8 +314,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 8091,
-      "sha256": "f035364c455db8fd1cf1c2061bcff726fbeb5caf4a6bcceba707726c9eb821cf"
+      "height": 6288,
+      "sha256": "40882b9daa227564f06a5dae468185c3f34c03f909dfecdb432e858bc2031921"
     },
     {
       "file": "profiles-desktop.png",
@@ -288,8 +327,8 @@
         "height": 2600
       },
       "width": 2050,
-      "height": 3352,
-      "sha256": "318a95caf4c9056b33d4d476617e3b416de6e6e0fbf909631ced66ce674c1192"
+      "height": 3466,
+      "sha256": "8fb7a4e04fd0317b3e6dba5963d963cb034d27118b105643aa047a02b2165d04"
     },
     {
       "file": "profiles-tablet.png",
@@ -301,8 +340,8 @@
         "height": 3100
       },
       "width": 1424,
-      "height": 3294,
-      "sha256": "011e030724dc249abe555d3ad9c1cd48104a30871d72d0e94bb2e3200dd7b44d"
+      "height": 3408,
+      "sha256": "180d001544b9e97d98a1288f8bc61565647f5679691ae7ffb017aa027155aa92"
     },
     {
       "file": "profiles-mobile.png",
@@ -314,8 +353,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 6699,
-      "sha256": "56680e3da23d120f6a40c04645317865a1ea8f628c06952e46750e1ac1cf5ab1"
+      "height": 5199,
+      "sha256": "6416f9ce6e0029ee57bc673b798be2906135f2b9cf8b57bd2471050406432c22"
     },
     {
       "file": "modes-desktop.png",
@@ -327,8 +366,8 @@
         "height": 2600
       },
       "width": 2076,
-      "height": 1192,
-      "sha256": "bcb127fcc9d317b291b8bb86c53d2923d8f43df00ced80c6460f88e0d7099f0e"
+      "height": 1400,
+      "sha256": "3a65fbe7a00012b5e4da7bfaaab6fd10be46fd6dc55547a258e4d3bd25ebcda0"
     },
     {
       "file": "modes-tablet.png",
@@ -340,8 +379,8 @@
         "height": 3100
       },
       "width": 1476,
-      "height": 2112,
-      "sha256": "c5e83c2892f214cfeda539dd7419652c7e905ea0a955373507ec399f4c54b829"
+      "height": 2494,
+      "sha256": "088ed01bfa9e22cfa10b5db42e8a91f8eb2de01c30ecd2fe0f1d54c3cb0ef89e"
     },
     {
       "file": "modes-mobile.png",
@@ -353,8 +392,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 3138,
-      "sha256": "bc383fa7e30f19a9b76ec1713d4a057985e44eb15bd1e5678b2e19a7fe216172"
+      "height": 3729,
+      "sha256": "f51ddecbe579022a1c57e3f62904c067d8cd987b378114911c071bbf0f99f768"
     },
     {
       "file": "active-setup-change-desktop.png",
@@ -367,7 +406,7 @@
       },
       "width": 2076,
       "height": 1294,
-      "sha256": "de8d84a1f796cc2d1dd0e5fc3405f03f1fa78c2a9b6cf6019d3b56dd196351fd"
+      "sha256": "f54545575e925100cbcbcae21823b17e46be9e6bacacc1b634798c3847cf8d25"
     },
     {
       "file": "active-setup-change-tablet.png",
@@ -380,7 +419,7 @@
       },
       "width": 1476,
       "height": 1294,
-      "sha256": "46baab855441423e49ce55e2e741f302cb05cd5c2607f208aa42d613caafa120"
+      "sha256": "05f1b56540b46063dafe038b3af802767cbbf625acbfb0859553cda44c11ae9c"
     },
     {
       "file": "active-setup-change-mobile.png",
@@ -405,8 +444,8 @@
         "height": 2600
       },
       "width": 2076,
-      "height": 1180,
-      "sha256": "915d8572ad13cbb550455e46163915bb7ffd4d45525ad8d3fe90f78e7cd2e285"
+      "height": 1366,
+      "sha256": "30b0d35eddefdb9e0fae9c1a7aa486cbfa87918988e85154622005a13a559d74"
     },
     {
       "file": "templates-tablet.png",
@@ -418,8 +457,8 @@
         "height": 3100
       },
       "width": 1476,
-      "height": 1548,
-      "sha256": "0d6b3fbd9138d459c4404a64024d8103596d3e15571daf9b09a64d487e0f1b1d"
+      "height": 1688,
+      "sha256": "96b68aa557afb9159d57592c7fbbd5eac9f387b5c315bc569d91f469eda13161"
     },
     {
       "file": "templates-mobile.png",
@@ -431,8 +470,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 2733,
-      "sha256": "52dcbf022d4962b761589c3aecdbdcf0d511863dfafc3c6c441a0cfa6e2900ac"
+      "height": 2424,
+      "sha256": "ad4d0d9b17c2c678b859aa5d107012f6de629e3dfb1555eeee18395791f61ba7"
     },
     {
       "file": "room-assist-desktop-1.png",
@@ -444,8 +483,8 @@
         "height": 2700
       },
       "width": 2024,
-      "height": 808,
-      "sha256": "028fd25e52a00ddb85fc0a391ab0079adce587a08ec5e053e3c80913a0a48173"
+      "height": 668,
+      "sha256": "09ebbd42a71688f17fc5a93df351948f17333f08ddcc06ff4f72074b13391363"
     },
     {
       "file": "room-assist-tablet-1.png",
@@ -457,8 +496,8 @@
         "height": 2700
       },
       "width": 1424,
-      "height": 808,
-      "sha256": "63c796d2ea50b2d882209b48bcbec93fd530912bab377e6cfaab77357cd11ea1"
+      "height": 668,
+      "sha256": "7aec44881dd068ae1a9b30817b0d00fca0eb3b3787f78314f170b264c5b2c19b"
     },
     {
       "file": "room-assist-mobile-1.png",
@@ -470,8 +509,8 @@
         "height": 2700
       },
       "width": 1044,
-      "height": 1470,
-      "sha256": "7bc532658f371626a9662ea314f1e4eeb74ee7c1adf0a0b110ba4421e39ecd77"
+      "height": 1002,
+      "sha256": "4848716bd88166f1ae005a2d70a79894155046d0afc02c1038149afb67a3e521"
     },
     {
       "file": "room-assist-desktop-2.png",
@@ -483,8 +522,8 @@
         "height": 2700
       },
       "width": 2024,
-      "height": 858,
-      "sha256": "c466bd3dccd8d673822d0e929c3fbd9b70dd89ebd1b925bf69d47e3c6ed29cbe"
+      "height": 806,
+      "sha256": "338c21a4c7613b70caea293473c1a30b8c61c86fa6fa30bb2ebb79d8993945f3"
     },
     {
       "file": "room-assist-tablet-2.png",
@@ -496,8 +535,8 @@
         "height": 2700
       },
       "width": 1424,
-      "height": 858,
-      "sha256": "ff89bdc7a02fa7c7cfff860bea33c2c033f83d3d33da1f4572e86dd039194567"
+      "height": 806,
+      "sha256": "f646cd0a9fb2623f8e74137762b4809233bf24de45e1206703c4cf9b26465b4d"
     },
     {
       "file": "room-assist-mobile-2.png",
@@ -509,8 +548,8 @@
         "height": 2700
       },
       "width": 1044,
-      "height": 1545,
-      "sha256": "a14f21612cd6c26ec16414d83beac35fdb963972a6249d34c3fddeee951a9ddd"
+      "height": 1209,
+      "sha256": "2d616a48628162cb151f9bab1dbae3c961eaf4052f0ce4fb21500fb1f78e08eb"
     },
     {
       "file": "preconditioning-desktop.png",
@@ -522,8 +561,8 @@
         "height": 2700
       },
       "width": 1004,
-      "height": 770,
-      "sha256": "e05ff399f9e59190aff168ed0f9ef237048a5f631ce3559f6ad9ca9815701d20"
+      "height": 810,
+      "sha256": "ee5309c3ab0716684ae35aea2eb7e19a0bfc71238f2da771e9e5259de66e82ca"
     },
     {
       "file": "preconditioning-tablet.png",
@@ -536,7 +575,7 @@
       },
       "width": 1424,
       "height": 770,
-      "sha256": "95c97c80d2b03f2c6d1a36ff442d06189ddadb064542c752c6dcd5fbf9e40b80"
+      "sha256": "204d003419bad77872313676e78491ce27edcc073d90a948d26fe3daf1ac7e05"
     },
     {
       "file": "preconditioning-mobile.png",
@@ -548,8 +587,8 @@
         "height": 2700
       },
       "width": 1044,
-      "height": 1431,
-      "sha256": "3bf2a8c3c464ffff0920aa37ecba56a9e838e62b8327e0ea6025b44aa06cc3d7"
+      "height": 1491,
+      "sha256": "32aad9f1b5c3fdd580ef9f97f380945f856a4719b9cd1cc2094f905f8c3fa4b2"
     },
     {
       "file": "diagnostics-healthy-desktop.png",
@@ -561,8 +600,8 @@
         "height": 2600
       },
       "width": 2076,
-      "height": 2636,
-      "sha256": "f5df2c176585832786a734b5dbb7ed01d415f43d83e8343e3b264b3cf56f4714"
+      "height": 2680,
+      "sha256": "eb442e601c3fd5e8ef4df4544f9ff2443df35d908a82c359fff9bf31b5653c0e"
     },
     {
       "file": "diagnostics-healthy-tablet.png",
@@ -574,8 +613,8 @@
         "height": 3100
       },
       "width": 1476,
-      "height": 2636,
-      "sha256": "d981379ffd4c248eddbf5ad67f91a12613a8d890b12efbb5345675dbf5ff78cd"
+      "height": 2680,
+      "sha256": "a119364e95547dc516d0c071bd5e2d7565810820819197b1381833aa8cbea4e7"
     },
     {
       "file": "diagnostics-healthy-mobile.png",
@@ -587,8 +626,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 5640,
-      "sha256": "9f946f97a5c22cccc6952f0336839a7e057bf29f90fd9bacabf755af0888abd6"
+      "height": 5763,
+      "sha256": "48880ee66eaec08b1e9c9ca37ac498bef69e65c4c6e934e6da3b393689bebfc1"
     },
     {
       "file": "settings-desktop.png",
@@ -600,8 +639,8 @@
         "height": 2600
       },
       "width": 2076,
-      "height": 4236,
-      "sha256": "10a13d5fdb67e5e78ebb77c70e1efd7dafcfd4a7216b20f58a8b1c52de59613f"
+      "height": 4748,
+      "sha256": "d9214e557c8af2667d33beacaaa57abe4c0a282996306e2365494c770ce161cb"
     },
     {
       "file": "settings-tablet.png",
@@ -613,8 +652,8 @@
         "height": 3100
       },
       "width": 1476,
-      "height": 4524,
-      "sha256": "df78bf5250db5a669b11cb9e3a05c232e95949b92bd83dff48bb2b3ba549082c"
+      "height": 5036,
+      "sha256": "ab770224cffd0d982fe024b90ca55e05ca21c9e7e9df21e584f879f9e212b588"
     },
     {
       "file": "settings-mobile.png",
@@ -626,8 +665,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 6879,
-      "sha256": "4f6a2d5cbd582a43bb6250b894bc46c861efacdb5b08e7fe332a93cfed92a084"
+      "height": 9663,
+      "sha256": "807ded59e6fc561c14e897d7dbe9ed22e6e8eeaa8183328f3e04b59971883100"
     },
     {
       "file": "external-settings-desktop.png",
@@ -640,7 +679,7 @@
       },
       "width": 2076,
       "height": 518,
-      "sha256": "f9d6f89bfa7aff4d051539ebe98db5589cfd27c4ce2089c7c67b976bcccb3165"
+      "sha256": "ff65db1ef34a47a1c4e1a30dc05dbca4de26b108abc8d169e45fe9f29cda6c50"
     },
     {
       "file": "external-settings-tablet.png",
@@ -653,7 +692,7 @@
       },
       "width": 1476,
       "height": 546,
-      "sha256": "9ec151c0229a84908b3bf9503815cf415be23e44459bc65c8b540776599a3f3f"
+      "sha256": "08ea074fd01ab6b4430c7f31123a62f7724ddf166e56a5ad84cfb46ee24d067d"
     },
     {
       "file": "external-settings-mobile.png",
@@ -666,7 +705,7 @@
       },
       "width": 1122,
       "height": 951,
-      "sha256": "73ba3a76550c33edc4365174487d3edcfe6248ec253084493058355e480c5672"
+      "sha256": "14683cd7ac7c5a9a899b5d7547a95138c98e8a73983f29686d81e2b12cc70f5c"
     },
     {
       "file": "external-published-desktop.png",
@@ -678,8 +717,8 @@
         "height": 2100
       },
       "width": 2024,
-      "height": 360,
-      "sha256": "ee2f78b8dfe462cc1eec5877ec2224847a9feb05dd3c17fcae514a6947262cf2"
+      "height": 366,
+      "sha256": "a81c3f721925f75bc0a9c49fdd2e752178796151abc05fce8c6ca496c2c7db61"
     },
     {
       "file": "external-published-tablet.png",
@@ -691,8 +730,8 @@
         "height": 2100
       },
       "width": 1424,
-      "height": 360,
-      "sha256": "e80a0200506ad776e236bab6262f7ce97f6738891635da7007ecb39d5719e00a"
+      "height": 366,
+      "sha256": "980db7fc77ea1dba2a59efed238bef39c69fe6b0c51f84befbad1b6fa50bbf04"
     },
     {
       "file": "external-published-mobile.png",
@@ -704,8 +743,8 @@
         "height": 2100
       },
       "width": 1044,
-      "height": 669,
-      "sha256": "e340099db3f6dc666445ffada128d6775c0e0979894e38e4edb4c16b5ddc02ef"
+      "height": 678,
+      "sha256": "922a01271bd5bbbcf8aa122293a4bb2a78a4b9a82b2f13f1d2053c6ce56cad4a"
     },
     {
       "file": "external-publishing-desktop.png",
@@ -717,8 +756,8 @@
         "height": 2100
       },
       "width": 2024,
-      "height": 360,
-      "sha256": "77f82bbc58174379f9c3c80e93f440afb4bfef6cbf99b1a558b8d3b31ec86e8e"
+      "height": 366,
+      "sha256": "9710e806076acdffbfec0480f3f85de9ae754ebe2d125375a1e7ad2c47212208"
     },
     {
       "file": "external-publishing-tablet.png",
@@ -730,8 +769,8 @@
         "height": 2100
       },
       "width": 1424,
-      "height": 360,
-      "sha256": "34b3b96164a1b9521a3487bf90e2f72342e40d3beac12678ee3916fb7b5ea966"
+      "height": 366,
+      "sha256": "7b10b10312465b07bcb076fa9fbce6c1f2bb6fee5492a7b4eb41e46c325d96bb"
     },
     {
       "file": "external-publishing-mobile.png",
@@ -743,8 +782,8 @@
         "height": 2100
       },
       "width": 1044,
-      "height": 669,
-      "sha256": "2461da5aebb5c75f88fb24943b37218c27eacf053dd85e7dff6b885d2b31d0ee"
+      "height": 678,
+      "sha256": "2e8a6b29b0caf970d4db23f0b505f11c2944bbc2dc88fce6bc3d3437595cb09c"
     },
     {
       "file": "external-error-desktop.png",
@@ -756,8 +795,8 @@
         "height": 2100
       },
       "width": 2024,
-      "height": 360,
-      "sha256": "85375c229ff3af80eee68ab9193ffa210c9ee625de8cdd226617235bce4eed82"
+      "height": 366,
+      "sha256": "23f96e3e106fee74de630f1cb92f67c24258dd8531ed3778bc983e0de3562ba3"
     },
     {
       "file": "external-error-tablet.png",
@@ -769,8 +808,8 @@
         "height": 2100
       },
       "width": 1424,
-      "height": 360,
-      "sha256": "dc3e39e5fab378292c5c65a5e8d3c73a214b54ec929008dc25bfefbc39729050"
+      "height": 366,
+      "sha256": "4496316badad47bba0356d5f51f45062bf87451027ead67ffb3c206e7e76347c"
     },
     {
       "file": "external-error-mobile.png",
@@ -782,8 +821,8 @@
         "height": 2100
       },
       "width": 1044,
-      "height": 669,
-      "sha256": "8a469704166afbaa5a7cc4cd3312c1d64cf70ee00e70f424f1a87c41b65c91d4"
+      "height": 678,
+      "sha256": "98edf523d26117510986534017ba7b9d5de30ebeecaa7a06ada9908d11d0d188"
     },
     {
       "file": "diagnostics-errors-desktop.png",
@@ -795,8 +834,8 @@
         "height": 2600
       },
       "width": 2076,
-      "height": 2592,
-      "sha256": "1619d6c71d47c41c770f6aed6a5770f90ddf2488394497bb787bac8486cd0acf"
+      "height": 2636,
+      "sha256": "4284c68ec1de366928cf853479d9e8dfda94e84b3f2f5f3f1ca2d6523cf3c67b"
     },
     {
       "file": "diagnostics-errors-tablet.png",
@@ -808,8 +847,8 @@
         "height": 3100
       },
       "width": 1476,
-      "height": 2592,
-      "sha256": "4695ade5f0ae346feec40d0c17011ae622814a8b1ff82fafce9f40da502c634f"
+      "height": 2636,
+      "sha256": "470a79515627bba61b32c80041d8dfe5237713f1fae78250cb35f1ec950d3206"
     },
     {
       "file": "diagnostics-errors-mobile.png",
@@ -821,8 +860,8 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 5460,
-      "sha256": "246c58176ac906453b526eb191c7be56e84df8223e930f8e92e9df5a1e58c39d"
+      "height": 5583,
+      "sha256": "9d058f0ee714fa46c9b8ad809763becc276ed0615a6dcefd6d1760a82fdd8a9f"
     },
     {
       "file": "planned-return-desktop.png",
@@ -835,7 +874,7 @@
       },
       "width": 2076,
       "height": 1214,
-      "sha256": "4c418e5eacd089795629eb57abeb15b7bc7f35c9c18b109056bb298b5e699a5f"
+      "sha256": "fc2029c421d130fa94092b238ec9a268f83149d24018cd74a8fcd4fa81ba1b64"
     },
     {
       "file": "planned-return-tablet.png",
@@ -848,7 +887,7 @@
       },
       "width": 1476,
       "height": 1250,
-      "sha256": "766a16e049aaf4afa84c82a54b325640a106fa846cc60fc3ad410f4b890d3ed2"
+      "sha256": "c45de4fe1314a04e382661a6706360f63adce6c2d6ab06d98bdd08e5f824da09"
     },
     {
       "file": "planned-return-mobile.png",
@@ -860,15 +899,15 @@
         "height": 3700
       },
       "width": 1122,
-      "height": 2751,
-      "sha256": "b7324f50d130ef7012c5527ff571ceb8babcd3688411e9391e12f0412a9beba0"
+      "height": 2703,
+      "sha256": "f03d922ef0b1324996352e27502f98b49547d0401ad800987c4449e465838998"
     }
   ],
   "homeAssistantVersion": "2026.11.0",
   "homeAssistantImage": "ghcr.io/home-assistant/home-assistant:2026.11.0@sha256:078222f9ea47cf47b172a301c2c45a1d2344b9d666827729b71fc3f7d7a57592",
   "browserImage": "mcr.microsoft.com/playwright:v1.62.1-noble@sha256:c091b21d9fae78c76e85cd4356431e9b018402f172a214fc7d7a5e9a7e29d8ac",
-  "componentSha256": "44fe371c72529d414b632513161f17bc872f5083d04b9acea59c84a1c02bdde9",
-  "bundleSha256": "dee698834f4bf7964746e2a8c689992e8c035710b458eb6dcd0589cb1045879d",
+  "componentSha256": "88dcd0cd81b6add6e68a60ab789329a60a4eaa084b122a8bf084c7f757bb1a6c",
+  "bundleSha256": "5d5b649ce8d82b7e0b12929391063a31ecb2fb221ca4bce33c984185bd8b962b",
   "data": "Fictional English household with virtual devices in real Home Assistant",
   "scenarioProvenance": {
     "devices": "Virtual HA entities in a disposable installation",

@@ -9,12 +9,13 @@ import type { ScheduleResponse } from "../types";
 export async function saveClimateProfile(
   api: VelairApiClient,
   draft: ClimateProfileDraft,
+  expectedRevision?: number,
 ): Promise<ScheduleResponse> {
   const error = climateProfileValidationError(draft);
   if (error) {
     throw new Error(error);
   }
-  return api.setClimateProfile(climateProfileInput(draft));
+  return api.setClimateProfile(climateProfileInput(draft), expectedRevision);
 }
 
 export function deleteClimateProfile(api: VelairApiClient, key: string): Promise<ScheduleResponse> {

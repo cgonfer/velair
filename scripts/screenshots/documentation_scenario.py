@@ -216,17 +216,24 @@ def _prepare_household(state, metadata):
     ha.wait_for(lambda: _schedule(state).get("room_sensor_assist", {}).get(bedroom, {}).get("status") == "holding",
                 "real native-range Room Assist holding", 90)
     path = "velair-screenshots"
+    everyday_card = {
+        "type": "custom:velair-card", "view": "climate-everyday",
+        "entities": [GARDEN_ENTITY, bedroom],
+        "everyday_thermostat_names": {GARDEN_ENTITY: "Garden Room", bedroom: "Main Bedroom"},
+    }
     _commands(state, [
         {"type": "lovelace/dashboards/create", "url_path": path, "title": "Velair climate",
          "mode": "storage", "show_in_sidebar": False, "require_admin": True},
-        {"type": "lovelace/config/save", "url_path": path, "config": {"views": [{
-            "title": "Climate", "path": "climate", "type": "panel", "cards": [metadata["card_configuration"]],
-        }]}},
+        {"type": "lovelace/config/save", "url_path": path, "config": {"views": [
+            {"title": "Climate", "path": "climate", "type": "panel", "cards": [metadata["card_configuration"]]},
+            {"title": "Everyday climate", "path": "everyday", "type": "panel", "cards": [everyday_card]},
+        ]}},
     ])
     activate_household_runtime(state)
     return {**metadata, "profile_key": "workday", "profile_name": "Workday",
             "holding_entity": bedroom, "holding_name": "Main Bedroom",
             "dashboard_path": f"/{path}/climate",
+            "everyday_dashboard_path": f"/{path}/everyday",
             "documentation_phase": "household"}
 
 

@@ -2,7 +2,7 @@
 
 import { html, render } from "lit";
 import { renderCardContent } from "../../src/velair/views/card-content";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { VelairViewHost } from "../../src/velair/host-types";
 import { overviewStyles } from "../../src/velair/styles/overview-styles";
@@ -798,11 +798,11 @@ describe("overview next events", () => {
     render(renderOverviewZones(manualHost, ["climate.office"]), manualContainer);
 
     const manualActivity = manualContainer.querySelector(".overview-zone-activity");
-    expect(manualActivity?.querySelector("strong")?.textContent).toBe("action:idle");
+    expect(manualActivity?.querySelector("strong")?.textContent).toBe("overviewEquipmentOff");
     expect(manualActivity?.querySelector("ha-icon")?.getAttribute("icon"))
-      .toBe("mdi:hand-back-right-outline");
+      .toBe("mdi:power");
     expect(manualActivity?.querySelector(".overview-zone-activity-context")?.textContent)
-      .toBe("overviewZoneManual · mode:off");
+      .toBe("overviewEquipmentNoSchedule · mode:off");
     expect(manualContainer.querySelector(".overview-zone-signal.hvac-action")).toBeNull();
 
     const scheduledContainer = document.createElement("div");
@@ -833,7 +833,7 @@ describe("overview next events", () => {
       .toBe("overviewZoneNextAtdate:2026-07-30T16:30:00Z");
   });
 
-  it("uses the scheduled icon when a scheduled climate reports idle activity", () => {
+  it("uses reported Off rather than stale idle activity without inventing a scheduled cause", () => {
     const container = document.createElement("div");
     const overviewHost = {
       ...host(),
@@ -854,8 +854,8 @@ describe("overview next events", () => {
     render(renderOverviewZones(overviewHost, ["climate.office"]), container);
 
     const activity = container.querySelector(".overview-zone-activity");
-    expect(activity?.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:calendar-clock");
-    expect(activity?.querySelector("strong")?.textContent).toBe("action:idle");
+    expect(activity?.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:power");
+    expect(activity?.querySelector("strong")?.textContent).toBe("overviewEquipmentOff");
     expect(activity?.querySelector(".overview-zone-activity-summary.stacked")).not.toBeNull();
     expect(activity?.querySelector(".overview-zone-activity-context")?.textContent)
       .toBe("overviewZoneScheduled · mode:off");
@@ -955,11 +955,11 @@ describe("overview next events", () => {
       if (action === "preheating") expect(activity?.classList).toContain("action-heating");
       if (action === "defrosting") expect(activity?.classList).toContain("action-drying");
       expect(activity?.querySelector("ha-icon")?.getAttribute("icon")).toBe(icon);
-      expect(activity?.querySelector("strong")?.textContent).toBe(`action:${action}`);
+      expect(activity?.querySelector("strong")?.textContent).toBe(action === "off" ? "overviewEquipmentOff" : `action:${action}`);
       expect(activity?.querySelector(".overview-zone-activity-context")?.textContent)
         .toBe("overviewZoneScheduled");
       expect(activity?.getAttribute("aria-label")).toBe(
-        `action:${action}. overviewZoneScheduled`,
+        action === "off" ? "overviewEquipmentOff. overviewZoneScheduled. overviewEquipmentUnknownReason" : `action:${action}. overviewZoneScheduled`,
       );
     }
   });
@@ -987,8 +987,8 @@ describe("overview next events", () => {
 
       const activity = container.querySelector(".overview-zone-activity");
       expect(activity?.className).toBe("overview-zone-activity state-scheduled");
-      expect(activity?.querySelector("strong")?.textContent).toBe("overviewZoneScheduled");
-      expect(activity?.querySelector(".overview-zone-activity-context")).toBeNull();
+      expect(activity?.querySelector("strong")?.textContent).toBe("overviewEquipmentRequestedmode:heat");
+      expect(activity?.querySelector(".overview-zone-activity-context")?.textContent).toBe("overviewZoneScheduled");
       expect(activity?.querySelector(".overview-zone-activity-summary.stacked")).toBeNull();
     }
   });
@@ -1033,8 +1033,8 @@ describe("overview next events", () => {
     expect(cssText).toMatch(/\.overview-zone-signal\s*\{[^}]*flex:\s*0 0 auto/);
     expect(cssText).toMatch(/\.overview-zone-signal\s*\{[^}]*white-space:\s*nowrap/);
     expect(cssText).toMatch(/\.overview-zone-card-heading\s*\{[^}]*grid-template-columns:\s*minmax\(150px, \.75fr\) minmax\(0, 1\.5fr\) minmax\(160px, 220px\)/);
-    expect(cssText).toMatch(/\.overview-zone-activity\s*\{[^}]*align-self:\s*start[^}]*grid-column:\s*3[^}]*grid-template-columns:\s*32px minmax\(0, max-content\)[^}]*width:\s*fit-content/);
-    expect(cssText).toMatch(/\.overview-zone-activity-summary\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(cssText).toMatch(/\.overview-zone-activity\s*\{[^}]*align-self:\s*start[^}]*grid-column:\s*3[^}]*grid-template-columns:\s*minmax\(0, max-content\) 38px[^}]*width:\s*fit-content/);
+    expect(cssText).toMatch(/\.overview-zone-activity-summary\s*\{[^}]*display:\s*grid/);
     expect(cssText).toMatch(/\.overview-zone-activity-summary strong\s*\{[^}]*font-size:\s*13px/);
     expect(cssText).toMatch(/\.overview-zone-activity-context,\s*\.overview-zone-activity-separator\s*\{[^}]*font-size:\s*12px/);
     expect(cssText).toMatch(/\.overview-zone-activity-detail\s*\{[^}]*font-size:\s*11px/);
@@ -1071,7 +1071,7 @@ describe("overview next events", () => {
     const compactViewportRules = cssText.match(/@media \(max-width: 600px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
     for (const compactRules of [compactContainerRules, compactViewportRules]) {
       expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*grid-column:\s*2[^}]*grid-row:\s*1/);
-      expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*grid-template-columns:\s*32px minmax\(0, max-content\)/);
+      expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*grid-template-columns:\s*minmax\(0, max-content\) 38px/);
       expect(compactRules).toMatch(/\.overview-zone-activity\s*\{[^}]*justify-self:\s*end[^}]*max-width:\s*100%[^}]*width:\s*fit-content/);
       expect(compactRules).not.toMatch(/\.overview-zone-activity\s*\{[^}]*(?:^|;)\s*width:\s*100%/);
     }
@@ -1498,6 +1498,53 @@ describe("overview next events", () => {
 });
 
 describe("overview timeline", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps scheduled and Boost temperatures in the interactive detail of short blocks", () => {
+    const container = document.createElement("div");
+    const showDetail = vi.fn();
+    const now = new Date("2026-12-07T04:30:00Z");
+    vi.setSystemTime(now);
+    const timelineHost = {
+      ...host(),
+      hass: { config: { time_zone: "UTC" } },
+      _currentTimelineNow: () => now,
+      _formatTemperature: (value: number) => `${value} °C`,
+      _formatRemaining: () => "15 min",
+      _showOverviewTimelineDetail: showDetail,
+      _data: {
+        global: { mode: "auto" },
+        zones: {
+          "climate.office": {
+            enabled: true,
+            schedule: {
+              sunday: [{ start: "22:00", action: "set_temperature", temperature: 18.5, hvac_mode: "heat" }],
+              monday: [
+                { start: "01:30", action: "set_temperature", temperature: 19.5, hvac_mode: "heat" },
+                { start: "02:00", action: "set_temperature", temperature: 21, hvac_mode: "heat" },
+              ],
+            },
+            override: { type: "boost", started_at: "2026-12-07T04:15:00Z", until: "2026-12-07T04:45:00Z", temperature: 22.5, hvac_mode: "heat" },
+          },
+        },
+      },
+    } as unknown as VelairViewHost;
+
+    render(renderOverviewTimelines(timelineHost, ["climate.office"]), container);
+
+    const timeline = container.querySelector(".overview-timeline-panel.overview-timeline-fit-labels")!;
+    expect(timeline.querySelector(".overview-timeline-carry-target")?.textContent).toBe("18.5 °C");
+    const scheduled = timeline.querySelector<HTMLButtonElement>(".overview-timeline-block:not(.overview-timeline-carry-over)")!;
+    const boost = timeline.querySelector<HTMLButtonElement>(".overview-timeline-boost")!;
+    expect(boost.querySelector(".overview-timeline-boost-label")?.textContent).toContain("22.5 °C");
+    expect(boost.querySelector('ha-icon[icon="mdi:lightning-bolt"]')).not.toBeNull();
+    scheduled.click();
+    boost.click();
+    expect(showDetail.mock.calls.map(([, detail]) => detail)).toEqual([
+      expect.stringContaining("19.5 °C"), expect.stringContaining("22.5 °C"),
+    ]);
+  });
+
   it("keeps the boost shimmer inside its responsive block geometry", () => {
     const cssText = overviewStyles.cssText;
     const shimmerRule = cssText.match(
@@ -1698,6 +1745,69 @@ describe("overview timeline", () => {
       12.5,
       expect.any(Event),
     );
+  });
+
+  it("uses one color source across an Everyday timeline and its carry-over", () => {
+    const container = document.createElement("div");
+    const entityId = "climate.office";
+    const config = { action: "set_temperature", temperature: 21, hvac_mode: "heat" };
+    const week = {
+      monday: [{ start: "22:00", ...config }],
+      tuesday: [{ start: "07:00", ...config }, { start: "18:00", ...config }, { start: "22:00", action: "turn_off" }],
+    };
+    const timelineHost = {
+      ...host(),
+      _language: () => "en",
+      _currentTimelineNow: () => new Date("2026-08-04T12:00:00"),
+      _formatTemperature: (value: number) => `${value} C`,
+      _data: {
+        global: { mode: "auto" },
+        zones: { [entityId]: { enabled: true, schedule: week } },
+        profiles: [{ key: "winter", zones: { [entityId]: { behavior: "schedule", schedule: week } } }],
+        effective_zone_profiles: { [entityId]: "winter" },
+        block_presets: [
+          { key: "morning", name: "Morning", color: "#A78BFA", config },
+          { key: "night", name: "Night", color: "#2266aa", config },
+          { key: "off", name: "Off", color: "#d16d47", config: { action: "turn_off" } },
+        ],
+        resolved_block_metadata: {
+          default: { [entityId]: { tuesday: [{ start: "18:00", preset_key: "morning" }] } },
+          profiles: { winter: { [entityId]: {
+            monday: [{ start: "22:00", preset_key: "night" }],
+            tuesday: [{ start: "07:00", preset_key: "morning" }, { start: "18:00" }, { start: "22:00", preset_key: "off" }],
+          } } },
+        },
+      },
+    } as unknown as VelairViewHost;
+    const everyday = {
+      formatTemperature: (value: number) => `${value} °C`,
+      labels: "both",
+      unit: "°C",
+      colors: { enabled: true, unit: "°C", ranges: [{ max: null, color: "#d95f24" }] },
+    } as const;
+    const renderTrack = (enabled: boolean) => render(renderOverviewTimelineTrack(
+      timelineHost, entityId, week.tuesday, week, "tuesday", "Europe/Madrid",
+      { ...everyday, colors: { ...everyday.colors, enabled, ranges: [...everyday.colors.ranges] } },
+    ), container);
+    const attributes = (name: string) => Array.from(
+      container.querySelectorAll(".overview-timeline-block"), block => block.getAttribute(name),
+    );
+    renderTrack(true);
+    expect(attributes("data-preset-color")).toEqual([null, null, null, null]);
+    expect(attributes("data-setpoint-color")).toEqual(["#d95f24", "#d95f24", "#d95f24", null]);
+
+    renderTrack(false);
+    expect(attributes("data-preset-color")).toEqual(["#2266aa", "#a78bfa", null, "#d16d47"]);
+    expect(attributes("data-setpoint-color")).toEqual([null, null, null, null]);
+
+    const data = timelineHost._data!;
+    timelineHost._data = {
+      ...data,
+      block_presets: data.block_presets!.map(preset => preset.key === "morning" ? { ...preset, color: undefined } : preset),
+    };
+    renderTrack(false);
+    expect(attributes("data-preset-color")).toEqual(["#2266aa", null, null, "#d16d47"]);
+    expect(attributes("data-setpoint-color")).toEqual([null, null, null, null]);
   });
 
   it("uses Home Assistant time for the selected day, carry-over, and now marker", () => {

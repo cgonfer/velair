@@ -1,5 +1,6 @@
 import { PORTABLE_FORMAT, PORTABLE_MODEL_VERSION, PORTABLE_SECTIONS } from "../constants";
-import type { PortableSection, ScheduleResponse, VelairPortablePayload } from "../types";
+import type { PlannedReturnConfig, PortableSection, ScheduleResponse, VelairPortablePayload } from "../types";
+import { plannedReturnTarget } from "./planned-return";
 
 export type PortableValidationResult =
   | {
@@ -25,15 +26,16 @@ export function portableSectionsWithDependencies(
 ): Set<PortableSection> {
   const result = new Set(selected);
   const source = data && typeof data === "object" ? data as Record<string, unknown> : {};
+  if (result.has("planned_return")) {
+    const routine = source.planned_return as PlannedReturnConfig | undefined;
+    for (const target of [plannedReturnTarget(routine?.away_target, routine?.away_mode_id), plannedReturnTarget(routine?.destination_target, routine?.destination_mode_id)]) {
+      if (target?.kind === "mode" && Array.isArray(source.modes)) result.add("modes");
+      if (target && target.kind !== "default" && Array.isArray(source.profiles)) result.add("profiles");
+    }
+  }
   if (result.has("room_groups") || source.room_groups && typeof source.room_groups === "object" && Object.keys(source.room_groups).length
     && ["zones", "profiles", "preconditioning_learning"].some(section => result.has(section as PortableSection))) {
     result.add("room_groups"); result.add("zones"); result.add("profiles");
-  }
-  if (result.has("planned_return")) {
-    const routine = source.planned_return as { away_mode_id?: string; destination_mode_id?: string } | undefined;
-    if ([routine?.away_mode_id, routine?.destination_mode_id].some((key) => key && key !== "default")) {
-      result.add("modes"); result.add("profiles");
-    }
   }
   const visit = (value: unknown): void => {
     if (!value || typeof value !== "object") return;

@@ -10,6 +10,15 @@ async function expand(section, selector) {
 }
 
 async function prepare(page, item, { scenario, version }) {
+  if (item.view === "everyday-climate") {
+    await page.goto(scenario.everyday_dashboard_path, { waitUntil: "domcontentloaded" });
+    const target = page.locator("velair-everyday-climate .everyday");
+    await expect(target).toBeVisible({ timeout: 45000 });
+    await expect(target.locator(".thermostat-navigation")).toContainText(scenario.holding_name);
+    await expect(target.locator(".setpoint")).toBeVisible();
+    await expect(target.locator(".timeline")).toBeVisible();
+    return { target, framing: "real-lovelace-everyday-climate" };
+  }
   if (item.view === "climate-card") {
     await page.goto(scenario.dashboard_path, { waitUntil: "domcontentloaded" });
     const target = page.locator("velair-card .climate-card-view");
@@ -33,7 +42,7 @@ async function prepare(page, item, { scenario, version }) {
     : await openPanel(page, item.view === "overview" ? "" : routes[item.view] ?? `/${item.view}`);
   await expect.poll(() => page.evaluate(() => window.velairFrontendVersion)).toBe(version);
   await expect.poll(() => page.evaluate(() => document.querySelector("home-assistant")?.hass?.language)).toBe("en");
-  let target = page.locator("velair-sidebar-panel .panel-content");
+  let target = page.locator("velair-sidebar-panel .panel-content:not([hidden])");
   let end;
   if (item.view === "overview") {
     await expect(card.locator(".overview-zone-card").first()).toContainText("Comfort");
@@ -76,7 +85,7 @@ async function prepare(page, item, { scenario, version }) {
     await library.locator(".template-item-main").filter({ hasText: "Family evening" }).click();
     target = library.locator(".template-library-layout");
     await expect(target.locator(".template-name-field input")).toHaveValue("Family evening");
-    await target.locator(".timeline-scroll").evaluate(element => { element.scrollLeft = element.scrollWidth - element.clientWidth; });
+    await expect(target.locator(".template-editor .timeline-track")).toBeVisible();
   } else if (item.view === "room-groups") {
     const groups = card.locator("velair-room-groups-settings");
     await groups.locator(`[data-select-group="${scenario.room_group}"]`).click();

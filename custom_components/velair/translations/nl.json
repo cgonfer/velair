@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Modus"
+        "name": "Modus",
+        "state": {
+          "default": "Standaard",
+          "manual": "Handmatig"
+        }
       }
     },
     "switch": {
@@ -205,20 +209,24 @@
           "description": "Weglaten om de modus te behouden. Gebruik replace met turn_off om uit te schakelen."
         },
         "fan_mode": {
-          "name": "Ventilatormodus"
+          "name": "Ventilatormodus",
+          "description": "Ventilatormodus die is opgeslagen in de gedeelde Velair-preset. Laat weg om de opgeslagen instelling te behouden."
         },
         "preset_mode": {
           "name": "Apparaatpreset",
           "description": "Presetmodus van het apparaat, los van de gedeelde Velair-preset."
         },
         "swing_mode": {
-          "name": "Zwenkmodus"
+          "name": "Zwenkmodus",
+          "description": "Zwenkmodus die is opgeslagen in de gedeelde Velair-preset. Laat weg om de opgeslagen instelling te behouden."
         },
         "swing_horizontal_mode": {
-          "name": "Horizontale zwenkmodus"
+          "name": "Horizontale zwenkmodus",
+          "description": "Horizontale zwenkmodus die is opgeslagen in de gedeelde Velair-preset. Laat weg om de opgeslagen instelling te behouden."
         },
         "humidity": {
-          "name": "Doelvochtigheid"
+          "name": "Doelvochtigheid",
+          "description": "Doelvochtigheid die is opgeslagen in de gedeelde Velair-preset. Laat weg om de opgeslagen instelling te behouden."
         },
         "operation": {
           "name": "Bewerking",
@@ -316,6 +324,10 @@
         "profile_id": {
           "name": "Profiel-ID",
           "description": "Stabiele profiel-ID, of YAML null om expliciet het standaardschema van de zone te gebruiken."
+        },
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
         }
       }
     },
@@ -336,6 +348,308 @@
         "until_next_block": {
           "name": "Tot volgend blok",
           "description": "Beëindig deze pauze bij de start van het volgende geplande blok. De eindtijd wordt bij de aanvraag vastgelegd en volgt latere schemawijzigingen niet. Niet te combineren met duration_minutes. Mislukt als er geen toekomstig blok is; andere pauzeredenen blijven actief."
+        },
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "duration_minutes": {
+          "name": "Duur",
+          "description": "Duur van deze pauzereden in minuten. Laat weg voor een pauze voor onbepaalde tijd. Kan niet worden gecombineerd met until_next_block."
+        },
+        "action": {
+          "name": "Pauzeactie",
+          "description": "Optionele actie om direct toe te passen wanneer de zone wordt gepauzeerd."
+        },
+        "pause_id": {
+          "name": "Pauze-ID",
+          "description": "Optionele stabiele identificatie van een reden voor een automatisering. Hergebruik werkt alleen die reden bij; bij weglaten worden alle redenen vervangen door één handmatige pauze."
+        }
+      }
+    },
+    "get_notification_text": {
+      "name": "Meldingstekst ophalen",
+      "description": "Geeft titel- en berichtsjablonen terug voor een Velair-blueprintmelding in de algemene taal van Home Assistant, met Engels als terugval. Deze actie geeft alleen tekst terug, maakt geen melding aan en wijzigt de klimaatregeling niet.",
+      "fields": {
+        "notification": {
+          "name": "Melding",
+          "description": "Te vertalen blueprintmelding. Vul de teruggegeven benoemde plaatshouders vóór weergave in met de context van de automatisering."
+        }
+      }
+    },
+    "boost": {
+      "name": "Tijdelijke aanpassing",
+      "description": "Pas de regeling van één zone tijdelijk aan met een absoluut doel, een doeltemperatuurbereik of een verschil dat één keer wordt berekend op basis van het huidige instelpunt van het apparaat. Bij afloop geldt het normale terugkeergedrag van een tijdelijke aanpassing.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Temperatuurverschil",
+          "description": "Verschil met teken in de temperatuureenheid die in Home Assistant is ingesteld, één keer berekend op basis van het gemelde instelpunt van het apparaat voordat de tijdelijke aanpassing start. Verschuift een bereik als geheel. Kan niet met absolute doelen worden gecombineerd. Apparaatgrenzen verkleinen de aanpassing en veroorzaken een blijvende melding; gewone afronding op de temperatuurstap doet dat niet."
+        },
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "temperature": {
+          "name": "Doeltemperatuur",
+          "description": "Eén absoluut doel voor de tijdelijke aanpassing. Laat leeg bij gebruik van een doelbereik of temperatuurverschil."
+        },
+        "target_temp_low": {
+          "name": "Onderste doeltemperatuur",
+          "description": "Onderste doel van een temperatuurbereik voor de tijdelijke aanpassing. Gebruik samen met het bovenste doel en laat het enkele doel leeg."
+        },
+        "target_temp_high": {
+          "name": "Bovenste doeltemperatuur",
+          "description": "Bovenste doel van een temperatuurbereik voor de tijdelijke aanpassing. Gebruik samen met het onderste doel en laat het enkele doel leeg."
+        },
+        "duration_minutes": {
+          "name": "Duur",
+          "description": "Duur van de tijdelijke aanpassing in minuten."
+        },
+        "hvac_mode": {
+          "name": "HVAC-modus",
+          "description": "Optionele modus om vóór de tijdelijke aanpassing toe te passen. Bij weglaten blijft de huidige modus behouden als het klimaatapparaat al aanstaat."
+        },
+        "fan_mode": {
+          "name": "Ventilatormodus",
+          "description": "Optionele ventilatormodus voor de tijdelijke aanpassing, indien ondersteund."
+        },
+        "preset_mode": {
+          "name": "Apparaatpreset",
+          "description": "Optionele apparaatpreset voor de tijdelijke aanpassing, indien ondersteund."
+        },
+        "swing_mode": {
+          "name": "Zwenkmodus",
+          "description": "Optionele zwenkmodus voor de tijdelijke aanpassing, indien ondersteund."
+        },
+        "swing_horizontal_mode": {
+          "name": "Horizontale zwenkmodus",
+          "description": "Optionele horizontale zwenkmodus voor de tijdelijke aanpassing, indien ondersteund."
+        },
+        "humidity": {
+          "name": "Doelvochtigheid",
+          "description": "Optionele doelvochtigheid voor de tijdelijke aanpassing, indien ondersteund."
+        }
+      }
+    },
+    "set_temperature": {
+      "name": "Temperatuur instellen",
+      "description": "Stel via Home Assistant één doeltemperatuur of een doelbereik met een onder- en bovengrens in voor één klimaatentiteit.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "temperature": {
+          "name": "Doeltemperatuur",
+          "description": "Eén doeltemperatuur. Laat leeg bij gebruik van een doelbereik met een onder- en bovengrens."
+        },
+        "target_temp_low": {
+          "name": "Onderste doeltemperatuur",
+          "description": "Onderste doel van een temperatuurbereik. Gebruik samen met het bovenste doel en laat het enkele doel leeg."
+        },
+        "target_temp_high": {
+          "name": "Bovenste doeltemperatuur",
+          "description": "Bovenste doel van een temperatuurbereik. Gebruik samen met het onderste doel en laat het enkele doel leeg."
+        },
+        "hvac_mode": {
+          "name": "HVAC-modus",
+          "description": "Optionele modus om toe te passen voordat de temperatuur wordt ingesteld. Bij weglaten blijft de huidige modus behouden als het klimaatapparaat al aanstaat."
+        },
+        "fan_mode": {
+          "name": "Ventilatormodus",
+          "description": "Optionele ventilatormodus om toe te passen als het klimaatapparaat deze ondersteunt."
+        },
+        "preset_mode": {
+          "name": "Apparaatpreset",
+          "description": "Optionele apparaatpreset om toe te passen als het klimaatapparaat deze ondersteunt."
+        },
+        "swing_mode": {
+          "name": "Zwenkmodus",
+          "description": "Optionele zwenkmodus om toe te passen als het klimaatapparaat deze ondersteunt."
+        },
+        "swing_horizontal_mode": {
+          "name": "Horizontale zwenkmodus",
+          "description": "Optionele horizontale zwenkmodus om toe te passen als het klimaatapparaat deze ondersteunt."
+        },
+        "humidity": {
+          "name": "Doelvochtigheid",
+          "description": "Optionele doelvochtigheid om toe te passen als het klimaatapparaat deze ondersteunt."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "HVAC-modus instellen",
+      "description": "Stel een andere HVAC-modus dan off in voor één lokaal door Velair geregeld klimaatapparaat, zonder een doeltemperatuur te versturen.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "hvac_mode": {
+          "name": "HVAC-modus",
+          "description": "Door het geselecteerde klimaatapparaat ondersteunde modus, behalve off."
+        }
+      }
+    },
+    "apply_schedule": {
+      "name": "Schema toepassen",
+      "description": "Pas het momenteel actieve schemablok nu toe.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Beheerd klimaatapparaat waarvan het huidige schema wordt toegepast. Laat weg om de huidige schema's op alle beheerde klimaatapparaten toe te passen."
+        },
+        "hvac_mode": {
+          "name": "HVAC-modus",
+          "description": "Optionele afwijkende modus om te gebruiken bij het toepassen van het huidige schema."
+        }
+      }
+    },
+    "cancel_boost": {
+      "name": "Tijdelijke aanpassing annuleren",
+      "description": "Annuleer één actieve tijdelijke aanpassing en breng het klimaatapparaat direct terug naar het huidige expliciete schemadoel of de toestand van vóór de tijdelijke aanpassing.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pauze",
+      "description": "Pauzeer de automatische uitvoering van schema's tijdelijk.",
+      "fields": {
+        "duration_minutes": {
+          "name": "Duur",
+          "description": "Pauzeduur in minuten. Laat weg om de automatische planning voor onbepaalde tijd te pauzeren."
+        }
+      }
+    },
+    "resume": {
+      "name": "Hervatten",
+      "description": "Hervat de automatische uitvoering van schema's en pas het huidige schema toe."
+    },
+    "resume_zone": {
+      "name": "Zone hervatten",
+      "description": "Verwijder één opgegeven pauzereden, of verwijder voor compatibiliteit met oudere aanroepen alle redenen als pause_id wordt weggelaten.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "apply_current_schedule": {
+          "name": "Huidig schema toepassen",
+          "description": "Pas na het hervatten het momenteel actieve schemablok voor dit klimaatapparaat toe, als dat bestaat."
+        },
+        "pause_id": {
+          "name": "Pauze-ID",
+          "description": "Optionele stabiele identificatie van een reden. Als deze is opgegeven, wordt alleen die reden verwijderd."
+        },
+        "resume_all": {
+          "name": "Alles hervatten",
+          "description": "Verwijder expliciet elke pauzereden. Kan niet worden gecombineerd met Pauze-ID; bij weglaten van beide blijft het bestaande gedrag behouden en worden alle redenen verwijderd."
+        }
+      }
+    },
+    "set_daily_schedule": {
+      "name": "Dagschema instellen",
+      "description": "Vervang het schema van één weekdag voor één beheerde klimaatentiteit.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "weekday": {
+          "name": "Weekdag",
+          "description": "Weekdag waarvan het schema wordt vervangen. Gebruik de Engelse identificatie, zoals monday."
+        },
+        "blocks": {
+          "name": "Schemablokken",
+          "description": "Geef precies één van blocks of template_link op. Blokken gebruiken start en preset_key voor een gekoppelde Velair-preset, of rechtstreeks opgegeven instellingen. Temperatuurblokken hebben een doel nodig; temperature_only true behoudt de HVAC-modus inclusief off en mag geen modus of apparaatopties bevatten. Blokken met alleen een modus vereisen action set_hvac_mode en een andere hvac_mode dan off. Uitschakelblokken vereisen start en action turn_off."
+        },
+        "template_link": {
+          "name": "Sjabloonkoppeling",
+          "description": "Koppel deze dag aan een sjabloon. Gebruik mode hours met template_key en bindings met slot_id als sleutel, of mode full met template_key en zonder bindings. Bij weglaten van mode geldt hours. Gebruik dit in plaats van blocks."
+        },
+        "unlink_template": {
+          "name": "Sjabloon ontkoppelen",
+          "description": "Vervang een sjabloonkoppeling expliciet door onafhankelijke blokken."
+        },
+        "expected_revision": {
+          "name": "Configuratierevisie",
+          "description": "Configuratierevisie die door Velair is teruggegeven, vereist bij het wijzigen van gedeelde verwijzingen."
+        }
+      }
+    },
+    "clear_schedule": {
+      "name": "Schema wissen",
+      "description": "Wis het schema van één weekdag voor één beheerde klimaatentiteit, of alle weekdagen als weekday wordt weggelaten.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "weekday": {
+          "name": "Weekdag",
+          "description": "Weekdag om te wissen. Laat weg om alle weekdagen te wissen. Gebruik de Engelse identificatie, zoals monday."
+        }
+      }
+    },
+    "enable_room_sensor_assist": {
+      "name": "Ondersteuning via kamersensor inschakelen",
+      "description": "Schakel ondersteuning via kamersensor in voor één beheerde klimaatentiteit met een ingestelde kamertemperatuursensor of een ingeschakeld sensorschema.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        }
+      }
+    },
+    "disable_room_sensor_assist": {
+      "name": "Ondersteuning via kamersensor uitschakelen",
+      "description": "Schakel ondersteuning via kamersensor uit voor één beheerde klimaatentiteit en herstel indien nodig het huidige doel uit het schema.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        }
+      }
+    },
+    "set_external_change_policy": {
+      "name": "Beleid voor externe wijzigingen instellen",
+      "description": "Kies of Velair de huidige regeling opnieuw toepast of handmatige bediening start wanneer een beheerd klimaatapparaat buiten Velair wordt gewijzigd.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "policy": {
+          "name": "Beleid voor externe wijzigingen",
+          "description": "Gebruik keep_automatic om de automatische regeling opnieuw toe te passen, until_next_block om vast te houden tot het volgende blok, for_duration voor een ingestelde duur, of until_resumed om vast te houden totdat de automatische regeling wordt hervat."
+        },
+        "duration_minutes": {
+          "name": "Duur",
+          "description": "Duur van de handmatige aanpassing in minuten als policy for_duration is."
+        }
+      }
+    },
+    "resume_automatic_control": {
+      "name": "Automatisch hervatten",
+      "description": "Verlaat de handmatige aanpassing, bepaal de huidige bedoelde Velair-actie en voer deze alleen uit wanneer de status van de planner en andere tijdelijke regelingen dit toestaan.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
+        }
+      }
+    },
+    "enter_manual_adjustment": {
+      "name": "Handmatige aanpassing starten",
+      "description": "Start een handmatige aanpassing met de actuele HVAC-modus en het instelpunt van het klimaatapparaat. Het opgeslagen beleid voor externe aanpassingen wordt gebruikt; als Automatisch behouden is opgeslagen, blijven de expliciet vastgezette instellingen behouden totdat de automatische regeling wordt hervat.",
+      "fields": {
+        "entity_id": {
+          "name": "Klimaatentiteit",
+          "description": "Te bedienen beheerde klimaatentiteit."
         }
       }
     }
@@ -355,5 +669,35 @@
         "turn_off": "Uitschakelen"
       }
     }
+  },
+  "common": {
+    "notification_room_assist_maximum_title": "Velair: doeltemperatuur van Room Assist begrensd",
+    "notification_room_assist_maximum_message": "Room Assist heeft de maximale doeltemperatuur bereikt die `{entity_id}` ondersteunt. Er werd {requested} gevraagd; de ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. Verdere correctie is beperkt totdat de metingen weer binnen het ondersteunde bereik van de thermostaat vallen. [Velair openen](/velair).",
+    "notification_room_assist_minimum_title": "Velair: doeltemperatuur van Room Assist begrensd",
+    "notification_room_assist_minimum_message": "Room Assist heeft de minimale doeltemperatuur bereikt die `{entity_id}` ondersteunt. Er werd {requested} gevraagd; de ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. Verdere correctie is beperkt totdat de metingen weer binnen het ondersteunde bereik van de thermostaat vallen. [Velair openen](/velair).",
+    "notification_temperature_reset_title": "Velair moet worden gereset",
+    "notification_temperature_reset_message": "Deze versie van Velair heeft eerder gepubliceerde Celsius-gegevens in een oud formaat gevonden terwijl Home Assistant Fahrenheit gebruikt. De planning is gestopt. [Open Velair](/velair) en gebruik Velair resetten om veilige standaardwaarden in Fahrenheit aan te maken.",
+    "notification_temperature_unit_changed_title": "Velair: temperatuureenheid gewijzigd",
+    "notification_temperature_unit_changed_message": "Home Assistant gebruikt nu een andere temperatuureenheid dan de opgeslagen gegevens van Velair. De planning is gestopt om onjuiste doeltemperaturen te voorkomen. [Open Velair](/velair), controleer de wijziging en zet alle opgeslagen temperaturen om naar de huidige eenheid.",
+    "notification_supply_correction_heat_title": "Velair heeft gevraagd een gedeelde toevoer uit te schakelen",
+    "notification_supply_correction_heat_message": "Home Assistant meldde dat {name} ({output}) voor gedeelde toevoer ‘{supply_name}’ aan stond zonder bijbehorende opdracht van Velair. Velair heeft gevraagd de schakelaar uit te zetten omdat er geen geschatte verwarmingsvraag was. Raadpleeg Activiteit voor de schakelaar en de apparaatlogboeken om de gemelde status te onderzoeken. [Toevoerregeling openen](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair heeft gevraagd een gedeelde toevoer uit te schakelen",
+    "notification_supply_correction_cool_message": "Home Assistant meldde dat {name} ({output}) voor gedeelde toevoer ‘{supply_name}’ aan stond zonder bijbehorende opdracht van Velair. Velair heeft gevraagd de schakelaar uit te zetten omdat er geen geschatte koelvraag was. Raadpleeg Activiteit voor de schakelaar en de apparaatlogboeken om de gemelde status te onderzoeken. [Toevoerregeling openen](/velair/supply-control).",
+    "notification_supply_repeated_correction_title": "Velair heeft herhaalde toevoercorrecties gedetecteerd",
+    "notification_supply_repeated_correction_message": "Home Assistant meldde binnen {minutes} minuten minstens {count} keer dat {name} ({output}) voor gedeelde toevoer ‘{supply_name}’ aan stond zonder bijbehorende opdracht van Velair. Velair heeft telkens gevraagd de schakelaar uit te zetten omdat er geen geschatte vraag was. Raadpleeg Activiteit voor de schakelaar en de apparaatlogboeken om de gemelde status te onderzoeken. [Toevoerregeling openen](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: automatische toevoerregeling gepauzeerd",
+    "notification_supply_paused_message": "{name} ({output}) voor gedeelde toevoer \"{supply_name}\" is buiten Velair uitgeschakeld. De automatische toevoerregeling blijft gepauzeerd totdat u deze hervat. Open Toevoerregeling en selecteer Automatische regeling hervatten. [Toevoerregeling openen](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair kan de geselecteerde thermostaten niet veilig hervatten",
+    "notification_window_unavailable_message": "Een of meer raam- of deurcontacten kunnen niet bevestigen dat de zone gesloten is:\n\n{contacts}\n\nBetrokken thermostaten:\n\n{climates}\n\nVelair hervat deze thermostaten pas wanneer alle geselecteerde contacten gesloten (`off`) melden. De klimaatregeling blijft reageren op contacten die betrouwbaar open (`on`) melden.",
+    "notification_occupancy_unavailable_title": "Velair: aanwezigheidsstatus niet beschikbaar",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) meldt `{state}`. De acties Thuis en Afwezig van Velair worden pas uitgevoerd wanneer deze entiteit een geldige status voor aanwezigheid (`on`/`home`) of afwezigheid (`off`/`not_home`) meldt.",
+    "notification_seasonal_sensor_title": "Velair: temperatuur niet beschikbaar",
+    "notification_seasonal_sensor_message": "Automatisering {automation_name} ({automation_id}) kan {sensor_name} ({sensor_id}) niet gebruiken: waarde `{value}`, eenheid `{unit}`. Een eindig getal en de eenheid °C of °F zijn vereist. Seizoensacties zijn onderbroken; de huidige selectie blijft behouden.",
+    "notification_seasonal_configuration_title": "Velair: ongeldige seizoensconfiguratie",
+    "notification_seasonal_configuration_message": "Controleer {automation_name} ({automation_id}): de onderste drempel moet lager zijn dan de bovenste, de eenheid moet °C of °F zijn en de vertraging moet positief zijn. Seizoensacties worden pas na de correctie uitgevoerd.",
+    "notification_boost_maximum_title": "Doel van tijdelijke Velair-aanpassing begrensd",
+    "notification_boost_maximum_message": "De relatieve tijdelijke aanpassing voor `{entity_id}` vroeg {requested}. De hoogste ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. De tijdelijke aanpassing blijft actief met dit begrensde doel. [Velair openen](/velair).",
+    "notification_boost_minimum_title": "Doel van tijdelijke Velair-aanpassing begrensd",
+    "notification_boost_minimum_message": "De relatieve tijdelijke aanpassing voor `{entity_id}` vroeg {requested}. De laagste ondersteunde grens is {limit}, dus Velair heeft {applied} toegepast. De tijdelijke aanpassing blijft actief met dit begrensde doel. [Velair openen](/velair)."
   }
 }

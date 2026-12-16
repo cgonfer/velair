@@ -76,6 +76,7 @@ export function boostDetailText(
   host: OverviewDataHost,
   entityId: string,
   override: Record<string, unknown>,
+  formatTemperature: (value: number, entityId?: string) => string = (value, id) => host._formatTemperature(value, id),
 ): string {
   const temperature = Number(override.temperature);
   const low = Number(override.target_temp_low);
@@ -85,10 +86,10 @@ export function boostDetailText(
   const parts: string[] = [];
 
   if (Number.isFinite(temperature)) {
-    parts.push(host._formatTemperature(temperature, entityId));
+    parts.push(formatTemperature(temperature, entityId));
   } else if (Number.isFinite(low) && Number.isFinite(high)) {
-    const formattedLow = host._formatTemperature(low, entityId).replace(/\s+[^\s]+$/, "");
-    parts.push(`${formattedLow}–${host._formatTemperature(high, entityId)}`);
+    const formattedLow = formatTemperature(low, entityId).replace(/\s+[^\s]+$/, "");
+    parts.push(`${formattedLow}–${formatTemperature(high, entityId)}`);
   }
   if (hvacMode) {
     parts.push(host._modeLabel(hvacMode));

@@ -408,8 +408,10 @@ class ProfileSelectionTest(unittest.IsolatedAsyncioTestCase):
             start_temperature=18, hvac_mode="heat", startup_minutes=120,
             outdoor_temp_start=None,
         )
-        boost = {"type": "boost", "temperature": 24, "previous_state": {}}
+        boost = {"type": "boost", "temperature": 24, "previous_state": {},
+                 "until": (NOW + timedelta(hours=1)).isoformat()}
         self.data["zones"]["climate.salon"]["override"] = boost
+        self.assertTrue(self.scheduler._is_zone_override_active("climate.salon", NOW))
         self.manager.calls.clear()
         await self.scheduler.async_set_zone_profile("climate.salon", "future")
         self.assertEqual(self.scheduler._applied_preconditioning_targets, {})

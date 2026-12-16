@@ -211,6 +211,7 @@ def _loaded_velair_integration(frontend_module):
         "custom_components.velair.climate_manager",
         "custom_components.velair.config_helpers",
         "custom_components.velair.entity_registry",
+        "custom_components.velair.panel_navigation",
         "custom_components.velair.runtime_diagnostics",
         "custom_components.velair.scheduler",
         "custom_components.velair.services",
@@ -293,6 +294,11 @@ def _loaded_velair_integration(frontend_module):
     install_module(
         "custom_components.velair.entity_registry",
         cleanup_entity_registry=lambda *_args: None,
+    )
+    install_module(
+        "custom_components.velair.panel_navigation",
+        PanelNavigationStore=RuntimePlaceholder,
+        async_migrate_panel_navigation=async_noop,
     )
     install_module(
         "custom_components.velair.runtime_diagnostics",
@@ -633,10 +639,10 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn('from "./velair/views/panel"', source)
         self.assertIn("export type ScheduleResponse", types_source)
         self.assertIn(
-            "export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnosticsStyles, inlineHelpStyles, loadingStyles, noticeStyles, operationStatusStyles, overviewStyles, portabilityStyles, preconditioningStyles, sensorsStyles, settingsStyles, templateStyles, timelineStyles, linkedHoursStyles, resourceUsageStyles, documentationStyles, plannedReturnPreparationStatusStyles, css`",
+            "export const cardStyles = [baseStyles, cardSurfaceStyles, climateCardStyles, comfortStyles, diagnosticsStyles, inlineHelpStyles, loadingStyles, noticeStyles, operationStatusStyles, overviewStyles, portabilityStyles, preconditioningStyles, sensorsStyles, settingsStyles, templateStyles, timelineStyles, linkedHoursStyles, resourceUsageStyles, documentationStyles, plannedReturnPreparationStatusStyles, css`",
             styles_source,
         )
-        self.assertIn("`, responsiveStyles];", styles_source)
+        self.assertRegex(styles_source, r"`,\s*responsiveStyles(?:,\s*\w+Styles)*\];")
         self.assertIn("export const baseStyles = css`", base_styles_source)
         self.assertIn("export const loadingStyles = css`", loading_styles_source)
         self.assertNotIn("animation:", loading_styles_source)
@@ -647,12 +653,15 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn("export const noticeStyles = css`", notice_styles_source)
         self.assertIn("export const NOTICE_AUTO_DISMISS_MS = 5_000", constants_source)
         self.assertIn("position: fixed", notice_styles_source)
-        self.assertIn("bottom: max(16px, env(safe-area-inset-bottom))", notice_styles_source)
+        self.assertIn(
+            "bottom: max(calc(16px + var(--velair-draft-action-clearance, 0px)), env(safe-area-inset-bottom))",
+            notice_styles_source,
+        )
         self.assertIn(".notice-row.entering", notice_styles_source)
         self.assertIn(".notice-row.leaving", notice_styles_source)
         self.assertIn("@media (prefers-reduced-motion: reduce)", notice_styles_source)
         self.assertNotIn("@keyframes velair-notice-in", notice_styles_source)
-        self.assertIn("transition: width 500ms linear", notice_styles_source)
+        self.assertIn("animation: velair-notice-countdown ${NOTICE_AUTO_DISMISS_MS}ms linear both", notice_styles_source)
         self.assertIn("export const overviewStyles = css`", overview_styles_source)
         self.assertIn("export const portabilityStyles = css`", portability_styles_source)
         self.assertIn("export const responsiveStyles = css`", responsive_styles_source)
@@ -729,7 +738,8 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn("renderPreconditioningView(host, visibleZoneIds)", content_source)
         self.assertNotIn("renderPreconditioningView", settings_source)
         self.assertNotIn("preconditioning-config", settings_source)
-        self.assertNotIn("_saveZonePreconditioning", settings_source)
+        # Settings owns per-zone High braking depth; preparation controls
+        # remain in their dedicated view. Behavior is covered by Lit view tests.
         self.assertIn("@container (max-width: 760px)", responsive_styles_source)
         self.assertIn(".preconditioning-config-sections,\n    .preconditioning-directions", responsive_styles_source)
         self.assertIn("@container (max-width: 600px)", responsive_styles_source)
@@ -775,10 +785,12 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn("customElements.define(name, constructor)", registration_source)
         self.assertIn("window.customCards", registration_source)
         self.assertIn("keyed(", panel_source)
-        self.assertIn('<section class="view panel-content">', panel_source)
-        self.assertIn("?active=${view === this._activeView}", panel_source)
-        self.assertIn("@click=${(event: Event) => this._handleTabClick(view, event)}", panel_source)
-        self.assertIn('tabGroup.setAttribute("active", view)', panel_source)
+        self.assertIn('<section class="view panel-content" ?hidden=${this._moreOpen}>', panel_source)
+        bar_source = FRONTEND_PANEL_SOURCE.with_name("panel-tab-bar.ts").read_text(encoding="utf-8")
+        self.assertIn("renderPanelTabBar({", panel_source)
+        self.assertIn("?active=${shortcut.id === active}", bar_source)
+        self.assertIn("this._handleTabClick(shortcut.destination,", panel_source)
+        self.assertIn('tabGroup.setAttribute("active", id)', panel_source)
         self.assertIn('tab.toggleAttribute("active", isActive)', panel_source)
         self.assertIn("event.stopPropagation()", panel_source)
         self.assertNotIn("wa-tab-panel", panel_source)
@@ -792,7 +804,7 @@ class FrontendSourceContractTest(unittest.TestCase):
 
         self.assertIn("private _handleTabClick", source)
         self.assertIn("private _syncTabGroupActive", source)
-        self.assertIn("tabGroup.active = view", source)
+        self.assertIn("tabGroup.active = id", source)
         self.assertIn('tab.setAttribute("aria-selected", String(isActive))', source)
 
     def test_card_renders_from_host_view_attribute(self) -> None:
@@ -837,6 +849,7 @@ class FrontendSourceContractTest(unittest.TestCase):
         timeline_domain_source = FRONTEND_TIMELINE_DOMAIN_SOURCE.read_text(encoding="utf-8")
         overview_styles_source = FRONTEND_OVERVIEW_STYLES_SOURCE.read_text(encoding="utf-8")
         responsive_styles_source = FRONTEND_RESPONSIVE_STYLES_SOURCE.read_text(encoding="utf-8")
+        base_styles_source = FRONTEND_BASE_STYLES_SOURCE.read_text(encoding="utf-8")
         en_source = (FRONTEND_TRANSLATIONS_DIR / "en.ts").read_text(encoding="utf-8")
         es_source = (FRONTEND_TRANSLATIONS_DIR / "es.ts").read_text(encoding="utf-8")
         template_source = (FRONTEND_TRANSLATIONS_DIR / "template.ts").read_text(encoding="utf-8")
@@ -1026,8 +1039,8 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn(".event-time", overview_styles_source)
         self.assertIn(".event-target", overview_styles_source)
         self.assertIn("min-width: 560px", responsive_styles_source)
-        self.assertIn("--ha-card-background: transparent", responsive_styles_source)
-        self.assertIn(".card {\n      padding: 0;", responsive_styles_source)
+        self.assertIn("--ha-card-background: transparent", base_styles_source)
+        self.assertIn(".card {\n      padding: 0;", base_styles_source)
         self.assertNotIn(".overview-boost-chip", overview_styles_source)
         self.assertIn(".overview-empty-state", overview_styles_source)
         self.assertIn("grid-template-columns: 28px minmax(0, 1fr)", overview_styles_source)
@@ -1109,6 +1122,7 @@ class FrontendSourceContractTest(unittest.TestCase):
         """The schedule tab should expose the selected zone/day and editing actions clearly."""
         source = _frontend_implementation_source()
         card_styles_source = FRONTEND_STYLES_SOURCE.read_text(encoding="utf-8")
+        form_styles_source = FRONTEND_STYLES_SOURCE.with_name("form-control-styles.ts").read_text(encoding="utf-8")
         draft_blocks_domain_source = FRONTEND_DRAFT_BLOCKS_DOMAIN_SOURCE.read_text(encoding="utf-8")
         overrides_domain_source = FRONTEND_OVERRIDES_DOMAIN_SOURCE.read_text(encoding="utf-8")
         timeline_styles_source = FRONTEND_TIMELINE_STYLES_SOURCE.read_text(encoding="utf-8")
@@ -1189,16 +1203,17 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn(".editable-block > label > .label", card_styles_source)
         self.assertIn(".editable-block input", card_styles_source)
         self.assertIn(".editable-block select", card_styles_source)
-        self.assertIn("appearance: none", card_styles_source)
-        self.assertIn("padding-right: 24px", card_styles_source)
+        self.assertIn("${formControlStyles}", card_styles_source)
+        self.assertIn("appearance: none", form_styles_source)
+        self.assertIn("padding-right: 24px", form_styles_source)
         self.assertIn("select-wrap", source)
         self.assertIn("displayedModeOptions", source)
         self.assertIn("editableBlockModeSelectKey", source)
         self.assertIn(".value=${selectedMode}", source)
         self.assertIn(".selected=${mode === selectedMode}", source)
-        self.assertIn(".select-wrap::after", card_styles_source)
-        self.assertIn(".select-wrap:has(select:open)::after", card_styles_source)
-        self.assertIn("border-width: 0 2px 2px 0", card_styles_source)
+        self.assertIn(".select-wrap::after", form_styles_source)
+        self.assertIn(".select-wrap:has(select:open)::after", form_styles_source)
+        self.assertIn("border-width: 0 2px 2px 0", form_styles_source)
         self.assertIn(".draft-add-row", card_styles_source)
         self.assertIn(".draft-add-button", card_styles_source)
         self.assertIn("grid-column: 1 / -1", card_styles_source)
@@ -1287,7 +1302,7 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn("private _selectTemplate", source)
         self.assertIn("private _resetTemplateDraft", source)
         self.assertIn("private _blocksForSource", source)
-        self.assertIn("private async _createTemplate", source)
+        self.assertIn("private _createTemplate(): boolean", source)
         self.assertIn("private async _saveSelectedTemplateFromLibrary", source)
         self.assertIn("template-item-delete", source)
         self.assertIn(".template-item .icon-button.danger.template-item-delete", template_styles_source)

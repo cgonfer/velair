@@ -148,7 +148,11 @@
     },
     "select": {
       "mode": {
-        "name": "Tryb"
+        "name": "Tryb",
+        "state": {
+          "default": "Domyślny",
+          "manual": "Ręczny"
+        }
       }
     },
     "switch": {
@@ -158,6 +162,60 @@
     }
   },
   "services": {
+    "boost": {
+      "name": "Wzmocnienie",
+      "description": "Tymczasowo nadpisuje ustawienia jednej strefy, używając bezwzględnej temperatury docelowej, zakresu temperatur lub przesunięcia obliczanego jednorazowo na podstawie bieżącej nastawy urządzenia. Po zakończeniu stosuje zwykłe zasady powrotu po Wzmocnieniu.",
+      "fields": {
+        "temperature_offset": {
+          "name": "Przesunięcie temperatury",
+          "description": "Różnica ze znakiem w jednostce temperatury skonfigurowanej w Home Assistant, obliczana jednorazowo na podstawie zgłaszanej nastawy urządzenia przed rozpoczęciem Wzmocnienia. Przesuwa cały zakres. Nie można jej łączyć z bezwzględnymi temperaturami docelowymi. Limity urządzenia zmniejszają zmianę i powodują utworzenie trwałego powiadomienia; zwykłe zaokrąglenie do kroku temperatury nie powoduje powiadomienia."
+        },
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "temperature": {
+          "name": "Temperatura docelowa",
+          "description": "Pojedyncza bezwzględna temperatura docelowa Wzmocnienia. Pozostaw puste przy użyciu zakresu temperatur lub przesunięcia temperatury."
+        },
+        "target_temp_low": {
+          "name": "Dolna temperatura docelowa",
+          "description": "Dolna temperatura docelowa zakresu Wzmocnienia. Użyj razem z górną temperaturą docelową i pozostaw pojedynczą temperaturę docelową pustą."
+        },
+        "target_temp_high": {
+          "name": "Górna temperatura docelowa",
+          "description": "Górna temperatura docelowa zakresu Wzmocnienia. Użyj razem z dolną temperaturą docelową i pozostaw pojedynczą temperaturę docelową pustą."
+        },
+        "duration_minutes": {
+          "name": "Czas trwania",
+          "description": "Czas trwania Wzmocnienia w minutach."
+        },
+        "hvac_mode": {
+          "name": "Tryb HVAC",
+          "description": "Opcjonalny tryb stosowany przed Wzmocnieniem. Jeśli go pominięto, bieżący tryb jest zachowany, gdy urządzenie jest już włączone."
+        },
+        "fan_mode": {
+          "name": "Tryb wentylatora",
+          "description": "Opcjonalny tryb wentylatora stosowany podczas Wzmocnienia, jeśli jest obsługiwany."
+        },
+        "preset_mode": {
+          "name": "Preset urządzenia",
+          "description": "Opcjonalny preset urządzenia stosowany podczas Wzmocnienia, jeśli jest obsługiwany."
+        },
+        "swing_mode": {
+          "name": "Tryb oscylacji",
+          "description": "Opcjonalny tryb oscylacji stosowany podczas Wzmocnienia, jeśli jest obsługiwany."
+        },
+        "swing_horizontal_mode": {
+          "name": "Tryb oscylacji poziomej",
+          "description": "Opcjonalny tryb oscylacji poziomej stosowany podczas Wzmocnienia, jeśli jest obsługiwany."
+        },
+        "humidity": {
+          "name": "Wilgotność docelowa",
+          "description": "Opcjonalna wilgotność docelowa stosowana podczas Wzmocnienia, jeśli jest obsługiwana."
+        }
+      }
+    },
     "start_planned_return": {
       "name": "Wychodzę",
       "description": "Zaplanuj jednorazowy powrót na przyszłą datę i godzinę z zapisanymi Trybami i automatycznym harmonogramem. Przy skonfigurowanych źródłach obecności czeka na potwierdzenie nieobecności, chyba że włączono Zastosuj tryb Nieobecność teraz; bez źródeł stosuje Nieobecność od razu. Działa przy wyłączonej rutynie tygodniowej i aktualizuje aktywną nieobecność.",
@@ -205,20 +263,24 @@
           "description": "Pomiń, aby zachować tryb. Aby wyłączyć, użyj replace z turn_off."
         },
         "fan_mode": {
-          "name": "Tryb wentylatora"
+          "name": "Tryb wentylatora",
+          "description": "Tryb wentylatora zapisany we współdzielonym presecie Velair. Pomiń, aby zachować zapisane ustawienie."
         },
         "preset_mode": {
           "name": "Preset urządzenia",
           "description": "Tryb presetu urządzenia, odrębny od współdzielonego presetu Velair."
         },
         "swing_mode": {
-          "name": "Tryb oscylacji"
+          "name": "Tryb oscylacji",
+          "description": "Tryb oscylacji zapisany we współdzielonym presecie Velair. Pomiń, aby zachować zapisane ustawienie."
         },
         "swing_horizontal_mode": {
-          "name": "Tryb oscylacji poziomej"
+          "name": "Tryb oscylacji poziomej",
+          "description": "Tryb oscylacji poziomej zapisany we współdzielonym presecie Velair. Pomiń, aby zachować zapisane ustawienie."
         },
         "humidity": {
-          "name": "Wilgotność docelowa"
+          "name": "Wilgotność docelowa",
+          "description": "Wilgotność docelowa zapisana we współdzielonym presecie Velair. Pomiń, aby zachować zapisane ustawienie."
         },
         "operation": {
           "name": "Operacja",
@@ -316,6 +378,10 @@
         "profile_id": {
           "name": "Identyfikator profilu",
           "description": "Stały identyfikator profilu lub YAML null, aby jawnie użyć harmonogramu domyślnego strefy."
+        },
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
         }
       }
     },
@@ -336,6 +402,254 @@
         "until_next_block": {
           "name": "Do następnego bloku",
           "description": "Zakończ tę pauzę na początku następnego bloku harmonogramu. Termin jest ustalany przy wywołaniu i nie zmienia się po późniejszych edycjach harmonogramu. Nie można łączyć z duration_minutes. Wywołanie nie powiedzie się bez przyszłego bloku; inne powody pauzy pozostaną aktywne."
+        },
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "duration_minutes": {
+          "name": "Czas trwania",
+          "description": "Czas trwania tego powodu pauzy w minutach. Pomiń, aby wstrzymać bezterminowo. Nie można łączyć z until_next_block."
+        },
+        "action": {
+          "name": "Akcja podczas pauzy",
+          "description": "Opcjonalna akcja wykonywana natychmiast po wstrzymaniu strefy."
+        },
+        "pause_id": {
+          "name": "Identyfikator pauzy",
+          "description": "Opcjonalny stały identyfikator powodu dla automatyzacji. Ponowne użycie aktualizuje tylko ten powód; pominięcie zastępuje wszystkie powody jedną ręczną pauzą."
+        }
+      }
+    },
+    "get_notification_text": {
+      "name": "Pobierz tekst powiadomienia",
+      "description": "Zwraca szablony tytułu i treści powiadomienia blueprintu Velair w ogólnym języku Home Assistant, z angielskim jako językiem zastępczym. Ta akcja tylko zwraca tekst, nie tworzy powiadomienia ani nie zmienia sterowania klimatem.",
+      "fields": {
+        "notification": {
+          "name": "Powiadomienie",
+          "description": "Powiadomienie blueprintu do przetłumaczenia. Przed wyświetleniem uzupełnij zwrócone nazwane symbole zastępcze kontekstem automatyzacji."
+        }
+      }
+    },
+    "set_temperature": {
+      "name": "Ustaw temperaturę",
+      "description": "Ustaw przez Home Assistant pojedynczą temperaturę docelową lub zakres z dolną i górną temperaturą docelową dla jednej encji klimatycznej.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "temperature": {
+          "name": "Temperatura docelowa",
+          "description": "Pojedyncza temperatura docelowa. Pozostaw puste przy użyciu zakresu z dolną i górną temperaturą docelową."
+        },
+        "target_temp_low": {
+          "name": "Dolna temperatura docelowa",
+          "description": "Dolna temperatura docelowa zakresu. Użyj razem z górną temperaturą docelową i pozostaw pojedynczą temperaturę docelową pustą."
+        },
+        "target_temp_high": {
+          "name": "Górna temperatura docelowa",
+          "description": "Górna temperatura docelowa zakresu. Użyj razem z dolną temperaturą docelową i pozostaw pojedynczą temperaturę docelową pustą."
+        },
+        "hvac_mode": {
+          "name": "Tryb HVAC",
+          "description": "Opcjonalny tryb stosowany przed ustawieniem temperatury. Jeśli go pominięto, bieżący tryb jest zachowany, gdy urządzenie jest już włączone."
+        },
+        "fan_mode": {
+          "name": "Tryb wentylatora",
+          "description": "Opcjonalny tryb wentylatora stosowany, jeśli urządzenie go obsługuje."
+        },
+        "preset_mode": {
+          "name": "Preset urządzenia",
+          "description": "Opcjonalny preset urządzenia stosowany, jeśli urządzenie go obsługuje."
+        },
+        "swing_mode": {
+          "name": "Tryb oscylacji",
+          "description": "Opcjonalny tryb oscylacji stosowany, jeśli urządzenie go obsługuje."
+        },
+        "swing_horizontal_mode": {
+          "name": "Tryb oscylacji poziomej",
+          "description": "Opcjonalny tryb oscylacji poziomej stosowany, jeśli urządzenie go obsługuje."
+        },
+        "humidity": {
+          "name": "Wilgotność docelowa",
+          "description": "Opcjonalna wilgotność docelowa stosowana, jeśli urządzenie ją obsługuje."
+        }
+      }
+    },
+    "set_hvac_mode": {
+      "name": "Ustaw tryb HVAC",
+      "description": "Ustaw tryb HVAC inny niż off dla jednego urządzenia sterowanego lokalnie przez Velair, bez wysyłania temperatury docelowej.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "hvac_mode": {
+          "name": "Tryb HVAC",
+          "description": "Tryb inny niż off, zgłaszany jako obsługiwany przez wybraną encję klimatyczną."
+        }
+      }
+    },
+    "apply_schedule": {
+      "name": "Zastosuj harmonogram",
+      "description": "Zastosuj teraz bieżący aktywny blok harmonogramu.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzane urządzenie, którego bieżący harmonogram zostanie zastosowany. Pomiń, aby zastosować bieżące harmonogramy dla wszystkich zarządzanych urządzeń."
+        },
+        "hvac_mode": {
+          "name": "Tryb HVAC",
+          "description": "Opcjonalny tryb zastępujący tryb harmonogramu podczas jego stosowania."
+        }
+      }
+    },
+    "cancel_boost": {
+      "name": "Anuluj Wzmocnienie",
+      "description": "Anuluj aktywne Wzmocnienie i natychmiast przywróć urządzeniu bieżącą jawną temperaturę docelową harmonogramu lub stan sprzed Wzmocnienia.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        }
+      }
+    },
+    "pause": {
+      "name": "Wstrzymaj",
+      "description": "Tymczasowo wstrzymaj automatyczne wykonywanie harmonogramu.",
+      "fields": {
+        "duration_minutes": {
+          "name": "Czas trwania",
+          "description": "Czas pauzy w minutach. Pomiń, aby wstrzymać automatyczny harmonogram bezterminowo."
+        }
+      }
+    },
+    "resume": {
+      "name": "Wznów",
+      "description": "Wznów automatyczne wykonywanie harmonogramu i zastosuj bieżący harmonogram."
+    },
+    "resume_zone": {
+      "name": "Wznów strefę",
+      "description": "Usuń jeden wskazany powód pauzy lub wszystkie powody, gdy pominięto pause_id, dla zgodności ze starszymi wywołaniami.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "apply_current_schedule": {
+          "name": "Zastosuj bieżący harmonogram",
+          "description": "Po wznowieniu zastosuj bieżący aktywny blok harmonogramu dla tego urządzenia, jeśli taki istnieje."
+        },
+        "pause_id": {
+          "name": "Identyfikator pauzy",
+          "description": "Opcjonalny stały identyfikator powodu. Jeśli jest podany, usuwany jest tylko ten powód."
+        },
+        "resume_all": {
+          "name": "Wznów wszystkie",
+          "description": "Jawnie usuń wszystkie powody pauzy. Nie można łączyć z identyfikatorem pauzy; pominięcie obu zachowuje dotychczasowe zachowanie wznawiania wszystkich powodów."
+        }
+      }
+    },
+    "set_daily_schedule": {
+      "name": "Ustaw harmonogram dnia",
+      "description": "Zastąp harmonogram jednego dnia tygodnia dla jednej zarządzanej encji klimatycznej.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "weekday": {
+          "name": "Dzień tygodnia",
+          "description": "Dzień tygodnia, którego harmonogram zostanie zastąpiony. Użyj angielskiego identyfikatora, na przykład monday."
+        },
+        "blocks": {
+          "name": "Bloki harmonogramu",
+          "description": "Podaj dokładnie jedno z blocks lub template_link. Bloki używają start i preset_key dla powiązanego presetu Velair albo ustawień podanych bezpośrednio. Bloki temperatury wymagają temperatury docelowej; temperature_only true zachowuje tryb HVAC, w tym off, i nie może zawierać trybu ani opcji urządzenia. Bloki samego trybu wymagają action set_hvac_mode i hvac_mode innego niż off. Bloki wyłączenia wymagają start i action turn_off."
+        },
+        "template_link": {
+          "name": "Powiązanie z szablonem",
+          "description": "Powiąż ten dzień z szablonem. Użyj mode hours z template_key i bindings z kluczami slot_id albo mode full z template_key i bez bindings. Pominięcie mode oznacza hours. Użyj zamiast blocks."
+        },
+        "unlink_template": {
+          "name": "Odłącz szablon",
+          "description": "Jawnie zastąp powiązanie z szablonem niezależnymi blokami."
+        },
+        "expected_revision": {
+          "name": "Wersja konfiguracji",
+          "description": "Wersja konfiguracji zwrócona przez Velair, wymagana przy zmianie współdzielonych odwołań."
+        }
+      }
+    },
+    "clear_schedule": {
+      "name": "Wyczyść harmonogram",
+      "description": "Wyczyść harmonogram jednego dnia tygodnia dla jednej zarządzanej encji klimatycznej lub wszystkich dni, jeśli pominięto weekday.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "weekday": {
+          "name": "Dzień tygodnia",
+          "description": "Dzień tygodnia do wyczyszczenia. Pomiń, aby wyczyścić wszystkie dni tygodnia. Użyj angielskiego identyfikatora, na przykład monday."
+        }
+      }
+    },
+    "enable_room_sensor_assist": {
+      "name": "Włącz asystenta czujnika pokojowego",
+      "description": "Włącz asystenta czujnika pokojowego dla jednej zarządzanej encji klimatycznej ze skonfigurowanym czujnikiem temperatury pokojowej lub włączonym harmonogramem czujników.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        }
+      }
+    },
+    "disable_room_sensor_assist": {
+      "name": "Wyłącz asystenta czujnika pokojowego",
+      "description": "Wyłącz asystenta czujnika pokojowego dla jednej zarządzanej encji klimatycznej i w razie potrzeby przywróć bieżącą temperaturę docelową harmonogramu.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        }
+      }
+    },
+    "set_external_change_policy": {
+      "name": "Ustaw zasady zmian zewnętrznych",
+      "description": "Wybierz, czy Velair ponownie stosuje bieżące sterowanie, czy uruchamia sterowanie ręczne, gdy ustawienia zarządzanego urządzenia zostaną zmienione poza Velair.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "policy": {
+          "name": "Zasady zmian zewnętrznych",
+          "description": "Użyj keep_automatic, aby ponownie zastosować sterowanie automatyczne, until_next_block, aby utrzymać ustawienia do następnego bloku, for_duration dla określonego czasu lub until_resumed, aby utrzymać je do wznowienia sterowania automatycznego."
+        },
+        "duration_minutes": {
+          "name": "Czas trwania",
+          "description": "Czas trwania regulacji ręcznej w minutach, gdy policy ma wartość for_duration."
+        }
+      }
+    },
+    "resume_automatic_control": {
+      "name": "Wznów automatykę",
+      "description": "Zakończ regulację ręczną, ustal bieżące zamierzone działanie Velair i przekaż je tylko wtedy, gdy pozwalają na to stan harmonogramu i inne nadpisania.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
+        }
+      }
+    },
+    "enter_manual_adjustment": {
+      "name": "Rozpocznij regulację ręczną",
+      "description": "Rozpocznij regulację ręczną z bieżącym trybem HVAC i nastawą urządzenia. Stosowane są zapisane zasady zmian zewnętrznych; jeśli zapisano Zachowaj sterowanie automatyczne, jawne utrzymanie ustawień trwa do wznowienia sterowania automatycznego.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja klimatyczna",
+          "description": "Zarządzana encja klimatyczna do sterowania."
         }
       }
     }
@@ -355,5 +669,35 @@
         "turn_off": "Wyłącz"
       }
     }
+  },
+  "common": {
+    "notification_boost_maximum_title": "Velair: ograniczona temperatura docelowa Wzmocnienia",
+    "notification_boost_maximum_message": "Względne Wzmocnienie dla `{entity_id}` zażądało {requested}. Obsługiwany limit maksymalny wynosi {limit}, więc Velair zastosował {applied}. Wzmocnienie pozostaje aktywne z tą ograniczoną temperaturą docelową. [Otwórz Velair](/velair).",
+    "notification_boost_minimum_title": "Velair: ograniczona temperatura docelowa Wzmocnienia",
+    "notification_boost_minimum_message": "Względne Wzmocnienie dla `{entity_id}` zażądało {requested}. Obsługiwany limit minimalny wynosi {limit}, więc Velair zastosował {applied}. Wzmocnienie pozostaje aktywne z tą ograniczoną temperaturą docelową. [Otwórz Velair](/velair).",
+    "notification_room_assist_maximum_title": "Velair: ograniczona nastawa Room Assist",
+    "notification_room_assist_maximum_message": "Room Assist osiągnął maksymalną temperaturę zadaną obsługiwaną przez `{entity_id}`. Zażądano {requested}; obsługiwany limit wynosi {limit}, więc Velair zastosował {applied}. Dalsza korekta jest ograniczona, dopóki odczyty nie powrócą do zakresu obsługiwanego przez termostat. [Otwórz Velair](/velair).",
+    "notification_room_assist_minimum_title": "Velair: ograniczona nastawa Room Assist",
+    "notification_room_assist_minimum_message": "Room Assist osiągnął minimalną temperaturę zadaną obsługiwaną przez `{entity_id}`. Zażądano {requested}; obsługiwany limit wynosi {limit}, więc Velair zastosował {applied}. Dalsza korekta jest ograniczona, dopóki odczyty nie powrócą do zakresu obsługiwanego przez termostat. [Otwórz Velair](/velair).",
+    "notification_temperature_reset_title": "Wymagany reset Velair",
+    "notification_temperature_reset_message": "Ta wersja Velair znalazła opublikowane wcześniej dane w stopniach Celsjusza w starym formacie, podczas gdy Home Assistant używa stopni Fahrenheita. Harmonogram został zatrzymany. [Otwórz Velair](/velair) i użyj opcji Zresetuj Velair, aby utworzyć bezpieczne wartości domyślne w stopniach Fahrenheita.",
+    "notification_temperature_unit_changed_title": "Velair: zmieniono jednostkę temperatury",
+    "notification_temperature_unit_changed_message": "Home Assistant używa teraz innej jednostki temperatury niż zapisane dane Velair. Harmonogram został zatrzymany, aby uniknąć zastosowania nieprawidłowych nastaw. [Otwórz Velair](/velair), sprawdź zmianę i przelicz wszystkie zapisane temperatury na bieżącą jednostkę.",
+    "notification_supply_correction_heat_title": "Velair zażądał wyłączenia wspólnego zasilania",
+    "notification_supply_correction_heat_message": "Home Assistant zgłosił, że przełącznik {name} ({output}) wspólnego zasilania „{supply_name}” był włączony bez odpowiadającego polecenia Velair. Velair zażądał wyłączenia, ponieważ nie było szacowanego zapotrzebowania na ogrzewanie. Sprawdź Aktywność przełącznika i dzienniki urządzenia, aby ustalić przyczynę zgłoszonego stanu. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
+    "notification_supply_correction_cool_title": "Velair zażądał wyłączenia wspólnego zasilania",
+    "notification_supply_correction_cool_message": "Home Assistant zgłosił, że przełącznik {name} ({output}) wspólnego zasilania „{supply_name}” był włączony bez odpowiadającego polecenia Velair. Velair zażądał wyłączenia, ponieważ nie było szacowanego zapotrzebowania na chłodzenie. Sprawdź Aktywność przełącznika i dzienniki urządzenia, aby ustalić przyczynę zgłoszonego stanu. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
+    "notification_supply_repeated_correction_title": "Velair wykrył powtarzające się korekty zasilania",
+    "notification_supply_repeated_correction_message": "Home Assistant zgłosił co najmniej {count} razy w ciągu {minutes} minut, że przełącznik {name} ({output}) wspólnego zasilania „{supply_name}” był włączony bez odpowiadającego polecenia Velair. Velair za każdym razem zażądał wyłączenia, ponieważ nie było szacowanego zapotrzebowania. Sprawdź Aktywność przełącznika i dzienniki urządzenia, aby ustalić przyczynę zgłoszonego stanu. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
+    "notification_supply_paused_title": "Velair: automatyczne sterowanie zasilaniem wstrzymane",
+    "notification_supply_paused_message": "{name} ({output}) dla wspólnego zasilania \"{supply_name}\" wyłączono poza Velair. Automatyczne sterowanie zasilaniem pozostanie wstrzymane do jego wznowienia. Otwórz Sterowanie zasilaniem i wybierz Wznów sterowanie automatyczne. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
+    "notification_window_unavailable_title": "Velair nie może bezpiecznie wznowić wybranych termostatów",
+    "notification_window_unavailable_message": "Co najmniej jeden czujnik otwarcia okna lub drzwi nie może potwierdzić, że strefa jest zamknięta:\n\n{contacts}\n\nDotyczy termostatów:\n\n{climates}\n\nVelair nie wznowi tych termostatów, dopóki wszystkie wybrane czujniki nie zgłoszą zamknięcia (`off`). Sterowanie klimatyzacją nadal reaguje na czujniki, które wiarygodnie zgłaszają otwarcie (`on`).",
+    "notification_occupancy_unavailable_title": "Velair: stan obecności niedostępny",
+    "notification_occupancy_unavailable_message": "{entity_name} ({entity_id}) zgłasza `{state}`. Działania W domu i Poza domem w Velair nie są wykonywane, dopóki ta encja nie zgłosi prawidłowego stanu obecności (`on`/`home`) lub nieobecności (`off`/`not_home`).",
+    "notification_seasonal_sensor_title": "Velair: temperatura niedostępna",
+    "notification_seasonal_sensor_message": "Automatyzacja {automation_name} ({automation_id}) nie może użyć {sensor_name} ({sensor_id}): wartość `{value}`, jednostka `{unit}`. Wymagana jest liczba skończona i jednostka °C lub °F. Działania sezonowe są wstrzymane; bieżący wybór zostaje zachowany.",
+    "notification_seasonal_configuration_title": "Velair: nieprawidłowa konfiguracja sezonowa",
+    "notification_seasonal_configuration_message": "Sprawdź {automation_name} ({automation_id}): dolny próg musi być niższy niż górny, jednostką musi być °C lub °F, a opóźnienie musi być dodatnie. Działania sezonowe nie zostaną wykonane do czasu poprawienia konfiguracji."
   }
 }

@@ -212,6 +212,7 @@ function validTimelineBlocks<T extends { start: string }>(blocks: readonly T[]) 
 export function timelineBoostBlockFromOverride(
   override: Record<string, unknown>,
   now = new Date(),
+  timeZone?: string,
 ): TimelineBoostBlock | undefined {
   if (!isActiveBoostOverride(override, now.getTime())) {
     return undefined;
@@ -222,20 +223,9 @@ export function timelineBoostBlockFromOverride(
     return undefined;
   }
 
-  const startedMs = dateValueMs(override.started_at) ?? now.getTime();
-  const dayStart = new Date(now);
-  dayStart.setHours(0, 0, 0, 0);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayStart.getDate() + 1);
-
-  const visibleStartMs = Math.max(startedMs, dayStart.getTime());
-  const visibleEndMs = Math.min(untilMs, dayEnd.getTime());
-  if (visibleEndMs <= visibleStartMs || visibleStartMs >= dayEnd.getTime() || visibleEndMs <= dayStart.getTime()) {
-    return undefined;
-  }
-
-  const startMinute = Math.max(0, Math.min(1440, Math.round((visibleStartMs - dayStart.getTime()) / 60_000)));
-  const endMinute = Math.max(startMinute + 1, Math.min(1440, Math.round((visibleEndMs - dayStart.getTime()) / 60_000)));
+  const interval = timelineOverrideMinutes(dateValueMs(override.started_at) ?? now.getTime(), untilMs, now, timeZone);
+  if (!interval) return undefined;
+  const [startMinute, endMinute] = interval;
   const left = (startMinute / 1440) * 100;
   const width = ((endMinute - startMinute) / 1440) * 100;
   const temperature = Number(override.temperature);
@@ -263,17 +253,13 @@ export function timelineBoostBlockFromOverride(
 export function timelinePauseBlockFromOverride(
   override: Record<string, unknown>,
   now = new Date(),
+  timeZone?: string,
 ): TimelinePauseBlock | undefined {
   if (!isActivePauseOverride(override, now.getTime())) {
     return undefined;
   }
 
   const untilMs = dateValueMs(override.until);
-  const dayStart = new Date(now);
-  dayStart.setHours(0, 0, 0, 0);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayStart.getDate() + 1);
-
   if (!untilMs) {
     return {
       endMinute: 1440,
@@ -284,15 +270,9 @@ export function timelinePauseBlockFromOverride(
     };
   }
 
-  const startedMs = dateValueMs(override.started_at) ?? now.getTime();
-  const visibleStartMs = Math.max(startedMs, dayStart.getTime());
-  const visibleEndMs = Math.min(untilMs, dayEnd.getTime());
-  if (visibleEndMs <= visibleStartMs || visibleStartMs >= dayEnd.getTime() || visibleEndMs <= dayStart.getTime()) {
-    return undefined;
-  }
-
-  const startMinute = Math.max(0, Math.min(1440, Math.round((visibleStartMs - dayStart.getTime()) / 60_000)));
-  const endMinute = Math.max(startMinute + 1, Math.min(1440, Math.round((visibleEndMs - dayStart.getTime()) / 60_000)));
+  const interval = timelineOverrideMinutes(dateValueMs(override.started_at) ?? now.getTime(), untilMs, now, timeZone);
+  if (!interval) return undefined;
+  const [startMinute, endMinute] = interval;
   const left = (startMinute / 1440) * 100;
   const width = ((endMinute - startMinute) / 1440) * 100;
 
@@ -303,6 +283,41 @@ export function timelinePauseBlockFromOverride(
     startMinute,
     width: Math.max(Math.min(width, 100 - left), 0.5),
   };
+}
+
+function timelineOverrideMinutes(start: number, end: number, now: Date, timeZone?: string): [number, number] | undefined {
+  if (timeZone) {
+    try {
+      // The schedule axis follows calendar hours in Home Assistant, including on days with a clock change.
+      const calendar = new Intl.DateTimeFormat("en-US", {
+        timeZone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23", minute: "numeric", second: "numeric",
+      });
+      const wallClock = (timestamp: number) => {
+        const parts = calendar.formatToParts(timestamp);
+        const number = (name: Intl.DateTimeFormatPartTypes) => Number(parts.find(part => part.type === name)?.value);
+        return Date.UTC(number("year"), number("month") - 1, number("day"), number("hour"), number("minute"), number("second"));
+      };
+      const dayLength = 86_400_000;
+      const startOfDay = Math.floor(wallClock(now.getTime()) / dayLength) * dayLength;
+      return clipTimelineInterval(wallClock(start), wallClock(end), startOfDay, startOfDay + dayLength);
+    } catch {
+      // Keep the existing browser-local behavior for an invalid timezone.
+    }
+  }
+  const dayStart = new Date(now);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayEnd = new Date(dayStart);
+  dayEnd.setDate(dayStart.getDate() + 1);
+  return clipTimelineInterval(start, end, dayStart.getTime(), dayEnd.getTime());
+}
+
+function clipTimelineInterval(start: number, end: number, dayStart: number, dayEnd: number): [number, number] | undefined {
+  const visibleStart = Math.max(start, dayStart);
+  const visibleEnd = Math.min(end, dayEnd);
+  if (visibleEnd <= visibleStart) return undefined;
+  const startMinute = Math.min(1439, Math.round((visibleStart - dayStart) / 60_000));
+  const endMinute = Math.max(startMinute + 1, Math.min(1440, Math.round((visibleEnd - dayStart) / 60_000)));
+  return [startMinute, endMinute];
 }
 
 export function sortDraftBlocksByStart(drafts: DraftScheduleBlock[]): DraftScheduleBlock[] {

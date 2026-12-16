@@ -1,10 +1,15 @@
+import { movedLibrarySubsetIds, libraryItemsInOrder, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
+import { handleLibraryItemClick, revealLibraryEditor } from "../views/library-item-interactions";
+import { renderDraftActionFooter } from "../views/draft-action-footer";
+import { VelairApiClient } from "../api/client";
 import { controlUnitIds, controlUnitState } from "../domain/control-units";
 import { LitElement, css, html, noChange, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { keyed } from "lit/directives/keyed.js";
 import type { VelairViewHost } from "../host-types";
-import type { ScheduleResponse, SharedSupply } from "../types";
+import type { ScheduleResponse, SharedSupply, SharedSupplyDemandSource } from "../types";
 import { convertTemperatureDelta } from "../domain/temperature-units";
 import { resourceId } from "../domain/resource-id";
 import { backendErrorMessage } from "../domain/backend-errors";
@@ -67,10 +72,9 @@ export class VelairSharedDemandSettings extends LitElement {
     .shared-demand-supply-header.template-detail-heading { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); margin: 0; }
     .shared-demand-header-top { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
     .shared-demand-header-top .shared-demand-enabled { margin-inline-start: auto; }
-    .shared-demand-header-editor { align-items: end; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; }
+    .shared-demand-header-editor { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
     .shared-demand-header-editor .template-name-field { display: grid; gap: var(--shared-demand-control-gap); }
     .shared-demand-header-editor > .field-error { grid-column: 1 / -1; }
-    .shared-demand-supply-header .template-detail-actions { align-items: center; flex-wrap: wrap; margin-right: 0; max-width: 100%; min-width: 0; }
     .shared-demand-purpose { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; color: var(--secondary-text-color); font-size: 12px; }
     .shared-demand-purpose ha-icon, .shared-demand-fact-value ha-icon { --mdc-icon-size: 16px; }
     .shared-demand-facts.shared-demand-status { border-top: 1px solid var(--divider-color); display: grid; gap: var(--shared-demand-control-gap) 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding-top: 12px; }
@@ -101,6 +105,7 @@ export class VelairSharedDemandSettings extends LitElement {
     .shared-demand-fact dt .inline-help, .shared-demand-field > .settings-policy-heading .inline-help { height: 32px; position: absolute; top: -4px; width: 32px; }
     .shared-demand-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
     .shared-demand-copy { line-height: 1.5; overflow-wrap: anywhere; }
+    .shared-demand-source-field { margin-bottom: 12px; }
     .shared-demand-room-assist-info { align-items: flex-start; margin-top: 0; }
     .shared-demand-zones.target-range-options { border: 0; border-radius: 0; box-shadow: none; inset: auto; max-height: none; position: static; }
     .shared-demand-zone { align-items: start; display: grid; gap: var(--shared-demand-control-gap) 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 6px 4px; }
@@ -272,7 +277,51 @@ export class VelairSharedDemandSettings extends LitElement {
   }
 
   private _supplies(): SharedSupply[] {
-    return this._draft ?? this.data?.settings?.shared_demand_groups ?? [];
+    const saved = this.data?.settings?.shared_demand_groups ?? [];
+    return this._draft ? libraryItemsInOrder(this._draft, saved.map(item => item.id), item => item.id) : saved;
+  }
+
+  private _renderOrderControls(supply: SharedSupply) {
+    const ids = this._visibleSavedSupplyIds();
+    return renderLibraryOrderControls({ library: "shared_demand_groups", id: supply.id, name: supply.name || this.host!._t("sharedDemandName"),
+      index: ids.indexOf(supply.id), total: ids.length,
+      disabled: this._controlsDisabled || !this.host?.hass || this.data?.configuration_revision === undefined || !ids.includes(supply.id),
+      t: key => this.host!._t(key), move: direction => void this._moveLibrary(supply.id, direction) });
+  }
+
+  private _visibleSavedSupplyIds(): string[] {
+    const saved = new Set((this.data?.settings?.shared_demand_groups ?? []).map(item => item.id));
+    return this._supplies().map(item => item.id).filter(id => saved.has(id));
+  }
+
+  private async _moveLibrary(id: string, direction: -1 | 1): Promise<void> {
+    if (!this.host?.hass || this._controlsDisabled || this.data?.configuration_revision === undefined) return;
+    const saved = this.data.settings.shared_demand_groups ?? [];
+    const order = movedLibrarySubsetIds(saved.map(item => item.id), this._visibleSavedSupplyIds(), id, direction);
+    if (!order) return;
+    const revision = this.data.configuration_revision;
+    const connection = this.host.hass.connection;
+    const currentDraft = this._revision === revision && this._snapshot === JSON.stringify(saved);
+    this._busy = true;
+    this._error = "";
+    try {
+      const response = await new VelairApiClient(this.host.hass).reorderLibrary("shared_demand_groups", order, revision);
+      if (this.host.hass?.connection !== connection || !libraryOrderResponseIsCurrent(response, this.data)
+        || !libraryOrderResponseIsCurrent(response, this.host._data) || this.host._isScheduleResponseCurrent?.(response) === false) return;
+      if (this._draft && currentDraft) {
+        const confirmed = response.settings.shared_demand_groups ?? [];
+        this._revision = response.configuration_revision ?? this._revision;
+        this._snapshot = JSON.stringify(confirmed);
+        this._draft = libraryItemsInOrder(this._draft, confirmed.map(item => item.id), item => item.id);
+      }
+      this.data = response;
+      this.host._applyScheduleData(response);
+    } catch (error) { this._error = backendErrorMessage(error, this.host._t("unableSave")); }
+    finally {
+      this._busy = false;
+      await this.updateComplete;
+      focusLibraryOrderControl(this.renderRoot, "shared_demand_groups", id, direction);
+    }
   }
 
   private _begin(): SharedSupply[] {
@@ -481,7 +530,20 @@ export class VelairSharedDemandSettings extends LitElement {
   }
 
   private _useSupplyValues(supply: SharedSupply, id: string, inherit: boolean): void {
-    this._patch(supply.id, { zones: { ...supply.zones, [id]: inherit ? {} : { ...supply.zones[id], hysteresis: supply.zones[id]?.hysteresis ?? supply.hysteresis } } });
+    const zone = { ...supply.zones[id] };
+    if (inherit) {
+      delete zone.hysteresis;
+      delete zone.hysteresis_stop;
+    } else {
+      zone.hysteresis ??= supply.hysteresis;
+    }
+    this._patch(supply.id, { zones: { ...supply.zones, [id]: zone } });
+  }
+
+  private _zoneDemandSource(supply: SharedSupply, id: string, source: SharedSupplyDemandSource | "inherit"): void {
+    const zone = { ...supply.zones[id] };
+    if (source === "inherit") delete zone.demand_source; else zone.demand_source = source;
+    this._patch(supply.id, { zones: { ...supply.zones, [id]: zone } });
   }
 
   private _bandSummary(supply: SharedSupply, id?: string): string {
@@ -629,10 +691,18 @@ export class VelairSharedDemandSettings extends LitElement {
     return key ? html`<span class="shared-demand-warning">${this.host!._t(key)}</span>` : nothing;
   }
 
-  private _renderSaveAction() {
+  private _renderSaveFooter() {
     const label = this.host!._t("sharedDemandSave");
-    return html`<button class="icon-button primary" data-action="save" type="button" title=${label} aria-label=${label}
-      ?disabled=${this._controlsDisabled || !this.hasUnsavedChanges || !this._supplies().every(supply => this._supplyNumbersValid(supply))} @click=${this._save}><ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon></button>`;
+    const pending = this.hasUnsavedChanges;
+    return renderDraftActionFooter({
+      pending,
+      content: html`
+        ${pending ? this._renderSaveError() : nothing}
+        <button class="command-button primary draft-action-primary" data-action="save" type="button"
+          ?disabled=${this._controlsDisabled || !pending || !this._supplies().every(supply => this._supplyNumbersValid(supply))} @click=${this._save}>
+          <ha-icon icon="mdi:content-save" aria-hidden="true"></ha-icon><span>${label}</span>
+        </button>`,
+    });
   }
 
   private _renderSaveError() {
@@ -659,6 +729,11 @@ export class VelairSharedDemandSettings extends LitElement {
     const disabled = this._controlsDisabled;
     const domId = encodeURIComponent(supply.id);
     const mode = supply.hysteresis_mode ?? "at_target";
+    const demandSource = supply.demand_source ?? "hysteresis";
+    const invalidSupplyHysteresis = !this._numericValid(supply.hysteresis) || !this._numericValid(supply.hysteresis_stop, false, true);
+    const showSupplyHysteresis = demandSource === "hysteresis" || invalidSupplyHysteresis
+      || Object.values(supply.zones).some(zone => zone.demand_source === "hysteresis"
+        || (mode !== "custom" && !this._numericValid(zone.hysteresis_stop, false, true)));
     const isNew = this._newSupplies.has(supply.id);
     return html`<article class="shared-demand-supply" data-supply-id=${supply.id}>
       <velair-shared-demand-live .host=${host} .hass=${host.hass}
@@ -682,10 +757,9 @@ export class VelairSharedDemandSettings extends LitElement {
                 class=${this._fieldIssue(supply, "name") ? "invalid" : ""} aria-invalid=${String(Boolean(this._fieldIssue(supply, "name")))} aria-describedby=${this._fieldIssue(supply, "name") ? this._fieldErrorId(supply, "name") : nothing}
                 @input=${(e: Event) => this._patch(supply.id, { name: (e.target as HTMLInputElement).value })}></div>
             </label>
-            <div class="template-detail-actions">${this._renderSaveAction()}</div>
             ${this._fieldError(supply, "name")}
           </div>
-          ${this._renderSaveError()}
+          ${this.hasUnsavedChanges ? nothing : this._renderSaveError()}
         </header>
         <dl class="shared-demand-facts shared-demand-status">
           <div class="shared-demand-fact shared-demand-supply"><dt class="label"><label for=${`shared-demand-switch-${domId}`}>${t("sharedDemandSwitch")}</label>
@@ -701,7 +775,7 @@ export class VelairSharedDemandSettings extends LitElement {
               <ha-icon icon="mdi:power" aria-hidden="true"></ha-icon><span>${t("sharedDemandSwitchState")}: ${switchLabel}</span>
             </span></div>
             ${this._fieldError(supply, "switch")}
-            ${sameOutput && (status?.status === "minimum_off" || status?.status === "on_delay" || status?.status === "off_delay") ? html`<span class="shared-demand-output-wait pill warning" role="status">${t(status.status === "minimum_off" ? "sharedDemandWaitingMinimumOff" : status.status === "on_delay" ? "sharedDemandWaitingOnDelay" : "sharedDemandWaitingOffDelay")}</span>` : nothing}
+            ${sameOutput && (status?.status === "minimum_off" || status?.status === "on_delay" || status?.status === "off_delay" || status?.status === "minimum_on" || status?.status === "waiting_for_room") ? html`<span class="shared-demand-output-wait pill warning" role="status">${t(status.status === "waiting_for_room" ? "equipmentShutdownSupplyWaitingRoom" : status.status === "minimum_on" ? "equipmentShutdownSupplyMinimumOn" : status.status === "minimum_off" ? "sharedDemandWaitingMinimumOff" : status.status === "on_delay" ? "sharedDemandWaitingOnDelay" : "sharedDemandWaitingOffDelay")}</span>` : nothing}
           </dd></div>
           <div class="shared-demand-fact"><dt class="label"><label for=${`shared-demand-purpose-${domId}`}>${t("sharedDemandDirection")}</label>${renderInlineHelp(`shared-demand-purpose-help-${domId}`, t("sharedDemandDirection"), t("sharedDemandPurposeHelp"))}</dt><dd>
             <span class="select-wrap"><select id=${`shared-demand-purpose-${domId}`} data-field="direction" .value=${supply.direction}
@@ -734,7 +808,22 @@ export class VelairSharedDemandSettings extends LitElement {
             ${this._numericError(supply, "off-delay", this._numericValid(supply.off_delay_seconds, true), true)}</div>
         </div>`, !this._numericValid(supply.minimum_off_seconds, true) || !this._numericValid(supply.on_delay_seconds, true, true) || !this._numericValid(supply.off_delay_seconds, true))}
         ${this._disclosure("demand", "mdi:thermometer-lines", t("sharedDemandDemandSettings"), html`
-          <p class="notice external-execution-notice shared-demand-room-assist-info"><ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon><span>${t("sharedDemandRoomAssist")}</span></p>
+          <p class="notice external-execution-notice shared-demand-room-assist-info"><ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon><span>${t("sharedDemandRoomAssist")}${Object.keys(supply.zones).some(id => host._data?.zones[id]?.preconditioning?.room_sensor_assist_shutdown_enabled) ? html` ${t("equipmentShutdownSupplyHelp")}` : nothing}</span></p>
+          <div class="shared-demand-field shared-demand-source-field">
+            <label class="label" for=${`shared-demand-source-${domId}`}>${t("sharedDemandSource")}</label>
+            <span class="select-wrap"><select id=${`shared-demand-source-${domId}`} data-field="demand-source" .value=${demandSource}
+              aria-describedby=${demandSource === "thermostat_activity" ? `shared-demand-source-help-${domId}` : nothing}
+              @change=${(event: Event) => {
+                const source = (event.target as HTMLSelectElement).value as SharedSupplyDemandSource;
+                const saved = this.data?.settings.shared_demand_groups?.find(group => group.id === supply.id);
+                this._patch(supply.id, { demand_source: source === "hysteresis" && saved?.demand_source === undefined ? undefined : source });
+              }}>
+              <option value="hysteresis" ?selected=${demandSource === "hysteresis"}>${t("sharedDemandSourceHysteresis")}</option>
+              <option value="thermostat_activity" ?selected=${demandSource === "thermostat_activity"}>${t("sharedDemandSourceActivity")}</option>
+            </select></span>
+            ${demandSource === "thermostat_activity" ? html`<p class="subtle shared-demand-copy" id=${`shared-demand-source-help-${domId}`}>${t("sharedDemandSourceActivityHelp")}</p>` : nothing}
+          </div>
+          ${showSupplyHysteresis ? html`
           <div class=${mode === "custom" ? "shared-demand-hysteresis-controls custom" : "shared-demand-hysteresis-controls"}>
           <div class="shared-demand-field shared-demand-mode"><div class="settings-policy-heading"><label class="label" for=${`shared-demand-mode-${domId}`}>${t("sharedDemandMode")}</label>
             ${renderInlineHelp(`shared-demand-hysteresis-help-${domId}`, t("sharedDemandMode"), t("sharedDemandModeHelp"))}</div><span class="select-wrap"><select id=${`shared-demand-mode-${domId}`} data-field="hysteresis-mode" .value=${mode}
@@ -748,7 +837,8 @@ export class VelairSharedDemandSettings extends LitElement {
           </div>
           ${this._bandPreview(supply)}
           ${mode !== "at_target" ? html`<p class="shared-demand-warning">${t("sharedDemandBeyondTargetWarning")}</p>` : nothing}
-        `, !this._numericValid(supply.hysteresis) || !this._numericValid(supply.hysteresis_stop, false, true))}
+          ` : nothing}
+        `, invalidSupplyHysteresis)}
         ${this._disclosure("rooms", "mdi:home-thermometer-outline", t("sharedDemandThermostats"), html`
           ${this._fieldError(supply, "zone")}
           <div class="target-range-options shared-demand-zones">${zoneIds.map(id => {
@@ -756,7 +846,20 @@ export class VelairSharedDemandSettings extends LitElement {
             const zone = supply.zones[id];
             const overridden = zone?.hysteresis !== undefined || zone?.hysteresis_stop !== undefined;
             const zoneStatus = sameOutput ? status?.zones?.[id] : undefined;
+            const activitySelected = (zone?.demand_source ?? demandSource) === "thermostat_activity";
+            const showHysteresis = !activitySelected || !this._numericValid(zone?.hysteresis, false, true)
+              || !this._numericValid(zone?.hysteresis_stop, false, true);
+            const zoneSourceId = `shared-demand-zone-source-${domId}-${encodeURIComponent(id)}`;
+            const activityHelpId = `${zoneSourceId}-help`;
             const inheritId = `shared-demand-inherit-${domId}-${encodeURIComponent(id)}`;
+            const hysteresisSelector = html`<div class="shared-demand-field">
+              <label class="label" for=${inheritId}>${t("sharedDemandValues")}</label>
+              <span class="select-wrap"><select id=${inheritId} data-field="inherit" .value=${overridden ? "custom" : "inherit"}
+                @change=${(event: Event) => this._useSupplyValues(supply, id, (event.target as HTMLSelectElement).value === "inherit")}>
+                <option value="inherit" ?selected=${!overridden}>${t("sharedDemandUseSupplyValues")}</option>
+                <option value="custom" ?selected=${overridden}>${t("sharedDemandCustomValues")}</option>
+              </select></span>
+            </div>`;
             return html`<div class=${selected ? "shared-demand-zone selected" : "shared-demand-zone"} data-zone-id=${id}>
               <label class="checkbox-label"><input type="checkbox" data-field="zone" .checked=${selected}
                 aria-invalid=${String(Boolean(this._fieldIssue(supply, "zone", id)))} aria-describedby=${this._fieldIssue(supply, "zone", id) ? this._fieldErrorId(supply, "zone", this._fieldIssue(supply, "zone", id)?.zoneId) : nothing}
@@ -764,20 +867,31 @@ export class VelairSharedDemandSettings extends LitElement {
                 <span class="shared-demand-zone-name">${host._friendlyEntityName(id)}<small class="subtle">${id}</small></span></label>
               ${this._fieldIssue(supply, "zone", id)?.zoneId ? this._fieldError(supply, "zone", id) : nothing}
               ${selected ? html`<div class="shared-demand-zone-options">
-                <label class="label" for=${inheritId}>${t("sharedDemandValues")}</label><span class="select-wrap"><select id=${inheritId} data-field="inherit" .value=${overridden ? "custom" : "inherit"}
-                  @change=${(event: Event) => this._useSupplyValues(supply, id, (event.target as HTMLSelectElement).value === "inherit")}>
-                  <option value="inherit" ?selected=${!overridden}>${t("sharedDemandUseSupplyValues")}</option>
-                  <option value="custom" ?selected=${overridden}>${t("sharedDemandCustomValues")}</option>
+                <label class="label" for=${zoneSourceId}>${t("sharedDemandSource")}</label>
+                <span class="select-wrap"><select id=${zoneSourceId} data-field="zone-demand-source" .value=${zone?.demand_source ?? "inherit"}
+                  aria-describedby=${zone?.demand_source === "thermostat_activity" ? activityHelpId : nothing}
+                  @change=${(event: Event) => this._zoneDemandSource(supply, id, (event.target as HTMLSelectElement).value as SharedSupplyDemandSource | "inherit")}>
+                  <option value="inherit" ?selected=${!zone?.demand_source}>${t("sharedDemandSourceInherit")}</option>
+                  <option value="hysteresis" ?selected=${zone?.demand_source === "hysteresis"}>${t("sharedDemandSourceUseHysteresis")}</option>
+                  <option value="thermostat_activity" ?selected=${zone?.demand_source === "thermostat_activity"}>${t("sharedDemandSourceActivity")}</option>
                 </select></span>
                 <div class="shared-demand-zone-details">
-                ${overridden ? this._bandFields(supply, id) : html`<p class="subtle shared-demand-copy">${this._bandSummary(supply, id)}</p>`}
-                ${zoneStatus ? html`<span class="subtle shared-demand-zone-status">${zoneStatus.demand === true ? t("sharedDemandDemand") : zoneStatus.demand === false ? t("sharedDemandNoDemand") : t("sharedDemandUnknown")}${zoneStatus.source === "room_assist" ? html` · ${t("targetRangeBlockerRoomAssist")}` : nothing}</span>` : nothing}
+                ${zone?.demand_source === "thermostat_activity" ? html`<p class="subtle shared-demand-copy" id=${activityHelpId}>${t("sharedDemandSourceActivityHelp")}</p>` : nothing}
+                ${showHysteresis ? html`${hysteresisSelector}
+                  ${overridden ? this._bandFields(supply, id) : html`<p class="subtle shared-demand-copy">${this._bandSummary(supply, id)}</p>`}` : nothing}
+                ${zoneStatus ? html`<span class="subtle shared-demand-zone-status">
+                  ${zoneStatus.reason === "missing_hvac_action" ? t("sharedDemandLiveMissingActivity")
+                    : zoneStatus.demand === true ? t("sharedDemandDemand") : zoneStatus.demand === false ? t("sharedDemandNoDemand") : t("sharedDemandUnknown")}
+                  ${zoneStatus.source === "room_assist" ? html` · ${t("targetRangeBlockerRoomAssist")}`
+                    : zoneStatus.source === "thermostat_activity" && zoneStatus.reason !== "missing_hvac_action" ? html` · ${t("sharedDemandSourceActivity")}` : nothing}
+                </span>` : nothing}
                 </div>
               </div>` : nothing}
             </div>`;
           })}</div>`, isNew || Object.values(supply.zones).some(zone => !this._numericValid(zone.hysteresis, false, true) || !this._numericValid(zone.hysteresis_stop, false, true)))}
 
       </fieldset>
+      ${this._renderSaveFooter()}
     </article>`;
   }
 
@@ -807,8 +921,12 @@ export class VelairSharedDemandSettings extends LitElement {
               <button class="icon-button primary" data-action="add" type="button" title=${t("sharedDemandAdd")} aria-label=${t("sharedDemandAdd")} ?disabled=${this._controlsDisabled} @click=${this._add}><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon></button>
             </div>
             <div class="template-list" role="group" aria-label=${t("sharedDemandSelectSupply")}>
-              ${repeat(supplies, supply => supply.id, supply => html`<div class=${supply.id === selected?.id ? "template-item shared-demand-list-item active" : "template-item shared-demand-list-item"}>
-                <button class="template-item-main" type="button" data-select-supply=${supply.id} aria-pressed=${String(supply.id === selected?.id)} ?disabled=${this._controlsDisabled} @click=${() => this._select(supply.id)}>
+              ${repeat(supplies, supply => supply.id, supply => html`<div class=${supply.id === selected?.id ? "template-item shared-demand-list-item library-order-item library-selectable-item active" : "template-item shared-demand-list-item library-order-item library-selectable-item"} @click=${handleLibraryItemClick}>
+                ${this._renderOrderControls(supply)}
+                <button class="template-item-main" type="button" data-select-supply=${supply.id} aria-pressed=${String(supply.id === selected?.id)} ?disabled=${this._controlsDisabled} @click=${(event: Event) => {
+                  this._select(supply.id);
+                  if (supply.id === this._selectedSupplyId) void revealLibraryEditor(event, this.updateComplete);
+                }}>
                   <span class="resource-item-heading"><strong title=${supply.name || t("sharedDemandName")}>${supply.name || t("sharedDemandName")}</strong></span>
                   <span class="shared-demand-list-summary">
                     <span class="shared-demand-list-identity">
@@ -829,12 +947,11 @@ export class VelairSharedDemandSettings extends LitElement {
               </div>`)}
             </div>
           </div>
-          <div class="template-detail shared-demand-detail">${selected ? keyed(selected.id, this._renderSupply(selected, switches)) : nothing}</div>
+          <div class="template-detail shared-demand-detail" tabindex="-1" role="group" aria-label=${selected?.name || t("supplyControl")}>${selected ? keyed(selected.id, this._renderSupply(selected, switches)) : nothing}</div>
         </div>` : !this.hasUnsavedChanges && !this._error ? renderEmptyLibrary({ message: t("sharedDemandEmpty"), addLabel: t("sharedDemandAdd"), disabled: this._controlsDisabled, onAdd: () => this._add(), className: "shared-demand-empty-state" }) : html`<div class="template-detail shared-demand-detail shared-demand-empty-state"><div class="template-detail-heading">
           <div class="shared-demand-identity">${this.hasUnsavedChanges ? html`<span class="pill warning">${t("unsaved")}</span>` : nothing}<span class="subtle">${t("sharedDemandEmpty")}</span></div>
-          <div class="template-detail-actions"><button class="icon-button primary" data-action="add" type="button" title=${t("sharedDemandAdd")} aria-label=${t("sharedDemandAdd")} ?disabled=${this._controlsDisabled} @click=${this._add}><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon></button>
-            ${this.hasUnsavedChanges ? this._renderSaveAction() : nothing}</div>
-        </div>${this._renderSaveError()}</div>`}
+          <div class="template-detail-actions"><button class="icon-button primary" data-action="add" type="button" title=${t("sharedDemandAdd")} aria-label=${t("sharedDemandAdd")} ?disabled=${this._controlsDisabled} @click=${this._add}><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon></button></div>
+        </div>${this.hasUnsavedChanges ? this._renderSaveFooter() : this._renderSaveError()}</div>`}
       </div>
     </section>`;
   }

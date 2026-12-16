@@ -379,7 +379,7 @@ class AutomationBlueprintContractTest(unittest.TestCase):
         self.assertEqual(source.count('for_each: "{{ managed_climates }}"'), 4)
         self.assertEqual(source.count("service: velair.pause_zone"), 2)
         self.assertEqual(source.count("service: velair.resume_zone"), 2)
-        self.assertEqual(source.count("continue_on_error: true"), 4)
+        self.assertEqual(source.count("continue_on_error: true"), 6)
         self.assertEqual(source.count('entity_id: "{{ repeat.item }}"'), 4)
         repeated_calls = re.findall(
             r"- repeat:\s+for_each: \"\{\{ managed_climates \}\}\"\s+"
@@ -582,6 +582,63 @@ class AutomationBlueprintContractTest(unittest.TestCase):
         self.assertEqual(len(choices), len(set(choices)))
         self.assertEqual(contract["default"], "en")
         self.assertIn("mode: dropdown", contract["selector"])
+
+    def test_every_notification_uses_optional_backend_text_with_local_fallback(self) -> None:
+        """All warning paths stay usable without installing the integration."""
+        expected = {
+            "window_pause.yaml": ["window_unavailable", "window_unavailable"],
+            "occupancy_home_away.yaml": ["occupancy_unavailable", "occupancy_unavailable"],
+            "seasonal_climate_selection.yaml": ["seasonal_sensor", "seasonal_configuration"],
+        }
+        for filename, notifications in expected.items():
+            with self.subTest(filename=filename):
+                source = (BLUEPRINTS / filename).read_text(encoding="utf-8")
+                lookups = list(re.finditer(
+                    r"^( +)- service: velair\.get_notification_text\n"
+                    r"(?P<body>(?: +[^\n]*\n)+?)(?= *- service: persistent_notification.create)",
+                    source, re.MULTILINE,
+                ))
+                self.assertEqual(len(lookups), len(notifications))
+                self.assertEqual(source.count("service: persistent_notification.create"), len(lookups))
+                for lookup, kind in zip(lookups, notifications):
+                    body = lookup.group("body")
+                    self.assertIn(f"notification: {kind}", body)
+                    self.assertIn("continue_on_error: true", body)
+                    response = re.search(r"response_variable: (\w+)", body).group(1)
+                    # Initialization precedes a service-presence guard, so failed
+                    # or unavailable lookups leave a usable local response.
+                    start = source.rfind("- variables:", 0, lookup.start())
+                    self.assertGreaterEqual(start, 0)
+                    before_lookup = source[start:lookup.start()]
+                    self.assertIn(f"{response}:", before_lookup)
+                    self.assertIn("integration_entities('velair')", before_lookup)
+                    self.assertIn("state_attr(entity_id, 'velair_notification_text') == 1", before_lookup)
+                    self.assertNotIn("has_value(", before_lookup)
+                    self.assertNotIn("has_service(", source)
+                    self.assertIn("title:", before_lookup)
+                    self.assertIn("message:", before_lookup)
+                    self.assertNotIn(f"title: \"{{{{ {response}.title }}}}\"", before_lookup)
+                    create_start = lookup.end()
+                    create_end = source.find("- if:", create_start)
+                    if create_end == -1:
+                        create_end = len(source)
+                    create = source[create_start:create_end]
+                    self.assertIn(f"{{{{ {response}.title }}}}", create)
+                    self.assertIn(f"{response}.message.format(", create)
+
+    def test_blueprint_language_fallback_and_update_requirements_are_documented(self) -> None:
+        for path in [GUIDE, *(DETAILS / name for name in (
+            "home-away-from-occupancy.md", "pause-zone-for-open-windows.md",
+            "seasonal-climate-selection.md",
+        ))]:
+            with self.subTest(path=path):
+                source = path.read_text(encoding="utf-8")
+                self.assertIn("Home Assistant's general language", source)
+                self.assertIn("English fallback", source)
+                self.assertIn("Re-import", source)
+        seasonal = (DETAILS / "seasonal-climate-selection.md").read_text(encoding="utf-8")
+        self.assertIn("Fallback language for diagnostic notifications", seasonal)
+        self.assertIn("still works without Velair", seasonal)
 
     def test_every_blueprint_has_exactly_one_catalog_and_detail_page(self) -> None:
         guide = GUIDE.read_text(encoding="utf-8")

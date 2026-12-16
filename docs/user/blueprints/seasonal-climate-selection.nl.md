@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](seasonal-climate-selection.md) · [Español](sea
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.4 |
-| Laatst gesynchroniseerd | 2026-10-21 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -37,7 +37,7 @@ Zowel een dagelijkse voorspellingssensor als een vaak veranderende buitensensor 
 <a id="requirements"></a>
 ## Vereisten
 
-- Blueprintversie 1.1.0 en Home Assistant 2024.6.0 of nieuwer.
+- Blueprintversie 1.2.0 en Home Assistant 2024.6.0 of nieuwer.
 - Eén numerieke sensor met apparaatklasse temperatuur en opgegeven eenheid °C of °F.
 - Velair is alleen nodig voor acties die de entiteiten of services ervan gebruiken. Standaardscripts en andere Home Assistant-acties werken zonder Velair.
 - Maak de voorspellingssensor apart als je weeraanbieder voorspellingen aanbiedt in plaats van een numerieke sensor. Deze blueprint haalt geen voorspellingen op.
@@ -55,13 +55,13 @@ Modi en de oorspronkelijke Velair-moduskiezer zijn beschikbaar vanaf Velair 1.6.
 | Summer threshold | Waarden boven deze drempel voeren zomeracties uit; standaard 27 |
 | Winter / Mild-weather / Summer actions | Standaard Home Assistant-actiereeksen; aanvankelijk leeg |
 | Range confirmation delay | Hoe lang de temperatuur in het nieuwe seizoensbereik moet blijven; standaard 30 minuten |
-| Language for diagnostic notifications | Elke Velair-taal voor blijvende sensor- en configuratiewaarschuwingen; standaard Engels |
+| Fallback language for diagnostic notifications | Taal die alleen wordt gebruikt als Velairs meldingstekstservice niet beschikbaar is; standaard Engels |
 
 De winterdrempel moet lager zijn dan de zomerdrempel en de vertraging moet positief zijn. Drempelgetallen veranderen niet automatisch wanneer je Fahrenheit kiest: vul zelf de gewenste Fahrenheit-drempels in.
 
-Deze twee keuzes zijn expliciet, omdat Home Assistant de globale temperatuureenheids- en taalvoorkeuren niet aan blueprint-sjablonen aanbiedt. Ook de taal van de browsergebruiker is geen automatiseringsinstelling. De opgegeven sensoreenheid wordt automatisch gelezen en naar de gekozen drempeleenheid geconverteerd; diagnosemeldingen gebruiken de hier geselecteerde taal.
+Kies de drempeleenheid expliciet omdat Home Assistant de globale eenheidsvoorkeuren niet aan blueprint-sjablonen aanbiedt. De opgegeven sensoreenheid wordt automatisch gelezen en naar de gekozen eenheid omgerekend. Meldingen halen de algemene Home Assistant-taal bij Velair op wanneer de meldingstekstservice beschikbaar is, met Engels als terugval bij ontbrekende vertalingen. Browser- en gebruikersprofieltalen beïnvloeden deze keuze niet. Zonder de service wordt de bestaande terugvaltaal gebruikt, zodat de blueprint ook zonder Velair werkt.
 
-De taalkeuze verandert uitsluitend de tekst van diagnosemeldingen. Formulierlabels en -beschrijvingen van de blueprint blijven Engels; de Home Assistant-configuratie wordt niet vertaald.
+De terugvaltaalkeuze verandert alleen de tekst van diagnosemeldingen wanneer de tekstservice niet beschikbaar is. Formulierlabels en -beschrijvingen van de blueprint blijven Engels; het Home Assistant-configuratieformulier wordt niet vertaald.
 
 Een lege actiereeks doet niets. Ze schakelt geen klimaatapparaat uit, pauzeert Velair niet en kiest geen Standaard.
 
@@ -119,7 +119,7 @@ Een bereik verlaten annuleert de wachtende bevestiging onmiddellijk. Kort verlat
 
 Home Assistant-opstarten controleert uitsluitend diagnose. Het kiest geen seizoensmodus. Lopende timers overleven geen herstart, herladen van de automatisering of uitschakelen en opnieuw inschakelen. Het bereik dat bij het koppelen van de triggers aanwezig is, geldt als uitgangspunt: latere wijzigingen binnen dat bereik selecteren het niet. Een bereikovergang of herstel van ongeldige metingen begint bevestiging. Er is geen periodieke of dagelijkse trigger en geen opgeslagen helper voor de laatste selectie. Als de entiteit ontbrak bij het koppelen van de triggers, stelt haar eerste verschijning het beginbereik vast zonder het te selecteren.
 
-Sensorvalidatie loopt apart van seizoensbevestiging. Een ontbrekende entiteit, `unknown`, `unavailable`, een niet-eindige of niet-numerieke waarde of een ongeschikte eenheid maakt onmiddellijk één blijvende melding per automatisering in de gekozen taal. Deze noemt automatisering en sensor en legt uit dat seizoensacties zijn onderbroken. Ongeldige configuratie gebruikt een aparte melding.
+Sensorvalidatie loopt los van seizoensbevestiging. Een ontbrekende entiteit, `unknown`, `unavailable`, een niet-eindige of niet-numerieke waarde of een niet-ondersteunde eenheid maakt direct één blijvende melding voor de automatisering aan, in de algemene Home Assistant-taal als de tekstservice beschikbaar is, anders in de gekozen terugvaltaal. De melding noemt de automatisering en sensor en legt uit dat seizoensacties zijn onderbroken. Ongeldige configuratie krijgt een aparte melding.
 
 Ongeldige metingen annuleren een lopende wachttijd. Herstel na een niet-numerieke status of een niet-ondersteunde eenheid begint een volledige nieuwe bevestigingsvertraging. Dit is een nieuwe ononderbroken periode van geldige metingen, zodat herstel dezelfde seizoensacties opnieuw kan uitvoeren. Herstel verwijdert ook de sensorwaarschuwing.
 
@@ -165,5 +165,7 @@ Bestaand Velair-modus-/profielgedrag blijft gelden, inclusief pauzevoorrang en a
 ## Bijwerken en aanpassen
 
 Importeer de blueprint expliciet; installatie of updates van Velair via HACS installeren haar niet. Importeer dezelfde doorlopende `main`-URL opnieuw voor compatibele updates. Versie 1.1.0 vervangt het tijdgedrag van de eerste beta op dezelfde URL, met dezelfde invoernamen en zonder optie voor het oude tijdgedrag. Importeer opnieuw en herlaad de betrokken automatiseringen om bereikbevestiging te gebruiken. Andere blueprints behouden hun gepubliceerde compatibiliteitsafspraken.
+
+Versie 1.2.0 gebruikt ook de algemene Home Assistant-taal voor meldingen wanneer Velairs meldingstekstservice beschikbaar is. Importeer de blueprint na het bijwerken van Velair opnieuw om dit te activeren.
 
 Home Assistant beheert de resulterende automatisering. Velair migreert geen automatiseringen of `.storage`. Gebruik **Controle overnemen** voor andere logica, waarbij de zelfstandige automatisering geen blueprintupdates meer ontvangt. Zie de [blueprintcatalogus](../blueprints.nl.md) voor gemeenschappelijke verspreidings- en updateregels.

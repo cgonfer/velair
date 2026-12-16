@@ -32,6 +32,7 @@ from .frontend import (
     async_setup_frontend_route,
     async_unload_frontend,
 )
+from .panel_navigation import PanelNavigationStore, async_migrate_panel_navigation
 from .runtime_diagnostics import RuntimeDiagnosticsManager
 from .scheduler import VelairScheduler
 from .services import async_setup_services, async_unload_services
@@ -71,6 +72,11 @@ async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: VelairConfigEntry) -> bool:
+    """Apply config-entry migrations before setting up Velair."""
+    return await async_migrate_panel_navigation(hass, entry)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: VelairConfigEntry,
@@ -108,6 +114,7 @@ async def async_setup_entry(
     )
     shared_demand = SharedDemandController(hass, data, storage.async_save, scheduler)
     scheduler.shared_demand_changed = shared_demand.request_refresh
+    scheduler.shared_demand_statuses = shared_demand.get_statuses
     temperature_notifications = TemperatureMigrationNotifications(hass, entry.entry_id)
 
     entry.runtime_data = VelairData(
@@ -130,6 +137,7 @@ async def async_setup_entry(
         "diagnostics": diagnostics,
         "operation_active": None,
         "operation_recovery": None,
+        "panel_navigation": PanelNavigationStore.for_entry(hass, entry.entry_id),
         "scheduler": scheduler,
         "storage": storage,
         "climate_change_monitor": climate_change_monitor,
@@ -214,6 +222,11 @@ async def async_setup_entry(
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: VelairConfigEntry) -> None:
+    """Remove account navigation preferences for the deleted entry."""
+    await PanelNavigationStore.for_entry(hass, entry.entry_id).async_remove()
 
 
 async def async_unload_entry(

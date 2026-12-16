@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](pause-zone-for-open-windows.md) · [Español](pa
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.2 |
-| Laatst gesynchroniseerd | 2026-10-17 |
+| Referentieversie | 1.9.3-beta.7 |
+| Laatst gesynchroniseerd | 2026-12-03 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -37,7 +37,7 @@ Gebruik deze blueprint als het openen van een raam of deur Velair tijdelijk moet
 <a id="requirements"></a>
 ## Vereisten
 
-- Blueprintversie 1.0.0, Velair 1.6.0 of nieuwer en Home Assistant 2024.6.0 of nieuwer. Velair 1.6.0 biedt de gelijktijdige pauzeredenen met eigen verantwoordelijkheid die deze blueprint gebruikt.
+- Blueprintversie 1.1.0, Velair 1.6.0 of nieuwer en Home Assistant 2024.6.0 of nieuwer. Velair 1.6.0 biedt de gelijktijdige pauzeredenen met eigen verantwoordelijkheid die deze blueprint gebruikt.
 - Eén of meer klimaatentiteiten die Velair al beheert.
 - Eén of meer `binary_sensor`-entiteiten met apparaatklasse `window`, `door` of `opening`.
 - Voor elk geselecteerd contact moet `on` open en `off` gesloten betekenen.
@@ -85,6 +85,8 @@ Als een contact gedurende de waarschuwingsvertraging `unknown` of `unavailable` 
 Na opstarten voert één hersteluitvoering de drie controles uit als interne parallelle takken. Elke tak controleert eerst haar gecombineerde voorwaarde, wacht tot de ingestelde duur op de tegengestelde voorwaarde en stopt direct als die optreedt. De open-tak kan apparaten dus pauzeren terwijl de beschikbaarheidstak wacht. Ze handelt alleen na timeout en een laatste geslaagde gecombineerde controle. Home Assistant kan niet reconstrueren hoe lang een voorwaarde vóór opstarten gold; deze onderbreekbare opstarttimers beginnen daarom vanaf nul. Daarna gebruikt de normale werking de eerder beschreven ononderbroken sjabloontriggertimers. Er is geen polling.
 
 Automatiseringsruns kunnen overlappen, zodat `opened_due` niet wordt geblokkeerd terwijl de opstartbeschikbaarheidstak wacht. Die wachttijd gebruikt slechts één van de begrensde parallelle plaatsen. Acties komen veilig tot de actuele uitkomst doordat elke apparaatiteratie de huidige gecombineerde contactstatus opnieuw controleert, Velair wijzigingen van tijdelijke instellingen per apparaat achtereenvolgens afhandelt en een tegengestelde gecombineerde trigger bij veranderde omstandigheden de latere pauze- of hervattingsbeslissing toepast.
+
+Meldingen gebruiken de algemene taal van Home Assistant wanneer Velairs meldingstekstservice beschikbaar is, met Engels als terugval voor ontbrekende vertalingen. Zonder de service blijven ze Engels. Importeer deze blueprint na het bijwerken van Velair opnieuw om dit te activeren; alleen de integratie bijwerken vervangt geïmporteerde blueprints niet.
 
 <a id="safety-and-precedence"></a>
 ## Veiligheid en voorrang

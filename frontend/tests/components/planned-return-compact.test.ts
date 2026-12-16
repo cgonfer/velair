@@ -41,7 +41,7 @@ describe("compact return card", () => {
     const element = await setup(compact, false); const original = data();
     element.data = { ...original, planned_return: { ...original.planned_return!, occupancy_entity_ids: [], enabled: false }, planned_return_status: { ...original.planned_return_status!, state: "idle", sources: [], occupancy: "unknown", episode_active: false, can_start: true, return_at: null, departure_at: null } }; await element.updateComplete;
     const root = element.shadowRoot!;
-    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingWithoutSourcesHelp);
+    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingWithoutSourcesSetupHelp);
     expect(root.querySelector(".quick-return-heading .source-count,.compact-return-delay,.status-unknown-help")).toBeNull();
     if (!compact) expect(root.querySelector(".unmonitored-occupancy")?.textContent).toContain(en.plannedReturnOccupancyUnmonitored);
     expect(root.querySelector<HTMLButtonElement>(".start-return")!.disabled).toBe(false);
@@ -55,11 +55,11 @@ describe("compact return card", () => {
     const element = await setup(false, false); const original = data();
     element.data = { ...original, planned_return_status: { ...original.planned_return_status!, state: "idle", episode_active: false, occupancy: "unknown", sources: [], can_start: false } }; await element.updateComplete;
     const root = element.shadowRoot!;
-    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingHelp);
+    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingSetupHelp);
     expect(root.querySelector(".status-unknown-help")).not.toBeNull(); expect(root.querySelector(".unmonitored-occupancy")).toBeNull();
     expect(root.querySelector<HTMLButtonElement>(".start-return")!.disabled).toBe(true);
     while (root.querySelector(".remove-source")) { root.querySelector<HTMLButtonElement>(".remove-source")!.click(); await element.updateComplete; }
-    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingHelp);
+    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingSetupHelp);
     expect(root.querySelector(".unmonitored-occupancy")).toBeNull();
   });
   it.each(["fulfilled", "skipped", "cancelled", "error"] as const)("offers a fresh return after inactive %s while still outside", async (state) => {
@@ -432,7 +432,7 @@ describe("compact return card", () => {
       element.data = { ...data(), planned_return_status: { ...data().planned_return_status!, state: "confirming_absence", episode_active, absence_confirm_at: "2026-10-10T22:15:00Z" } }; await element.updateComplete;
       const process = root.querySelector(".absence-confirmation")!;
       expect(process.textContent).toContain(en.plannedReturnCheckingEmpty);
-      expect(process.textContent).toContain(en.plannedReturnCheckingHelp);
+      expect(process.textContent).toContain(en.plannedReturnCheckingSetupHelp);
       expect(process.querySelector("time")?.textContent).toContain("00:15");
       expect(process.querySelector("time")?.textContent).toContain("2026");
       expect(process.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-10T22:15:00Z");

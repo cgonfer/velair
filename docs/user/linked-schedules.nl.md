@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](linked-schedules.md) · [Español](linked-schedu
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.5 |
-| Laatst gesynchroniseerd | 2026-10-24 |
+| Referentieversie | 1.9.3-beta.12 |
+| Laatst gesynchroniseerd | 2026-12-15 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -29,11 +29,15 @@ Een Velair-blokpreset heeft een naam en dezelfde klimaatconfiguratie als een sch
 
 Presets horen bij een gedeelde bibliotheek. Elke bestemming wordt gecontroleerd tegen haar thermostaat en waar van toepassing de externe schemaregelaar. Een weggelaten optie wordt niet verstuurd; geen ventilatorinstelling opgeven reset de ventilator niet.
 
-Beheer de bibliotheek onder **Sjablonen → Klimaatpresets**. De bibliotheekkiezer legt dagsjablonen en gedeelde klimaatpresets uit. Maak een preset met de toevoegknop bij de lijstkop. Een lege bibliotheek behoudt dezelfde lijst-/detailindeling. Selecteer een bestaande preset om die te bekijken; niet-opgeslagen wijzigingen verschijnen pas na wijziging van naam of klimaatinstellingen. De optionele compatibiliteitscontrole markeert de preset niet als bewerkt. Gebruik wordt als alleen-lezeninformatie getoond.
+Beheer de bibliotheek onder **Sjablonen → Klimaatpresets**. De bibliotheekkiezer legt dagsjablonen en gedeelde klimaatpresets uit. Maak een preset met de toevoegknop bij de lijstkop. Een lege bibliotheek behoudt dezelfde lijst-/detailindeling. Selecteer een bestaande preset om die te bekijken. Wijzigingen aan naam, kleur en klimaatinstellingen worden samen opgeslagen. De optionele compatibiliteitscontrole markeert de preset niet als bewerkt. Gebruik wordt als alleen-lezeninformatie getoond.
 
 De editor vereist geen thermostaat: kies verwarming of koeling en optionele apparaatinstellingen. Doelvelden volgen de formaten die zijn ingesteld voor beheerde klimaatentiteiten met de gekozen modus. Als beide formaten voorkomen, wisselt de eerste actie in **Aanvullende instellingen** tussen **Eén temperatuur gebruiken** en **Twee instelpunten gebruiken**. Bij overeenstemming is alleen dat formaat beschikbaar; onbekende mogelijkheden of geen bestemmingen laten de keuze open. Verwarmen/koelen begint met twee instelpunten, maar kan er één gebruiken als bestemmingen dat ondersteunen. Huidige modus behouden en Alleen temperatuur nemen alle mogelijke effectieve modi mee. Zie [doelformaatinstellingen](usage.nl.md#target-format-by-climate-and-mode). Een optionele thermostaatcontrole toont compatibiliteit zonder gedeelde waarden te wijzigen. De backend controleert elke daadwerkelijke toepassing vóór opslaan.
 
-Sla een preset op met het pictogram naast de naam. Bewerken behoudt de bibliotheekpositie, ook na herladen; nieuwe presets komen achteraan. Temperatuurvelden accepteren punt of komma, bijvoorbeeld `21.5` of `21,5`, ook voor beide bereikgrenzen. De editor behoudt je invoer tijdens typen en verstuurt getallen bij voorvertonen of opslaan. De compatibiliteitscontrole toont effectieve instellingen voor de gekozen thermostaat met een afzonderlijk succes- of foutresultaat. Controleren slaat niet op en verandert de niet-opgeslagen status niet.
+Kies **Preset opslaan** om wijzigingen toe te passen. De preset behoudt na bewerken zijn plek in de bibliotheek, ook na herladen. Nieuwe presets komen achteraan.
+
+Kies onder **Kleur (optioneel)** een kleur of voer de hexkleurcode in. **Voorbeeld van de tijdlijn** toont hoe het blok eruitziet voordat je opslaat. De kleur markeert de preset in de bibliotheek en de bijbehorende blokken in **Tijdlijn van vandaag**, schema's, sjablonen en klimaatprofielen. Bij een koppeling van alleen tijden krijgt het blok de kleur van de preset op de bestemming. Kies **Kleur terugzetten** en sla op om de gebruikelijke kleuren te herstellen op alle plekken waar presetkleuren worden gebruikt. Nieuwe presets hebben standaard geen eigen kleur. De kaart voor dagelijks gebruik kan via **Tijdlijnkleuren → Op temperatuur** ook haar eigen temperatuurbereiken gebruiken.
+
+Temperatuurvelden accepteren punt of komma, bijvoorbeeld `21.5` of `21,5`, ook voor beide bereikgrenzen. De editor behoudt je invoer tijdens typen en verstuurt getallen bij voorvertonen of opslaan. De compatibiliteitscontrole toont effectieve instellingen voor de gekozen thermostaat met een afzonderlijk succes- of foutresultaat. Controleren slaat niet op en verandert de niet-opgeslagen status niet.
 
 Presetverwijzingen in sjablonen staan apart van rechtstreekse verwijzingen in Standaard en profielen. Gebruikstellers tellen directe verwijzingen, ook in sjablonen zonder gekoppelde dagen. Thermostaten die een preset via een volledig sjabloon overnemen, verschijnen als extra betrokken bestemmingen zonder dezelfde sjabloonverwijzing opnieuw te tellen. Apparaatgebruik staat gegroepeerd per thermostaat met een regel voor Standaard en elk profiel.
 

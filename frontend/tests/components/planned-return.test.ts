@@ -36,6 +36,68 @@ async function closeEditor(element: PlannedReturnElement) {
 }
 afterEach(() => { document.body.replaceChildren(); vi.useRealTimers(); });
 describe("planned return UI", () => {
+  it.each(["panel", "compact", "embedded"])("uses direct Profile endpoint names in the %s return timeline", async layout => {
+    const { element, root } = await setup(false);
+    element.compact = layout !== "panel";
+    element.embedded = layout === "embedded";
+    element.entityId = "climate.office";
+    element.data = {
+      ...initial(), modes: [], profiles: [{ key: "home", name: "Home", icon: "mdi:sofa", zones: {} }],
+      planned_return_status: { ...initial().planned_return_status!, departure_at: "2026-10-06T07:00:00Z",
+        away_target: { kind: "profile", id: "home" }, destination_target: { kind: "profile", id: "home" },
+        away_mode_id: null, destination_mode_id: null,
+        preparation: { context: "arrival", return_at: initial().planned_return_status!.return_at, target: { kind: "profile", id: "home" }, mode_id: null,
+          zones: [{ entity_id: "climate.office", profile_id: "home", schedule_source: "profile", preparation: "adaptive", state: "pending", reason: null, start_at: "2026-10-06T15:00:00Z" }] } },
+    };
+    await element.updateComplete;
+    expect(root.querySelector(".panel-return-modes")?.textContent).toContain("Profile: Home");
+    expect(root.querySelector(".panel-return-modes")?.textContent).not.toContain("Mode: Home");
+    expect(root.querySelector('.panel-return-modes ha-icon[icon="mdi:sofa"]')).not.toBeNull();
+    expect(root.querySelector("form")).toBeNull();
+  });
+  it("offers Default, Modes and Profiles without confusing matching names or keys", async () => {
+    const { element, root, send } = await setup();
+    element.data = { ...initial(), profiles: [{ key: "mode-123", name: "Away", icon: "mdi:sofa", zones: {} }] };
+    await element.updateComplete;
+    const away = root.querySelector<HTMLSelectElement>('select[data-field="away_target"]')!;
+    const destination = root.querySelector<HTMLSelectElement>('select[data-field="destination_target"]')!;
+    expect([...away.options].map(option => [option.value, option.textContent])).toEqual([
+      ["default", "Default"], ["mode:mode-123", "Mode: Away"], ["profile:mode-123", "Profile: Away"],
+    ]);
+    expect([...away.querySelectorAll("optgroup")].map(group => group.label)).toEqual(["Modes", "Profiles"]);
+    await input(element, away, "profile:mode-123", "change");
+    await input(element, destination, "mode:mode-123", "change");
+    expect(away.closest(".select-wrap")?.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:sofa");
+    expect(root.querySelector(".away-step strong")?.textContent).toBe("Profile: Away");
+    expect(root.querySelector(".destination-step strong")?.textContent).toBe("Mode: Away");
+    expect(send).not.toHaveBeenCalled();
+    root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    const saved = send.mock.calls[0][0].planned_return;
+    expect(saved).toMatchObject({ away_target: { kind: "profile", id: "mode-123" }, destination_target: { kind: "mode", id: "mode-123" } });
+    expect(saved).not.toHaveProperty("away_mode_id");
+    expect(saved).not.toHaveProperty("destination_mode_id");
+  });
+  it("supports Profile-only libraries, retains rejected drafts and cancels both endpoints", async () => {
+    const { element, root, send } = await setup();
+    element.data = { ...initial(), modes: [], profiles: [{ key: "home", name: "Home", zones: {} }] };
+    await element.updateComplete;
+    const away = root.querySelector<HTMLSelectElement>('select[data-field="away_target"]')!;
+    const destination = root.querySelector<HTMLSelectElement>('select[data-field="destination_target"]')!;
+    await input(element, away, "profile:home", "change");
+    await input(element, destination, "profile:home", "change");
+    send.mockRejectedValueOnce(new Error("Save rejected"));
+    root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => expect(root.querySelector(".draft-action-footer [role=alert]")?.textContent).toContain("Save rejected"));
+    expect(root.querySelector(".planned-return-status [role=alert]")).toBeNull();
+    expect(away.value).toBe("profile:home");
+    expect(destination.value).toBe("profile:home");
+    root.querySelector<HTMLButtonElement>(".footer-actions button")!.click();
+    await element.updateComplete;
+    expect(away.value).toBe("default");
+    expect(destination.value).toBe("default");
+    expect(root.querySelector(".draft-action-footer [role=alert]")).toBeNull();
+  });
   it.each(["panel", "compact", "embedded"])("offers immediate Away as an unchecked one-off option in %s", async (layout) => {
     const { element, root, send } = await setup();
     element.compact = layout !== "panel";
@@ -45,7 +107,7 @@ describe("planned return UI", () => {
     await element.updateComplete;
     const checkbox = root.querySelector<HTMLInputElement>("#apply-away-now")!;
     expect(checkbox.checked).toBe(false);
-    expect(root.querySelector("label[for=apply-away-now]")?.textContent).toBe(en.plannedReturnApplyAwayNow);
+    expect(root.querySelector("label[for=apply-away-now]")?.textContent).toBe(en.plannedReturnApplyAwaySetupNow);
     const startButton = root.querySelector<HTMLButtonElement>(".start-return")!;
     expect(checkbox.compareDocumentPosition(startButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(root.querySelector("#apply-away-now-help")!.compareDocumentPosition(startButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -139,12 +201,12 @@ describe("planned return UI", () => {
     expect(presence.querySelector(".occupancy-description")?.textContent).toBe(en.plannedReturnPresenceDescription);
     const rule = presence.querySelector(".absence-rule")!;
     expect(Array.from(rule.querySelectorAll("input,select"), (control) => control.id || control.getAttribute("data-field")))
-      .toEqual(["absence-delay", "delay_unit", "away_mode_id", "destination_mode_id"]);
-    for (const field of ["away_mode_id", "destination_mode_id"]) {
+      .toEqual(["absence-delay", "delay_unit", "away_target", "destination_target"]);
+    for (const field of ["away_target", "destination_target"]) {
       expect(root.querySelectorAll(`select[data-field="${field}"]`)).toHaveLength(1);
     }
-    expect(rule.querySelector(".away-mode .help")?.textContent).toBe(en.plannedReturnAwayModeHelp);
-    expect(rule.querySelector(".return-mode .help")?.textContent).toBe(en.plannedReturnReturnModeHelp);
+    expect(rule.querySelector(".away-mode .help")?.textContent).toBe(en.plannedReturnAwaySetupHelp);
+    expect(rule.querySelector(".return-mode .help")?.textContent).toBe(en.plannedReturnReturnSetupHelp);
     expect(rule.querySelector(".absence-delay-help")?.textContent).toBe(en.plannedReturnAbsenceDelayHelp);
     expect(weekly.querySelectorAll("input[type=time]")).toHaveLength(7);
     expect(weekly.querySelector("select,.return-mode,.weekly-label,#absence-delay")).toBeNull();
@@ -152,28 +214,28 @@ describe("planned return UI", () => {
     expect(weekly.querySelector(".timezone-help")).not.toBeNull();
     root.querySelector<HTMLButtonElement>(".remove-source")!.click();
     await element.updateComplete;
-    expect(rule.querySelector(".absence-delay-help")?.textContent).toBe(en.plannedReturnSensorlessSettingsHelp);
+    expect(rule.querySelector(".absence-delay-help")?.textContent).toBe(en.plannedReturnSensorlessSetupHelp);
   });
   it("saves and cancels both relocated modes with the delay, and locks controls during save", async () => {
     const { element, root, send } = await setup();
-    const away = root.querySelector<HTMLSelectElement>('[data-field="away_mode_id"]')!;
-    const destination = root.querySelector<HTMLSelectElement>('[data-field="destination_mode_id"]')!;
-    await input(element, away, "mode-123", "change");
-    await input(element, destination, "mode-123", "change");
+    const away = root.querySelector<HTMLSelectElement>('[data-field="away_target"]')!;
+    const destination = root.querySelector<HTMLSelectElement>('[data-field="destination_target"]')!;
+    await input(element, away, "mode:mode-123", "change");
+    await input(element, destination, "mode:mode-123", "change");
     await input(element, root.querySelector("#absence-delay")!, "25");
     root.querySelector<HTMLButtonElement>(".footer-actions button")!.click(); await element.updateComplete;
-    expect(away.value).toBe(initial().planned_return!.away_mode_id);
-    expect(destination.value).toBe(initial().planned_return!.destination_mode_id);
+    expect(away.value).toBe("default");
+    expect(destination.value).toBe("default");
     expect(root.querySelector<HTMLInputElement>("#absence-delay")!.value).toBe("10");
-    await input(element, away, "mode-123", "change");
-    await input(element, destination, "mode-123", "change");
+    await input(element, away, "mode:mode-123", "change");
+    await input(element, destination, "mode:mode-123", "change");
     await input(element, root.querySelector("#absence-delay")!, "25");
     let complete!: (value: ScheduleResponse) => void;
     send.mockImplementationOnce(() => new Promise<ScheduleResponse>((resolve) => { complete = resolve; }));
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
     await element.updateComplete;
     expect(send.mock.calls[0][0]).toMatchObject({ type: "velair/update_planned_return", planned_return: {
-      away_mode_id: "mode-123", destination_mode_id: "mode-123", absence_delay_minutes: 25,
+      away_target: { kind: "mode", id: "mode-123" }, destination_target: { kind: "mode", id: "mode-123" }, absence_delay_minutes: 25,
     } });
     for (const control of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>(".absence-rule input,.absence-rule select")) {
       expect(control.disabled).toBe(true);
@@ -351,9 +413,9 @@ describe("planned return UI", () => {
   it("previews configured mode names and confirmation delay without claiming preparation is active", async () => {
     const { element, root, send } = await setup();
     element.t = (key, values) => String(en[key]).replace("{minutes}", String(values?.minutes));
-    await input(element, root.querySelector("select[data-field=away_mode_id]")!, "mode-123", "change");
+    await input(element, root.querySelector("select[data-field=away_target]")!, "mode:mode-123", "change");
     await input(element, root.querySelector("#absence-delay")!, "25");
-    expect(root.querySelector(".away-step strong")?.textContent).toBe("Away");
+    expect(root.querySelector(".away-step strong")?.textContent).toBe("Mode: Away");
     expect(root.querySelector(".destination-step strong")?.textContent).toBe(en.modeDefault);
     expect(root.querySelector(".flow-delay")?.getAttribute("title")).toBe("Confirm absence after 25 minutes.");
     expect(root.querySelector(".preparation-step")?.textContent).toContain(en.plannedReturnAdaptiveSummary);
@@ -384,7 +446,7 @@ describe("planned return UI", () => {
     expect(row.querySelector("button")?.classList.contains("compact")).toBe(true);
     expect(row.querySelector("button")?.textContent).toBe(en.plannedReturnLeaving);
     expect(row.nextElementSibling?.classList.contains("manual-departure-help")).toBe(true);
-    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingHelp);
+    expect(root.querySelector(".manual-departure-help")?.textContent).toBe(en.plannedReturnLeavingSetupHelp);
     expect(root.querySelector(".quick-return-heading")?.textContent).toBe(en.plannedReturnControls);
   });
   it("plans a one-off return while already empty without an active absence episode", async () => {
@@ -410,23 +472,23 @@ describe("planned return UI", () => {
     const { element, root } = await setup();
     element.data = { ...initial(), planned_return_status: { ...initial().planned_return_status!, state: "disabled", can_start: false } }; await element.updateComplete;
     expect(root.querySelector(".quick-return-panel .quick-return-heading")?.textContent).toBe(en.plannedReturnControls);
-    expect(root.querySelector(".quick-return-unavailable")?.textContent).toBe(en.plannedReturnQuickUnavailable);
+    expect(root.querySelector(".quick-return-unavailable")?.textContent).toBe(en.plannedReturnQuickSetupUnavailable);
     expect(root.querySelector<HTMLButtonElement>(".start-return")?.disabled).toBe(true);
   });
-  it("renders operation errors once within return controls", async () => {
+  it("renders a settings save error once in the footer", async () => {
     const { element, root, send } = await setup();
     send.mockRejectedValue({ message: "Unable to save" });
     await input(element, root.querySelector("#absence-delay")!, "15");
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
     await vi.waitFor(() => expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1));
-    expect(root.querySelector('[role="alert"]')?.closest(".quick-return-panel")).not.toBeNull();
+    expect(root.querySelector('[role="alert"]')?.closest(".draft-action-footer")).not.toBeNull();
   });
   it("edits the automatic routine from the status bar as a draft and cancels without saving", async () => {
     const { element, root, send } = await setup();
     const toggle = root.querySelector<HTMLElement & { checked: boolean }>("ha-switch.routine-toggle")!;
     expect(toggle.getAttribute("aria-label")).toBe(en.plannedReturnEnabled);
     expect(toggle.getAttribute("aria-describedby")).toBe("weekly-routine-help");
-    expect(root.querySelector(".routine-status #weekly-routine-help")?.textContent).toBe(en.plannedReturnRoutineScopeHelp);
+    expect(root.querySelector(".routine-status #weekly-routine-help")?.textContent).toBe(en.plannedReturnRoutineSetupScopeHelp);
     expect(toggle.checked).toBe(false);
     toggle.checked = true; toggle.dispatchEvent(new Event("change")); await element.updateComplete;
     expect(root.querySelector(".routine-status")?.classList.contains("is-enabled")).toBe(true);
@@ -549,14 +611,14 @@ describe("planned return UI", () => {
   });
   it("keeps an unsaved draft separate from backend state and uses stable mode keys", async () => {
     const { element, root, send } = await setup();
-    await input(element, root.querySelector("select[data-field=away_mode_id]")!, "mode-123", "change");
-    expect(element.data?.planned_return?.away_mode_id).toBe("default");
+    await input(element, root.querySelector("select[data-field=away_target]")!, "mode:mode-123", "change");
+    expect(element.data?.planned_return?.away_target).toEqual({ kind: "default" });
     element.data = { ...initial(), planned_return_status: { ...initial().planned_return_status!, state: "preparing" } };
     await element.updateComplete;
-    expect((root.querySelector("select[data-field=away_mode_id]") as HTMLSelectElement).value).toBe("mode-123");
+    expect((root.querySelector("select[data-field=away_target]") as HTMLSelectElement).value).toBe("mode:mode-123");
     root.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(send).toHaveBeenCalled());
-    expect(send.mock.calls[0][0]).toMatchObject({ type: "velair/update_planned_return", planned_return: { away_mode_id: "mode-123", enabled: false } });
+    expect(send.mock.calls[0][0]).toMatchObject({ type: "velair/update_planned_return", planned_return: { away_target: { kind: "mode", id: "mode-123" }, enabled: false } });
   });
   it("edits and clears individual days, then persists blank as no scheduled return", async () => {
     const { element, root, send } = await setup();
@@ -597,9 +659,9 @@ describe("planned return UI", () => {
   });
   it("keeps missing entity and mode values visible until explicitly cleared", async () => {
     const { element, root } = await setup();
-    element.data = { ...initial(), planned_return: { ...initial().planned_return!, enabled: true, occupancy_entity_ids: ["binary_sensor.removed"], away_mode_id: "removed-mode" } }; await element.updateComplete;
+    element.data = { ...initial(), planned_return: { ...initial().planned_return!, enabled: true, occupancy_entity_ids: ["binary_sensor.removed"], away_target: { kind: "mode", id: "removed-mode" } } }; await element.updateComplete;
     expect(root.querySelector(".configured-sources")?.textContent).toContain("binary_sensor.removed");
-    expect((root.querySelector("select[data-field=away_mode_id]") as HTMLSelectElement).value).toBe("removed-mode");
+    expect((root.querySelector("select[data-field=away_target]") as HTMLSelectElement).value).toBe("mode:removed-mode");
     expect((root.querySelector("button[type=submit]") as HTMLButtonElement).disabled).toBe(true);
   });
   it("disables form controls during persistence and keeps Cancel before Save", async () => {
@@ -607,12 +669,13 @@ describe("planned return UI", () => {
     send.mockImplementation(() => new Promise<ScheduleResponse>((resolve) => { finish = resolve; }));
     await input(element, root.querySelector("input[type=number]")!, "12");
     expect(Array.from(root.querySelectorAll(".footer-actions button")).map((button) => button.textContent)).toEqual([en.cancel, en.save]);
+    expect(root.querySelectorAll(".draft-action-footer button[type=submit]")).toHaveLength(1);
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true })); await element.updateComplete;
     expect(Array.from(root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("form input, form select, form button")).every((control) => control.disabled)).toBe(true);
-    await input(element, root.querySelector("select[data-field=away_mode_id]")!, "mode-123", "change");
-    expect((element as unknown as { draft: { away_mode_id: string } }).draft.away_mode_id).toBe("default");
+    await input(element, root.querySelector("select[data-field=away_target]")!, "mode:mode-123", "change");
+    expect((element as unknown as { draft: { away_target: { kind: string } } }).draft.away_target).toEqual({ kind: "default" });
     finish(initial()); await element.updateComplete;
-    await vi.waitFor(() => expect((root.querySelector("select[data-field=away_mode_id]") as HTMLSelectElement).disabled).toBe(false));
+    await vi.waitFor(() => expect((root.querySelector("select[data-field=away_target]") as HTMLSelectElement).disabled).toBe(false));
     expect(root.querySelector(".footer-actions")?.closest("fieldset")).toBe(root.querySelector("form > fieldset"));
   });
   it.each([false, true])("keeps contextual help within cards and timezone only within weekly settings (enabled=%s)", async (enabled) => {
@@ -633,8 +696,8 @@ describe("planned return UI", () => {
     expect(root.querySelectorAll(".day input")).toHaveLength(7);
     expect(root.querySelectorAll("input[type=checkbox]")).toHaveLength(0);
     expect(root.querySelectorAll(".status-bar .routine-toggle")).toHaveLength(1);
-    expect(root.querySelector("select[data-field=away_mode_id]")?.closest(".presence-settings")).not.toBeNull();
-    expect(root.querySelector("select[data-field=destination_mode_id]")?.closest(".presence-settings")).not.toBeNull();
+    expect(root.querySelector("select[data-field=away_target]")?.closest(".presence-settings")).not.toBeNull();
+    expect(root.querySelector("select[data-field=destination_target]")?.closest(".presence-settings")).not.toBeNull();
     expect(root.querySelector(".setup-settings")).toBeNull();
   });
   it("changes delay units without marking configuration dirty or rounding saved minutes", async () => {
@@ -645,7 +708,7 @@ describe("planned return UI", () => {
     await input(element, unit, "hours", "change");
     expect(delay.value).toBe("0.17");
     expect((root.querySelector("button[type=submit]") as HTMLButtonElement).disabled).toBe(true);
-    await input(element, root.querySelector("select[data-field=away_mode_id]")!, "mode-123", "change");
+    await input(element, root.querySelector("select[data-field=away_target]")!, "mode:mode-123", "change");
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
     await vi.waitFor(() => expect(send).toHaveBeenCalled());
     expect(send.mock.calls[0][0].planned_return.absence_delay_minutes).toBe(10);
@@ -778,7 +841,7 @@ describe("planned return UI", () => {
     element.data = { ...initial(), planned_return_status: { ...initial().planned_return_status!, state: "cancelled", origin: "manual", can_start: true, return_at: "2026-10-07T16:00:00Z", notice: "configuration_changed" } }; await element.updateComplete;
     const panel = root.querySelector(".quick-return-panel")!;
     expect(panel.querySelector(".episode-status")).toBeNull();
-    expect(panel.textContent).toContain(en.plannedReturnLeavingHelp);
+    expect(panel.textContent).toContain(en.plannedReturnLeavingSetupHelp);
     expect(panel.textContent).not.toContain(en.plannedReturnArrival);
     expect(panel.querySelector("#episode-return-time")).toBeNull();
     expect(panel.querySelector(".cancel-return")).toBeNull();
@@ -801,7 +864,7 @@ describe("planned return UI", () => {
     expect(root.querySelector(".episode-status")).toBeNull();
     expect(root.querySelector(".dismiss-return")).toBeNull();
     expect(root.querySelector(".configuration-notice")).toBeNull();
-    expect(root.querySelector(".quick-return-unavailable")?.textContent).toBe(en.plannedReturnQuickUnavailable);
+    expect(root.querySelector(".quick-return-unavailable")?.textContent).toBe(en.plannedReturnQuickSetupUnavailable);
     element.data = { ...element.data!, planned_return_status: { ...element.data!.planned_return_status!, can_start: true } }; await element.updateComplete;
     expect(root.querySelector(".start-return")).not.toBeNull();
   });
@@ -931,7 +994,7 @@ describe("planned return room preparation", () => {
     const dictionary = spanish ? es : en;
     context.element.t = (key, values) => String(dictionary[key]).replace(/\{(\w+)\}/g, (_, name) => String(values?.[name] ?? `{${name}}`));
     context.element.hass = { ...context.element.hass!, language: spanish ? "es" : "en", states: { ...context.element.hass!.states, "climate.living": { state: "heat", attributes: { friendly_name: "A very long living room name for clear identification", icon: "mdi:sofa" } } } } as HomeAssistant;
-    context.element.data = { ...initial(), profiles: [{ key: "profile-a", name: "Casa", zones: {} }], planned_return: { ...initial().planned_return!, destination_mode_id: "mode-123" }, planned_return_status: { ...initial().planned_return_status!, preparation } };
+    context.element.data = { ...initial(), profiles: [{ key: "profile-a", name: "Casa", zones: {} }], planned_return: { ...initial().planned_return!, destination_target: { kind: "mode", id: "mode-123" } }, planned_return_status: { ...initial().planned_return_status!, preparation } };
     await context.element.updateComplete;
     return context;
   }
@@ -966,7 +1029,7 @@ describe("planned return room preparation", () => {
     const preparation = diagnostics(); preparation.zones[0] = { ...preparation.zones[0], start_at: "2026-10-06T15:00:00Z", target: { temperature: 21 } };
     const { root } = await preparationSetup(preparation);
     expect(root.querySelector(".preparation-detail")).toBeNull();
-    expect(root.querySelector(".preparation-rooms")?.textContent).toContain(en.plannedReturnPreparationConfigurationHelp);
+    expect(root.querySelector(".preparation-rooms")?.textContent).toContain(en.plannedReturnPreparationSetupHelp);
   });
   it.each([false, true])("renders live arrival states and heating/cooling targets with translated explanations (Spanish=%s)", async (spanish) => {
     const preparation = diagnostics(); preparation.context = "arrival"; preparation.return_at = "2026-10-06T16:15:00Z";
@@ -1097,7 +1160,7 @@ describe("planned return wall clock and portability", () => {
     expect(text).not.toContain("Dec"); expect(root.querySelector<HTMLInputElement>("#manual-return-date")!.value).toBe("2026-10-06");
   });
   it("exports referenced mode/profile libraries and accepts portable v15", () => {
-    expect(portableSectionsWithDependencies(["planned_return"], { planned_return: { away_mode_id: "custom", destination_mode_id: "default" } })).toEqual(new Set(["planned_return", "modes", "profiles"]));
+    expect(portableSectionsWithDependencies(["planned_return"], { modes: [], profiles: [], planned_return: { away_mode_id: "custom", destination_mode_id: "default" } })).toEqual(new Set(["planned_return", "modes", "profiles"]));
     expect(validatePortablePayload({ format: "velair_portable_data", model_version: 15, sections: { planned_return: plannedReturnDraft() } })).toEqual({ ok: true, sections: ["planned_return"] });
   });
 });

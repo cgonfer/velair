@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](home-away-from-occupancy.md) · [
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.2 |
-| Ostatnia synchronizacja | 2026-10-17 |
+| Wersja odniesienia | 1.9.3-beta.7 |
+| Ostatnia synchronizacja | 2026-12-03 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -35,7 +35,7 @@ Użyj tego blueprintu, jeśli Home Assistant ma już jedną encję określając�
 <a id="requirements"></a>
 ## Wymagania
 
-- Blueprint 1.0.0 i Home Assistant 2024.6.0 lub nowszy.
+- Blueprint 1.1.0 i Home Assistant 2024.6.0 lub nowszy.
 - Jeden `binary_sensor` lub `input_boolean` ze stanami `on`/`off` albo grupa osób z `home`/`not_home`.
 - Velair jest wymagany tylko wtedy, gdy skonfigurowane działania używają jego Trybów, Profili, encji lub usług. W pozostałych przypadkach blueprint może uruchamiać standardowe działania Home Assistant bez Velair.
 
@@ -82,6 +82,8 @@ Tryby są zwykle czytelniejsze dla obecności, nieobecności i wakacji, poniewa�
 Wyzwalacze obecności (`on`/`home`) i pustego domu (`off`/`not_home`) używają natywnych czasów `for` Home Assistant, więc stan musi utrzymać się nieprzerwanie przez całe opóźnienie. Osobne wyzwalacze szablonowe wykrywają utrzymujące się `unknown`/`unavailable` i powrót do obsługiwanego stanu. Po opóźnieniu ostrzeżenia Home Assistant tworzy jedno trwałe powiadomienie przypisane do automatyzacji, aktualizuje je zamiast powielać i usuwa po odzyskaniu danych. Działania obecności i nieobecności nie wykonują się bez prawidłowego stanu encji.
 
 Przy uruchomieniu sprawdzanie obecności, pustego domu i dostępności działa w wewnętrznych równoległych gałęziach. Każda sprawdza stan początkowy, czeka z możliwością przerwania na stan przeciwny do skonfigurowanego limitu, kontynuuje tylko po upływie tego czasu i sprawdza stan ponownie przed działaniem. Ograniczony zewnętrzny tryb równoległy sprawia, że oczekiwanie na dostępność przy uruchomieniu nie blokuje późniejszej prawidłowej zmiany obecności. Nie ma odpytywania.
+
+Powiadomienia używają ogólnego języka Home Assistant, gdy dostępna jest usługa tekstów powiadomień Velair, z angielskim jako językiem zastępczym dla brakujących tłumaczeń. Bez usługi pozostają po angielsku. Po aktualizacji Velair zaimportuj blueprint ponownie, aby włączyć to działanie; sama aktualizacja integracji nie zastępuje importowanych blueprintów.
 
 <a id="safety-and-precedence"></a>
 ## Bezpieczeństwo i pierwszeństwo

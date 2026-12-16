@@ -7,6 +7,7 @@ are accessed. Notifications and example action services are captured locally.
 from __future__ import annotations
 
 import asyncio
+import inspect
 from pathlib import Path
 
 import pytest
@@ -14,11 +15,13 @@ import pytest_asyncio
 import voluptuous as vol
 
 from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs
-from homeassistant.core import HomeAssistant, CoreState, callback
+from homeassistant.core import HomeAssistant, CoreState, SupportsResponse, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant import loader
 from homeassistant.config_entries import ConfigEntries
-from homeassistant.helpers import entity_registry, device_registry
+from homeassistant.helpers import entity_registry, device_registry, trigger as trigger_helper
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.entity import entity_sources
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
 
@@ -39,6 +42,15 @@ LOCALIZED_TITLES = {
     "pt-pt": ("Velair: temperatura indisponível", "Velair: configuração sazonal inválida"),
     "ru": ("Velair: температура недоступна", "Velair: неверная сезонная конфигурация"),
 }
+
+
+def _blueprint(source):
+    """Use the native blueprint schema on HA versions requiring it."""
+    options = {"expected_domain": "automation"}
+    if "schema" in inspect.signature(Blueprint).parameters:
+        from homeassistant.components.automation.config import AUTOMATION_BLUEPRINT_SCHEMA
+        options["schema"] = AUTOMATION_BLUEPRINT_SCHEMA
+    return Blueprint(load_yaml(str(source)), **options)
 
 
 class Runtime:
@@ -64,7 +76,7 @@ class Runtime:
     async def load(self, startup=False, **inputs):
         if startup:
             self.hass.state = CoreState.not_running
-        bp = Blueprint(load_yaml(str(BLUEPRINT)), expected_domain="automation")
+        bp = _blueprint(BLUEPRINT)
         instance = BlueprintInputs(bp, {
             "id": "seasonal_test", "alias": "Seasonal test",
             "use_blueprint": {"path": "velair/seasonal_climate_selection.yaml", "input": {
@@ -89,8 +101,15 @@ async def runtime(tmp_path):
     hass = HomeAssistant(str(tmp_path))
     loader.async_setup(hass)
     hass.config_entries = ConfigEntries(hass, {})
-    await entity_registry.async_load(hass)
+    await hass.config_entries.async_initialize()
+    if hasattr(trigger_helper, "async_setup"):
+        await trigger_helper.async_setup(hass)
+    # Current HA explicitly sets up the device registry; minimum supported HA
+    # creates it lazily. Entity registry loading may consult it in either case.
+    if hasattr(device_registry, "async_setup"):
+        device_registry.async_setup(hass)
     await device_registry.async_load(hass)
+    await entity_registry.async_load(hass)
     hass.state = CoreState.running
     rt = Runtime(hass)
     @callback
@@ -412,7 +431,7 @@ def test_minimum_core_uses_service_key_in_examples():
 
 
 def test_language_and_temperature_selector_contracts():
-    bp = Blueprint(load_yaml(str(BLUEPRINT)), expected_domain="automation")
+    bp = _blueprint(BLUEPRINT)
     canonical = {
         item.stem.replace("_", "-")
         for item in (BLUEPRINT.parents[3] / "frontend/src/velair/translations").glob("*.ts")
@@ -563,3 +582,124 @@ async def test_pending_timer_is_cancelled_on_automation_disable(runtime):
     await runtime.set("31")
     await runtime.due()
     assert runtime.actions == ["mild", "summer"]
+
+
+def _advertise_notification_text(runtime):
+    """Advertise a renamed Velair entity even while its state is unavailable."""
+    entity_id = "sensor.renamed_velair_status"
+    entity_sources(runtime.hass)[entity_id] = {"domain": "velair"}
+    runtime.hass.states.async_set(entity_id, "unavailable", {"velair_notification_text": 1})
+
+
+@pytest.mark.parametrize("lookup_fails", [False, True])
+async def test_backend_notification_language_overrides_legacy_selector_with_failure_fallback(runtime, lookup_fails):
+    runtime.hass.config.language = "es"
+    calls = []
+
+    async def notification_text(call):
+        calls.append(call.data["notification"])
+        if lookup_fails:
+            raise HomeAssistantError("Notification translation lookup unavailable")
+        assert runtime.hass.config.language == "es"
+        return {
+            "title": "Aviso general " + call.data["notification"],
+            "message": "Automatización {automation_name} ({automation_id})",
+        }
+
+    runtime.hass.services.async_register(
+        "velair", "get_notification_text", notification_text,
+        schema=vol.Schema({vol.Required("notification"): str}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    _advertise_notification_text(runtime)
+    await runtime.set("unavailable")
+    # Deliberately differs from the general language: the backend wins.
+    await runtime.load(startup=True, notification_language="fr", winter_threshold=27, summer_threshold=20)
+    assert calls == ["seasonal_sensor", "seasonal_configuration"]
+    assert len(runtime.notices) == 2
+    titles = {item["title"] for item in runtime.notices.values()}
+    if lookup_fails:
+        assert titles == set(LOCALIZED_TITLES["fr"])
+    else:
+        assert titles == {"Aviso general seasonal_sensor", "Aviso general seasonal_configuration"}
+        assert all("automation.seasonal_test" in item["message"] for item in runtime.notices.values())
+    await runtime.set("30")
+    assert len(runtime.notices) == 1
+    assert "configuration" in next(iter(runtime.notices))
+
+
+async def _load_availability_blueprint(runtime, kind, startup):
+    """Instantiate the shipped window/occupancy YAML with fast native delays."""
+    hass = runtime.hass
+    source = BLUEPRINT.with_name("window_pause.yaml" if kind == "window" else "occupancy_home_away.yaml")
+    entity_id = "binary_sensor.test_window" if kind == "window" else "binary_sensor.test_occupancy"
+    healthy = "off" if kind == "window" else "on"
+    hass.states.async_set(entity_id, "unavailable" if startup else healthy, {"friendly_name": "Reference {east}"})
+    hass.states.async_set("climate.test_room", "heat", {"friendly_name": "Room {one}"})
+    inputs = {
+        "availability_warning_delay": {"seconds": 0.02},
+        **({"climate_entity": ["climate.test_room"], "opening_entities": [entity_id]}
+           if kind == "window" else {"occupancy": entity_id}),
+    }
+    if startup:
+        hass.state = CoreState.not_running
+    bp = _blueprint(source)
+    instance = BlueprintInputs(bp, {
+        "id": "availability_test", "alias": "Availability test",
+        "use_blueprint": {"path": "velair/" + source.name, "input": inputs},
+    })
+    instance.validate()
+    assert await async_setup_component(hass, "automation", {"automation": [instance.async_substitute()]})
+    if startup:
+        await hass.async_start()
+    else:
+        await hass.async_block_till_done()
+        hass.states.async_set(entity_id, "unavailable", {"friendly_name": "Reference {east}"})
+    await asyncio.sleep(0.06)
+    await runtime.settle()
+    return entity_id, healthy
+
+
+@pytest.mark.parametrize("kind", ["window", "occupancy"])
+@pytest.mark.parametrize("startup", [False, True])
+@pytest.mark.parametrize("lookup", ["available", "missing", "unadvertised", "failing"])
+async def test_availability_blueprint_backend_language_and_fallback_preserve_recovery(runtime, kind, startup, lookup):
+    runtime.hass.config.language = "es"
+    calls = []
+
+    async def notification_text(call):
+        calls.append(call.data["notification"])
+        if lookup == "failing":
+            raise HomeAssistantError("Notification translation lookup unavailable")
+        return {
+            "title": "Aviso general " + call.data["notification"],
+            "message": ("Contactos: {contacts}\nClimas: {climates}" if kind == "window"
+                        else "Entidad: {entity_name} ({entity_id}), estado: {state}"),
+        }
+
+    if lookup != "missing":
+        runtime.hass.services.async_register(
+            "velair", "get_notification_text", notification_text,
+            schema=vol.Schema({vol.Required("notification"): str}),
+            supports_response=SupportsResponse.ONLY,
+        )
+    if lookup in {"available", "failing"}:
+        _advertise_notification_text(runtime)
+    entity_id, healthy = await _load_availability_blueprint(runtime, kind, startup)
+    assert len(runtime.notices) == 1
+    notice = next(iter(runtime.notices.values()))
+    assert entity_id in notice["message"]
+    assert "Reference {east}" in notice["message"]
+    if kind == "window":
+        assert "climate.test_room" in notice["message"]
+        assert "Room {one}" in notice["message"]
+    expected_kind = "window_unavailable" if kind == "window" else "occupancy_unavailable"
+    assert calls == ([] if lookup in {"missing", "unadvertised"} else [expected_kind])
+    if lookup == "available":
+        assert notice["title"] == "Aviso general " + expected_kind
+    else:
+        assert notice["title"] == ("Velair cannot safely resume the selected thermostats" if kind == "window"
+                                   else "Velair occupancy state is unavailable")
+    runtime.hass.states.async_set(entity_id, healthy)
+    await runtime.settle()
+    assert runtime.notices == {}

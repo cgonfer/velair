@@ -87,6 +87,7 @@ export const diagnosticsStyles = css`
   .diagnostics-group h4 ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); }
   .diagnostics-rows { display: grid; gap: 6px; margin: 0; }
   .diagnostics-rows > div { align-items: baseline; display: grid; gap: 12px; grid-template-columns: minmax(130px, .45fr) minmax(0, 1fr); }
+  .diagnostics-rows > div:has(.preset-reference-detail) { align-items: center; }
   .diagnostics-rows dt { color: var(--secondary-text-color); }
   .diagnostics-rows dd { margin: 0; overflow-wrap: anywhere; }
   .diagnostics-mode-list { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; }

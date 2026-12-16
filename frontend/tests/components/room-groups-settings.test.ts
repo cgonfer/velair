@@ -302,7 +302,7 @@ describe("searchable room group membership", () => {
 });
 
 describe("room group consistency and local feedback", () => {
-  it("matches shared dirty headers, save icons, name error styling and resource disclosures", async () => {
+  it("keeps one Review group changes action at the footer with inline name validation", async () => {
     const { element } = await setup(true);
     const root = element.shadowRoot!;
     const name = root.querySelector<HTMLInputElement>('[data-field="name"]')!;
@@ -310,7 +310,11 @@ describe("room group consistency and local feedback", () => {
     expect(root.querySelector(".template-name-field > .pill.warning")?.textContent).toContain(en.unsaved);
     expect(root.querySelector(".room-group-summary-badges > .pill.warning")).toBeNull();
     expect(name.classList.contains("invalid")).toBe(true);
-    expect(root.querySelector('[data-action="review"] ha-icon')?.getAttribute("icon")).toBe("mdi:content-save");
+    const review = root.querySelector(".draft-action-footer [data-action=review]");
+    expect(root.querySelectorAll("[data-action=review]")).toHaveLength(1);
+    expect(root.querySelector(".room-group-detail-header [data-action=review]")).toBeNull();
+    expect(review?.textContent?.trim()).toBe(en.roomGroupReview);
+    expect(review?.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:clipboard-check-outline");
     const control = root.querySelector<HTMLDetailsElement>('.room-group-status > details[data-section="control"]')!;
     expect(control.matches(".external-controller-conditions.settings-disclosure")).toBe(true);
     expect(control.open).toBe(false);

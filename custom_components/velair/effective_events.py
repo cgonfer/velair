@@ -9,6 +9,7 @@ from homeassistant.util import dt as dt_util
 from .models import ClimateEvent, WEEKDAYS
 from .planned_return import parse_instant
 from .planned_return_preparation import _suspension
+from .planned_return_targets import target_from_mapping, target_mode_id
 
 
 def project_next_effective_events(owner, now: datetime, *, weekly_events=None) -> list[dict]:
@@ -37,6 +38,7 @@ def project_next_effective_events(owner, now: datetime, *, weekly_events=None) -
             or not (episode.get("origin") == "manual" or (
                 runtime.config.get("enabled") and runtime.source_ids()))):
         return _sorted(rows.values())
+    destination = target_from_mapping(episode, "destination")
     arrival_effects = runtime.prepared_arrival_effects()
     if not arrival_effects:
         return _sorted(rows.values())
@@ -65,7 +67,7 @@ def project_next_effective_events(owner, now: datetime, *, weekly_events=None) -
                              preconditioning_diagnostics=None)
         row = {"entity_id": entity, "source": "planned_return", "phase": "arrival",
                "when": arrival, "event": target, "weekly_event": weekly.get(entity),
-               "mode_id": episode["destination_mode_id"], "reason": None,
+               "target": destination, "mode_id": target_mode_id(destination), "reason": None,
                "blocked_until": None, "return_at": arrival}
         if reason:
             row.update(phase="suspended", when=None, event=None, reason=reason,
