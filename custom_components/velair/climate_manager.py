@@ -1574,6 +1574,16 @@ class ClimateManager:
                 ATTR_ENTITY_ID: entity_id,
                 **{key: value for key, value in target.items() if value is not None},
             }
+            requested_mode = mode_data.get(ATTR_HVAC_MODE)
+            if (
+                requested_mode is not None
+                and ATTR_TEMPERATURE in temperature_data
+                and self._current_hvac_mode(entity_id) != requested_mode
+            ):
+                # The mode command returned before Home Assistant saw the new
+                # mode. Name it, because some integrations (ESPHome dual
+                # setpoint) reject a target they cannot match to a mode.
+                temperature_data[ATTR_HVAC_MODE] = requested_mode
             await self._async_call(
                 CLIMATE_SERVICE_SET_TEMPERATURE,
                 temperature_data,

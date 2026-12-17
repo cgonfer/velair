@@ -250,7 +250,7 @@ class RoomAssistTransportTest(unittest.IsolatedAsyncioTestCase):
                  in self.hass.services.calls if domain == "climate"]
         self.assertEqual(calls, [
             ("set_hvac_mode", {"entity_id": self.entity_id, "hvac_mode": "heat"}),
-            ("set_temperature", {"entity_id": self.entity_id, "temperature": 19.5}),
+            ("set_temperature", {"entity_id": self.entity_id, "temperature": 19.5, "hvac_mode": "heat"}),
         ])
 
     async def test_off_keep_mode_uses_first_non_off_mode_once(self):
@@ -262,7 +262,7 @@ class RoomAssistTransportTest(unittest.IsolatedAsyncioTestCase):
         calls = [(service, data) for domain, service, data, _blocking
                  in self.hass.services.calls if domain == "climate"]
         targets = [data for service, data in calls if service == "set_temperature"]
-        self.assertEqual(targets, [{"entity_id": self.entity_id, "temperature": 20.0}])
+        self.assertEqual(targets, [{"entity_id": self.entity_id, "temperature": 20.0, "hvac_mode": "cool"}])
         self.assertEqual(calls[0], ("set_hvac_mode", {
             "entity_id": self.entity_id, "hvac_mode": "cool",
         }))
@@ -322,7 +322,7 @@ class RoomAssistTransportTest(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_apply_current_schedule()
         targets = [data for domain, service, data, _blocking in self.hass.services.calls
                    if domain == "climate" and service == "set_temperature"]
-        self.assertEqual(targets, [{"entity_id": self.entity_id, "temperature": 19.5}])
+        self.assertEqual(targets, [{"entity_id": self.entity_id, "temperature": 19.5, "hvac_mode": "heat"}])
 
 class RoomAssistPlannedReturnTest(unittest.IsolatedAsyncioTestCase):
     asyncSetUp = planned_return.PlannedReturnRuntimeTest.asyncSetUp
