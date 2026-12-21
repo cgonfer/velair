@@ -231,10 +231,6 @@ export const settingsStyles = css`
   margin: 4px 0 0;
 }
 
-.settings-zone-order > .section-heading {
-  grid-template-columns: 36px minmax(0, 1fr);
-}
-
 .settings-zone-list {
   display: grid;
   gap: 8px;
@@ -325,7 +321,7 @@ export const settingsStyles = css`
   align-items: start;
   background: var(--card-background-color);
   border: 1px solid var(--divider-color);
-  border-radius: 8px;
+  border-radius: 12px;
   display: grid;
   gap: 8px;
   grid-template-columns: minmax(0, 1fr);
@@ -368,32 +364,108 @@ export const settingsStyles = css`
   min-width: 0;
 }
 
-.settings-zone-configuration {
-  align-items: start;
+.settings-zone-toolbar,
+.settings-zone-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-zone-toolbar .section-label { font-weight: 600; font-size: 16px; }
+.settings-zone-actions { margin-inline-start: auto; justify-content: flex-end; }
+.settings-zone-actions .command-button {
+  width: auto;
+  flex: 0 1 auto;
+  margin: 0;
+  background: var(--card-background-color);
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.settings-zone-actions .command-button ha-icon { --mdc-icon-size: 17px; }
+.settings-zone-actions .command-button[aria-pressed=true] {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.settings-zone-toggle {
+  background: transparent;
+  border: none;
+  padding: 3px 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.settings-zone-toggle ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; }
+.settings-zone-toggle:is(:hover, [aria-expanded=true]) ha-icon { color: var(--primary-color); }
+.settings-zone-toggle:focus-visible, .settings-zone-actions button:focus-visible, .settings-step-comparison summary:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.settings-zone-identity { overflow-wrap: anywhere; line-height: 1.4; }
+.settings-zone-identity strong { font-size: 16px; font-weight: 600; }
+.settings-zone-summary { color: var(--secondary-text-color); font-size: 13px; }
+.settings-zone-identity .pill { justify-self: start; }
+
+.settings-zone-configuration:not([hidden]) { display: grid; min-width: 0; padding-inline: 5px; }
+.settings-zone-configuration > section:not(.target-range-review) {
   display: grid;
-  gap: 12px 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  min-width: 0;
+  gap: 8px;
+  border-top: 1px solid var(--divider-color);
+  padding-block: 12px;
+}
+.settings-zone-configuration > section:last-child { padding-bottom: 4px; }
+.settings-zone-configuration > section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+.settings-zone-configuration > section > h3 ha-icon { --mdc-icon-size: 17px; color: var(--primary-color); }
+.settings-zone-configuration :is(.settings-external-policy, .settings-target-temp-step, .settings-reported-step,
+  .settings-target-range-modes, .target-range-reference) {
+  display: grid;
+  gap: 6px 10px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(215px, 44%);
+  margin-inline-start: 25px;
   min-width: 0;
 }
-
-.settings-zone-configuration > .settings-external-policy,
-.settings-zone-configuration > .settings-target-temp-step,
-.settings-zone-configuration > .settings-target-range-modes,
-.settings-zone-configuration > .target-range-reference {
-  align-items: start;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
-  row-gap: 4px;
+.settings-zone-configuration .label { font-size: 14px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+.settings-zone-configuration .settings-high-braking-equivalent { text-align: end; }
+.settings-step-comparison { grid-column: 1/-1; min-width: 0; }
+.settings-step-comparison summary { cursor: pointer; color: var(--primary-color); font-size: 13px; width: fit-content; }
+.settings-step-comparison .settings-step-examples {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--secondary-background-color);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
 }
+.settings-step-examples span:nth-child(even) { color: var(--primary-text-color); }
 
-@supports not (grid-template-rows: subgrid) {
-  .settings-zone-configuration > .settings-external-policy,
-  .settings-zone-configuration > .settings-target-temp-step,
-  .settings-zone-configuration > .settings-target-range-modes,
-  .settings-zone-configuration > .target-range-reference {
-    grid-row: auto;
-    grid-template-rows: minmax(24px, auto) auto;
+@container zone-settings (max-width: 535px) {
+  .settings-zone-configuration :is(.settings-external-policy, .settings-target-temp-step, .settings-reported-step,
+    .settings-target-range-modes, .target-range-reference) {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline-start: 0;
   }
+  .settings-step-comparison .settings-step-examples { grid-template-columns: minmax(0, 1fr); }
+  .settings-zone-configuration .settings-high-braking-equivalent { text-align: start; }
+  .settings-zone-actions .command-button { padding-inline: 7px; gap: 4px; }
+  .settings-zone-identity strong { font-size: 15px; }
+  .settings-zone-summary { font-size: 12px; }
 }
 
 .settings-row-actions { align-items: center; display: flex; gap: 2px; }
@@ -424,7 +496,7 @@ export const settingsStyles = css`
   min-height: 24px;
 }
 
-.settings-policy-heading .label { font-size: 12px; }
+.settings-policy-heading .label { font-size: 14px; }
 .settings-zone-configuration .settings-policy-heading .inline-help-wrapper,
 .settings-zone-configuration .settings-policy-heading .documentation-help {
   height: 24px;
@@ -462,9 +534,21 @@ export const settingsStyles = css`
   width: 100%;
 }
 
+.settings-step-examples {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  margin-top: 6px;
+  color: var(--secondary-text-color);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.settings-step-alignment .select-wrap select,
 .settings-external-policy .select-wrap select {
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: 14px;
   height: 100%;
   margin: 0;
   min-width: 0;
@@ -490,7 +574,7 @@ export const settingsStyles = css`
   box-sizing: border-box;
   box-shadow: none;
   flex: 1 1 auto;
-  font-size: 12px;
+  font-size: 14px;
   height: 100%;
   margin: 0;
   min-width: 0;
@@ -530,7 +614,7 @@ export const settingsStyles = css`
   color: var(--primary-text-color);
   flex: 1 1 auto;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   height: 100%;
   margin: 0;
   min-width: 0;
@@ -638,23 +722,12 @@ export const settingsStyles = css`
   .target-review-pagination > span { order: -1; width: 100%; }
 }
 
-@media (max-width: 600px) {
-  .settings-zone-configuration { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px), (any-pointer: coarse) {
   .settings-zone-header { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px; }
   .settings-drag-handle { height: 44px; width: 44px; }
   .settings-row-actions .icon-button { height: 44px; width: 44px; }
-}
-
-.settings-zone-identity strong,
-.settings-zone-identity span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-zone-identity span {
-  color: var(--secondary-text-color);
-  font-size: 12px;
+  .settings-step-comparison summary { padding-block: 12px; }
+  .settings-zone-configuration :is(.settings-policy-controls, .settings-target-temp-step-control) :is(input, select) { font-size: 16px; }
 }
 
 .settings-entity-status.ok {
@@ -774,10 +847,10 @@ export const settingsStyles = css`
   .external-system-zone { align-items: stretch; grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (pointer: coarse) {
+@media (pointer: fine) and (min-width: 601px) {
   .settings-policy-controls > .select-wrap,
   .settings-policy-duration,
-  .settings-target-temp-step-control { height: 44px; }
+  .settings-target-temp-step-control { height: 37px; }
 }
 
 

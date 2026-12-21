@@ -65,6 +65,14 @@ export class VelairApiClient {
     return this.hass.connection.sendMessagePromise({ type: "velair/apply_target_range_policy", ...request });
   }
 
+  public updateZoneTargetTempStepAlignment(request: {
+    entity_id: string;
+    target_temp_step_alignment: "minimum" | "zero";
+    expected_revision: number;
+  }): Promise<ScheduleResponse> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/update_zone_target_temp_step_alignment", ...request });
+  }
+
   public updateZoneRangeReference(request: {
     entity_id: string;
     target_range_reference: import("../types").TargetRangeReference;

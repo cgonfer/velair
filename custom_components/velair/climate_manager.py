@@ -33,7 +33,9 @@ from .const import (
     ATTR_TEMPERATURE,
     HVAC_MODE_OFF,
 )
-from .temperature import absolute_temperature, snap_temperature_to_step, temperature_delta
+from .temperature import (
+    absolute_temperature, aligned_temperature_limits, snap_temperature_to_step, temperature_delta,
+)
 from .execution import ExecutionAuthority
 from .delivery_guard import check_delivery, delivery_guard_active, record_delivery_receipt, resumed_hvac_mode
 
@@ -2177,7 +2179,7 @@ class ClimateManager:
     def normalize_target_temperature(
         self, entity_id: str, temperature: float
     ) -> float:
-        """Clamp and snap a target to Home Assistant's minimum-anchored grid."""
+        """Validate physical bounds before aligning a target for delivery."""
         value = float(temperature)
         if not math.isfinite(value):
             raise ValueError("Temperature must be a finite number")
@@ -2190,6 +2192,10 @@ class ClimateManager:
             )
         if step is None:
             return round(max(minimum, min(maximum, value)), 6)
+        minimum, maximum = aligned_temperature_limits(
+            minimum, maximum, step,
+            self._target_policy_provider(entity_id).get("target_temp_step_alignment", "minimum"),
+        )
         return snap_temperature_to_step(value, minimum, maximum, step)
 
     def temperature_step(self, entity_id: str) -> float | None:

@@ -8,8 +8,8 @@ Traduções: [Original em inglês](shared-climate-supply.md) · [Español](share
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.11 |
-| Última sincronização | 2026-12-14 |
+| Versão de referência | 1.9.3-beta.15 |
+| Última sincronização | 2026-12-21 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -289,7 +289,8 @@ físico tenha funcionado.
 Fornecimentos importados ficam desativados e suspensos. Reveja a saída, as
 divisões e as fontes da procura. Ative o fornecimento, guarde e retome
 explicitamente o controlo automático quando for adequado. As cópias de
-segurança que incluem fontes da procura configuradas usam o modelo portátil 34.
+segurança que incluem fontes da procura configuradas usam o modelo portátil 34
+ou o modelo 35 se também incluírem uma zona com o alinhamento do incremento de temperatura definido como **Zero**.
 
 <a id="supply-correction-notices"></a>
 ## Avisos de correção do fornecimento

@@ -657,7 +657,7 @@ its absence when using an older backend.
     "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.14"
+    "integration": "1.9.3-beta.15"
   }
 }
 ```
@@ -1302,6 +1302,25 @@ takes priority again. The result is the full schedule response. Errors are `not_
 `temperature_migration_required`, `operation_in_progress`, or
 `invalid_target_temp_step`.
 
+### Set temperature step alignment
+
+```ts
+await hass.connection.sendMessagePromise({
+  type: "velair/update_zone_target_temp_step_alignment",
+  entity_id: "climate.living_room",
+  target_temp_step_alignment: "zero",
+  expected_revision: schedule.configuration_revision,
+});
+```
+
+The managed control unit accepts `minimum` (default) or `zero`. The latter
+uses the first and last multiples of the effective step within the physical
+limits. The choice applies to absolute targets in the current temperature
+unit. The step size and relative offsets retain their existing meaning.
+The operation checks the configuration revision and returns the full schedule.
+End Boost and manual adjustment before changing alignment. Zone and profile
+targets are realigned during the save. Linked resources retain their values.
+
 ### Enter Manual Adjustment
 
 ```ts
@@ -1561,7 +1580,7 @@ withdrawal inherits. Both effective margins have the same unit bounds and cap.
 
 `room_sensor_assist_target_limit_enabled` is a boolean, default `false`. Its final
 projection protects the nominal target in effective Heat/Cool only, including
-fixed-mode ranges with a configured reference. The minimum-anchored device grid
+fixed-mode ranges with a configured reference. The configured temperature grid
 uses a heating ceiling-round or cooling floor-round of the nominal reference.
 Both range boundaries shift together. Infeasibility fails existing delivery
 validation before incompatible group members receive services. Auto/native
@@ -2191,7 +2210,10 @@ normalize to the Simple model.
 If the source differs from Velair's current Home Assistant unit, selected thermal
 data is converted before normalization. Managed climates with known limits are
 aligned to their effective published, last-reported, manual, or default target
-grid. The portable zone model includes `target_temp_step_override` but excludes
+grid. Portable model 35 includes `target_temp_step_alignment` for zones using
+`zero`. Missing alignment defaults to `minimum`. Exports without this setting
+retain the earlier model selection. The portable zone model includes
+`target_temp_step_override` but excludes
 the device-local `last_reported_target_temp_step`. Standalone template values use
 safe fallback precision when no common exact device step can be derived. Data for
 unmatched climate IDs is not applied or used to transform existing local zones.
@@ -2424,7 +2446,7 @@ thermostat overrides. Its values are `hysteresis` and `thermostat_activity`. A
 supply with no selection defaults to `hysteresis`. A thermostat with no selection
 inherits its supply's source. Numeric hysteresis overrides still apply when that
 thermostat uses `hysteresis` and are preserved while it uses activity. Exports
-without these fields continue to use model 33.
+without these fields use model 33 unless a zone uses zero alignment (model 35).
 
 With `thermostat_activity`, the controller uses the physical climate's
 `hvac_action` for the compatible supply direction. Room groups evaluate their

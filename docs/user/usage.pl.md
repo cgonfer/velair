@@ -8,7 +8,7 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.14 |
+| Wersja odniesienia | 1.9.3-beta.15 |
 | Ostatnia synchronizacja | 2026-12-21 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
@@ -161,7 +161,11 @@ Podczas epizodu Planowanego powrotu Przegląd pokazuje kompaktowe podsumowanie d
 
 Objęte zmianą encje pokazują fioletowy wskaźnik Planowanego powrotu, gdy backend zgłasza bieżące sterowanie nieobecnością lub przygotowaniem do przyjazdu. Zwykły stan działania, Profil i informacje Room Assist pozostają widoczne. Przyszłe godziny przygotowania są prognozą, a nie sygnałem aktywnego sterowania. Regulacja ręczna, Wzmocnienie, niezależne Pauzy, zatrzymany harmonogram i wykonywanie zewnętrzne zachowują pierwszeństwo. Encja, która pod niestandardowym Trybem nieobecności po prostu zachowuje harmonogram domyślny, nie otrzymuje wskaźnika nieobecności. Wskaźnik opisuje zamiar sterowania, a nie dowodzi udanego przekazania polecenia czy osiągnięcia temperatury docelowej.
 
+W sekcji **Ustawienia → Urządzenia klimatyczne i grupy** wiersze są początkowo zwinięte. Wybierz kilka nazw, aby wyświetlić ich ustawienia jednocześnie, lub użyj opcji **Rozwiń wszystkie** i **Zwiń wszystkie**. Opcja **Kroki silnego hamowania** pojawia się po włączeniu Room Assist w danej strefie. Wybierz **Zmień kolejność**, aby przeciągać wiersze za uchwyty lub przesuwać je strzałkami. Velair zapisuje każde przesunięcie. Po wybraniu **Gotowe** wcześniej otwarte wiersze rozwiną się ponownie.
+
 Gdy zarządzana encja klimatu nie publikuje `target_temp_step`, jej wiersz w **Ustawieniach** pokazuje krok temperatury. Velair domyślnie używa `1`; możesz podać rzeczywisty dodatni krok urządzenia. Velair pamięta ostatni prawidłowy krok zgłoszony przez Home Assistant, więc zniknięcie atrybutu nie unieważnia istniejących nastaw dziesiętnych. Bieżący publikowany krok zawsze ma pierwszeństwo. Ręczny zapis kroku przy brakującym atrybucie zastępuje zapamiętaną wartość zastępczą. Jeśli urządzenie później znowu opublikuje krok, Velair go zapamięta, zachowując jednocześnie skonfigurowaną wartość ręczną.
+
+Jeśli termostat akceptuje 68 °F, ale Velair zmienia tę wartość na 68,1 °F, wybierz **Porównaj przykłady** w ustawieniu **Punkt odniesienia kroku temperatury** w sekcji **Ustawienia → Urządzenia klimatyczne i grupy**. **Minimum urządzenia** zachowuje dotychczasowe działanie. **Zero** wykorzystuje wielokrotności tego samego kroku. Wybór pojawia się tylko wtedy, gdy wyniki się różnią. Zobacz [Punkt odniesienia kroku temperatury](temperature-units.pl.md#temperature-step-alignment).
 
 **Diagnostyka** udostępnia migawkę harmonogramu i stref tylko do odczytu, ograniczoną historię bieżącego działania oraz raport JSON oczyszczony z danych wrażliwych, który można dołączyć do zgłoszenia. Nie prowadzi odpytywania i nie korzysta z Recorder. Historię przechowuje tylko w pamięci. Na komputerze można zmieniać szerokość kolumn dziennika w bieżącej sesji; odświeżenie przywraca ich domyślny układ. Na telefonie dziennik korzysta z kompaktowego układu dostosowanego do ekranu.
 
@@ -302,15 +306,15 @@ Wstrzymane, gotowe, niedostępne i działające tylko przy przybyciu pomieszczen
 <a id="everyday-climate-card"></a>
 ### Karta termostatu do codziennej obsługi
 
-W edytorze karty Velair wybierz **Termostat: obsługa na co dzień**. Każda z pięciu sekcji podsumowuje bieżące ustawienia. Otwarcie sekcji zamyka poprzednią. Najpierw otwórz **Termostaty w tej karcie**, aby wybrać urządzenia do wyświetlenia i ustalić ich kolejność. W sekcji **Sterowanie i zachowanie** ustaw uprawnienia, przyciski temperatury i akcje. W sekcji **Informacje i wskaźniki** wybierz, co wyświetlać, a na końcu sekcji uporządkuj ikony. Sekcje **Harmonogram** i **Wygląd** obejmują oś czasu, następne zdarzenie, tło i stopkę.
+W edytorze karty Velair wybierz **Termostat: obsługa na co dzień**. Każda z pięciu sekcji podsumowuje bieżące ustawienia. Otwarcie sekcji zamyka poprzednią. Najpierw otwórz **Termostaty w tej karcie**, aby wybrać urządzenia do wyświetlenia i ustalić ich kolejność. W sekcji **Sterowanie i zachowanie** ustaw uprawnienia, przyciski temperatury i akcje. W sekcji **Informacje i wskaźniki** wybierz, co wyświetlać, a na końcu sekcji uporządkuj ikony. Sekcje **Harmonogram** i **Wygląd** obejmują oś czasu, następne zdarzenie, tło i stopkę. Informacje o czcionkach i kolorach znajdziesz w sekcji [Wygląd karty do codziennej obsługi z card-mod](#styling-everyday-with-card-mod).
 
-Domyślnie po otwarciu karty wybrany jest pierwszy termostat z listy. Gdy są co najmniej dwa termostaty, lista domyślnie mieści się w jednym przewijanym wierszu. Jeśli nazwy nie mieszczą się na karcie, aktywny termostat znajduje się pośrodku. Przesuń listę gestem lub przeciągnij ją. Po zatrzymaniu przewijania wybrany zostanie termostat najbliżej środka. Strzałki pozwalają przechodzić o jeden termostat w przód lub w tył. W układzie wielowierszowym wybierz termostat, naciskając jego nazwę. Przy jednym termostacie jego nazwa wyświetla się pośrodku nad temperaturą docelową. Na ekranie dotykowym w obu układach przesuń palcem w bok po temperaturze, przyciskach lub wierszu następnego zdarzenia, aby przełączyć się o jeden termostat. Dotknięcie nadal obsługuje przycisk, a ruch pionowy przewija pulpit. Myszą przytrzymaj lewy przycisk nad temperaturą docelową lub odczytami i przeciągnij w bok. Termostat zmieni się po zwolnieniu przycisku.
+Domyślnie po otwarciu karty wybrany jest pierwszy termostat z listy. Gdy są co najmniej dwa termostaty, lista domyślnie mieści się w jednym przewijanym wierszu. Jeśli nazwy nie mieszczą się na karcie, aktywny termostat znajduje się pośrodku. Przesuń listę gestem lub przeciągnij ją. Po zatrzymaniu przewijania wybrany zostanie termostat najbliżej środka. Strzałki pozwalają przechodzić o jeden termostat w przód lub w tył. W układzie wielowierszowym wybierz termostat, naciskając jego nazwę. Przy jednym termostacie jego nazwa domyślnie wyświetla się pośrodku nad temperaturą docelową. Jeśli pulpit już pokazuje nazwę pomieszczenia, wyłącz **Pokaż nazwę termostatu** w sekcji **Termostaty w tej karcie** (`everyday_show_name: false`). Karta zachowa nadaną przez Ciebie nazwę i po dodaniu drugiego termostatu zawsze będzie pokazywać listę wyboru. Na ekranie dotykowym w obu układach przesuń palcem w bok po temperaturze, przyciskach lub wierszu następnego zdarzenia, aby przełączyć się o jeden termostat. Dotknięcie nadal obsługuje przycisk, a ruch pionowy przewija pulpit. Myszą przytrzymaj lewy przycisk nad temperaturą docelową lub odczytami i przeciągnij w bok. Termostat zmieni się po zwolnieniu przycisku.
 
 Jeśli uruchamianie trwa dłużej, karta pokazuje **Łączenie z Velair…**. Po wczytaniu harmonogramu czeka do ośmiu sekund na zgłoszenie stanu przez pierwszy termostat na karcie. Wyłączony termostat również jest uznawany za gotowy.
 
 Gdy termostat jest niedostępny, nadal możesz wybrać inne pomieszczenie. Karta ukrywa sterowanie i odczyty niedostępnego pomieszczenia, ale pokazuje znaną oś czasu i nadchodzące zdarzenie. Sterowanie wraca automatycznie po ponownym połączeniu termostatu. Jeśli sam Velair jest niedostępny lub pierwsze żądanie trwa ponad dziesięć sekund, wybierz **Spróbuj ponownie**, aby ponownie pobrać harmonogram.
 
-Przy co najmniej dwóch termostatach włącz **Pokazuj aktywność obok nazw termostatów**, aby widzieć stan każdego z nich bez wybierania go. Kropki korzystają z tych samych zgłoszeń aktywności co poświata temperatury. Ogrzewanie i rozgrzewanie są pomarańczowe, chłodzenie niebieskie, a bezczynność szara. Kropka z samym obrysem oznacza, że termostat jest wyłączony lub niedostępny.
+Przy co najmniej dwóch termostatach włącz **Pokazuj aktywność obok nazw termostatów**, aby widzieć stan każdego z nich bez wybierania go. Kropki korzystają z tych samych zgłoszeń aktywności co poświata temperatury. Domyślnie ogrzewanie i rozgrzewanie są pomarańczowe, chłodzenie niebieskie, a bezczynność szara. Kropka z samym obrysem oznacza, że termostat jest wyłączony lub niedostępny.
 
 Przy co najmniej dwóch termostatach opcja **Przejście między termostatami** znajduje się obok ustawienia **Układ listy termostatów**. Przy domyślnym **Przesuwaniu za gestem** sąsiedni termostat przesuwa się wraz z ruchem palca lub myszy. Przed zwolnieniem przesuń co najmniej 24% szerokości treści karty, aby zmienić termostat, lub wybierz nazwę, aby wyświetlić pełne przesunięcie. Przy **Przesuwaniu z przenikaniem** termostaty przesuwają się w przeciwnych kierunkach, a widoki płynnie przechodzą jeden w drugi. **Delikatne skalowanie** pokazuje wybrany termostat z niewielką zmianą rozmiaru. **Bez animacji** przełącza natychmiast. Tak samo działa ustawienie ograniczenia ruchu na urządzeniu. Karty zapisane wcześniej z ustawieniem **Subtelne** lub **Bardziej widoczne** używają ustawienia **Przesuwanie za gestem**, a karty z ustawieniem **Natychmiastowe** używają opcji **Bez animacji**.
 
@@ -360,7 +364,7 @@ Jeśli można rozpocząć nowe wzmocnienie, **Otwórz Wzmocnienie** otwiera okno
 Opcja **Otwórz Szybkie wzmocnienie na karcie** pokazuje pod przyciskami termostatu proponowaną temperaturę i czas trwania, który możesz zmienić. Wybierz sposób w ustawieniu **Stosowanie zmian**.
 
 - **Ręcznie** to opcja domyślna. Dostosuj proponowaną temperaturę przyciskami **+** i **−**, a następnie wybierz **Zastosuj**, aby potwierdzić, lub **Odrzuć**, aby wrócić do bieżącej wartości docelowej.
-- **Automatycznie** wysyła jedną zmianę domyślnie sześć sekund po ostatniej korekcie. W polu **Czas oczekiwania przed zastosowaniem (sekundy)** wpisz liczbę całkowitą nie mniejszą niż 3. Pozostaw pulpit otwarty do końca odliczania. Odliczanie zatrzymuje się podczas przesuwania suwaka lub edycji pola czasu. Okrąg na przycisku **Cofnij** pokazuje pozostały czas. Dotknij temperatury docelowej lub naciśnij **Esc**, aby zwinąć panel bez przerywania odliczania. Proponowana temperatura pozostaje widoczna wraz z proponowaną godziną zakończenia lub oznaczeniem **Ręczny ∞**. Dotknij podsumowania, aby ponownie otworzyć panel bez rozpoczynania odliczania od nowa. Aby anulować zmianę, dotknij **Cofnij** lub przywróć obie pierwotne wartości przed końcem odliczania. Samo otwarcie panelu nigdy nie uruchamia wzmocnienia.
+- **Automatycznie** wysyła jedną zmianę domyślnie sześć sekund po ostatniej korekcie. W polu **Czas oczekiwania przed zastosowaniem (sekundy)** wpisz liczbę całkowitą nie mniejszą niż 3. Pozostaw pulpit otwarty do końca odliczania. Odliczanie zatrzymuje się podczas przesuwania suwaka lub edycji pola czasu. Okrąg na przycisku **Zastosuj** pokazuje pozostały czas. Dotknij przycisku **Zastosuj**, aby od razu potwierdzić zmianę, lub **Cofnij**, aby ją anulować. Oba przyciski pozostają dostępne po zwinięciu panelu. Dotknij temperatury docelowej lub naciśnij **Esc**, aby zwinąć panel bez przerywania odliczania. Proponowana temperatura pozostaje widoczna wraz z proponowaną godziną zakończenia lub oznaczeniem **Ręczny ∞**. Dotknij podsumowania, aby ponownie otworzyć panel bez rozpoczynania odliczania od nowa. Przywrócenie obu pierwotnych wartości również anuluje oczekującą zmianę. Samo otwarcie panelu nigdy nie uruchamia wzmocnienia.
 
 Dopóki karta pozostaje otwarta, każdy termostat zachowuje własną oczekującą zmianę. Przejście do innego pomieszczenia lub otwarcie innego elementu sterowania nie zatrzymuje odliczania. Gdy licznik dojdzie do zera, Velair zastosuje zmianę na pierwotnym termostacie. Przy ręcznym potwierdzaniu wróć do tego termostatu i wybierz **Zastosuj** lub **Odrzuć**. Jeśli termostat dołączy do grupy pomieszczenia, opuści ją lub zmieni się skład grupy, karta odrzuci oczekującą zmianę. Sama zmiana kolejności tych samych urządzeń zachowuje zmianę i odliczanie.
 
@@ -376,7 +380,7 @@ Przy włączonej opcji **Automatycznie** lub ∞ możesz nadal używać **+** i 
 
 W ustawieniu **Sposób wyświetlania** opcja **Nakładka** jak dotąd chwilowo zasłania odczyty i oś czasu. Wybierz **Panel rozwijany**, aby pozostały widoczne. Dotknij temperatury docelowej, aby otworzyć Szybkie wzmocnienie bez jej zmiany. Dotknij jej ponownie lub naciśnij **Esc**, aby zwinąć panel. Przy opcji **Ręcznie** i niezapisanych zmianach karta pokazuje bieżącą wartość docelową nad przyciskiem **Oczekuje** z proponowaną temperaturą i czasem trwania lub ∞. Przy zmianie samej temperatury aktywnego wzmocnienia czas oznacza pozostały czas. Przy nieprawidłowym czasie pojawia się napis **Oczekujące zmiany**. Dotknij przycisku, aby sprawdzić i zastosować lub odrzucić zmianę.
 
-Przy opcji **Panel rozwijany** lub **Automatycznie** ustaw **Zamknij po okresie bezczynności** na 5, 10, 15 lub 30 sekund albo **Nigdy**. Domyślnie jest to 10 sekund. Czas jest odliczany, gdy propozycja jest prawidłowa i nie ma oczekujących zmian. Wpisywanie wartości lub przesuwanie suwaka wstrzymuje odliczanie. Nawet przy opcji **Nigdy** panel zwija się po udanej zmianie automatycznej. Zamknięcie panelu nie przerywa zastosowanego wzmocnienia.
+Przy opcji **Panel rozwijany** lub **Automatycznie** w polu **Zamknij po okresie bezczynności** wpisz całkowitą liczbę sekund od 1 do 300. Domyślnie jest to 10 sekund. Wybierz **Nigdy**, aby wyłączyć licznik. Odznaczenie opcji **Nigdy** przywraca 10 sekund. Czas jest odliczany, gdy propozycja jest prawidłowa i nie ma oczekujących zmian. Wpisywanie wartości lub przesuwanie suwaka wstrzymuje odliczanie. Nawet przy opcji **Nigdy** panel zwija się po udanej zmianie automatycznej. Zamknięcie panelu nie przerywa zastosowanego wzmocnienia.
 
 Ustaw **Początkowy czas trwania** karty w godzinach i minutach. Gdy domyślnie wybrano ∞, **Domyślny czas trwania licznika** określa czas proponowany po powrocie do ustawienia czasowego. Każde nowe odliczanie czasu trwania zaczyna się od skonfigurowanej wartości, domyślnie godziny. Karta ogranicza wartość początkową do zakresu suwaka bez zaokrąglania do jego kroku. Możesz więc zacząć od 45 minut przy kroku 10 minut.
 
@@ -415,6 +419,58 @@ W ustawieniu **Kolory osi czasu** wybierz dla tej karty **Według presetu** albo
 Po wybraniu opcji **Według temperatury** otwórz **Zakresy temperatur** i przypisz kolory do maksymalnie 12 zakresów. Sąsiednie zakresy mają wspólną granicę. Wartość zadana równa granicy należy do niższego zakresu. Przy granicy 17 °C wartość 17 °C przyjmuje kolor niższego zakresu, a 17,5 °C kolor kolejnego. **Dodaj zakres** dzieli istniejący zakres w miejscu nowej granicy. Przy usuwaniu przed potwierdzeniem zobaczysz połączony zakres i jego kolor. Wybierz jeden kolor na zakres. Próbka obok selektora pokazuje obramowanie i wypełnienie w bieżącym motywie. Bloki zaplanowane i bloki wzmocnienia używają tych samych zakresów temperatur. Para wartości zadanych przyjmuje kolor zakresu, gdy obie wartości się w nim mieszczą. Błyskawica oznacza wzmocnienie. Regulacje ręczne i pauzy zachowują własne kolory.
 
 Podsumowanie wskazuje, kiedy skończy się czasowe odstępstwo od harmonogramu oraz jakie ustawienia Velair spodziewa się zastosować po jego zakończeniu, jeśli można to ustalić.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### Wygląd karty do codziennej obsługi z card-mod
+
+Możesz zmienić krój pisma i kolory jednej karty do codziennej obsługi bez zmiany motywu pulpitu. Aby skorzystać z przykładów, zainstaluj i wczytaj [card-mod](https://github.com/thomasloven/lovelace-card-mod) w Home Assistant. Sam Velair działa również bez tego dodatku.
+
+**Popraw czytelność odczytów na telefonie.** Otwórz edytor kodu karty. W przypadku istniejącej karty skopiuj tylko sekcję `card_mod` z takim samym wcięciem jak `view`. W nowej karcie zastąp `climate.living_room` identyfikatorem swojego termostatu.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+Bieżące odczyty będą większe, a cyfry temperatury docelowej cieńsze. `10cqi` odpowiada 10% wewnętrznej szerokości karty. Funkcja `clamp()` ogranicza wynik do przedziału od 28 do 42 pikseli. Przy termostacie z dwiema temperaturami docelowymi spróbuj najpierw pominąć `target-size`, aby Velair zachował mniejszy układ dla zakresu.
+
+**Dopasuj kolory do pulpitu.** Ustaw stały kolor dla każdej aktywności i pozwól Home Assistant wybrać kolor akcji podczas zmiany motywu.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Aby połączyć przykłady, wklej wiersze z kolorami do pierwszego bloku `ha-card { ... }`. Użyj tylko jednego klucza `card_mod` na kartę. W ten sam sposób dodaj dowolne zmienne z poniższej tabeli, kończąc każdy wiersz średnikiem. Usuń wiersz, aby przywrócić wartość domyślną. Po zmianie rozmiarów tekstu lub kolorów sprawdź najwęższą kolumnę pulpitu oraz jasny i ciemny motyw.
+
+| Zmienna | Co zmienia |
+| --- | --- |
+| `--velair-everyday-name-size` | Rozmiar czcionki nazwy pomieszczenia w nagłówku lub nazw na liście wyboru termostatu |
+| `--velair-everyday-name-weight` | Grubość czcionki tych nazw |
+| `--velair-everyday-target-size` | Rozmiar cyfr temperatury docelowej, w tym obu wartości zakresu. Jednostka skaluje się wraz z nimi |
+| `--velair-everyday-target-weight` | Grubość czcionki temperatury docelowej i jej jednostki |
+| `--velair-everyday-target-color` | Zwykły kolor tekstu temperatury docelowej. Podgląd szybkiego wzmocnienia używa koloru wzmocnienia |
+| `--velair-everyday-reading-size` | Rozmiar bieżącej temperatury, wilgotności i wskaźników w wierszach informacyjnych |
+| `--velair-everyday-heat-color` | Poświata ogrzewania, kropki aktywności oraz ikony ogrzewania i temperatury |
+| `--velair-everyday-cool-color` | Poświata chłodzenia, kropki aktywności oraz ikony chłodzenia i wilgotności |
+| `--velair-everyday-boost-color` | Wskaźniki wzmocnienia, podgląd szybkiego wzmocnienia, suwak, odliczanie i domyślny kolor wzmocnienia na osi czasu |
+| `--velair-everyday-accent-color` | Wyróżnienia akcji, takie jak odcień przycisku **Zastosuj** i ikona następnego zdarzenia |
+
+Do określenia rozmiarów użyj długości CSS, np. `18px` lub `1.125rem`, do grubości czcionki liczb bez jednostek, np. `400` lub `700`, a do kolorów wartości kolorów CSS lub zmiennych motywu. Velair miesza poświaty i tła przycisków z tłem karty. Oś czasu zachowuje kolory przypisane do presetów lub zakresów temperatur.
 
 <a id="climate-status-and-control-card"></a>
 ### Karta stanu i sterowania encją
@@ -874,7 +930,7 @@ Ustawienia eksportują/importują wersjonowany JSON zawierający:
 
 Eksport zachowuje oba powiązania szablonów, odwołania presetów, zależności nadrzędnego przygotowania, polityki formatów i odniesień, własność grup pomieszczeń i wspólną konfigurację. Ustawienia stref zachowują również opcjonalne harmonogramy czujników Room Assist, wybrany poziom hamowania, liczbę kroków silnego hamowania dla każdej strefy oraz osobne minimalne marginesy żądania/wycofania i opcjonalne ograniczenie celu harmonogramu, niezależnie od harmonogramów temperatury i profili. Przyjęte kotwice wykonania nadrzędnego pozostają lokalne. Eksport harmonogramów lub profili automatycznie dołącza wymagane szablony i presety jako dodatkowe sekcje. Przy danych grup dołączane są wymagane grupy, harmonogramy i profile, także przy eksporcie uczenia. Import sprawdza łączną konfigurację, w tym istniejących użytkowników zastępowanych zasobów. Presety są scalane po stałym kluczu: zgodne zastępowane, nieobecne lokalne zachowane. Ustawienia strefy zachowują też Wyłączanie urządzenia i minimalne czasy pracy/postoju niezależnie od harmonogramów termicznych i Profili.
 
-Eksport używa modelu 34, jeśli zawiera skonfigurowane źródło zapotrzebowania wspólnego zasilania lub termostatu. Takie pliki wymagają Velair 1.9.3-beta.11 lub zgodnej nowszej wersji. Eksport bez ustawień źródła zapotrzebowania używa modelu 33. Można go zaimportować w Velair 1.9.3-beta.9 i zgodnych nowszych wersjach. Starsze obsługiwane importy używają histerezy, jeśli źródła zapotrzebowania nie skonfigurowano. Jeśli brakuje ustawień Wyłączania urządzenia, funkcja pozostaje wyłączona, a oba czasy minimalne wynoszą zero. Zachowaj eksport z poprzedniej wersji na wypadek powrotu do niej. Zobacz [przykład kopii zapasowej](linked-schedule-examples.pl.md#back-up-the-whole-setup).
+Eksport zawierający strefę z opcją **Zero** jako punktem odniesienia kroku temperatury używa modelu 35 i wymaga importera obsługującego to ustawienie. Starsze kopie zapasowe stref korzystają z opcji **Minimum urządzenia**. W pozostałych przypadkach eksport używa modelu 34, jeśli zawiera skonfigurowane źródło zapotrzebowania wspólnego zasilania lub termostatu. Takie pliki wymagają Velair 1.9.3-beta.11 lub zgodnej nowszej wersji. Eksport bez obu tych ustawień używa modelu 33. Można go zaimportować w Velair 1.9.3-beta.9 i zgodnych nowszych wersjach. Starsze obsługiwane importy używają histerezy, jeśli źródła zapotrzebowania nie skonfigurowano. Jeśli brakuje ustawień Wyłączania urządzenia, funkcja pozostaje wyłączona, a oba czasy minimalne wynoszą zero. Zachowaj eksport z poprzedniej wersji na wypadek powrotu do niej. Zobacz [przykład kopii zapasowej](linked-schedule-examples.pl.md#back-up-the-whole-setup).
 
 Podczas importu możesz wybrać sekcje do nadpisania. Import zastępuje wybrane dane, więc najpierw wykonaj eksport, jeśli potrzebujesz punktu odzyskania. Definicje Profili i Trybów są przenośne, ale ich aktywny wybór nie jest. Velair zachowuje aktywne identyfikatory Profili, które nadal istnieją, i wraca do harmonogramów domyślnych tylko wtedy, gdy żaden z nich nie pozostał.
 

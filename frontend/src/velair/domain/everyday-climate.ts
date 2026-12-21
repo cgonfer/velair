@@ -15,7 +15,7 @@ export function everydayTemperatureButtons(config: VelairCardConfig): EverydayTe
   return config.everyday_boost_from_temperature_buttons === true ? "boost" : "policy";
 }
 
-export const QUICK_BOOST_CLOSE_SECONDS = [0, 5, 10, 15, 30];
+export const MAX_QUICK_BOOST_CLOSE_SECONDS = 300;
 export const DEFAULT_QUICK_BOOST_CLOSE_SECONDS = 10;
 export const MIN_QUICK_BOOST_DELAY_SECONDS = 3;
 // Browser timers take a signed 32-bit delay in milliseconds.
@@ -49,7 +49,10 @@ export function everydayQuickBoostSettings(config: VelairCardConfig): EverydayQu
     normalized.duration_mode = settings.duration_mode;
   }
   const delay = settings?.auto_close_seconds;
-  if (delay !== undefined && QUICK_BOOST_CLOSE_SECONDS.includes(delay)) normalized.auto_close_seconds = delay;
+  // Zero is the existing "Never" setting. Invalid values leave the default implicit.
+  if (delay !== undefined && Number.isInteger(delay) && delay >= 0 && delay <= MAX_QUICK_BOOST_CLOSE_SECONDS) {
+    normalized.auto_close_seconds = delay;
+  }
   return normalized;
 }
 

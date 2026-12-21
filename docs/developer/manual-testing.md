@@ -524,6 +524,20 @@ Home Assistant installation before treating physical-device recovery as verified
    relay or valve shutdown. Record remaining overshoot and device limitations;
    no synthetic or command-acceptance result proves real thermal performance.
 
+## Temperature step alignment
+
+1. Use a Fahrenheit test climate with limits 44.6–95 °F and step 0.5 °F.
+   Verify that **Device minimum** offers 68.1 °F. On a second climate with
+   minimum 45 °F and the same step, the selector should be hidden.
+2. Compare both examples on mobile and desktop. Cancel the change first,
+   then choose **Zero** and confirm. Check the schedule, profile and Boost
+   at 68 °F, 64.5 °F and the aligned endpoints of 45 °F and 95 °F.
+3. Check heating, cooling, both boundaries of a range and Room Assist.
+   Verify that a linked preset remains unchanged on the other climate.
+4. Restart and round-trip the zone through portable model v35. Verify that
+   an older zone backup restores **Device minimum**. Check a 0.9 °F step
+   starting at 44.6 °F still delivers 68 °F with the default alignment.
+
 ## Room groups
 
 1. Create a named group in the Room groups tab from climates with different schedules and

@@ -1211,65 +1211,65 @@
       "translations": {
         "es": {
           "path": "docs/user/temperature-units.es.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/temperature-units.fr.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/temperature-units.de.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/temperature-units.it.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/temperature-units.nl.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/temperature-units.pl.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/temperature-units.pt-br.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/temperature-units.pt-pt.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/temperature-units.ru.md",
-          "sourceHash": "5278b3c4cf92fb326f5959fc0bb446d54c062a32e223572e292681777428699e",
-          "synchronizedAt": "2026-10-11",
-          "referenceVersion": "1.9.0-beta.1",
+          "sourceHash": "b39672775a4297a4c2f03b18191569fe19718a64b5aeb38276bc54cb27150351",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         }
       }
@@ -1345,65 +1345,65 @@
       "translations": {
         "es": {
           "path": "docs/user/usage.es.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/usage.fr.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/usage.de.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/usage.it.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/usage.nl.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/usage.pl.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/usage.pt-br.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/usage.pt-pt.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/usage.ru.md",
-          "sourceHash": "877302d902ba461478fe4f71470fcfd3ff98dfd6296c1bfd04e552a2b90404e9",
+          "sourceHash": "2abafe99e1c69ac43593f10ebcb3a0f1b6a567944bb876fe0eeee95c4a199a39",
           "synchronizedAt": "2026-12-21",
-          "referenceVersion": "1.9.3-beta.14",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         }
       }
@@ -1680,65 +1680,65 @@
       "translations": {
         "es": {
           "path": "docs/user/shared-climate-supply.es.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/shared-climate-supply.fr.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/shared-climate-supply.de.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/shared-climate-supply.it.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/shared-climate-supply.nl.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/shared-climate-supply.pl.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/shared-climate-supply.pt-br.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/shared-climate-supply.pt-pt.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/shared-climate-supply.ru.md",
-          "sourceHash": "79b3dec560634bcaaca2e7ab138c4f580ab27ec7e3196d7bddd90c778d6ad7e3",
-          "synchronizedAt": "2026-12-14",
-          "referenceVersion": "1.9.3-beta.11",
+          "sourceHash": "d7bd60ec033fe36e584b9377453c202bbb02509ca8e214c3b801fbc972f7908a",
+          "synchronizedAt": "2026-12-21",
+          "referenceVersion": "1.9.3-beta.15",
           "reviewStatus": "automatic"
         }
       }

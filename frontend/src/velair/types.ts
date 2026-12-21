@@ -158,6 +158,7 @@ export type EverydayTimelineTemperatureColors = {
 
 export type VelairCardConfig = {
   everyday_thermostat_layout?: "wrap" | "scroll";
+  everyday_show_name?: boolean;
   everyday_show_thermostat_activity?: boolean;
   everyday_thermostat_transition?: EverydayThermostatTransition;
   everyday_thermostat_names?: Record<string, string>;
@@ -916,6 +917,7 @@ export type ScheduleZone = {
   preconditioning?: PreconditioningSettings;
   comfort?: ComfortSettings;
   external_change_policy?: ExternalChangePolicy;
+  target_temp_step_alignment?: "minimum" | "zero";
   target_temp_step_override?: number;
   last_reported_target_temp_step?: number;
   execution?: { type: "external"; provider: string };

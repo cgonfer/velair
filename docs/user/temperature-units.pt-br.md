@@ -8,8 +8,8 @@ Traduções: [Original em inglês](temperature-units.md) · [Español](temperatu
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.1 |
-| Última sincronização | 2026-10-11 |
+| Versão de referência | 1.9.3-beta.15 |
+| Última sincronização | 2026-12-21 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -27,7 +27,19 @@ Na primeira configuração, Velair cria programações, modelos integrados, limi
 
 As temperaturas alvo são validadas de acordo com os valores mínimo e máximo e o incremento efetivo de temperatura de cada equipamento gerenciado. Velair usa `target_temp_step` diretamente quando o Home Assistant fornece esse atributo. Caso contrário, Configurações mostra o valor alternativo efetivo: o último incremento válido informado pela entidade, o valor manual salvo para a zona ou `1` quando nenhum deles existe. Você pode definir o incremento real do dispositivo. Salvar esse valor enquanto o atributo está ausente apaga a observação anterior, sem alterar as regras da programação. Quando a entidade voltar a informar um incremento válido, ele terá prioridade e será salvo novamente. Assim, uma entidade inconsistente não invalida programações existentes com temperaturas decimais apenas por omitir o atributo.
 
-Os valores alvo permitidos são calculados a partir da temperatura mínima informada pelo equipamento, e não de zero. Isso preserva os valores realmente aceitos pelo dispositivo em Celsius e Fahrenheit, inclusive quando a temperatura mínima não é um múltiplo exato do incremento.
+<a id="temperature-step-alignment"></a>
+## Alinhamento do incremento de temperatura
+
+Abra **Configurações → Dispositivos de climatização e grupos** e localize o termostato ou grupo de cômodo. A opção **Alinhamento do incremento de temperatura** aparece quando as duas opções resultam em temperaturas-alvo diferentes. Compare os exemplos com os valores que o termostato aceita.
+
+| Alinhamento | Exemplo com mínimo de 44,6 °F e incremento de 0,5 °F |
+| --- | --- |
+| **Mínimo do dispositivo** (por padrão) | 67,6 → 68,1 → 68,6 °F |
+| **Zero** | 67,5 → 68 → 68,5 °F |
+
+Mantenha **Mínimo do dispositivo** se as temperaturas-alvo já estiverem corretas. Escolha **Zero** se, neste exemplo, o termostato aceitar graus inteiros e meios graus, mas o Velair alterar 68 °F para 68,1 °F. O incremento permanece igual. As duas opções respeitam os limites do equipamento. Com **Zero**, a primeira temperatura disponível neste exemplo é 45 °F.
+
+Antes de mudar, termine qualquer Reforço ou ajuste manual ativo. Após a confirmação, o Velair ajustará as temperaturas-alvo da programação e dos perfis desta zona para os valores compatíveis mais próximos. Os modelos e as predefinições compartilhados são adaptados a cada uso, sem alterar os originais. Em um grupo de cômodo, todos os dispositivos que recebem comandos usam o mesmo alinhamento. Se voltar ao alinhamento anterior, ele será aplicado às temperaturas-alvo atuais. Exporte primeiro a configuração se precisar restaurar exatamente os valores originais.
 
 <a id="existing-stored-data"></a>
 ## Dados já armazenados

@@ -43,7 +43,7 @@ export function roomAssistPreviewSignature(data: ScheduleResponse | undefined, h
   });
   return JSON.stringify([owner, data?.configuration_revision, data?.temperature_unit, hass?.config?.unit_system?.temperature,
     zone?.execution, zone?.target_range_modes, zone?.target_range_reference, zone?.target_format_policy,
-    zone?.last_reported_target_temp_step, zone?.target_temp_step_override, group, capabilities]);
+    zone?.last_reported_target_temp_step, zone?.target_temp_step_override, zone?.target_temp_step_alignment, group, capabilities]);
 }
 export function roomAssistPreviewStageKey(stage: RoomAssistPreviewFrame["stage"]): TranslationKey {
   return stage === "request" ? "roomAssistPreviewStageRequest" : stage === "continuity" ? "roomAssistPreviewStageContinuity"

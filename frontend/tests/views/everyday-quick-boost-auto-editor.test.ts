@@ -37,6 +37,39 @@ describe("Everyday Quick Boost application settings", () => {
     }
   });
 
+  it("bounds whole inactivity seconds independently of automatic application and restores the default after Never", async () => {
+    const editor = document.createElement("velair-card-editor") as VelairCardEditor;
+    editor.setConfig({ ...base, everyday_quick_boost: { ...limits, apply_mode: "automatic", apply_delay_seconds: 14, auto_close_seconds: 30 } });
+    document.body.append(editor);
+    await editor.updateComplete;
+    const root = editor.shadowRoot!;
+    const delay = root.querySelector<HTMLInputElement>('[name="auto_close_seconds"]')!;
+    const never = root.querySelector<HTMLInputElement>('[name="auto_close_never"]')!;
+    expect([delay.type, delay.min, delay.max, delay.step, delay.value]).toEqual(["number", "1", "300", "1", "30"]);
+    expect(never.checked).toBe(false);
+    const saved: VelairCardConfig[] = [];
+    editor.addEventListener("config-changed", event => saved.push((event as CustomEvent).detail.config));
+    for (const [value, expected] of [["0", "1"], ["301", "300"], ["73", "73"], ["", "73"], ["1.5", "73"]]) {
+      delay.value = value;
+      delay.dispatchEvent(new Event("change", { bubbles: true }));
+      await editor.updateComplete;
+      expect(delay.value).toBe(expected);
+    }
+    expect(saved.map(config => config.everyday_quick_boost?.auto_close_seconds)).toEqual([1, 300, 73]);
+    editor.setConfig(JSON.parse(JSON.stringify(saved.at(-1))));
+    await editor.updateComplete;
+    expect(delay.value).toBe("73");
+    never.click();
+    await editor.updateComplete;
+    expect(delay.disabled).toBe(true);
+    expect(saved.at(-1)?.everyday_quick_boost?.auto_close_seconds).toBe(0);
+    never.click();
+    await editor.updateComplete;
+    expect(delay.disabled).toBe(false);
+    expect(delay.value).toBe("10");
+    expect(saved.at(-1)?.everyday_quick_boost).toEqual({ ...limits, apply_mode: "automatic", apply_delay_seconds: 14, auto_close_seconds: 10 });
+  });
+
   it("keeps the delay and duration across presentation and application changes", async () => {
     const editor = document.createElement("velair-card-editor") as VelairCardEditor;
     editor.setConfig(base);
@@ -63,7 +96,8 @@ describe("Everyday Quick Boost application settings", () => {
     expect(select("auto_close_seconds")!.value).toBe("10");
     expect(select("apply_delay_seconds")!.value).toBe("6");
     expect(text()).not.toContain("expand or collapse");
-    await change("auto_close_seconds", "0");
+    select("auto_close_never")!.click();
+    await editor.updateComplete;
     await change("presentation", "expandable");
     expect(saved.everyday_quick_boost).toEqual({
       ...limits, apply_mode: "automatic", presentation: "expandable", auto_close_seconds: 0,
@@ -74,7 +108,8 @@ describe("Everyday Quick Boost application settings", () => {
     await editor.updateComplete;
     await change("everyday_temperature_buttons", "quick-boost");
     expect(select("apply_mode")!.value).toBe("automatic");
-    expect(select("auto_close_seconds")!.value).toBe("0");
+    expect(select("auto_close_seconds")!.disabled).toBe(true);
+    expect((select("auto_close_never") as HTMLInputElement).checked).toBe(true);
     await change("apply_mode", "manual");
     expect(text()).toContain("expand or collapse");
     await change("presentation", "overlay");

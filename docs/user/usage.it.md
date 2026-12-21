@@ -9,7 +9,7 @@ Traduzioni: [Originale in inglese](usage.md) · [Español](usage.es.md) · [Fran
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.14 |
+| Versione di riferimento | 1.9.3-beta.15 |
 | Ultima sincronizzazione | 2026-12-21 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
@@ -165,7 +165,11 @@ Ogni dispositivo interessato mostra un segnale viola di rientro pianificato quan
 
 Le informazioni di preparazione del ritorno sono separate dall’indicatore di autorità: ogni dispositivo può mostrare stato in attesa, in preparazione, pronto, sospeso, non disponibile o solo all’arrivo, inizio stimato, obiettivo e motivo pertinente anche seguendo ancora Assenza. Le stime mancanti non vengono sostituite con orari ipotetici. I ritorni inattivi non mantengono un’anteprima futura.
 
-Quando un dispositivo non pubblica `target_temp_step`, la riga in **Impostazioni** mostra **Passo di temperatura**. Velair usa `1` per impostazione predefinita e permette di fornire il passo reale positivo. Ricorda l’ultimo passo valido Home Assistant, così la scomparsa dell’attributo non invalida obiettivi decimali esistenti. Un passo pubblicato attuale ha sempre priorità. Salvare un valore manuale mentre manca l’attributo sostituisce quello ricordato come alternativa. Se l’entità pubblica poi nuovamente un passo, Velair ricorda la nuova griglia anche se conserva il valore manuale.
+In **Impostazioni → Dispositivi e gruppi** le righe sono inizialmente compresse. Seleziona più nomi per vedere le impostazioni insieme oppure usa **Espandi tutti** e **Comprimi tutti**. La voce **Passi di frenata Alto** appare se Room Assist è attivo per la zona. Seleziona **Riordina** per trascinare le righe dalla maniglia o spostarle con le frecce. Velair salva ogni spostamento. Con **Fine** si riaprono le righe che avevi espanso.
+
+Quando un dispositivo non pubblica `target_temp_step`, la riga in **Impostazioni** mostra **Incremento temperatura**. Velair usa `1` per impostazione predefinita e permette di fornire il passo reale positivo. Ricorda l’ultimo passo valido Home Assistant, così la scomparsa dell’attributo non invalida obiettivi decimali esistenti. Un passo pubblicato attuale ha sempre priorità. Salvare un valore manuale mentre manca l’attributo sostituisce quello ricordato come alternativa. Se l’entità pubblica poi nuovamente un passo, Velair ricorda la nuova griglia anche se conserva il valore manuale.
+
+Se il termostato accetta 68 °F ma Velair cambia il valore in 68,1 °F, seleziona **Confronta esempi** in **Allineamento degli incrementi di temperatura** in **Impostazioni → Dispositivi e gruppi**. **Minimo del dispositivo** mantiene il comportamento precedente. **Zero** usa multipli dello stesso incremento. Il selettore compare solo quando le opzioni danno risultati diversi. Vedi [Allineamento degli incrementi di temperatura](temperature-units.it.md#temperature-step-alignment).
 
 **Diagnostica** offre un’istantanea in sola lettura del pianificatore e delle zone, una cronologia limitata solo di esecuzione e un rapporto JSON con dati sensibili rimossi per le segnalazioni. Non aggiunge interrogazioni periodiche e non dipende da Recorder. Su desktop le colonne del registro sono ridimensionabili per la sessione; si azzerano al ricaricamento e non vengono salvate. Su mobile gli stessi eventi usano un layout compatto adattabile.
 
@@ -294,15 +298,15 @@ I dispositivi adattivi idonei hanno punti colorati e legende corrispondenti con 
 <a id="everyday-climate-card"></a>
 ### Scheda termostato per l’uso quotidiano
 
-Nell’editor delle schede di Velair, scegli **Termostato: uso quotidiano**. Ciascuna delle cinque sezioni riassume le tue scelte. Quando apri una sezione, la precedente si chiude. Inizia da **Termostati in questa scheda** per selezionare e ordinare i termostati. Usa **Comandi e comportamento** per i permessi, i pulsanti della temperatura e le azioni. In **Informazioni e indicatori**, scegli cosa mostrare e disponi le icone alla fine della sezione. **Orario** e **Aspetto** riguardano la cronologia, il prossimo evento, lo sfondo e il piè di scheda.
+Nell’editor delle schede di Velair, scegli **Termostato: uso quotidiano**. Ciascuna delle cinque sezioni riassume le tue scelte. Quando apri una sezione, la precedente si chiude. Inizia da **Termostati in questa scheda** per selezionare e ordinare i termostati. Usa **Comandi e comportamento** per i permessi, i pulsanti della temperatura e le azioni. In **Informazioni e indicatori**, scegli cosa mostrare e disponi le icone alla fine della sezione. **Orario** e **Aspetto** riguardano la cronologia, il prossimo evento, lo sfondo e il piè di scheda. Per i caratteri e i colori, vedi [Personalizzare la scheda per l’uso quotidiano con card-mod](#styling-everyday-with-card-mod).
 
-Per impostazione predefinita si apre il primo della lista. Con due o più termostati, l’elenco compare su una sola riga scorrevole. Se i nomi non rientrano nella scheda, il termostato attivo resta al centro. Scorri o trascina l’elenco per selezionare il termostato più vicino al centro al termine dello scorrimento, oppure usa le frecce per passare da un termostato all’altro. Nella disposizione su più righe, seleziona un termostato premendo sul suo nome. In entrambe le disposizioni, scorri lateralmente con il dito sulla temperatura, sui comandi o sulla riga del prossimo evento per cambiare termostato. Con un tocco attivi il comando e con uno scorrimento verticale muovi la plancia. Con il mouse, tieni premuto il pulsante sinistro sulla temperatura impostata o sulle letture e trascina di lato. Il termostato cambia quando rilasci il pulsante. Se c’è un solo termostato, il nome compare al centro sopra la temperatura impostata.
+Per impostazione predefinita si apre il primo della lista. Con due o più termostati, l’elenco compare su una sola riga scorrevole. Se i nomi non rientrano nella scheda, il termostato attivo resta al centro. Scorri o trascina l’elenco per selezionare il termostato più vicino al centro al termine dello scorrimento, oppure usa le frecce per passare da un termostato all’altro. Nella disposizione su più righe, seleziona un termostato premendo sul suo nome. In entrambe le disposizioni, scorri lateralmente con il dito sulla temperatura, sui comandi o sulla riga del prossimo evento per cambiare termostato. Con un tocco attivi il comando e con uno scorrimento verticale muovi la plancia. Con il mouse, tieni premuto il pulsante sinistro sulla temperatura impostata o sulle letture e trascina di lato. Il termostato cambia quando rilasci il pulsante. Se c’è un solo termostato, per impostazione predefinita il nome compare al centro sopra la temperatura impostata. Se la plancia mostra già il nome della stanza, disattiva **Mostra nome del termostato** in **Termostati in questa scheda** (`everyday_show_name: false`). La scheda conserva il nome personalizzato e mostra sempre il selettore quando aggiungi un secondo termostato.
 
 Se l’avvio è lento, la scheda mostra **Connessione a Velair…**. Caricata la programmazione, attende fino a otto secondi che il primo termostato comunichi il suo stato. Un termostato spento è già considerato pronto.
 
 Se un termostato non è disponibile, puoi comunque selezionare un’altra stanza. La scheda nasconde i comandi e le letture della stanza non disponibile, ma mantiene visibili la cronologia e il prossimo evento se già noti. I comandi ricompaiono automaticamente quando il termostato si riconnette. Se Velair non è raggiungibile o la richiesta iniziale richiede più di dieci secondi, usa **Riprova** per richiedere nuovamente la programmazione.
 
-Con due o più termostati, attiva **Mostra l’attività accanto ai nomi dei termostati** per sapere quali stanno riscaldando, raffrescando o sono inattivi senza selezionarli. I puntini indicano la stessa attività segnalata dall’apparecchio che appare nell’alone della temperatura. L’arancione indica riscaldamento e preriscaldamento, il blu raffrescamento e il grigio inattività. Un puntino vuoto indica che il termostato è spento o non disponibile.
+Con due o più termostati, attiva **Mostra l’attività accanto ai nomi dei termostati** per sapere quali stanno riscaldando, raffrescando o sono inattivi senza selezionarli. I puntini indicano la stessa attività segnalata dall’apparecchio che appare nell’alone della temperatura. Per impostazione predefinita, l’arancione indica riscaldamento e preriscaldamento, il blu raffrescamento e il grigio inattività. Un puntino vuoto indica che il termostato è spento o non disponibile.
 
 Con due o più termostati, trovi **Transizione tra termostati** accanto a **Disposizione dell’elenco dei termostati**. **Trascinamento continuo** è l’opzione predefinita. Il termostato adiacente segue il gesto. Per cambiare termostato, trascina di almeno il 24% della larghezza del corpo della scheda prima di rilasciare, oppure seleziona un nome per vedere lo scorrimento completo. Con **Scorrimento incrociato**, i termostati si spostano in direzioni opposte con una dissolvenza. Con **Zoom leggero**, il termostato selezionato compare con una lieve variazione della scala. Con **Nessuna animazione** il cambio è immediato, come quando è attiva la riduzione del movimento del dispositivo. Le schede salvate con **Discreta** o **Più visibile** usano **Trascinamento continuo**. Le schede salvate con **Istantanea** usano **Nessuna animazione**.
 
@@ -356,7 +360,7 @@ Quando si può avviare un nuovo incremento, **Apri Incremento** apre la finestra
 **Apri Incremento rapido nella scheda** mostra la temperatura proposta e la durata modificabile sotto i comandi del termostato. Scegli come applicare le modifiche in **Applica modifiche**.
 
 - **Manualmente** è l’opzione predefinita. Tocca **+** e **−** per regolare la temperatura proposta, poi **Applica** per confermare o **Scarta** per tornare alla temperatura impostata attuale.
-- **Automaticamente** invia una sola modifica, per impostazione predefinita sei secondi dopo l’ultima regolazione. Imposta **Attesa prima di applicare (secondi)** su un numero intero di almeno 3. Tieni aperta la plancia fino alla fine del conto alla rovescia, che si interrompe mentre trascini il cursore o modifichi un campo della durata. Il cerchio su **Annulla** indica il tempo rimanente. Tocca la temperatura impostata o premi **Esc** per comprimere il pannello senza interrompere il conto alla rovescia. La temperatura proposta resta visibile con l’orario di fine proposto o **Manuale ∞**. Tocca il riepilogo per riaprire il pannello senza far ripartire il conto alla rovescia. Per annullare, tocca **Annulla** o ripristina entrambi i valori originali prima dello scadere del tempo. La sola apertura del pannello non avvia mai un incremento.
+- **Automaticamente** invia una sola modifica, per impostazione predefinita sei secondi dopo l’ultima regolazione. Imposta **Attesa prima di applicare (secondi)** su un numero intero di almeno 3. Tieni aperta la plancia fino alla fine del conto alla rovescia, che si interrompe mentre trascini il cursore o modifichi un campo della durata. Il cerchio su **Applica** indica il tempo rimanente. Tocca **Applica** per confermare subito o **Annulla** per annullare la modifica. Entrambi i pulsanti restano disponibili anche con il pannello compresso. Tocca la temperatura impostata o premi **Esc** per comprimere il pannello senza interrompere il conto alla rovescia. La temperatura proposta resta visibile con l’orario di fine proposto o **Manuale ∞**. Tocca il riepilogo per riaprire il pannello senza far ripartire il conto alla rovescia. Anche il ripristino di entrambi i valori originali annulla la modifica in sospeso. La sola apertura del pannello non avvia mai un incremento.
 
 Finché la scheda resta aperta, ogni termostato conserva la propria modifica in sospeso. Il conto alla rovescia continua anche se cambi stanza o apri un altro comando. A zero, Velair applica la modifica al termostato originale. Con la conferma manuale, torna a quel termostato per scegliere **Applica** o **Scarta**. Se il termostato entra o esce da un gruppo di stanze o cambia la composizione del gruppo, la scheda scarta la modifica in sospeso. Riordinare gli stessi membri conserva la modifica e il conto alla rovescia.
 
@@ -372,7 +376,7 @@ Con **Automaticamente** o ∞ attivato, puoi continuare a toccare **+** e **−*
 
 In **Presentazione**, **Sovrapposizione** mantiene il comportamento precedente e copre temporaneamente le letture e la cronologia. Scegli **Espandibile** per mantenerle visibili. Tocca la temperatura impostata per aprire Incremento rapido senza cambiarla. Toccala di nuovo o premi **Esc** per comprimere il pannello. Se hai scelto **Manualmente** e ci sono modifiche non salvate, la scheda mantiene la temperatura impostata attuale sopra un pulsante **In sospeso** che mostra la temperatura e la durata proposte o ∞. Se modifichi solo la temperatura di un incremento attivo, la durata è il tempo rimanente. Se la durata non è valida, compare invece **Modifiche in sospeso**. Tocca il pulsante per controllare e applicare o scartare la modifica.
 
-Con **Espandibile** o **Automaticamente**, imposta **Chiudi dopo un periodo di inattività** su 5, 10, 15 o 30 secondi oppure **Mai**. Il valore predefinito è 10 secondi. Il timer scorre quando la proposta è valida e non ci sono modifiche in sospeso. Si ferma mentre digiti o trascini il cursore. Anche con **Mai**, il pannello si comprime dopo una modifica automatica riuscita. Chiudere il pannello lascia attivo un incremento già applicato.
+Con **Espandibile** o **Automaticamente**, inserisci un numero intero da 1 a 300 secondi in **Chiudi dopo un periodo di inattività**. Il valore predefinito è 10 secondi. Seleziona **Mai** per disattivare il timer. Deselezionando **Mai** ripristini i 10 secondi. Il timer scorre quando la proposta è valida e non ci sono modifiche in sospeso. Si ferma mentre digiti o trascini il cursore. Anche con **Mai**, il pannello si comprime dopo una modifica automatica riuscita. Chiudere il pannello lascia attivo un incremento già applicato.
 
 Imposta **Durata iniziale** in ore e minuti per questa scheda. Se ∞ è l’opzione predefinita, **Durata predefinita del timer** determina il tempo proposto quando torni al timer. Ogni nuovo timer parte dalla durata configurata, un’ora per impostazione predefinita. La scheda mantiene il valore iniziale entro i limiti del cursore senza arrotondarlo al passo. Per esempio, puoi iniziare da 45 minuti con un passo di 10 minuti.
 
@@ -411,6 +415,58 @@ In **Colori della cronologia**, scegli **Per preset** o **Per temperatura** per 
 Con **Per temperatura** apri **Intervalli di temperatura** per assegnare un colore a un massimo di 12 intervalli. Ogni limite è condiviso dagli intervalli adiacenti. Se la temperatura impostata coincide con un limite, si usa l’intervallo inferiore. Per esempio, con un limite di 17 °C, 17 °C usa il colore dell’intervallo inferiore e 17,5 °C quello dell’intervallo successivo. **Aggiungi intervallo** divide un intervallo esistente in corrispondenza di un nuovo limite. Se rimuovi un intervallo, puoi vedere l’intervallo unito e il relativo colore prima di confermare. Scegli un colore per intervallo. Il campione accanto al selettore mostra il bordo e il riempimento con il tema attivo. Blocchi programmati e incrementi usano gli stessi intervalli di temperatura. Una coppia di temperature impostate usa il colore dell’intervallo se entrambi i valori vi rientrano. Il fulmine identifica l’incremento. Le regolazioni manuali e le pause mantengono i propri colori.
 
 Il riepilogo del prossimo evento indica quando termina un intervento temporaneo e cosa prevede di applicare Velair in quel momento, quando è possibile determinarlo.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### Personalizzare la scheda per l’uso quotidiano con card-mod
+
+Puoi cambiare i caratteri e i colori di una singola scheda per l’uso quotidiano senza cambiare il tema della plancia. Per usare questi esempi, installa e carica [card-mod](https://github.com/thomasloven/lovelace-card-mod) in Home Assistant. Velair funziona anche senza.
+
+**Rendi le letture più visibili sul telefono.** Apri l’editor di codice della scheda. Per una scheda esistente, copia solo la sezione `card_mod` con lo stesso rientro di `view`. Per una nuova scheda, sostituisci `climate.living_room` con il tuo termostato.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+In questo modo ingrandisci le letture attuali e riduci lo spessore dei caratteri della temperatura impostata. `10cqi` corrisponde al 10% della larghezza interna della scheda. `clamp()` mantiene il risultato tra 28 e 42 pixel. Se il termostato ha due temperature impostate, prova prima a omettere `target-size` per mantenere la disposizione più compatta usata da Velair per gli intervalli.
+
+**Abbina i colori a quelli della plancia.** Usa un colore fisso per ogni attività e lascia che Home Assistant scelga il colore delle azioni quando cambi tema.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Per combinare gli esempi, incolla le righe dei colori nel primo blocco `ha-card { ... }`. Usa una sola chiave `card_mod` per scheda. Aggiungi allo stesso modo le variabili della tabella, terminando ogni riga con un punto e virgola. Rimuovi una riga per ripristinare il valore predefinito. Dopo aver modificato dimensioni o colori del testo, verifica il risultato nella colonna più stretta della plancia e con entrambi i temi, chiaro e scuro.
+
+| Variabile | Cosa cambia |
+| --- | --- |
+| `--velair-everyday-name-size` | Dimensione dei caratteri del titolo della stanza o dei nomi nel selettore dei termostati |
+| `--velair-everyday-name-weight` | Spessore dei caratteri di questi nomi |
+| `--velair-everyday-target-size` | Dimensione del valore della temperatura impostata, inclusi entrambi i valori di un intervallo. L’unità si ridimensiona in proporzione |
+| `--velair-everyday-target-weight` | Spessore dei caratteri della temperatura impostata e della relativa unità |
+| `--velair-everyday-target-color` | Colore abituale della temperatura impostata. L’anteprima di Incremento rapido usa il colore di Incremento |
+| `--velair-everyday-reading-size` | Dimensione di temperatura attuale, umidità e indicatori nelle righe delle informazioni |
+| `--velair-everyday-heat-color` | Alone del riscaldamento, puntini di attività e icone del riscaldamento e della temperatura |
+| `--velair-everyday-cool-color` | Alone del raffrescamento, puntini di attività e icone del raffrescamento e dell’umidità |
+| `--velair-everyday-boost-color` | Indicatori di Incremento, anteprima di Incremento rapido, cursore, conto alla rovescia e colore predefinito di Incremento nella cronologia |
+| `--velair-everyday-accent-color` | Elementi che evidenziano le azioni, come la tinta del pulsante **Applica** e l’icona del prossimo evento |
+
+Usa lunghezze CSS come `18px` o `1.125rem` per le dimensioni, numeri senza unità come `400` o `700` per lo spessore e colori CSS o variabili del tema per i colori. Velair fonde gli aloni e gli sfondi dei pulsanti con lo sfondo della scheda. La cronologia conserva i colori assegnati per preset o intervallo di temperatura.
 
 <a id="climate-status-and-control-card"></a>
 ### Scheda di stato e controllo climatico
@@ -897,7 +953,7 @@ Il file può contenere:
 
 Le esportazioni conservano i due tipi di collegamento ai modelli, riferimenti ai preset, relazioni di Master del precondizionamento, politiche di formato e riferimento dell’obiettivo, appartenenza ai gruppi e configurazione condivisa. Le impostazioni di zona conservano anche le programmazioni facoltative dei sensori Room Assist, il livello di frenata selezionato, il numero di passi di frenata Alto per zona, i margini minimi separati di richiesta e ritiro e il limite facoltativo dell’obiettivo programmato, indipendentemente dalle programmazioni di temperatura e dai Profili. I riferimenti di esecuzione accettata del master restano locali e non vengono esportati. Esportare programmazioni o Profili include modelli e preset necessari come sezioni aggiuntive selezionate. Se sono coinvolti dati di gruppo, vengono inclusi anche gruppi, programmazioni e Profili necessari, persino partendo dall’esportazione dell’apprendimento. L’importazione valida la configurazione combinata, inclusi i consumatori esistenti delle risorse sostituite. I preset si uniscono per chiave stabile: le corrispondenti vengono sostituite e i preset locali assenti restano. Le impostazioni di zona conservano anche lo Spegnimento dell’apparecchio e i tempi minimi acceso/spento, indipendentemente da programmazioni termiche e Profili.
 
-Le esportazioni usano il modello 34 quando includono una fonte della richiesta configurata per un’alimentazione condivisa o per un termostato. Questi file richiedono Velair 1.9.3-beta.11 o una versione successiva compatibile. Le esportazioni senza impostazioni per la fonte della richiesta usano il modello 33, che può essere importato da Velair 1.9.3-beta.9 e dalle versioni successive compatibili. Le importazioni da versioni precedenti compatibili usano l’isteresi se la fonte della richiesta non è configurata. Se mancano le impostazioni dello Spegnimento dell’apparecchio, la funzione resta disabilitata ed entrambi i tempi minimi rimangono a zero. Conserva un’esportazione della versione precedente se hai bisogno di ritornare a quella versione. Vedi [l’esempio di backup](linked-schedule-examples.it.md#back-up-the-whole-setup).
+Le esportazioni che includono una zona con allineamento **Zero** usano il modello 35 e richiedono un importatore che supporti l’allineamento degli incrementi di temperatura. I backup precedenti delle zone usano **Minimo del dispositivo**. Negli altri casi, le esportazioni usano il modello 34 quando includono una fonte della richiesta configurata per un’alimentazione condivisa o per un termostato. Questi file richiedono Velair 1.9.3-beta.11 o una versione successiva compatibile. Le esportazioni senza nessuna delle due impostazioni usano il modello 33, che può essere importato da Velair 1.9.3-beta.9 e dalle versioni successive compatibili. Le importazioni da versioni precedenti compatibili usano l’isteresi se la fonte della richiesta non è configurata. Se mancano le impostazioni dello Spegnimento dell’apparecchio, la funzione resta disabilitata ed entrambi i tempi minimi rimangono a zero. Conserva un’esportazione della versione precedente se hai bisogno di ritornare a quella versione. Vedi [l’esempio di backup](linked-schedule-examples.it.md#back-up-the-whole-setup).
 
 Durante l’importazione puoi scegliere le sezioni da sovrascrivere. L’importazione sostituisce i dati selezionati: esporta prima se ti serve un punto di recupero. Le definizioni di Profili e Modalità sono portabili, la loro selezione attiva no. Velair mantiene gli ID dei Profili attivi ancora esistenti e torna alle programmazioni predefinite soltanto quando non ne rimane nessuno.
 

@@ -153,6 +153,37 @@ it("keeps the original deadline when only the Room group order changes", async (
 });
 
 describe.each(["expandable", "overlay"] as const)("Everyday %s Quick Boost", presentation => {
+  it.each([false, true])("applies the latest edit once before expiry, even on a double tap (folded %s)", async folded => {
+    const { get, root, wait, tap, call } = await mount({ presentation });
+    let finish!: () => void;
+    call.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    await tap(up);
+    await tap(up);
+    input(get<HTMLInputElement>(minutes), "43");
+    await wait();
+    if (folded) await tap("button.setpoint");
+    await wait(5999);
+    const apply = get<HTMLButtonElement>(".quick-boost-apply");
+    expect(apply.type).toBe("button");
+    expect(apply.textContent).toContain("Apply");
+    expect(apply.querySelector(".quick-boost-progress")?.textContent).toBe("1");
+    expect(get(".quick-boost-undo").textContent?.trim()).toBe("Undo");
+    expect(call).not.toHaveBeenCalled();
+    apply.click();
+    apply.click();
+    await wait();
+    expect(call).toHaveBeenCalledExactlyOnceWith("velair", "boost", {
+      ...fresh, hvac_mode: "heat", temperature: 23, duration_minutes: 43,
+    });
+    expect(root.querySelector(".quick-boost-progress, .quick-boost-apply, .quick-boost-undo")).toBeNull();
+    expect(get(".quick-boost-result").textContent).toContain("Applying");
+    await wait(7000);
+    finish();
+    await wait(7000);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(root.querySelector(".quick-boost, .quick-boost-summary")).toBeNull();
+  });
+
   it("requires explicit Apply when no apply mode is configured", async () => {
     const { tap, wait, call } = await mount({ presentation, apply_mode: undefined });
     await tap(up);
@@ -221,6 +252,38 @@ describe.each(["expandable", "overlay"] as const)("Everyday %s Quick Boost", pre
 });
 
 describe("Everyday automatic Quick Boost", () => {
+  it("applies a cooling target early without restarting the current Boost", async () => {
+    const { tap, wait, call } = await mount({}, "cool", true);
+    await tap(down);
+    await tap(".quick-boost-apply");
+    expect(call).toHaveBeenCalledExactlyOnceWith("velair", "boost", {
+      entity_id: hall, expected_boost_start: started, temperature: 21.5, hvac_mode: "cool",
+    });
+    await wait(6000);
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it("only offers early Apply for valid edits and leaves a rejected edit for explicit retry", async () => {
+    const { tap, get, root, call, wait } = await mount();
+    await tap("button.setpoint");
+    expect(root.querySelector(".quick-boost-apply")).toBeNull();
+    input(get<HTMLInputElement>(minutes), "60");
+    await wait();
+    expect(root.querySelector(".quick-boost-apply")).toBeNull();
+    input(get<HTMLInputElement>(minutes), "14");
+    await wait();
+    await tap("button.setpoint");
+    call.mockRejectedValueOnce(new Error("Service unavailable"));
+    await tap(".quick-boost-apply");
+    expect(get('.quick-boost [role="alert"]').textContent).toContain("Service unavailable");
+    expect(root.querySelector(".quick-boost-progress, .quick-boost-apply")).toBeNull();
+    await wait(8000);
+    expect(call).toHaveBeenCalledTimes(1);
+    await tap(".quick-boost-retry");
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(call).toHaveBeenLastCalledWith("velair", "boost", { ...fresh, hvac_mode: "heat", temperature: 22, duration_minutes: 14 });
+  });
+
   it("does not offer an impossible duration or start an indefinite Boost when both limits are zero", async () => {
     const { tap, get, wait, call } = await mount({ min_minutes: 0, max_minutes: 0 });
     await tap(up);

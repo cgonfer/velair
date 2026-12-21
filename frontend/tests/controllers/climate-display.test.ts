@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   fanModeOptions,
+  entityTemperatureLimitsForHost,
   entityTemperatureStepForHost,
   humidityLimits,
   hvacModeOptions,
@@ -115,6 +116,26 @@ describe("climate display controller", () => {
     };
 
     expect(entityTemperatureStepForHost(viewHost, "climate.living_room")).toBeCloseTo(0.9);
+  });
+
+  it("shares only compatible steps across differently aligned thermostats", () => {
+    const viewHost = host() as any;
+    const living = "climate.living_room";
+    const bedroom = "climate.bedroom";
+    viewHost._temperatureUnit = () => "°F";
+    viewHost._data.zones = {
+      [living]: { target_temp_step_alignment: "zero", target_temp_step_override: 0.5 },
+      [bedroom]: {},
+    };
+    viewHost.hass.states[living].attributes = { min_temp: 44.6, max_temp: 95.1 };
+    viewHost.hass.states[bedroom].attributes = { min_temp: 44.6, max_temp: 95.1, target_temp_step: 0.5 };
+    viewHost._entityTemperatureLimits = (id: string) => entityTemperatureLimitsForHost(viewHost, id);
+    viewHost._entityTemperatureStep = (id: string) => entityTemperatureStepForHost(viewHost, id);
+    expect(viewHost._entityTemperatureLimits(living)).toEqual([45, 95]);
+    expect(viewHost._entityTemperatureLimits(bedroom)).toEqual([44.6, 95.1]);
+    expect(temperatureStep(viewHost, "template")).toBeUndefined();
+    viewHost._data.zones[bedroom].target_temp_step_alignment = "zero";
+    expect(temperatureStep(viewHost, "template")).toBe(0.5);
   });
 
   it("uses no template step when managed climates publish different steps", () => {

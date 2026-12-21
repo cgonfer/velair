@@ -17,7 +17,7 @@ import {
   everydayControlLevel, everydayQuickBoostSettings, everydayTemperatureButtons, quickBoostFirstStop,
   everydayQuickBoostDuration, everydayQuickBoostInitialMinutes, everydayQuickBoostMinutes,
   everydayThermostatLayout, everydayThermostatName, everydayThermostatTransition, everydayWindowEntities,
-  MAX_DURATION_MINUTES, DEFAULT_QUICK_BOOST_CLOSE_SECONDS, QUICK_BOOST_CLOSE_SECONDS,
+  MAX_DURATION_MINUTES, DEFAULT_QUICK_BOOST_CLOSE_SECONDS, MAX_QUICK_BOOST_CLOSE_SECONDS,
   MIN_QUICK_BOOST_DELAY_SECONDS, MAX_QUICK_BOOST_DELAY_SECONDS, quickBoostDelaySeconds,
 } from "../domain/everyday-climate";
 import {
@@ -661,6 +661,7 @@ export class VelairCardEditor extends LitElement {
     const layout = everydayThermostatLayout(this._config);
     const transition = everydayThermostatTransition(this._config.everyday_thermostat_transition);
     return html`
+      ${selected.length === 1 ? this._renderClimateToggle("climateCardShowName", "everyday_show_name") : nothing}
       ${selected.length > 1 ? html`<label>
         <span>${this._t("everydayThermostatLayout")}</span>
         <select name="everyday_thermostat_layout" .value=${layout}
@@ -1358,15 +1359,30 @@ export class VelairCardEditor extends LitElement {
           }}>
         <small>${this._t("quickBoostAutoHelp")}</small>
       </label>` : nothing}
-      ${expandable || automatic ? html`<label><span>${this._t("quickBoostAutoClose")}</span>
-        <select name="auto_close_seconds" .value=${String(delay)}
-          @change=${(event: Event) => save({ auto_close_seconds: Number(this._inputValue(event)) })}>
-          ${QUICK_BOOST_CLOSE_SECONDS.map(seconds => html`<option value=${seconds} ?selected=${seconds === delay}>
-            ${seconds ? this._t("quickBoostSeconds", { seconds }) : this._t("quickBoostNever")}
-          </option>`)}
-        </select>
-        <small>${this._t(automatic ? "quickBoostAutoCloseAfterApply" : "quickBoostAutoCloseHelp")}</small>
-      </label>` : nothing}
+      ${expandable || automatic ? html`<div>
+        <label id="quick-boost-close-label" for="quick-boost-close"><span>
+          ${this._t("quickBoostAutoClose")} (${this._t("quickBoostSeconds", { seconds: `1–${MAX_QUICK_BOOST_CLOSE_SECONDS}` })})
+        </span></label>
+        <div class="quick-boost-bounds" role="group" aria-labelledby="quick-boost-close-label" aria-describedby="quick-boost-close-help">
+          <input id="quick-boost-close" type="number" inputmode="numeric" name="auto_close_seconds"
+            min="1" max=${MAX_QUICK_BOOST_CLOSE_SECONDS} step="1" required ?disabled=${delay === 0}
+            .value=${delay ? String(delay) : ""}
+            @change=${(event: Event) => {
+              const control = event.currentTarget as HTMLInputElement;
+              const seconds = Number.isSafeInteger(control.valueAsNumber)
+                ? Math.max(1, Math.min(MAX_QUICK_BOOST_CLOSE_SECONDS, control.valueAsNumber)) : delay;
+              control.value = String(seconds);
+              if (seconds !== delay) save({ auto_close_seconds: seconds });
+            }}>
+          <label class="visibility-option">
+            <input type="checkbox" name="auto_close_never" .checked=${delay === 0}
+              @change=${(event: Event) => save({ auto_close_seconds: (event.currentTarget as HTMLInputElement).checked
+                ? 0 : DEFAULT_QUICK_BOOST_CLOSE_SECONDS })}>
+            <span>${this._t("quickBoostNever")}</span>
+          </label>
+        </div>
+        <small id="quick-boost-close-help" class="option-description">${this._t(automatic ? "quickBoostAutoCloseAfterApply" : "quickBoostAutoCloseHelp")}</small>
+      </div>` : nothing}
       <label><span>${this._t("quickBoostDurationMode")}</span>
         <select name="duration_mode" .value=${durationMode}
           @change=${(event: Event) => save({ duration_mode: this._inputValue(event) as EverydayQuickBoostSettings["duration_mode"] })}>
@@ -2079,6 +2095,8 @@ export class VelairCardEditor extends LitElement {
     .climate-card-feature-editor-body { border-left: 2px solid color-mix(in srgb, var(--primary-color) 32%, var(--divider-color)); display: grid; gap: 9px; padding-left: 10px; }
     .nested-option { border-left: 2px solid color-mix(in srgb, var(--primary-color) 45%, var(--divider-color)); display: grid; gap: 8px; margin-left: 9px; padding-left: 10px; }
     .quick-boost-bounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; align-items: end; }
+    .quick-boost-bounds > input { min-height: 44px; }
+    .quick-boost-bounds > input:disabled { opacity: .6; }
     .quick-boost-bounds input::placeholder { color: var(--secondary-text-color); opacity: 1; }
     .initial-duration-label { font-size: 12px; color: var(--secondary-text-color); margin-bottom: 4px; }
     .quick-boost-duration {

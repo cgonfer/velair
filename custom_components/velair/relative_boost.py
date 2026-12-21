@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-from .temperature import snap_temperature_to_step
+from .temperature import aligned_temperature_limits, snap_temperature_to_step
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,7 +20,7 @@ class RelativeBoostTarget:
 
 def resolve_relative_boost(
     reference: dict[str, float], offset: float, minimum: float, maximum: float,
-    step: float | None,
+    step: float | None, *, alignment: str = "minimum",
 ) -> RelativeBoostTarget:
     """Shift a scalar or whole range, preserving width on the device grid."""
     if isinstance(offset, bool):
@@ -44,6 +44,10 @@ def resolve_relative_boost(
     if any(not math.isfinite(value) for value in requested_values):
         raise ValueError("The relative Boost result must be finite")
     requested = dict(zip(keys, requested_values))
+    # The current reading can still be on the previous grid. Constrain only
+    # the outgoing target, after adding the offset to the actual reading.
+    if step is not None:
+        minimum, maximum = aligned_temperature_limits(minimum, maximum, step, alignment)
     limited_by = ("minimum" if requested_values[0] < minimum - 1e-6 else
                   "maximum" if requested_values[-1] > maximum + 1e-6 else None)
     width = values[-1] - values[0]

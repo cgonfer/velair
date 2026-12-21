@@ -27,7 +27,8 @@ function integrated(view: any) {
     _handleSettingsZoneDragStart: vi.fn(), _handleSettingsZoneDragEnd: vi.fn(),
     _moveSettingsZone: vi.fn(), _saveExternalChangePolicy: vi.fn(), _saveZoneTargetTempStep: vi.fn(),
   });
-  view.renderRow = (entityId: string, index: number, total: number, control: unknown, review: unknown, busy: boolean) => renderSettingsZoneOrderRow(view.host, entityId, index, total, { control, review, busy });
+  view._expandedZones = new Set(["climate.room"]);
+  view.renderRow = (entityId: string, index: number, total: number, options: any) => renderSettingsZoneOrderRow(view.host, entityId, index, total, options);
   return view;
 }
 
@@ -422,6 +423,7 @@ describe("target format Settings review", () => {
     const container = document.createElement("div"); document.body.append(container);
     render(renderSettingsView(host, ["climate.room"]), container);
     const coordinator = container.querySelector("velair-target-range-settings") as any; await coordinator.updateComplete;
+    coordinator.shadowRoot.querySelector(".settings-zone-toggle").click(); await coordinator.updateComplete;
     coordinator._selectMode("climate.room", "heat", true);
     const destination = { source: "default", entity_id: "climate.room", schedule: { monday: [single] }, errors: [{ weekday: "monday", block_index: 0, block: single, expected_formats: ["range"], message: "pair" }] };
     const preview = vi.spyOn(VelairApiClient.prototype, "previewTargetRangePolicy").mockResolvedValue({ configuration_revision: 7, policy: mapped, affected_destinations: [destination], temporary_blockers: [], can_apply: false } as any);
@@ -486,7 +488,8 @@ describe("target format Settings review", () => {
   it("integrates the compact dropdown and review into one managed-climate row", async () => {
     const view = integrated(element()); await view.updateComplete;
     expect(view.shadowRoot.querySelectorAll(".settings-zone-row")).toHaveLength(1);
-    expect(view.shadowRoot.querySelector(".settings-zone-header > .settings-row-actions")).not.toBeNull();
+    expect(view.shadowRoot.querySelector(".settings-row-actions")).toBeNull();
+    expect(view.shadowRoot.querySelector(".settings-zone-toggle").getAttribute("aria-expanded")).toBe("true");
     const trigger = view.shadowRoot.querySelector(".target-range-trigger") as HTMLElement;
     expect(trigger.textContent).toContain("targetRangeModesNone");
     trigger.click(); await view.updateComplete;
@@ -494,7 +497,7 @@ describe("target format Settings review", () => {
     inputs[0].click(); await view.updateComplete;
     expect(trigger.textContent).toContain("heat");
     expect(trigger.getAttribute("aria-label")).toContain("heat");
-    expect(view.shadowRoot.querySelector(".settings-zone-row > .target-range-review")).not.toBeNull();
+    expect(view.shadowRoot.querySelector(".settings-zone-configuration > .target-range-review")).not.toBeNull();
     expect(view.shadowRoot.querySelector(".target-range-settings")).toBeNull();
   });
   it("summarizes several selections while exposing all names accessibly", async () => {
@@ -592,6 +595,7 @@ describe("target format Settings review", () => {
   });
   it("selects the persisted external duration action on the first managed-row render", async () => {
     const view = integrated(element());
+    view.data.zones["climate.room"].preconditioning = { room_sensor_assist_enabled: true };
     view.data.zones["climate.room"].external_change_policy = { action: "for_duration", duration_minutes: 10080 };
     await view.updateComplete;
     expect(view.shadowRoot.querySelector('.settings-external-policy select').value).toBe("for_duration");
@@ -621,7 +625,7 @@ describe("target format Settings review", () => {
     let finish!: (value: any) => void;
     vi.spyOn(VelairApiClient.prototype, "previewTargetRangePolicy").mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     const pending = view._check(); await view.updateComplete;
-    expect(view.shadowRoot.querySelector('.settings-drag-handle').disabled).toBe(true);
+    expect(view.shadowRoot.querySelector('.settings-drag-handle')).toBeNull();
     expect([...view.shadowRoot.querySelectorAll('.target-range-options input')].every((input: any) => input.disabled)).toBe(true);
     view._selectMode("climate.room", "cool", true); expect(view._modes).toEqual(["heat"]);
     view.shadowRoot.querySelector('.target-range-trigger').dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));

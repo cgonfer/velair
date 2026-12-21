@@ -17,13 +17,14 @@ export const everydayClimateStyles = css`
     --surface: var(--ha-card-background, var(--card-background-color, white));
     --soft-surface: color-mix(in srgb, var(--secondary-text-color) 11%, var(--surface));
     --line: color-mix(in srgb, var(--secondary-text-color) 20%, transparent);
-    --warm: color-mix(in srgb, var(--deep-orange-color, #e3703c) 74%, var(--primary-text-color));
-    --cool: color-mix(in srgb, var(--blue-color, #3585d5) 74%, var(--primary-text-color));
+    --warm: var(--velair-everyday-heat-color, color-mix(in srgb, var(--deep-orange-color, #e3703c) 74%, var(--primary-text-color)));
+    --cool: var(--velair-everyday-cool-color, color-mix(in srgb, var(--blue-color, #3585d5) 74%, var(--primary-text-color)));
     --gold: color-mix(in srgb, var(--warning-color, #d29d30) 70%, var(--primary-text-color));
+    --boost-color: var(--velair-everyday-boost-color, var(--gold));
     --violet: color-mix(in srgb, var(--purple-color, #9868d1) 72%, var(--primary-text-color));
     --red: color-mix(in srgb, var(--error-color, #d75555) 78%, var(--primary-text-color));
     --green: color-mix(in srgb, var(--success-color, #4baa6d) 72%, var(--primary-text-color));
-    --accent: color-mix(in srgb, var(--primary-color, #03a9f4) 72%, var(--primary-text-color));
+    --accent: var(--velair-everyday-accent-color, color-mix(in srgb, var(--primary-color, #03a9f4) 72%, var(--primary-text-color)));
     --halo: transparent;
     --halo-edge: transparent;
     container: everyday / inline-size;
@@ -88,8 +89,8 @@ export const everydayClimateStyles = css`
     overflow-wrap: anywhere;
     color: var(--primary-text-color);
     background: var(--soft-surface);
-    font-size: .83rem;
-    font-weight: 600;
+    font-size: var(--velair-everyday-name-size, .83rem);
+    font-weight: var(--velair-everyday-name-weight, 600);
     border: 1px solid transparent;
     border-radius: 9px;
   }
@@ -180,7 +181,7 @@ export const everydayClimateStyles = css`
   .thermostat-scroll-arrow ha-icon { --mdc-icon-size: 15px; }
   .thermostat-scroll-arrow:dir(rtl) ha-icon { transform: scaleX(-1); }
 
-  .identity {
+  .identity:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
@@ -189,13 +190,14 @@ export const everydayClimateStyles = css`
   .identity h2 {
     margin: 0;
     overflow-wrap: anywhere;
-    font-size: 1.18rem;
-    font-weight: 650;
+    font-size: var(--velair-everyday-name-size, 1.18rem);
+    font-weight: var(--velair-everyday-name-weight, 650);
     line-height: 1.2;
   }
 
-  .thermostat-viewport { position: relative; margin-top: clamp(14px, 3cqi, 18px); }
-  .thermostat { --reading-size: max(15px, 1rem); }
+  .thermostat-viewport { position: relative; }
+  .identity:not([hidden]) + .thermostat-viewport { margin-top: clamp(14px, 3cqi, 18px); }
+  .thermostat { --reading-size: var(--velair-everyday-reading-size, max(15px, 1rem)); }
   .thermostat:has(> .quick-boost) { position: relative; }
   .thermostat-preview {
     --halo: transparent;
@@ -257,21 +259,22 @@ export const everydayClimateStyles = css`
     max-width: 440px;
   }
   .target-range .target-stepper { flex: 1 1 190px; width: auto; gap: 4px; }
-  .target-range .setpoint strong { font-size: clamp(22px, 6.6cqi, 29px); }
+  .target-range .setpoint strong { font-size: var(--velair-everyday-target-size, clamp(22px, 6.6cqi, 29px)); }
   .target-range .step { width: var(--choice-height); font-size: 24px; }
   .setpoint { min-width: 0; padding-block: 4px; }
   .setpoint strong {
     display: block;
-    font-size: clamp(31px, 11cqi, 50px);
-    font-weight: 650;
+    font-size: var(--velair-everyday-target-size, clamp(31px, 11cqi, 50px));
+    font-weight: var(--velair-everyday-target-weight, 650);
+    color: var(--velair-everyday-target-color, inherit);
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     letter-spacing: -.055em;
   }
   .setpoint small { color: var(--secondary-text-color); }
-  .setpoint strong span { font-size: .43em; font-weight: 600; letter-spacing: -.025em; margin-inline-start: .17em; }
-  .target-surface[data-quick-boost] .setpoint strong { color: var(--gold); }
+  .setpoint strong span { font-size: .43em; font-weight: var(--velair-everyday-target-weight, 600); letter-spacing: -.025em; margin-inline-start: .17em; }
+  .target-surface[data-quick-boost] .setpoint strong { color: var(--boost-color); }
   button.setpoint {
     position: relative;
     background: transparent;
@@ -282,6 +285,8 @@ export const everydayClimateStyles = css`
   }
   .quick-boost-slot { display: flow-root; overflow: clip; }
   .quick-boost-slot .quick-boost { position: static; margin-block: 14px 0; }
+  /* The shared duration and slider controls use --gold. Keep warnings and pauses independent. */
+  .quick-boost, .quick-boost-summary { --gold: var(--boost-color); }
   .quick-boost-summary {
     display: flex;
     flex-wrap: wrap;
@@ -372,15 +377,29 @@ export const everydayClimateStyles = css`
   }
   .quick-boost-result:empty { display: none; }
   .quick-boost-footer { min-height: var(--compact-button-height); }
-  .quick-boost-undo { display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+  /* Move both actions below the end time together on narrow cards. */
+  .quick-boost-actions[data-countdown] { flex-wrap: nowrap; max-width: 100%; }
+  .quick-boost-actions[data-countdown] button { min-width: 0; overflow-wrap: anywhere; }
+  .quick-boost-actions[data-countdown] .quick-boost-apply {
+    display: inline-flex;
+    flex-shrink: 0;
+    max-width: 65%;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+  @container everyday (max-width: 310px) {
+    .quick-boost-actions[data-countdown] button { padding: 1px 5px; }
+    .quick-boost-actions[data-countdown] .quick-boost-apply { gap: 4px; }
+  }
   .quick-boost-progress {
     display: grid;
     place-items: center;
+    flex: none;
     min-width: 18px;
     padding: 2px;
     box-sizing: border-box;
-    aspect-ratio: 1;
-    border-radius: 50%;
+    border-radius: 99px;
     background: conic-gradient(var(--gold) var(--sweep, 100%), var(--line) 0);
     font-variant-numeric: tabular-nums;
     font-size: 10px;
@@ -390,7 +409,6 @@ export const everydayClimateStyles = css`
     min-height: 14px;
     padding-inline: 1px;
     box-sizing: border-box;
-    aspect-ratio: 1;
     display: grid;
     place-items: center;
     background: var(--soft-surface);
@@ -552,9 +570,8 @@ export const everydayClimateStyles = css`
   .indicator-button[data-tone="cool"] { --tone: var(--cool); }
   .override { gap: 5px; padding: 0 9px; font-size: .76rem; }
   .override::before { inset-inline: 0; inset-block: 7px; }
-  :is(.override, .override-chip)[data-kind="pending"] { --tone: var(--gold); }
-  :is(.override, .override-chip)[data-kind="boost"] { --tone: var(--gold); }
-  .everyday[data-boost-cooling] :is(.override, .override-chip)[data-kind="boost"] { --tone: var(--cool); }
+  :is(.override, .override-chip):is([data-kind="pending"], [data-kind="boost"]) { --tone: var(--boost-color); }
+  .everyday[data-boost-cooling] :is(.override, .override-chip)[data-kind="boost"] { --tone: var(--velair-everyday-boost-color, var(--cool)); }
 
   .override-chip {
     display: inline-flex;
@@ -582,14 +599,17 @@ export const everydayClimateStyles = css`
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
-  :is(.override-chip, .information-row) .override :is(strong, span) { min-width: 0; overflow-wrap: anywhere; }
+  :is(.override-chip, .information-row) .override strong { min-width: 0; overflow-wrap: anywhere; }
+  /* A date may wrap at spaces, but the clock must stay together. */
+  .override > span { min-width: min-content; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
   .override-chip .override::before { background: transparent; }
   .override-action {
     --action-tone: var(--red);
     position: relative;
     display: grid;
     place-items: center;
-    flex: 0 0 var(--compact-button-height);
+    flex: none;
+    width: var(--compact-button-height);
     min-height: var(--compact-button-height);
     padding: 0;
     border: 0;
@@ -833,13 +853,28 @@ export const everydayClimateStyles = css`
   .choice-icon[data-value="cool"] { color: var(--cool); }
   .choice-icon[data-value="heat_cool"] { color: var(--accent); }
   .choice-icon[data-value="manual"] { color: var(--accent); }
-  .choice-icon:is([data-value="boost"], [data-value="pause"]) { color: var(--gold); }
+  .choice-icon[data-value="boost"] { color: var(--boost-color); }
+  .choice-icon[data-value="pause"] { color: var(--gold); }
   .choice-selected { --mdc-icon-size: 15px; color: var(--primary-text-color); }
 
   .timeline { margin-top: 2px; isolation: isolate; }
   .timeline .overview-timeline-track { height: 29px; }
   .timeline .overview-timeline-now-line { z-index: 6; }
-  .timeline .overview-timeline-block { padding-inline: 3px; }
+  /* Even the borders can be wider than a few minutes on a phone. */
+  .timeline .overview-timeline-block { padding: 0; border-width: 0; }
+  .timeline .overview-timeline-block::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: inherit;
+    border-width: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .timeline .overview-timeline-block .overview-timeline-block-main {
+    box-sizing: border-box;
+    padding-inline: 4px;
+  }
   .timeline .overview-timeline-block-main {
     justify-content: center;
     margin-left: var(--marker-left, 0%);
@@ -851,9 +886,9 @@ export const everydayClimateStyles = css`
     justify-content: center;
   }
   .timeline .overview-timeline-boost:not([data-setpoint-color]) {
-    --timeline-handle: var(--gold);
-    background: color-mix(in srgb, var(--gold) 32%, var(--surface));
-    border: 1px solid var(--gold);
+    --timeline-handle: var(--boost-color);
+    background: color-mix(in srgb, var(--boost-color) 32%, var(--surface));
+    border: 1px solid var(--boost-color);
     box-shadow: none;
   }
   .timeline .overview-timeline-boost:not([data-setpoint-color])::before,
@@ -1006,8 +1041,8 @@ export const everydayClimateStyles = css`
     backdrop-filter: blur(2px);
   }
   .dialog[data-page="manual"] { --dialog-width: 308px; }
-  .dialog[data-page="boost"] { --dialog-tone: var(--gold); }
-  .everyday[data-boost-cooling] .dialog[data-page="boost"] { --dialog-tone: var(--cool); }
+  .dialog[data-page="boost"] { --dialog-tone: var(--boost-color); }
+  .everyday[data-boost-cooling] .dialog[data-page="boost"] { --dialog-tone: var(--velair-everyday-boost-color, var(--cool)); }
   .dialog[data-page="pause"] { --dialog-tone: var(--gold); }
   .dialog-header {
     flex: none;

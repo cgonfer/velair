@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](shared-climate-supply.md) · [Español](share
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.11 |
-| Ultima sincronizzazione | 2026-12-14 |
+| Versione di riferimento | 1.9.3-beta.15 |
+| Ultima sincronizzazione | 2026-12-21 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -161,7 +161,7 @@ Uno spegnimento manuale più recente ha la precedenza su un salvataggio o una ri
 
 Un interruttore non disponibile o un comando fallito viene mostrato nell’alimentazione. I tentativi di invio sono limitati e non si ripetono a ogni aggiornamento del sensore. L’accettazione di un comando da parte di Home Assistant non dimostra il funzionamento fisico dell’apparecchio.
 
-Le alimentazioni importate sono disabilitate e sospese. Verifica l’uscita, le stanze e le fonti della richiesta, abilita l’alimentazione, salva e riprendi esplicitamente il controllo automatico quando opportuno. I backup che includono fonti della richiesta configurate usano il modello portatile 34.
+Le alimentazioni importate sono disabilitate e sospese. Verifica l’uscita, le stanze e le fonti della richiesta, abilita l’alimentazione, salva e riprendi esplicitamente il controllo automatico quando opportuno. I backup che includono fonti della richiesta configurate usano il modello portatile 34 o il modello 35 se includono anche una zona con allineamento degli incrementi di temperatura impostato su **Zero**.
 
 <a id="supply-correction-notices"></a>
 ## Avvisi di correzione dell’alimentazione

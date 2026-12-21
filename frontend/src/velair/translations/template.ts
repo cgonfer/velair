@@ -1435,6 +1435,18 @@ export const translationTemplate = {
 
   "externalChangePolicySaved": "",
 
+  "targetTempStepAlignment": "",
+
+  "targetTempStepAlignmentHelp": "",
+
+  "targetTempStepAlignmentMinimum": "",
+
+  "targetTempStepAlignmentZero": "",
+
+  "targetTempStepAlignmentConfirm": "",
+
+  "targetTempStepAlignmentSaved": "",
+
   "targetTempStepFallback": "",
 
   "targetTempStepFallbackDescription": "",
@@ -3926,6 +3938,13 @@ export const translationTemplate = {
 
   "waiting": "",
 
+  "zoneExpandAll": "",
+  "zoneCollapseAll": "",
+  "zoneReorder": "",
+  "zoneOrderDone": "",
+  "zoneBehavior": "",
+  "zoneCompareExamples": "",
+  "zoneBrakingSummary": "",
   "zoneOrder": "",
 
   "zonesManaged": "",

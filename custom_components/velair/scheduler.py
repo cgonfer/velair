@@ -169,6 +169,7 @@ from .temperature import (
     CELSIUS,
     FAHRENHEIT,
     absolute_temperature,
+    aligned_temperature_limits,
     snap_temperature_to_step,
     state_temperature_unit,
     temperature_delta,
@@ -555,7 +556,7 @@ class VelairScheduler:
             old_zones = committed.get("zones", {})
             authority_fields = ("enabled", "execution", "schedule", "template_links",
                                 "preconditioning", "override", "pauses",
-                                "target_range_modes", "target_range_reference")
+                                "target_range_modes", "target_range_reference", "target_temp_step_alignment")
             entities = {entity for entity in set(old_zones) | set(self._data["zones"])
                         if entity not in old_zones or entity not in self._data["zones"]
                         or any(old_zones[entity].get(key) != self._data["zones"][entity].get(key)
@@ -1316,20 +1317,36 @@ class VelairScheduler:
                     raise ValueError(
                         "Group delivery members must use the same temperature step when reported. "
                         f"Steps in {group_unit}: {reported}")
-                if nonempty:
-                    minimums = [absolute_temperature(self._physical_climate_manager.temperature_limits(member)[0],
-                                self._physical_climate_manager.temperature_unit(member), group_unit) for member in members]
-                    if any(not math.isclose((minimum - minimums[0]) / nonempty[0], round((minimum - minimums[0]) / nonempty[0]), abs_tol=1e-6) for minimum in minimums):
-                        grids = "; ".join(f"{member}: {minimum:.12g}" for member, minimum in zip(members, minimums))
-                        raise ValueError(
-                            "Group delivery members have incompatible temperature steps: their minimum temperatures "
-                            f"do not align on the shared step {nonempty[0]:.12g} {group_unit}. "
-                            f"Minimum temperatures in {group_unit}: {grids}")
+                self._validate_group_alignment(key, candidate["zones"][key])
             self._validate_configuration_resources(candidate)
             validate_preconditioning_dependencies(candidate["zones"])
         finally:
             self._climate_manager = previous_manager
             self._data = previous_data
+
+    def _validate_group_alignment(self, entity_id, zone):
+        """A group uses one alignment for all of its delivery members."""
+        manager = self._physical_climate_manager
+        members = self.physical_members(entity_id)
+        if zone.get("target_temp_step_alignment") == "zero":
+            aligned_temperature_limits(
+                *self._climate_manager.temperature_limits(entity_id),
+                self.get_temperature_step(entity_id, zone_config=zone), "zero",
+            )
+            return
+        if not any(manager.temperature_step(member) is not None for member in members):
+            return
+        unit = self._climate_manager.temperature_unit(entity_id)
+        step = self.get_temperature_step(entity_id, zone_config=zone)
+        minimums = [absolute_temperature(manager.temperature_limits(member)[0],
+                    manager.temperature_unit(member), unit) for member in members]
+        if any(not math.isclose((minimum - minimums[0]) / step, round((minimum - minimums[0]) / step),
+                                abs_tol=1e-6) for minimum in minimums):
+            grids = "; ".join(f"{member}: {minimum:.12g}" for member, minimum in zip(members, minimums))
+            raise ValueError(
+                "Group delivery members have incompatible temperature steps: their minimum temperatures "
+                f"do not align on the shared step {step:.12g} {unit}. "
+                f"Minimum temperatures in {unit}: {grids}")
 
     async def async_set_room_group(self, group, expected_revision, source_entity_id=None):
         """Persist one group using a serialized ownership transition."""
@@ -2577,17 +2594,16 @@ class VelairScheduler:
         # registering expectations, contexts, receipts or service calls.
         if entity_id in self._data.get("room_groups", {}):
             members = self._climate_manager.members(entity_id)
-            constraints = [(self._physical_climate_manager.temperature_unit(member),
-                *self._physical_climate_manager.temperature_limits(member),
-                self._physical_climate_manager.temperature_step(member)) for member in members]
+            manager = self._physical_climate_manager
+            constraints = [(member, manager.temperature_unit(member)) for member in members]
             for variant in frames.values():
                 for frame in variant:
                     values = ([frame["applied_temperature"]] if reference is None else
                               [frame["applied_target_temp_low"], frame["applied_target_temp_high"]])
-                    for unit, member_minimum, member_maximum, member_step in constraints:
+                    for member, unit in constraints:
                         for value in values:
                             converted = absolute_temperature(value, context["temperature_unit"], unit)
-                            normalized = snap_temperature_to_step(converted, member_minimum, member_maximum, member_step) if member_step else max(member_minimum, min(member_maximum, converted))
+                            normalized = manager.normalize_target_temperature(member, converted)
                             if not math.isclose(absolute_temperature(normalized, unit, context["temperature_unit"]), value, abs_tol=.000001):
                                 raise ValueError("Group example is not compatible with every delivery member's temperature grid")
         candidates = self._schedule_projection.candidates | set(self._room_sensor_assist_states)
@@ -3275,10 +3291,14 @@ class VelairScheduler:
         return self._next_event_by_entity.get(entity_id)
 
     def get_temperature_limits(self, entity_id: str) -> tuple[float, float]:
-        """Return the target temperature range for one managed climate."""
+        """Expose usable endpoints to all calculations that start at the minimum."""
         entity_id = self.owner_for_entity(entity_id)
         self.ensure_managed_entity(entity_id)
-        return self._climate_manager.temperature_limits(entity_id)
+        limits = self._climate_manager.temperature_limits(entity_id)
+        alignment = self._data["zones"][entity_id].get("target_temp_step_alignment", "minimum")
+        if alignment == "minimum":
+            return limits
+        return aligned_temperature_limits(*limits, self.get_temperature_step(entity_id), alignment)
 
     def _normalize_preconditioning_for_entity(
         self, entity_id: str, raw_data: object
@@ -3495,7 +3515,7 @@ class VelairScheduler:
         )
         return normalized
 
-    def get_temperature_step(self, entity_id: str) -> float | None:
+    def get_temperature_step(self, entity_id: str, *, zone_config=None) -> float:
         """Return the published, last-known, configured, or default target step."""
         entity_id = self.owner_for_entity(entity_id)
         self.ensure_managed_entity(entity_id)
@@ -3503,8 +3523,8 @@ class VelairScheduler:
             step = self._climate_manager.temperature_step(entity_id)
             if isinstance(step, int | float) and math.isfinite(step) and step > 0:
                 return float(step)
-        zone = self._data["zones"][entity_id]
-        minimum, maximum = self.get_temperature_limits(entity_id)
+        zone = self._data["zones"][entity_id] if zone_config is None else zone_config
+        minimum, maximum = self._climate_manager.temperature_limits(entity_id)
         for key in ("last_reported_target_temp_step", "target_temp_step_override"):
             fallback = zone.get(key)
             if (
@@ -3585,20 +3605,22 @@ class VelairScheduler:
     def ensure_temperature_in_limits(self, entity_id: str, temperature: float) -> None:
         """Raise if a temperature is outside a climate entity range."""
         entity_id = self.owner_for_entity(entity_id)
-        min_temperature, max_temperature = self.get_temperature_limits(entity_id)
+        self.ensure_managed_entity(entity_id)
+        min_temperature, max_temperature = self._climate_manager.temperature_limits(entity_id)
         if temperature < min_temperature or temperature > max_temperature:
             raise ValueError(
                 f"Temperature must be between {min_temperature:g} and {max_temperature:g}"
             )
 
     def normalize_target_temperature(
-        self, entity_id: str, temperature: float
+        self, entity_id: str, temperature: float, *, zone_config=None,
     ) -> float:
-        """Return a target snapped to Home Assistant's minimum-anchored grid."""
+        """Snap to the committed or proposed zone grid within physical limits."""
         entity_id = self.owner_for_entity(entity_id)
-        minimum, maximum = self.get_temperature_limits(entity_id)
+        self.ensure_managed_entity(entity_id)
+        minimum, maximum = self._climate_manager.temperature_limits(entity_id)
         value = float(temperature)
-        step = self.get_temperature_step(entity_id)
+        step = self.get_temperature_step(entity_id, zone_config=zone_config)
         tolerance = step / 2 if step is not None else 0.0
         if not math.isfinite(value) or value < minimum - tolerance or value > maximum + tolerance:
             raise ValueError(
@@ -3606,6 +3628,10 @@ class VelairScheduler:
             )
         if step is None:
             return round(max(minimum, min(maximum, value)), 6)
+        zone = self._data["zones"][entity_id] if zone_config is None else zone_config
+        minimum, maximum = aligned_temperature_limits(
+            minimum, maximum, step, zone.get("target_temp_step_alignment", "minimum")
+        )
         return snap_temperature_to_step(value, minimum, maximum, step)
 
     async def async_update_zone_target_temp_step_override(
@@ -3617,7 +3643,7 @@ class VelairScheduler:
         entity_id = self.owner_for_entity(entity_id)
         self.ensure_managed_entity(entity_id)
         value = float(target_temp_step)
-        minimum, maximum = self.get_temperature_limits(entity_id)
+        minimum, maximum = self._climate_manager.temperature_limits(entity_id)
         if (
             not math.isfinite(value)
             or value < 0.001
@@ -3665,7 +3691,7 @@ class VelairScheduler:
         return zone["target_temp_step_override"]
 
     def _snap_blocks_for_entity(
-        self, entity_id: str, blocks: list[ScheduleBlock]
+        self, entity_id: str, blocks: list[ScheduleBlock], *, zone_config=None,
     ) -> list[ScheduleBlock]:
         """Snap set-temperature blocks when they become entity-bound."""
         snapped: list[ScheduleBlock] = []
@@ -3675,7 +3701,7 @@ class VelairScheduler:
                 for key in ("temperature", ATTR_TARGET_TEMP_LOW, ATTR_TARGET_TEMP_HIGH):
                     if key in next_block:
                         next_block[key] = self.normalize_target_temperature(
-                            entity_id, float(next_block[key])
+                            entity_id, float(next_block[key]), zone_config=zone_config
                         )
                 if (
                     ATTR_TARGET_TEMP_LOW in next_block
@@ -3973,10 +3999,11 @@ class VelairScheduler:
                     isinstance(state.attributes.get(key), bool) for key in reference
                 ):
                     raise ValueError("A valid current equipment target is required for a relative Boost")
-                minimum, maximum = self.get_temperature_limits(entity_id)
+                minimum, maximum = self._climate_manager.temperature_limits(entity_id)
                 relative_result = resolve_relative_boost(
                     reference, temperature_offset, minimum, maximum,
                     self.get_temperature_step(entity_id),
+                    alignment=self._data["zones"][entity_id].get("target_temp_step_alignment", "minimum"),
                 )
                 normalized_target = relative_result.target
             else:
@@ -5083,6 +5110,48 @@ class VelairScheduler:
         from .target_policy_review import build_policy_review
         return build_policy_review(self, entity_id, target_range_modes, expected_revision, corrections)[1]
 
+    async def async_update_zone_target_temp_step_alignment(
+        self, entity_id: str, target_temp_step_alignment: str, expected_revision: int,
+    ) -> None:
+        """Realign zone-owned targets in the same transaction as the policy."""
+        from .models import validate_target_temp_step_alignment
+
+        requested_entity_id = entity_id
+        entity_id = self.owner_for_entity(entity_id)
+        self.ensure_managed_entity(entity_id)
+        alignment = validate_target_temp_step_alignment(target_temp_step_alignment)
+        async with self._profile_mutation_lock:
+            self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
+            if expected_revision != self._data.get("configuration_revision", 0):
+                raise ConfigurationResourceError("revision_conflict", "Configuration changed; reload before saving")
+            if self._data["zones"][entity_id].get("target_temp_step_alignment", "minimum") == alignment:
+                return
+            candidate = deepcopy(self._data)
+            zone = candidate["zones"][entity_id]
+            if alignment == "zero":
+                zone["target_temp_step_alignment"] = alignment
+            else:
+                zone.pop("target_temp_step_alignment", None)
+            if entity_id in candidate.get("room_groups", {}):
+                self._validate_group_alignment(entity_id, zone)
+            # Normal validation writes back independent days only. A day can
+            # also mix a preset with local blocks, or bind local targets to
+            # shared hours. Keep those references and realign only local data.
+            for destination, source in destinations(candidate):
+                if destination["entity_id"] != entity_id:
+                    continue
+                for day, blocks in source["schedule"].items():
+                    if any("preset_key" in block for block in blocks):
+                        source["schedule"][day] = self._snap_blocks_for_entity(
+                            entity_id, blocks, zone_config=zone,
+                        )
+                for link in source.get("template_links", {}).values():
+                    for slot, binding in link.get("bindings", {}).items():
+                        link["bindings"][slot] = self._snap_blocks_for_entity(
+                            entity_id, [binding], zone_config=zone,
+                        )[0]
+            await self._async_commit_configuration(candidate, expected_revision, allow_room_assist_stop=True)
+
     async def async_update_zone_range_reference(self, entity_id, target_range_reference, expected_revision):
         """Persist the shared thermal reference before retiring runtime intent."""
         requested_entity_id = entity_id
@@ -5117,8 +5186,14 @@ class VelairScheduler:
     def _resolved_resource_week(self, data, entity_id, zone, *, validate=False):
         schedule = self._raw_resource_week(data, zone, validate=validate)
         references = bool(zone.get("template_links")) or any("preset_key" in block for blocks in zone.get("schedule", {}).values() for block in blocks)
-        if not validate and not references:
+        zero_aligned = data["zones"][entity_id].get("target_temp_step_alignment") == "zero"
+        if not validate and not references and not zero_aligned:
             return schedule
+        if zero_aligned:
+            aligned_temperature_limits(
+                *self._climate_manager.temperature_limits(entity_id),
+                self.get_temperature_step(entity_id, zone_config=data["zones"][entity_id]), "zero",
+            )
         validate = validate or references
         for day, raw in schedule.items():
             schedule[day] = self._adapt_resource_blocks(entity_id, raw, validate=validate, zone_config=data["zones"].get(entity_id, {}))
@@ -5164,7 +5239,7 @@ class VelairScheduler:
             for block in blocks:
                 if block.get("hvac_mode") and supported_modes and block["hvac_mode"] not in supported_modes:
                     raise ValueError(f"HVAC mode {block['hvac_mode']} is not supported by {entity_id}")
-        return self._snap_blocks_for_entity(entity_id, blocks)
+        return self._snap_blocks_for_entity(entity_id, blocks, zone_config=zone_config)
 
     @measure_save_phase("validation")
     def _validate_configuration_resources(self, data):
@@ -5240,7 +5315,10 @@ class VelairScheduler:
             if isinstance(presets, list):
                 presets = [preset_schedule_input(preset) for preset in presets]
             comparable = {
-                "zones": {entity: {field: deepcopy(zone[field]) for field in ("schedule", "template_links", "target_range_modes", "target_range_reference") if field in zone} for entity, zone in data["zones"].items()},
+                "zones": {entity: {field: deepcopy(zone[field]) for field in (
+                    "schedule", "template_links", "target_range_modes", "target_range_reference",
+                    "target_temp_step_alignment",
+                ) if field in zone} for entity, zone in data["zones"].items()},
                 "profiles": deepcopy(data.get("profiles", [])),
                 "templates": deepcopy(data.get("templates", [])),
                 "block_presets": presets,
@@ -5326,6 +5404,12 @@ class VelairScheduler:
         old_requested, new_requested = requested_weeks(previous), requested_weeks(candidate)
         policy_changed = {entity for entity in candidate["zones"] if candidate["zones"][entity].get("target_range_modes") != self._data["zones"][entity].get("target_range_modes")}
         reference_changed = {entity for entity in candidate["zones"] if candidate["zones"][entity].get("target_range_reference") != self._data["zones"][entity].get("target_range_reference")}
+        alignment_changed = {
+            entity for entity, zone in candidate["zones"].items()
+            if zone.get("target_temp_step_alignment", "minimum")
+            != self._data["zones"][entity].get("target_temp_step_alignment", "minimum")
+        }
+        reference_changed.update(alignment_changed)
         policy_changed.update(reference_changed)
         affected.update(policy_changed)
         lock_targets = set(affected)
@@ -5337,6 +5421,11 @@ class VelairScheduler:
             deferred_entities = policy_changed if allow_room_assist_stop else set()
             async def commit_serialized():
                 nonlocal events, automatic_actions
+                for entity in alignment_changed:
+                    now = dt_util.now()
+                    if (_is_boost_override(self._get_active_zone_override(entity, now))
+                            or self._manual_control_status(entity, now) is not None):
+                        raise ValueError("End Boost or manual adjustment before changing temperature step alignment")
                 self._validate_configuration_resources(candidate)
                 automatic_actions = []
                 if policy_changed:
@@ -5349,7 +5438,8 @@ class VelairScheduler:
                     if not any(action["entity_id"] == entity for action in automatic_actions))
                 events = {entity: self.get_active_target_event(entity) for entity in affected}
                 # Keep runtime zone dictionaries live across an awaited storage save.
-                configuration_fields = ("schedule", "template_links", "day_layout_key", "target_range_modes", "target_range_reference")
+                configuration_fields = ("schedule", "template_links", "day_layout_key", "target_range_modes",
+                                        "target_range_reference", "target_temp_step_alignment")
                 library_fields = ("block_presets", "templates", "profiles", "configuration_revision")
                 for entity, zone in self._data["zones"].items():
                     for field in configuration_fields:
@@ -7837,7 +7927,7 @@ class VelairScheduler:
                     )
                     self.ensure_blocks_in_temperature_limits(entity_id, blocks, zone_config=zone)
                     zone["schedule"][weekday] = self._snap_blocks_for_entity(
-                        entity_id, blocks
+                        entity_id, blocks, zone_config=zone
                     )
             zones = validated_zones
         if profiles is not None:
@@ -9042,6 +9132,8 @@ class VelairScheduler:
                    zone.get("target_range_modes"), zone.get("target_range_reference"), mode,
                    tuple(sorted(group.get("members", []))), group.get("temperature_entity_id"),
                    group.get("delivery_mode"), group.get("delivery_entity_id"))
+        if zone.get("target_temp_step_alignment") == "zero":
+            payload += ("zero",)
         return hashlib.sha256(repr(payload).encode()).hexdigest()
 
     @callback
@@ -9126,7 +9218,7 @@ class VelairScheduler:
         return (globals_.get("mode"), zone.get("enabled"), zone.get("execution"), config,
                 zone.get("override"), zone.get("pauses"), profile_key, behavior, week,
                 mode if profile_key is not None or episode else None, episode_key,
-                zone.get("target_range_modes"), zone.get("target_range_reference"),
+                zone.get("target_range_modes"), zone.get("target_range_reference"), zone.get("target_temp_step_alignment"),
                 tuple(sorted(group.get("members", []))), group.get("temperature_entity_id"),
                 group.get("delivery_mode"), group.get("delivery_entity_id"))
 
@@ -10104,7 +10196,7 @@ class VelairScheduler:
         temperature = _state_target_temperature(state)
         if temperature is None:
             return None
-        minimum, maximum = self.get_temperature_limits(entity_id)
+        minimum, maximum = self._climate_manager.temperature_limits(entity_id)
         if minimum <= temperature <= maximum:
             return temperature
         _LOGGER.debug(
@@ -10133,7 +10225,7 @@ class VelairScheduler:
             return None
         if not math.isfinite(low) or not math.isfinite(high):
             return None
-        minimum, maximum = self.get_temperature_limits(entity_id)
+        minimum, maximum = self._climate_manager.temperature_limits(entity_id)
         if minimum <= low <= high <= maximum:
             return low, high
         _LOGGER.debug(

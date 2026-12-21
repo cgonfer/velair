@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](temperature-units.md) · [Españo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.1 |
-| Ostatnia synchronizacja | 2026-10-11 |
+| Wersja odniesienia | 1.9.3-beta.15 |
+| Ostatnia synchronizacja | 2026-12-21 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -27,7 +27,19 @@ Podczas pierwszej konfiguracji Velair tworzy harmonogramy, wbudowane szablony, p
 
 Temperatury docelowe są sprawdzane względem minimum, maksimum i efektywnego kroku temperatury każdej zarządzanej encji klimatu. Velair bezpośrednio wykorzystuje `target_temp_step`, jeśli Home Assistant udostępnia ten atrybut. W przeciwnym razie w Ustawieniach pokazuje efektywną wartość zastępczą: ostatni prawidłowy krok zgłoszony przez encję, zapisaną ręcznie wartość dla strefy albo `1`, jeśli nie ma żadnej z nich. Możesz ustawić rzeczywisty krok urządzenia. Zapisanie go przy brakującym atrybucie usuwa zapamiętany odczyt, nie zmieniając reguł harmonogramu. Kolejny prawidłowy odczyt ma pierwszeństwo i zostaje ponownie zapamiętany. Dzięki temu niestabilna encja nie unieważni istniejących harmonogramów z wartościami dziesiętnymi przez samo pominięcie atrybutu.
 
-Siatka dozwolonych temperatur docelowych zaczyna się od minimalnej temperatury publikowanej przez encję, a nie od zera. Pozwala to zachować rzeczywiste nastawy urządzenia w obu jednostkach, także gdy minimum nie jest dokładną wielokrotnością kroku.
+<a id="temperature-step-alignment"></a>
+## Punkt odniesienia kroku temperatury
+
+Otwórz **Ustawienia → Urządzenia klimatyczne i grupy** i znajdź termostat lub grupę pomieszczeń. Ustawienie **Punkt odniesienia kroku temperatury** pojawia się, gdy obie opcje dają różne temperatury docelowe. Porównaj przykłady z wartościami akceptowanymi przez termostat.
+
+| Punkt odniesienia | Przykład dla minimum 44,6 °F i kroku 0,5 °F |
+| --- | --- |
+| **Minimum urządzenia** (domyślnie) | 67,6 → 68,1 → 68,6 °F |
+| **Zero** | 67,5 → 68 → 68,5 °F |
+
+Pozostaw **Minimum urządzenia**, jeśli temperatury docelowe są już prawidłowe. Wybierz **Zero**, jeśli w tym przykładzie termostat akceptuje całe i połówkowe wartości stopni, ale Velair zmienia 68 °F na 68,1 °F. Wielkość kroku pozostaje taka sama. Obie opcje uwzględniają ograniczenia urządzenia. Przy opcji **Zero** pierwszą dostępną temperaturą docelową jest tutaj 45 °F.
+
+Przed zmianą zakończ aktywne wzmocnienie lub regulację ręczną. Po potwierdzeniu Velair dostosuje temperatury docelowe w harmonogramach i profilach strefy do najbliższych obsługiwanych wartości. Wspólne szablony i presety są dostosowywane przy każdym użyciu bez zmiany oryginałów. W grupie pomieszczeń wszystkie urządzenia odbierające polecenia mają ten sam punkt odniesienia. Po powrocie do poprzedniego ustawienia Velair zastosuje je do bieżących temperatur docelowych. Jeśli chcesz dokładnie odtworzyć pierwotne wartości, najpierw wyeksportuj konfigurację.
 
 <a id="existing-stored-data"></a>
 ## Istniejące zapisane dane

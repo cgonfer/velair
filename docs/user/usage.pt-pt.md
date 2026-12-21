@@ -8,7 +8,7 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.14 |
+| Versão de referência | 1.9.3-beta.15 |
 | Última sincronização | 2026-12-21 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
@@ -182,7 +182,11 @@ Cada termóstato afetado mostra um indicador violeta de Regresso planeado quando
 
 As informações de preparação são separadas desse indicador de autoridade: cada equipamento pode mostrar seu estado de espera, preparação, alvo atingido, suspensão, indisponibilidade ou ação apenas na chegada, início estimado, alvo de chegada e motivo relevante mesmo quando ainda segue Ausente. Estimativas ausentes não são substituídas por horários inventados. Regressos inativos não mantêm uma prévia futura de preparação.
 
+Em **Definições → Dispositivos de climatização e grupos**, as linhas aparecem inicialmente recolhidas. Selecione vários nomes para ver as definições em simultâneo ou utilize **Expandir todos** e **Recolher todos**. A opção **Passos da travagem Elevada** aparece quando o Room Assist está ativado nessa zona. Selecione **Reordenar** para arrastar as linhas pelas pegas ou movê-las com as setas. O Velair guarda cada movimento. Ao selecionar **Concluído**, as linhas que estavam abertas voltam a expandir-se.
+
 Quando um termóstato gerido não publica `target_temp_step`, a sua linha em **Definições** mostra **Degrau** (incremento de temperatura). O Velair usa `1` por predefinição e permite informar o incremento positivo real do aparelho. Ele memoriza o último incremento válido informado pelo Home Assistant, para que uma entidade que deixe de publicá-lo não invalide temperaturas-alvo decimais existentes. Um incremento publicado no momento sempre tem prioridade. Guardar um valor manual enquanto o atributo está ausente substitui o valor memorizado como alternativa. Se a entidade voltar a publicar um incremento, o Velair memoriza essa nova escala, embora a alternativa manual continue armazenada.
+
+Se o termóstato aceitar 68 °F, mas o Velair alterar esse valor para 68,1 °F, selecione **Comparar exemplos** em **Alinhamento do incremento de temperatura** em **Definições → Dispositivos de climatização e grupos**. **Mínimo do dispositivo** mantém o comportamento atual. **Zero** usa múltiplos do mesmo incremento. O seletor só aparece quando os resultados são diferentes. Consulte [Alinhamento do incremento de temperatura](temperature-units.pt-pt.md#temperature-step-alignment).
 
 A secção **Diagnóstico** do painel fornece uma visão apenas de leitura do agendador e de cada zona, um histórico limitado à execução atual e um relatório JSON com dados sensíveis removidos para anexar a relatos de problemas. Não adiciona consultas periódicas nem depende do Recorder. No computador, as colunas do registo de execução podem ser redimensionadas durante a sessão atual; as suas larguras voltam aos valores predefinidos quando o painel é recarregado e nunca são persistidas. No telemóvel, os mesmos eventos usam um layout compacto e responsivo em vez dos controlos de redimensionamento.
 
@@ -337,6 +341,7 @@ Equipamentos adaptativos elegíveis têm pontos coloridos individuais de prepara
 
 No editor de cartões do Velair, escolha **Termóstato: utilização diária**. Cada uma das cinco secções resume as escolhas atuais. Abrir uma secção fecha a anterior. Comece por **Termostatos neste cartão** para selecionar e ordenar os termóstatos.
 Use **Controlos e comportamento** para definir permissões, botões de temperatura e ações. Em **Informação e indicadores**, escolha o que mostrar e organize os ícones no fim da secção. **Programação** e **Aspeto** permitem configurar a linha temporal, o próximo evento, o fundo e o rodapé.
+Para fontes e cores, consulte [Personalizar o cartão «Utilização diária» com card-mod](#styling-everyday-with-card-mod).
 
 O primeiro da lista abre por predefinição. Com dois ou mais, a lista ocupa
 uma linha com deslocamento por predefinição. Quando os nomes não cabem na linha, o termóstato
@@ -350,7 +355,7 @@ controlos ou a linha do próximo evento para alternar um termóstato de cada vez
 Um toque aciona o controlo e um gesto vertical desloca o painel. Com o rato,
 mantenha premido o botão esquerdo sobre a temperatura-alvo ou as leituras e
 arraste para o lado. O termóstato muda quando largar o botão. Quando há apenas
-um termóstato, o nome fica centrado acima da temperatura-alvo.
+um termóstato, o nome fica centrado acima da temperatura-alvo por predefinição. Se o painel já mostrar o nome da divisão, desative **Mostrar nome do termóstato** em **Termostatos neste cartão** (`everyday_show_name: false`). O cartão mantém o nome personalizado e mostra sempre o seletor quando adicionar um segundo termóstato.
 
 Se o arranque demorar, o cartão mostra **A ligar ao Velair…**. Depois de carregar a programação, aguarda até oito segundos até que o primeiro termóstato do cartão informe o estado. Um termóstato desligado já conta como pronto.
 
@@ -359,7 +364,7 @@ Se um termóstato estiver indisponível, ainda é possível selecionar outra div
 Com dois ou mais termóstatos, ative **Mostrar atividade junto aos nomes dos
 termóstatos** para ver quais estão a aquecer, arrefecer ou em repouso. Os
 pontos seguem a mesma atividade comunicada que determina o halo da temperatura.
-O aquecimento e o pré-aquecimento aparecem a laranja, o arrefecimento a azul
+Por predefinição, o aquecimento e o pré-aquecimento aparecem a laranja, o arrefecimento a azul
 e o repouso a cinzento. Um ponto só com contorno indica um termóstato desligado
 ou indisponível.
 
@@ -460,7 +465,7 @@ Quando estiver disponível um novo reforço, **Abrir Reforço** abre o diálogo 
 **Abrir Reforço rápido no cartão** mostra a temperatura proposta e a duração editável abaixo dos controlos do termóstato. Escolha como **Aplicar alterações**.
 
 - **Manualmente** é a opção predefinida. Toque em **+** e **−** para ajustar a temperatura proposta e depois em **Aplicar** para confirmar ou **Descartar** para voltar à temperatura-alvo atual.
-- **Automaticamente** envia uma única alteração, por predefinição seis segundos após o último ajuste. Em **Espera antes de aplicar (segundos)**, introduza um número inteiro igual ou superior a 3. Mantenha o painel do Home Assistant aberto até ao fim da contagem decrescente. A contagem para enquanto arrasta a barra deslizante ou edita um campo de duração. O círculo em **Anular** mostra o tempo restante. Toque na temperatura-alvo ou prima **Esc** para minimizar o painel sem interromper a contagem. A temperatura proposta continua visível com a hora de fim proposta ou **Manual ∞**. Toque no resumo para reabrir o painel sem reiniciar a contagem. Para cancelar, toque em **Anular** ou reponha os dois valores originais antes de a contagem terminar. Abrir o painel por si só nunca inicia um Reforço.
+- **Automaticamente** envia uma única alteração, por predefinição seis segundos após o último ajuste. Em **Espera antes de aplicar (segundos)**, introduza um número inteiro igual ou superior a 3. Mantenha o painel do Home Assistant aberto até ao fim da contagem decrescente. A contagem para enquanto arrasta a barra deslizante ou edita um campo de duração. O círculo em **Aplicar** mostra o tempo restante. Toque em **Aplicar** para confirmar imediatamente ou em **Anular** para cancelar. Os dois botões continuam disponíveis com o painel minimizado. Toque na temperatura-alvo ou prima **Esc** para minimizar o painel sem interromper a contagem. A temperatura proposta continua visível com a hora de fim proposta ou **Manual ∞**. Toque no resumo para reabrir o painel sem reiniciar a contagem. Repor os dois valores originais também cancela a alteração pendente. Abrir o painel por si só nunca inicia um Reforço.
 
 Enquanto o cartão estiver aberto, cada termóstato mantém a sua alteração pendente. Mudar de divisão ou abrir outro controlo mantém a contagem em curso. Ao chegar a zero, o Velair aplica a alteração ao termóstato original. Com confirmação manual, volte a esse termóstato para **Aplicar** ou **Descartar** a alteração. Se o termóstato entrar ou sair de um grupo de divisão ou se os membros do grupo mudarem, o cartão descarta a alteração pendente. Reordenar os mesmos membros preserva a alteração e a contagem.
 Abrir **Controlos → Reforço** recupera a temperatura e o temporizador pendentes quando compatíveis. Fechar a janela mantém o ajuste rápido. Confirmar outra ação para esse termóstato substitui a alteração pendente.
@@ -475,7 +480,7 @@ Com **Automaticamente** ou ∞ ativo, pode continuar a tocar em **+** e **−** 
 
 Em **Apresentação**, **Sobreposição** mantém o comportamento anterior e cobre temporariamente as leituras e a linha temporal. Escolha **Expansível** para manter ambas visíveis. Toque na temperatura-alvo para abrir o Reforço rápido sem alterar o alvo. Toque novamente ou prima **Esc** para minimizar o painel. Se escolheu **Manualmente** e tem alterações por guardar, o cartão mantém o alvo atual acima de um botão **Pendente** com a temperatura proposta e a duração ou ∞. Ao alterar apenas a temperatura de um Reforço ativo, a duração corresponde ao tempo restante. Se a duração for inválida, aparece **Alterações pendentes**. Toque no botão para rever e aplicar ou descartar a alteração.
 
-Com **Expansível** ou **Automaticamente**, defina **Fechar após inatividade** para 5, 10, 15 ou 30 segundos, ou **Nunca**. O valor predefinido é 10 segundos. A contagem decorre quando a proposta é válida e não há alterações pendentes. Fica em pausa enquanto escreve ou arrasta a barra deslizante. Mesmo com **Nunca**, o painel minimiza-se após uma alteração automática bem-sucedida. Fechar o painel mantém o Reforço aplicado em curso.
+Com **Expansível** ou **Automaticamente**, introduza um número inteiro de 1 a 300 segundos em **Fechar após inatividade**. O valor predefinido é 10 segundos. Selecione **Nunca** para desativar o temporizador. Ao desmarcar **Nunca**, o valor volta a ser 10 segundos. A contagem decorre quando a proposta é válida e não há alterações pendentes. Fica em pausa enquanto escreve ou arrasta a barra deslizante. Mesmo com **Nunca**, o painel minimiza-se após uma alteração automática bem-sucedida. Fechar o painel mantém o Reforço aplicado em curso.
 
 Defina a **Duração inicial** em horas e minutos para este cartão. Quando ∞ é a opção predefinida, **Duração predefinida do temporizador** define o tempo proposto ao voltar ao temporizador. Cada novo temporizador começa com a duração configurada. Por predefinição, é uma hora. O cartão mantém o valor inicial dentro dos limites sem o arredondar para um passo. Por exemplo, pode começar com 45 minutos e um passo de 10 minutos.
 
@@ -544,6 +549,58 @@ no tema ativo. Os blocos programados e de Reforço usam os mesmos intervalos de 
 
 O resumo do próximo evento mostra quando termina o ajuste temporário e o que
 o Velair prevê aplicar nesse momento, quando é possível determinar o resultado.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### Personalizar o cartão «Utilização diária» com card-mod
+
+Pode alterar a tipografia e as cores de um único cartão «Utilização diária» sem mudar o tema do painel. Para usar estes exemplos, instale e carregue o [card-mod](https://github.com/thomasloven/lovelace-card-mod) no Home Assistant. O Velair funciona sem ele.
+
+**Facilite a leitura no telemóvel.** Abra o editor de código do cartão. Se o cartão já existir, copie apenas a secção `card_mod`, com a mesma indentação de `view`. Para um cartão novo, substitua `climate.living_room` pelo identificador do seu termóstato.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+As leituras atuais ficam maiores e a fonte da temperatura-alvo fica mais fina. `10cqi` corresponde a 10% da largura interna do cartão. A função `clamp()` mantém o tamanho entre 28 e 42 pixels. Para um termóstato com duas temperaturas-alvo, experimente primeiro omitir `target-size` para manter a apresentação compacta do intervalo.
+
+**Combine as cores com a paleta do painel.** Use uma cor fixa para cada atividade e deixe o Home Assistant escolher a cor das ações quando mudar de tema.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Para combinar os exemplos, cole as linhas das cores dentro do primeiro bloco `ha-card { ... }`. Use apenas uma chave `card_mod` por cartão. Adicione da mesma forma qualquer variável da tabela, terminando cada linha com um ponto e vírgula. Remova uma linha para repor o valor predefinido. Depois de alterar os tamanhos de texto ou as cores, verifique a coluna mais estreita do painel e os temas claro e escuro.
+
+| Variável | O que altera |
+| --- | --- |
+| `--velair-everyday-name-size` | Tamanho da fonte do nome da divisão no título ou dos nomes no seletor de termóstatos |
+| `--velair-everyday-name-weight` | Espessura da fonte desses nomes |
+| `--velair-everyday-target-size` | Tamanho dos números da temperatura-alvo, incluindo os dois valores de um intervalo. A unidade acompanha esse tamanho |
+| `--velair-everyday-target-weight` | Espessura da fonte da temperatura-alvo e da unidade |
+| `--velair-everyday-target-color` | Cor normal da temperatura-alvo. A pré-visualização do Reforço rápido usa a cor do Reforço |
+| `--velair-everyday-reading-size` | Tamanho das leituras atuais de temperatura e humidade e dos indicadores nas linhas de informação |
+| `--velair-everyday-heat-color` | Halo de aquecimento, pontos de atividade e ícones de aquecimento e temperatura |
+| `--velair-everyday-cool-color` | Halo de arrefecimento, pontos de atividade e ícones de arrefecimento e humidade |
+| `--velair-everyday-boost-color` | Indicadores de Reforço, pré-visualização do Reforço rápido, barra deslizante, contagem decrescente e cor predefinida do Reforço na linha temporal |
+| `--velair-everyday-accent-color` | Destaques das ações, como a tonalidade do botão **Aplicar** e o ícone do próximo evento |
+
+Use medidas CSS como `18px` ou `1.125rem` para os tamanhos, números sem unidade como `400` ou `700` para a espessura das fontes e cores CSS ou variáveis do tema para as cores. O Velair mistura as cores dos halos e dos fundos dos botões com a cor da superfície do cartão. A linha temporal mantém as cores atribuídas por predefinição climática ou intervalo de temperatura.
 
 <a id="climate-status-and-control-card"></a>
 ### Cartão de estado e controlo do termóstato
@@ -1040,10 +1097,9 @@ O ficheiro pode conter:
 
 As exportações portáteis preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração partilhada dos grupos de divisão. As definições de zona também preservam programações opcionais de sensores do Room Assist, o nível de travagem selecionado, o número de passos da travagem Elevada por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como secções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizagem. Importações validam a configuração combinada, incluindo consumidores existentes de recursos partilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do ficheiro permanecem. Os ajustes de zona também preservam o Desligamento do equipamento e os seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis.
 
-As exportações usam o modelo 34 quando incluem uma fonte da procura configurada
+As exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte da procura configurada
 para um fornecimento partilhado ou termóstato. Estes ficheiros requerem o Velair
-1.9.3-beta.11 ou uma versão posterior compatível. As exportações sem definições da
-fonte da procura usam o modelo 33, que o Velair 1.9.3-beta.9 e versões posteriores
+1.9.3-beta.11 ou uma versão posterior compatível. As exportações sem nenhuma dessas duas definições usam o modelo 33, que o Velair 1.9.3-beta.9 e versões posteriores
 compatíveis podem importar. As importações antigas suportadas usam histerese
 quando não está configurada uma fonte da procura. Quando faltam as definições de
 **Desligamento do equipamento**, a opção permanece desativada e os dois tempos

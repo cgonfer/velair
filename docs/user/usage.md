@@ -324,6 +324,12 @@ arrival-only state, estimated start, arrival target and relevant reason even
 while it still follows Away. Missing estimates are not replaced with guessed
 times. Inactive returns do not retain a future preparation preview.
 
+In **Settings → Climates and groups**, rows start collapsed. Select several
+names to see their settings together, or use **Expand all** and
+**Collapse all**. **High braking steps** appears when Room Assist is enabled for that
+zone. Select **Reorder** to drag rows by their handles or move them with the
+arrows. Velair saves each move. **Done** reopens the rows you had expanded.
+
 When a managed climate does not publish `target_temp_step`, its row in
 **Settings** shows **Temperature step**. Velair uses `1` by default and lets the
 user provide the device's actual positive step. Velair remembers the last valid
@@ -332,6 +338,12 @@ invalidate existing decimal targets. A currently published step always takes
 priority. Saving a manual value while the attribute is missing replaces the
 remembered value as the fallback. If the entity later publishes a step again,
 Velair remembers that newer grid even though the manual fallback remains stored.
+
+If a thermostat accepts 68 °F but Velair changes it to 68.1 °F, open
+**Compare examples** under **Temperature step alignment** in **Settings → Climates and
+groups**. **Device minimum** preserves the existing behavior. **Zero** uses
+multiples of the same step. The selector appears only when the choices differ.
+See [Temperature step alignment](temperature-units.md#temperature-step-alignment).
 
 The panel's **Diagnostics** section provides a read-only scheduler and per-zone
 snapshot, a bounded runtime-only history, and a redacted JSON report for issue
@@ -654,6 +666,7 @@ Use **Controls and behavior** for permissions, temperature buttons and actions.
 Under **Information and indicators**, choose what to display, then arrange the
 icons at the end of the section. **Schedule** and **Appearance** cover the
 timeline, next event, background and footer.
+For fonts and colors, see [Styling Everyday with card-mod](#styling-everyday-with-card-mod).
 
 The first thermostat in the order opens by default. With two or more, the
 thermostat list defaults to one scrollable row.
@@ -666,7 +679,10 @@ to switch one thermostat at a time. A tap still activates its control, and a
 vertical swipe scrolls the dashboard. With a mouse, hold the left button over
 the target temperature or readings and drag sideways. The thermostat changes
 when you release the button. With one thermostat, its name appears centered
-above the target.
+above the target by default. If your dashboard already shows the room name,
+turn off **Show climate name** under **Thermostats in this card**
+(`everyday_show_name: false`). The card keeps your custom name and always
+shows the selector when you add a second thermostat.
 
 The card shows **Connecting to Velair** during a slow startup. Once the schedule
 loads, it waits up to eight seconds for the first thermostat in the card to
@@ -681,7 +697,7 @@ takes more than ten seconds, use **Retry** to request the schedule again.
 With two or more thermostats, enable **Show activity beside thermostat names**
 to see which thermostats are heating, cooling, or idle without selecting them.
 The dots use the same reported equipment activity as the temperature halo.
-Heating and preheating are orange, cooling is blue, and idle is gray. An
+By default, heating and preheating are orange, cooling is blue, and idle is gray. An
 outlined dot means the thermostat is off or unavailable.
 
 With two or more thermostats, use **Transition between thermostats** next to
@@ -814,12 +830,13 @@ duration under the thermostat controls. Choose how to **Apply changes**.
   by default. Set **Wait before applying (seconds)** to a whole number of
   at least 3. Keep the dashboard open until the countdown ends.
   The countdown waits while you drag the slider or edit a duration field.
-  The circle on **Undo** shows the time left. Tap the target or press **Esc**
+  The circle on **Apply** shows the time left. Tap **Apply** to confirm
+  immediately or **Undo** to cancel. Both buttons stay available when the
+  panel is collapsed. Tap the target or press **Esc**
   to collapse the panel without interrupting the countdown. The proposed
   temperature stays visible with the proposed end time or **Manual ∞**.
   Tap the summary to reopen it without restarting the countdown.
-  To cancel, tap **Undo** or return both values to their originals before
-  the countdown ends.
+  Returning both values to their originals also cancels the pending change.
   Opening the panel alone never starts a Boost.
 
 Each thermostat keeps its own pending change while the card stays open.
@@ -870,8 +887,9 @@ edit to an active Boost, the duration is the time left. An invalid duration show
 **Pending changes** instead. Tap the button to review and apply or discard the
 change.
 
-For **Expandable** or **Automatically**, set **Close after inactivity** to 5,
-10, 15 or 30 seconds, or **Never**. The default is 10 seconds. The timer runs
+For **Expandable** or **Automatically**, enter a whole number from 1 to 300
+seconds under **Close after inactivity**. The default is 10 seconds. Select
+**Never** to disable the timer. Clearing **Never** restores 10 seconds. The timer runs
 when the proposal is valid and there are no pending edits. It pauses while
 you type or drag the slider. Even with **Never**, the panel collapses after
 a successful automatic change. Closing the panel leaves an applied Boost running.
@@ -996,6 +1014,73 @@ identifies Boost. Manual adjustments and pauses keep their own colors.
 
 The next-event summary shows when a temporary override ends and what Velair
 expects to apply at that time, when it can determine the outcome.
+
+#### Styling Everyday with card-mod
+
+You can change the typography and colors of one Everyday card without
+changing your dashboard theme. Install and load
+[card-mod](https://github.com/thomasloven/lovelace-card-mod) in Home Assistant
+to use these examples. Velair itself works without it.
+
+**Make readings easier to see on a phone.** Open the card's code editor.
+For an existing card, copy just the `card_mod` section at the same indentation
+as `view`. For a new card, replace `climate.living_room` with your thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+This enlarges the current readings and gives the target a lighter weight.
+`10cqi` follows 10% of the card's inner width. `clamp()` keeps the result
+between 28 and 42 pixels. For a thermostat with two targets, try leaving
+out `target-size` first so Velair keeps its smaller range layout.
+
+**Match the dashboard palette.** Use a fixed color for each activity and
+let Home Assistant choose the action color when you switch themes.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+To combine the examples, paste the color lines inside the first
+`ha-card { ... }` block. Keep one `card_mod` key per card. Add any variable
+below in the same way, ending each line with a semicolon. Remove a line to
+restore its default. Check your smallest dashboard column and both light
+and dark themes after changing text sizes or colors.
+
+| Variable | What it changes |
+| --- | --- |
+| `--velair-everyday-name-size` | Font size of the room heading or names in the thermostat selector |
+| `--velair-everyday-name-weight` | Font weight of those names |
+| `--velair-everyday-target-size` | Size of the target number, including both values of a range. The unit scales with it |
+| `--velair-everyday-target-weight` | Font weight of the target and its unit |
+| `--velair-everyday-target-color` | Normal target text color. A Quick Boost preview uses the Boost color instead |
+| `--velair-everyday-reading-size` | Size of current temperature, humidity and indicators in the information rows |
+| `--velair-everyday-heat-color` | Heating halo, activity dots, heating and temperature icons |
+| `--velair-everyday-cool-color` | Cooling halo, activity dots, cooling and humidity icons |
+| `--velair-everyday-boost-color` | Boost indicators, Quick Boost preview, slider, countdown and default Boost timeline color |
+| `--velair-everyday-accent-color` | Action highlights such as the **Apply** button tint and the next-event icon |
+
+Use CSS lengths such as `18px` or `1.125rem` for sizes, unitless numbers such
+as `400` or `700` for weights, and CSS colors or theme variables for colors.
+Velair blends halos and button backgrounds with the card surface. The
+timeline keeps any colors assigned by preset or temperature range.
 
 ### Climate status and control card
 
@@ -2072,9 +2157,11 @@ even when starting from a learning export. Imports validate the combined configu
 consumers of replaced shared resources. Presets merge by stable key: matching keys
 are replaced, while local presets absent from the file remain.
 
-Exports use model 34 when they include a configured demand source for a shared
+Exports that include a zone with **Zero** alignment use model 35 and require
+an importer that supports temperature step alignment. Older zone backups
+use **Device minimum**. Otherwise, exports use model 34 when they include a configured demand source for a shared
 supply or thermostat. Those files require Velair 1.9.3-beta.11 or a compatible
-later version. Exports without demand-source settings use model 33, which
+later version. Exports without either setting use model 33, which
 Velair 1.9.3-beta.9 and compatible later versions can import. Older supported
 imports use hysteresis when no demand source is configured and leave Equipment
 shutdown disabled with both minimum times at zero when those settings are absent.

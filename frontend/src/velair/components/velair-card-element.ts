@@ -2084,6 +2084,26 @@ export class VelairCard extends LitElement {
     }
   }
 
+  private async _saveZoneTargetTempStepAlignment(entityId: string, alignment: "minimum" | "zero"): Promise<void> {
+    const api = this._api();
+    if (!api || this._settingsSaving || !this._data) return;
+    if (!window.confirm(this._t("targetTempStepAlignmentConfirm", { name: this._friendlyEntityName(entityId) }))) return;
+    this._settingsSaving = true;
+    this._error = undefined;
+    try {
+      this._applyScheduleData(await api.updateZoneTargetTempStepAlignment({
+        entity_id: entityId,
+        target_temp_step_alignment: alignment,
+        expected_revision: this._data.configuration_revision ?? 0,
+      }));
+      this._showSuccess(this._t("targetTempStepAlignmentSaved"));
+    } catch (error) {
+      this._error = backendErrorMessage(error, this._t("unableSaveSettings"));
+    } finally {
+      this._settingsSaving = false;
+    }
+  }
+
   private async _saveZoneTargetTempStep(
     entityId: string,
     targetTempStep: number,

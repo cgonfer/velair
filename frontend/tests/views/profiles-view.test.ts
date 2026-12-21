@@ -91,15 +91,19 @@ describe("profiles view", () => {
         "climate.office": { state: "heat", attributes: {} },
       },
     } as never;
-    const temperatureStep = (profiles as unknown as {
-      _entityTemperatureStep: (entityId: string) => number;
-    })._entityTemperatureStep.bind(profiles);
-
-    expect(temperatureStep("climate.office")).toBe(0.9);
+    const validate = (temperature: number) => profiles["_temperatureError"](
+      "climate.office", { start: "08:00", action: "set_temperature", temperature },
+    );
+    expect(validate(41.9)).toBeUndefined();
     delete profiles.data.zones["climate.office"].last_reported_target_temp_step;
-    expect(temperatureStep("climate.office")).toBe(1.8);
-    profiles.hass.states!["climate.office"].attributes!.target_temp_step = 0.5;
-    expect(temperatureStep("climate.office")).toBe(0.5);
+    expect(validate(41.9)).toBeTruthy();
+    expect(validate(42.8)).toBeUndefined();
+    Object.assign(profiles.hass.states!["climate.office"].attributes!, { min_temp: 44.6, target_temp_step: 0.5 });
+    expect(validate(68.1)).toBeUndefined();
+    expect(validate(68)).toBeTruthy();
+    profiles.data.zones["climate.office"].target_temp_step_alignment = "zero";
+    expect(validate(68)).toBeUndefined();
+    expect(validate(68.1)).toBeTruthy();
   });
 
   it("separates the Profile schedules and Modes workspaces", async () => {

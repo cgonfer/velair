@@ -1,9 +1,10 @@
 import type { RoomSensorAssistStatus } from "../types";
 
 /** A delta in the effective equipment unit: never apply an absolute conversion. */
-export function brakingStepEquivalent(steps: number, step: number | undefined, unit: string): string | undefined {
+export function brakingStepEquivalent(steps: number, step: number | undefined, unit: string, language = "en"): string | undefined {
   if (step === undefined || !Number.isFinite(step) || step <= 0) return undefined;
-  return `${Number((steps * step).toFixed(6))} ${unit}`;
+  const value = (steps * step).toLocaleString(language, { maximumFractionDigits: 6, useGrouping: false });
+  return `${value} ${unit}`;
 }
 
 export type RoomAssistTemperatureRange = {

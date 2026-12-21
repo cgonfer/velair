@@ -106,10 +106,10 @@ class RuntimeScheduleProjection:
         return (
             source.get("schedule", {}), links, templates, resources,
             behavior.get("behavior"), zone.get("target_range_modes"),
-            zone.get("target_range_reference"),
+            zone.get("target_range_reference"), zone.get("target_temp_step_alignment"),
             getattr(state, "state", None) in (None, "unknown", "unavailable"),
             owner.get_temperature_step(entity),
-            owner.get_temperature_limits(entity),
+            owner._climate_manager.temperature_limits(entity),
             (tuple((key, input_value(attrs.get(key))) for key in _CAPABILITY_FIELDS), target_feature_presence(attrs)),
         )
 
@@ -123,7 +123,7 @@ class RuntimeScheduleProjection:
         if state is None or state.state in ("unknown", "unavailable"):
             return True
         attrs = state.attributes
-        current = (owner.get_temperature_step(entity), owner.get_temperature_limits(entity),
+        current = (owner.get_temperature_step(entity), owner._climate_manager.temperature_limits(entity),
                    (tuple((key, input_value(attrs.get(key))) for key in _CAPABILITY_FIELDS), target_feature_presence(attrs)))
         return previous[-3:] == current
 
@@ -169,7 +169,8 @@ class RuntimeScheduleProjection:
                 self._preconditioning_inputs[entity] = raw_preconditioning
         runtime_configuration = (
             {entity: (zone.get("enabled"), zone.get("execution"), zone.get("preconditioning"),
-                      zone.get("target_range_reference"), zone.get("target_range_modes"), zone.get("day_layout_key"))
+                      zone.get("target_range_reference"), zone.get("target_range_modes"),
+                      zone.get("target_temp_step_alignment"), zone.get("day_layout_key"))
              for entity, zone in owner._data["zones"].items()},
             owner._data.get("room_groups", {}), owner._data.get("modes", []),
             owner._data.get("global_", {}), owner._data.get("planned_return", {}),
@@ -226,7 +227,7 @@ class RuntimeScheduleProjection:
             authority = input_value((
                 tuple((key, zone.get(key)) for key in (
                     "enabled", "execution", "preconditioning", "override", "pauses",
-                    "target_range_modes", "target_range_reference")),
+                    "target_range_modes", "target_range_reference", "target_temp_step_alignment")),
                 owner._data.get("room_groups", {}).get(entity),
                 globals_.get("active_profile_ids"), globals_.get("base_profile_ids"),
                 globals_.get("zone_profile_overrides", {}).get(entity),

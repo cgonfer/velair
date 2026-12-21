@@ -45,7 +45,12 @@ describe("Quick Boost initial minutes", () => {
     expect(expanded).toMatchObject({ presentation: "expandable", auto_close_seconds: 0 });
   });
 
-  it.each([-5, 1, 0.5, 60, Number.NaN, "5"])("ignores unsupported inactivity delays (%s)", value => {
+  it.each([0, 1, 5, 10, 15, 30, 37, 60, 299, 300])("keeps a valid inactivity delay (%s)", auto_close_seconds => {
+    const settings = everydayQuickBoostSettings({ everyday_quick_boost: { auto_close_seconds } });
+    expect(settings.auto_close_seconds).toBe(auto_close_seconds);
+  });
+
+  it.each([-5, 0.5, 10.1, 301, Infinity, Number.NaN, "5", null, false])("ignores unsupported inactivity delays (%s)", value => {
     const settings = everydayQuickBoostSettings({ everyday_quick_boost: { auto_close_seconds: value as number } });
     expect(settings.auto_close_seconds).toBeUndefined();
   });

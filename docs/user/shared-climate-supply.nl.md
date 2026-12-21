@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](shared-climate-supply.md) · [Español](shared-c
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.11 |
-| Laatst gesynchroniseerd | 2026-12-14 |
+| Referentieversie | 1.9.3-beta.15 |
+| Laatst gesynchroniseerd | 2026-12-21 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -161,7 +161,7 @@ Een nieuwere handmatige uitschakeling gaat vóór een reeds lopend opslag- of he
 
 Een niet-beschikbare schakelaar of mislukte opdracht staat bij de toevoer. Afleverpogingen zijn begrensd en worden niet bij elke sensorupdate herhaald. Home Assistants acceptatie van een opdracht bewijst geen fysieke werking.
 
-Geïmporteerde toevoeren zijn uitgeschakeld en onderbroken. Controleer de uitgang, kamers en vraagbronnen, schakel de toevoer in, sla op en hervat de automatische regeling uitdrukkelijk wanneer passend. Back-ups met ingestelde vraagbronnen gebruiken het overdraagbare model 34.
+Geïmporteerde toevoeren zijn uitgeschakeld en onderbroken. Controleer de uitgang, kamers en vraagbronnen, schakel de toevoer in, sla op en hervat de automatische regeling uitdrukkelijk wanneer passend. Back-ups met ingestelde vraagbronnen gebruiken het overdraagbare model 34. Bevatten ze ook een zone met **Nul** als beginpunt van de temperatuurstappen, dan gebruiken ze model 35.
 
 <a id="supply-correction-notices"></a>
 ## Meldingen over toevoercorrecties

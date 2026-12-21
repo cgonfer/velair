@@ -156,6 +156,40 @@ afterEach(() => {
 });
 
 describe("Everyday climate customization acceptance", () => {
+  it("hides only the single thermostat heading and preserves the alias and room selector", async () => {
+    const mock = fixture();
+    const ui = await mountEditor(mock, {
+      selected_entity: radiator, everyday_thermostat_names: { [radiator]: "Hall" }, climate_show_name: false,
+    });
+    const selector = 'input[name="everyday_show_name"]';
+    const toggle = find<HTMLInputElement>(ui.root, selector);
+    expect(toggle.checked).toBe(true);
+    toggle.click();
+    await ui.editor.updateComplete;
+    expect(ui.saved.everyday_show_name).toBe(false);
+    const hidden = await everyday(mountCard(mock, ui.saved));
+    expect(find(hidden, ".identity").hidden).toBe(true);
+    expect(find(hidden, ".everyday").getAttribute("aria-label")).toBe("Hall");
+
+    const multiple = { ...ui.saved, entities: [radiator, heatPump] };
+    ui.editor.setConfig(multiple);
+    await ui.editor.updateComplete;
+    expect(ui.root.querySelector(selector)).toBeNull();
+    const rooms = await everyday(mountCard(mock, multiple));
+    expect(find(rooms, ".identity").hidden).toBe(false);
+    expect(labels(rooms, "[data-thermostat]")).toEqual(["Hall", "Loft heat pump"]);
+
+    ui.editor.setConfig(ui.saved);
+    await ui.editor.updateComplete;
+    find<HTMLInputElement>(ui.root, selector).click();
+    await ui.editor.updateComplete;
+    expect(ui.saved.everyday_show_name).toBeUndefined();
+    expect(ui.saved.climate_show_name).toBe(false);
+    const visible = await everyday(mountCard(mock, ui.saved));
+    expect(find(visible, ".identity").hidden).toBe(false);
+    expect(words(find(visible, "h2"))).toBe("Hall");
+  });
+
   it("opens a card with only a saved thermostat order at the summary list", async () => {
     const ui = await mountEditor(fixture(), { zone_order: [heatPump, radiator] });
     expect(ui.root.querySelectorAll("[data-everyday-section]")).toHaveLength(5);

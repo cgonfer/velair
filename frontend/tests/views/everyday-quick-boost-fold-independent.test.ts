@@ -93,7 +93,7 @@ afterEach(() => {
 });
 
 describe("Everyday expandable Quick Boost inactivity", () => {
-  it.each([undefined, 5, 10, 15, 30] as const)("closes an untouched proposal at the configured deadline (%s)", async seconds => {
+  it.each([undefined, 1, 5, 10, 15, 30, 73, 300] as const)("closes an untouched proposal at the configured deadline (%s)", async seconds => {
     const { tap, get, form, wait, refresh, callService } = await mount({ ...expandable, auto_close_seconds: seconds });
     await tap(target);
     expect(get(".setpoint").textContent).toContain("21");
@@ -101,11 +101,12 @@ describe("Everyday expandable Quick Boost inactivity", () => {
     for (const selector of [".thermostat-details", ".timeline", ".next"]) {
       expect(get(selector).closest("[inert]")).toBeNull();
     }
-    await wait(3000);
+    const deadline = (seconds ?? 10) * 1000;
+    await wait(deadline / 2);
     const update = thermostat("heat", "Hall", 21);
     update.attributes.current_temperature = 20.5;
     await refresh(update);
-    await wait((seconds ?? 10) * 1000 - 3001);
+    await wait(deadline / 2 - 1);
     expect(form()).not.toBeNull();
     await wait(1);
     expect(form()).toBeNull();
@@ -115,7 +116,7 @@ describe("Everyday expandable Quick Boost inactivity", () => {
   it("never closes when the card opts out", async () => {
     const { tap, wait, form, callService } = await mount({ ...expandable, auto_close_seconds: 0 });
     await tap(target);
-    await wait(61_000);
+    await wait(301_000);
     expect(form()).not.toBeNull();
     expect(callService).not.toHaveBeenCalled();
   });
@@ -341,22 +342,27 @@ describe("Everyday Quick Boost proposals", () => {
       await editor.updateComplete;
     }
     expect(select("presentation")!.value).toBe("overlay");
-    expect(select("auto_close_seconds")).toBeNull();
+    const delay = () => root.querySelector<HTMLInputElement>('input[name="auto_close_seconds"]');
+    const never = () => root.querySelector<HTMLInputElement>('input[name="auto_close_never"]');
+    expect(delay()).toBeNull();
+    expect(never()).toBeNull();
     await change("presentation", "expandable");
-    expect(select("auto_close_seconds")!.value).toBe("10");
-    const options = [...select("auto_close_seconds")!.options];
-    expect(options.map(option => option.value)).toEqual(["0", "5", "10", "15", "30"]);
-    expect(options.every(option => option.textContent?.trim() && !option.textContent.includes("{seconds}"))).toBe(true);
-    await change("auto_close_seconds", "0");
+    expect(delay()!.value).toBe("10");
+    expect(delay()!.labels![0].textContent).toContain("1–300 secondes");
+    expect(never()!.labels![0].textContent).toContain("Jamais");
+    never()!.click();
+    await editor.updateComplete;
     await change("presentation", "overlay");
-    expect(select("auto_close_seconds")).toBeNull();
+    expect(delay()).toBeNull();
+    expect(never()).toBeNull();
     await change("everyday_temperature_buttons", "policy");
     expect(select("presentation")).toBeNull();
     editor.setConfig(saved.at(-1)!);
     await editor.updateComplete;
     await change("everyday_temperature_buttons", "quick-boost");
     await change("presentation", "expandable");
-    expect(select("auto_close_seconds")!.value).toBe("0");
+    expect(never()!.checked).toBe(true);
+    expect(delay()!.disabled).toBe(true);
     expect(saved.at(-1)?.everyday_quick_boost).toEqual({ ...limits, presentation: "expandable", auto_close_seconds: 0 });
   });
 });

@@ -3,10 +3,10 @@ import { fileURLToPath } from "node:url";
 
 const bundle = fileURLToPath(new URL("../../custom_components/velair/frontend/velair-card.js", import.meta.url));
 
-async function mountTimeline(page, kind) {
+async function mountTimeline(page, kind, { language = "en", until = "12:00" } = {}) {
   await page.clock.setFixedTime(new Date("2026-12-07T10:00:00Z"));
   await page.addScriptTag({ type: "module", path: bundle });
-  await page.evaluate(async kind => {
+  await page.evaluate(async ({ kind, language, until }) => {
     await customElements.whenDefined("velair-card");
     // Give the icon its HA dimensions without requiring a live thermostat or a running Boost.
     customElements.define("ha-icon", class extends HTMLElement {
@@ -20,7 +20,7 @@ async function mountTimeline(page, kind) {
     const manual = kind === "manual";
     const override = kind === "schedule" ? undefined : kind === "boost" ? {
       type: "boost", temperature: 18.5, hvac_mode: "heat",
-      started_at: "2026-12-07T10:00:00Z", until: "2026-12-07T12:00:00Z",
+      started_at: "2026-12-07T10:00:00Z", until: `2026-12-07T${until}:00Z`,
     } : { type: "pause", started_at: "2026-12-07T09:00:00Z" };
     const schedule = {
       configured_entities: [id], configuration_revision: 1, global: { mode: "auto" },
@@ -30,7 +30,7 @@ async function mountTimeline(page, kind) {
         monday: ["00:00", "04:00", "16:00"].map(start => ({ start, action: "set_temperature", temperature: 20, hvac_mode: "heat" })),
       }, override } },
       zone_runtime: { [id]: !override ? { state: "scheduled", control_mode: "automatic" }
-        : kind === "boost" ? { state: "boost", control_mode: "automatic" } : {
+        : kind === "boost" ? { state: "boost", control_mode: "automatic", until: override.until } : {
         state: "paused", control_mode: manual ? "manual" : "automatic", pause_count: 1,
         pause_ids: [manual ? "velair.manual_adjustment" : "velair.card.everyday"],
         manual_control: manual ? { active: true, policy: "until_resumed", started_at: override.started_at } : undefined,
@@ -42,7 +42,7 @@ async function mountTimeline(page, kind) {
     card.setConfig({ type: "custom:velair-card", view: "climate-everyday", selected_entity: id,
       everyday_timeline_labels: "both" });
     card.hass = {
-      language: "en", locale: { language: "en", time_format: "24" },
+      language, locale: { language, time_format: "24" },
       config: { unit_system: { temperature: "°C" }, time_zone: "UTC" },
       states: { [id]: { state: "heat", attributes: { hvac_modes: ["heat"], temperature: 18.5 } } },
       connection: {
@@ -54,8 +54,47 @@ async function mountTimeline(page, kind) {
       },
     };
     document.body.append(card);
-  }, kind);
+  }, { kind, language, until });
 }
+
+test("a short schedule segment after Boost stays inside its time slot", async ({ page }) => {
+  await mountTimeline(page, "boost", { until: "15:49" });
+  const card = page.locator("velair-everyday-climate");
+  await expect(card).toBeVisible();
+  for (const width of [320, 366, 520]) {
+    await card.evaluate((node, px) => { node.style.width = px + "px"; }, width);
+    const blocks = card.locator(".overview-timeline-block");
+    const short = blocks.nth(-2);
+    const box = await short.boundingBox();
+    const next = await blocks.last().boundingBox();
+    expect(box.width).toBeGreaterThan(0);
+    expect(Math.abs(next.x - box.x - box.width)).toBeLessThan(0.5);
+    await short.press("Enter");
+    await expect(card.locator(".overview-timeline-tap-detail")).toContainText("15:49");
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("the Dutch Boost end time stays together beside a long label and Stop", async ({ page }) => {
+  await mountTimeline(page, "boost", { language: "nl", until: "15:49" });
+  const card = page.locator("velair-everyday-climate");
+  const chip = card.locator('.override-chip[data-kind="boost"]');
+  await expect(chip).toContainText("Tijdelijke aanpassing");
+  const end = chip.getByText("15:49", { exact: true });
+  for (const width of [366, 240, 320, 520]) {
+    await card.evaluate((node, px) => { node.style.width = px + "px"; }, width);
+    const lines = await end.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getClientRects().length;
+    });
+    expect(lines).toBe(1);
+    const box = await end.boundingBox();
+    const stop = await chip.locator(".override-action").boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(stop.x);
+    expect(await chip.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  }
+});
 
 test("the current-time marker leaves centered Everyday temperatures readable", async ({ page }) => {
   await mountTimeline(page, "schedule");

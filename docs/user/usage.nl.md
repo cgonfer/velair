@@ -8,7 +8,7 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.14 |
+| Referentieversie | 1.9.3-beta.15 |
 | Laatst gesynchroniseerd | 2026-12-21 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
@@ -168,7 +168,11 @@ Elke betrokken klimaatentiteit krijgt een violet signaal voor geplande terugkeer
 
 Terugkeervoorbereidingsinformatie staat los van de aansturingsindicator: elk apparaat kan Wachtend, Voorbereiden, Doel bereikt, Onderbroken, Niet beschikbaar of Alleen bij aankomst tonen, met geschatte start, aankomstdoel en reden, ook als het nog Afwezig volgt. Ontbrekende schattingen worden niet door verzonnen tijden vervangen. Inactieve terugkeer behoudt geen toekomstig voorbereidingsvoorbeeld.
 
+Onder **Instellingen → Klimaatapparaten en groepen** zijn de rijen eerst ingeklapt. Selecteer meerdere namen om de instellingen tegelijk te bekijken of gebruik **Alles uitklappen** en **Alles inklappen**. **Afremstappen voor Hoog** verschijnt als Room Assist voor die zone is ingeschakeld. Kies **Volgorde wijzigen** om rijen aan de greep te verslepen of met de pijlen te verplaatsen. Velair slaat elke verplaatsing op. Met **Klaar** klap je de eerder geopende rijen weer uit.
+
 Wanneer een klimaatentiteit geen `target_temp_step` publiceert, toont haar rij in **Instellingen** **Temperatuurstap**. Velair gebruikt standaard `1`; je kunt de werkelijke positieve stap instellen. Velair onthoudt de laatst geldige gerapporteerde stap, zodat decimalen geldig blijven als het attribuut verdwijnt. Een momenteel gerapporteerde stap heeft altijd voorrang. Een handmatige waarde opslaan terwijl het attribuut ontbreekt vervangt de onthouden terugvalwaarde. Als het apparaat later weer een stap publiceert, onthoudt Velair dat nieuwe raster, ook als de handmatige terugvalwaarde opgeslagen blijft.
+
+Accepteert de thermostaat 68 °F maar maakt Velair er 68,1 °F van? Kies **Voorbeelden vergelijken** bij **Beginpunt van temperatuurstappen** onder **Instellingen → Klimaatapparaten en groepen**. **Apparaatminimum** behoudt de bestaande werking. **Nul** gebruikt veelvouden van dezelfde stapgrootte. De keuzelijst verschijnt alleen als de uitkomsten verschillen. Zie [Beginpunt van temperatuurstappen](temperature-units.nl.md#temperature-step-alignment).
 
 **Diagnostics** biedt een alleen-lezen momentopname van planning en zones, een begrensde geschiedenis voor de huidige uitvoering en een opgeschoond JSON-rapport voor probleembijlagen. Dit voegt geen peilingen toe en vereist Recorder niet. Op desktop kun je logboekkolommen voor de huidige sessie in breedte aanpassen; herladen herstelt de breedtes en ze worden nooit opgeslagen. Op mobiel verschijnt dezelfde informatie in een compacte responsieve indeling.
 
@@ -307,15 +311,15 @@ Geschikte adaptieve apparaten hebben individuele gekleurde voorbereidingspunten 
 <a id="everyday-climate-card"></a>
 ### Thermostaatkaart voor dagelijks gebruik
 
-Kies in de Velair-kaarteditor **Thermostaat: dagelijks gebruik**. Elk van de vijf secties vat je keuzes samen. Als je een sectie opent, sluit de vorige. Open eerst **Thermostaten op deze kaart** om te kiezen welke thermostaten je wilt tonen en in welke volgorde. Stel bij **Bediening en gedrag** de rechten, temperatuurknoppen en acties in. Kies onder **Informatie en indicatoren** wat je wilt zien en orden de pictogrammen onderaan de sectie. Onder **Schema** en **Uiterlijk** vind je de tijdlijn, de volgende gebeurtenis, de achtergrond en de voettekst.
+Kies in de Velair-kaarteditor **Thermostaat: dagelijks gebruik**. Elk van de vijf secties vat je keuzes samen. Als je een sectie opent, sluit de vorige. Open eerst **Thermostaten op deze kaart** om te kiezen welke thermostaten je wilt tonen en in welke volgorde. Stel bij **Bediening en gedrag** de rechten, temperatuurknoppen en acties in. Kies onder **Informatie en indicatoren** wat je wilt zien en orden de pictogrammen onderaan de sectie. Onder **Schema** en **Uiterlijk** vind je de tijdlijn, de volgende gebeurtenis, de achtergrond en de voettekst. Zie voor lettertypen en kleuren [De kaart voor dagelijks gebruik opmaken met card-mod](#styling-everyday-with-card-mod).
 
-Standaard opent de eerste thermostaat in de gekozen volgorde. Bij twee of meer thermostaten staat de lijst standaard op één schuifbare regel. Als de namen niet naast elkaar passen, staat de actieve thermostaat midden op de kaart. Veeg of sleep om te scrollen. Zodra de lijst stilstaat, wordt de thermostaat geselecteerd die het dichtst bij het midden staat. Met de pijlen ga je één thermostaat vooruit of terug. In de indeling met meerdere regels selecteer je een thermostaat door op de naam te drukken. Bij één thermostaat staat de naam midden boven de doeltemperatuur. Op een aanraakscherm kun je in beide indelingen zijwaarts vegen over de temperatuur, bediening of regel met de volgende gebeurtenis. Daarmee ga je telkens naar de volgende of vorige thermostaat. Tikken bedient het besturingselement en verticaal vegen schuift het dashboard. Houd met een muis de linkermuisknop op de doeltemperatuur of metingen ingedrukt en sleep zijwaarts. De thermostaat wisselt zodra je loslaat.
+Standaard opent de eerste thermostaat in de gekozen volgorde. Bij twee of meer thermostaten staat de lijst standaard op één schuifbare regel. Als de namen niet naast elkaar passen, staat de actieve thermostaat midden op de kaart. Veeg of sleep om te scrollen. Zodra de lijst stilstaat, wordt de thermostaat geselecteerd die het dichtst bij het midden staat. Met de pijlen ga je één thermostaat vooruit of terug. In de indeling met meerdere regels selecteer je een thermostaat door op de naam te drukken. Bij één thermostaat staat de naam standaard midden boven de doeltemperatuur. Staat de kamernaam al op je dashboard? Schakel dan **Naam van thermostaat tonen** uit onder **Thermostaten op deze kaart** (`everyday_show_name: false`). De kaart bewaart je aangepaste naam en toont altijd de keuzelijst zodra je een tweede thermostaat toevoegt. Op een aanraakscherm kun je in beide indelingen zijwaarts vegen over de temperatuur, bediening of regel met de volgende gebeurtenis. Daarmee ga je telkens naar de volgende of vorige thermostaat. Tikken bedient het besturingselement en verticaal vegen schuift het dashboard. Houd met een muis de linkermuisknop op de doeltemperatuur of metingen ingedrukt en sleep zijwaarts. De thermostaat wisselt zodra je loslaat.
 
 Bij traag opstarten toont de kaart **Verbinding maken met Velair…**. Na het laden van het schema wacht de kaart maximaal acht seconden op een statusmelding van de eerste thermostaat op de kaart. Ook een uitgeschakelde thermostaat geldt als gereed.
 
 Is een thermostaat niet beschikbaar, dan kun je nog steeds een andere kamer kiezen. De kaart verbergt de bediening en metingen voor de onbeschikbare kamer. De tijdlijn en volgende gebeurtenis blijven zichtbaar voor zover bekend. De bediening komt automatisch terug zodra de thermostaat weer verbinding maakt. Is Velair zelf onbereikbaar of duurt de eerste aanvraag langer dan tien seconden, kies dan **Opnieuw proberen** om het schema opnieuw op te vragen.
 
-Met twee of meer thermostaten kun je **Activiteit naast thermostaatnamen tonen** inschakelen om de activiteit per thermostaat te zien zonder die te selecteren. De stippen gebruiken dezelfde gerapporteerde activiteit als de gloed rond de doeltemperatuur. Verwarmen en voorverwarmen zijn oranje, koelen is blauw en inactief is grijs. Een open stip duidt op uit of niet beschikbaar.
+Met twee of meer thermostaten kun je **Activiteit naast thermostaatnamen tonen** inschakelen om de activiteit per thermostaat te zien zonder die te selecteren. De stippen gebruiken dezelfde gerapporteerde activiteit als de gloed rond de doeltemperatuur. Standaard zijn verwarmen en voorverwarmen oranje, koelen is blauw en inactief is grijs. Een open stip duidt op uit of niet beschikbaar.
 
 Met twee of meer thermostaten vind je **Overgang tussen thermostaten** naast **Indeling van de thermostaatlijst**. Bij **Met de sleepbeweging mee** (standaard) volgt de naastgelegen thermostaat je veeg- of sleepbeweging. Beweeg over minstens 24% van de breedte van de kaartinhoud voor je loslaat om te wisselen. Kies je een naam, dan schuift de weergave helemaal door. Bij **Schuiven en vervagen** schuiven beide thermostaten in tegengestelde richting met een geleidelijke overgang. Bij **Geleidelijk schalen** verschijnt de geselecteerde thermostaat met een kleine verandering in grootte. Met **Zonder animatie** wissel je direct, net als wanneer je apparaat beweging vermindert. Kaarten die eerder waren opgeslagen met **Subtiel** of **Meer zichtbaar** gebruiken nu **Met de sleepbeweging mee**. Kaarten met **Direct** gebruiken **Zonder animatie**.
 
@@ -365,7 +369,7 @@ Als een nieuwe tijdelijke aanpassing mogelijk is, opent **Tijdelijke aanpassing 
 **Snelle aanpassing in de kaart openen** toont de voorgestelde temperatuur en de bewerkbare duur onder de thermostaatbediening. Kies bij **Wijzigingen toepassen** hoe je wilt bevestigen.
 
 - **Handmatig** is de standaard. Tik op **+** en **−** om de voorgestelde temperatuur aan te passen. Kies **Toepassen** om te bevestigen of **Verwerpen** om terug te keren naar de huidige doeltemperatuur.
-- **Automatisch** verstuurt standaard zes seconden na de laatste aanpassing één wijziging. Stel **Wachttijd voor toepassen (seconden)** in op een geheel getal van minstens 3. Houd het dashboard open tot het aftellen klaar is. Het aftellen pauzeert terwijl je de schuifregelaar sleept of een duurveld bewerkt. De cirkel op **Ongedaan maken** toont de resterende tijd. Tik op de doeltemperatuur of druk op **Esc** om het paneel in te klappen zonder het aftellen te onderbreken. De voorgestelde temperatuur blijft zichtbaar met de voorgestelde eindtijd of **Handmatig ∞**. Tik op de samenvatting om het paneel te openen zonder het aftellen opnieuw te starten. Tik vóór het einde op **Ongedaan maken** of zet beide waarden terug om te annuleren. Alleen het paneel openen start nooit een tijdelijke aanpassing.
+- **Automatisch** verstuurt standaard zes seconden na de laatste aanpassing één wijziging. Stel **Wachttijd voor toepassen (seconden)** in op een geheel getal van minstens 3. Houd het dashboard open tot het aftellen klaar is. Het aftellen pauzeert terwijl je de schuifregelaar sleept of een duurveld bewerkt. De cirkel op **Toepassen** toont de resterende tijd. Tik op **Toepassen** om direct te bevestigen of op **Ongedaan maken** om te annuleren. Beide knoppen blijven beschikbaar als het paneel is ingeklapt. Tik op de doeltemperatuur of druk op **Esc** om het paneel in te klappen zonder het aftellen te onderbreken. De voorgestelde temperatuur blijft zichtbaar met de voorgestelde eindtijd of **Handmatig ∞**. Tik op de samenvatting om het paneel te openen zonder het aftellen opnieuw te starten. Als je beide waarden terugzet, annuleer je de openstaande wijziging ook. Alleen het paneel openen start nooit een tijdelijke aanpassing.
 
 Elke thermostaat bewaart zijn eigen openstaande wijziging zolang de kaart open is. Het aftellen gaat door als je van kamer wisselt of een andere bediening opent. Bij nul past Velair de wijziging toe op de oorspronkelijke thermostaat. Ga bij handmatige bevestiging terug naar die thermostaat en kies **Toepassen** of **Verwerpen**. Als de thermostaat lid wordt van een kamergroep, de groep verlaat of de samenstelling van de groep verandert, vervalt de wijziging. Verandert alleen de volgorde van de leden, dan blijven de wijziging en het aftellen behouden.
 
@@ -381,7 +385,7 @@ Met **Automatisch** of ∞ ingeschakeld kun je tijdens een tijdelijke aanpassing
 
 Bij **Weergave** bedekt **Overlay** zoals voorheen tijdelijk de metingen en tijdlijn. Kies **Uitklapbaar** om ze zichtbaar te houden. Tik op de doeltemperatuur om Snelle aanpassing te openen zonder de doeltemperatuur te wijzigen. Tik opnieuw of druk op **Esc** om het paneel in te klappen. Bij **Handmatig** en niet-opgeslagen wijzigingen blijft de huidige doeltemperatuur boven de knop **Openstaand** staan. De knop toont de voorgestelde temperatuur en duur of ∞. Bij een actieve tijdelijke aanpassing waarvan je alleen de temperatuur wijzigt, is de duur de resterende tijd. Bij een ongeldige duur verschijnt **Openstaande wijzigingen**. Tik op de knop om de wijziging te bekijken en toe te passen of te verwerpen.
 
-Stel bij **Uitklapbaar** of **Automatisch** de optie **Sluiten bij inactiviteit** in op 5, 10, 15 of 30 seconden of **Nooit**. De standaard is 10 seconden. De timer loopt bij een geldig voorstel zonder openstaande wijzigingen en pauzeert tijdens het typen of slepen van de schuifregelaar. Ook bij **Nooit** klapt het paneel na een geslaagde automatische wijziging in. Een toegepaste tijdelijke aanpassing loopt na het sluiten door.
+Vul bij **Uitklapbaar** of **Automatisch** onder **Sluiten bij inactiviteit** een geheel aantal seconden van 1 tot en met 300 in. De standaard is 10 seconden. Kies **Nooit** om de timer uit te schakelen. Als je **Nooit** uitvinkt, geldt weer 10 seconden. De timer loopt bij een geldig voorstel zonder openstaande wijzigingen en pauzeert tijdens het typen of slepen van de schuifregelaar. Ook bij **Nooit** klapt het paneel na een geslaagde automatische wijziging in. Een toegepaste tijdelijke aanpassing loopt na het sluiten door.
 
 Stel de **Beginduur** voor deze kaart in uren en minuten in. Is ∞ de standaard, dan bepaalt **Standaardduur van de timer** de voorgestelde duur bij terugkeer naar de timer. Elke nieuwe timer begint met de ingestelde duur, standaard één uur. De kaart houdt de beginwaarde binnen de grenzen van de schuifregelaar zonder deze af te ronden op een stap. Zo kun je met stappen van 10 minuten beginnen bij 45 minuten.
 
@@ -420,6 +424,58 @@ Kies onder **Tijdlijnkleuren** voor deze kaart **Op preset** of **Op temperatuur
 Open bij **Op temperatuur** de optie **Temperatuurbereiken** om kleuren toe te wijzen aan maximaal 12 bereiken. Aangrenzende bereiken delen een grens. Een setpoint precies op de grens valt in het lagere bereik. Met een grens van 17 °C krijgt bijvoorbeeld 17 °C de lagere kleur en 17,5 °C de volgende kleur. **Bereik toevoegen** splitst een bestaand bereik bij een nieuwe grens. Verwijder je een bereik, dan zie je vóór bevestiging welk bereik en welke kleur de samenvoeging oplevert. Kies per bereik één kleur. Het voorbeeld naast de kleurkiezer toont de rand en vulling in het actieve thema. Geplande blokken en tijdelijke aanpassingen gebruiken dezelfde temperatuurbereiken. Een paar doeltemperaturen gebruikt de bereikkleur als beide waarden daarin vallen. De bliksemschicht geeft een tijdelijke aanpassing aan. Handmatige aanpassingen en pauzes behouden hun gewone kleuren.
 
 De samenvatting toont wanneer een tijdelijke afwijking van het schema eindigt en, als Velair dat kan bepalen, wat daarna wordt toegepast.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### De kaart voor dagelijks gebruik opmaken met card-mod
+
+Je kunt de typografie en kleuren van één kaart voor dagelijks gebruik aanpassen zonder het dashboardthema te wijzigen. Installeer en laad [card-mod](https://github.com/thomasloven/lovelace-card-mod) in Home Assistant voor deze voorbeelden. Velair zelf werkt ook zonder deze uitbreiding.
+
+**Metingen beter leesbaar maken op een telefoon.** Open de code-editor van de kaart. Kopieer bij een bestaande kaart alleen het gedeelte `card_mod` en laat het even ver inspringen als `view`. Vervang bij een nieuwe kaart `climate.living_room` door je thermostaat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+Hiermee maak je de huidige metingen groter en de cijfers van de doeltemperatuur dunner. `10cqi` komt overeen met 10% van de binnenbreedte van de kaart. `clamp()` houdt het resultaat tussen 28 en 42 pixels. Laat bij een thermostaat met twee doeltemperaturen eerst `target-size` weg zodat Velair de compactere bereikweergave behoudt.
+
+**Kleuren afstemmen op het dashboard.** Gebruik een vaste kleur per activiteit en laat Home Assistant de actiekleur kiezen wanneer je van thema wisselt.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Plak de kleurregels in het eerste blok `ha-card { ... }` om de voorbeelden te combineren. Gebruik per kaart maar één sleutel `card_mod`. Voeg onderstaande variabelen op dezelfde manier toe en sluit elke regel af met een puntkomma. Verwijder een regel om de standaardwaarde te herstellen. Controleer na het wijzigen van tekstgroottes of kleuren de smalste dashboardkolom en zowel lichte als donkere thema’s.
+
+| Variabele | Effect |
+| --- | --- |
+| `--velair-everyday-name-size` | Lettergrootte van de kamernaam bovenaan of de namen in de thermostaatkeuzelijst |
+| `--velair-everyday-name-weight` | Letterdikte van die namen |
+| `--velair-everyday-target-size` | Grootte van de doeltemperatuur, inclusief beide waarden van een bereik. De eenheid schaalt mee |
+| `--velair-everyday-target-weight` | Letterdikte van de doeltemperatuur en de eenheid |
+| `--velair-everyday-target-color` | Normale tekstkleur van de doeltemperatuur. Het voorbeeld van Snelle aanpassing gebruikt de kleur van de tijdelijke aanpassing |
+| `--velair-everyday-reading-size` | Grootte van de huidige temperatuur, luchtvochtigheid en indicatoren in de informatieregels |
+| `--velair-everyday-heat-color` | Gloed bij verwarmen, activiteitsstippen en pictogrammen voor verwarming en temperatuur |
+| `--velair-everyday-cool-color` | Gloed bij koelen, activiteitsstippen en pictogrammen voor koeling en luchtvochtigheid |
+| `--velair-everyday-boost-color` | Indicatoren voor tijdelijke aanpassingen, voorbeeld van Snelle aanpassing, schuifregelaar, aftellen en standaardkleur van tijdelijke aanpassingen op de tijdlijn |
+| `--velair-everyday-accent-color` | Accenten voor acties zoals de tint van de knop **Toepassen** en het pictogram voor de volgende gebeurtenis |
+
+Gebruik CSS-lengtes zoals `18px` of `1.125rem` voor groottes, getallen zonder eenheid zoals `400` of `700` voor letterdiktes en CSS-kleuren of themavariabelen voor kleuren. Velair mengt de gloed en de knopachtergronden met de kaartachtergrond. De tijdlijn behoudt kleuren die per preset of temperatuurbereik zijn toegewezen.
 
 <a id="climate-status-and-control-card"></a>
 ### Kaart voor apparaatstatus en bediening
@@ -856,7 +912,7 @@ Instellingen kan een JSON-bestand met versie exporteren en importeren. Het kan t
 
 Exports behouden beide sjabloonkoppelingen, presetverwijzingen, voorconditioneringsmasterrelaties, doel- en referentiebeleid, kamergroepeigenaarschap en gedeelde configuratie. Zone-instellingen behouden ook optionele Room Assist-sensorschema’s en het gekozen afremniveau, het aantal afremstappen voor Hoog per zone en afzonderlijke minimale aanvraag-/terugnamemarges en de optionele schemadoelbegrenzing, onafhankelijk van temperatuurschema’s en profielen. Geaccepteerde masteruitvoeringsankers blijven lokaal. Schema- en profielexports nemen benodigde sjablonen en presets automatisch op als extra geselecteerde onderdelen. Bij groepsgegevens worden vereiste kamergroepen, schema's en profielen ook opgenomen, zelfs vanuit een leerexport. Imports valideren de gecombineerde configuratie inclusief bestaande gebruikers van vervangen gedeelde bronnen. Presets worden op stabiele sleutel samengevoegd: overeenkomsten vervangen, ontbrekende lokale behouden. Zone-instellingen bewaren ook Apparaat uitschakelen en de minimale aan-/uitduur, onafhankelijk van temperatuurschema’s en profielen.
 
-Exports gebruiken model 34 als ze een ingestelde vraagbron voor een gedeelde toevoer of thermostaat bevatten. Voor die bestanden is Velair 1.9.3-beta.11 of een compatibele latere versie nodig. Exports zonder vraagbroninstellingen gebruiken model 33, dat Velair 1.9.3-beta.9 en compatibele latere versies kunnen importeren. Oudere ondersteunde imports gebruiken hysterese als geen vraagbron is ingesteld. Als de instellingen voor Apparaat uitschakelen ontbreken, blijft die functie uit en staan beide minimumtijden op nul. Bewaar bij een mogelijke downgrade een export van je vorige versie. Zie [het back-upvoorbeeld](linked-schedule-examples.nl.md#back-up-the-whole-setup).
+Exports met een zone met **Nul** als beginpunt van de temperatuurstappen gebruiken model 35. De importfunctie moet dit beginpunt ondersteunen. Oudere back-ups van zones gebruiken **Apparaatminimum**. Anders gebruiken exports model 34 als ze een ingestelde vraagbron voor een gedeelde toevoer of thermostaat bevatten. Voor die bestanden is Velair 1.9.3-beta.11 of een compatibele latere versie nodig. Exports zonder deze beide instellingen gebruiken model 33, dat Velair 1.9.3-beta.9 en compatibele latere versies kunnen importeren. Oudere ondersteunde imports gebruiken hysterese als geen vraagbron is ingesteld. Als de instellingen voor Apparaat uitschakelen ontbreken, blijft die functie uit en staan beide minimumtijden op nul. Bewaar bij een mogelijke downgrade een export van je vorige versie. Zie [het back-upvoorbeeld](linked-schedule-examples.nl.md#back-up-the-whole-setup).
 
 Bij import kies je te overschrijven secties. Import vervangt gekozen gegevens; exporteer eerst voor een herstelpunt. Profiel- en modusdefinities zijn overdraagbaar, de actieve selectie niet. Velair behoudt actieve profiel-ID's die nog bestaan en keert pas naar standaard terug als geen meer overblijven.
 

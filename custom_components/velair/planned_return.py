@@ -487,7 +487,8 @@ class PlannedReturnRuntime:
             configs[entity] = config
             config_values[entity] = input_value((
                 config, zone.get("target_range_reference"), zone.get("target_range_modes"),
-                zone.get("target_temp_step_override"), zone.get("last_reported_target_temp_step")))
+                zone.get("target_temp_step_override"), zone.get("last_reported_target_temp_step"),
+                zone.get("target_temp_step_alignment")))
             relation = config.get("master_entity_id")
             relations[entity] = relation
             if relation:

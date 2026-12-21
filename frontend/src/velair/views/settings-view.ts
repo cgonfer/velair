@@ -1,6 +1,8 @@
 import { controlUnitIds, controlUnitState } from "../domain/control-units";
 import { html, nothing } from "lit";
 import "../components/target-range-settings-element";
+import type { ZoneRowOptions } from "../components/target-range-settings-element";
+import { languageFromHass } from "../i18n";
 import { VELAIR_FRONTEND_BUILD, VELAIR_RELEASE_VERSION } from "../build-info";
 import {
   DEFAULT_EXTERNAL_CHANGE_DURATION_MINUTES,
@@ -9,7 +11,7 @@ import {
   WEEKDAYS,
 } from "../constants";
 import { portableImportRemovedProfileOverrides, unmatchedPreconditioningLearningEntities } from "../domain/portable";
-import { entityTemperatureStep } from "../domain/climate";
+import { alignedTemperatureLimits, entityTemperatureLimits, entityTemperatureStep } from "../domain/climate";
 import { brakingStepEquivalent } from "../domain/room-assist";
 import type { VelairViewHost } from "../host-types";
 import { renderInlineHelp } from "./inline-help";
@@ -72,15 +74,9 @@ export function renderSettingsView(host: SettingsViewHost, zoneIds: string[]) {
 
 
       <section class="settings-zone-order">
-        <div class="section-heading">
-          <ha-icon icon="mdi:sort"></ha-icon>
-          <div>
-            <span class="section-label">${host._t("zoneOrder")}</span>
-            <p>${host._t("reorderZones")}</p>
-          </div>
-        </div>
         <velair-target-range-settings .host=${host} .data=${host._data} .zoneIds=${zoneIds}
-          .renderRow=${(entityId: string, index: number, total: number, control: unknown, review: unknown, busy: boolean) => renderSettingsZoneOrderRow(host, entityId, index, total, { control, review, busy })}>
+          .renderRow=${(entityId: string, index: number, total: number, options: ZoneRowOptions) =>
+            renderSettingsZoneOrderRow(host, entityId, index, total, options)}>
         </velair-target-range-settings>
         ${!zoneIds.length ? html`<span class="empty">${host._t("noManagedEntities")}</span>` : nothing}
       </section>
@@ -558,70 +554,98 @@ export function renderPortableSectionOption(
   `;
 }
 
+function zoneNumber(host: SettingsViewHost, value: number) {
+  return value.toLocaleString(languageFromHass(host.hass), { maximumFractionDigits: 6, useGrouping: false });
+}
+
+function settingsZoneSummary(host: SettingsViewHost, entityId: string, showBraking: boolean) {
+  const zone = host._data?.zones[entityId];
+  const policy = zone?.external_change_policy;
+  const labels = {
+    keep_automatic: "externalChangeKeepAutomatic",
+    until_next_block: "externalChangeUntilNextBlock",
+    for_duration: "externalChangeForDuration",
+    until_resumed: "externalChangeUntilResumed",
+  } as const;
+  const parts: string[] = [];
+  if (zone?.execution?.type !== "external") {
+    parts.push(policy?.action === "for_duration"
+      ? `${policy.duration_minutes ?? DEFAULT_EXTERNAL_CHANGE_DURATION_MINUTES} ${host._t("minutesShort")}`
+      : host._t(labels[policy?.action ?? "keep_automatic"]));
+  }
+  const step = host._entityTemperatureStep(entityId);
+  if (step) {
+    parts.push(`${zoneNumber(host, step)} ${host._temperatureUnit(entityId)}`);
+  }
+  if (zone?.target_temp_step_alignment === "zero") parts.push(host._t("targetTempStepAlignmentZero"));
+  if (showBraking) parts.push(host._t("zoneBrakingSummary", { steps: zone?.preconditioning?.room_sensor_assist_high_braking_steps ?? 2 }));
+  return parts.join(" · ");
+}
+
 export function renderSettingsZoneOrderRow(
   host: SettingsViewHost,
   entityId: string,
   index: number,
   total: number,
-  options: { control?: unknown; review?: unknown; busy?: boolean } = {},
+  options: ZoneRowOptions = {},
 ) {
-  const disabled = options.busy || host._settingsSaving;
-  return html`
-    <div
-      class="settings-zone-row" data-entity-id=${entityId}
-      @dragover=${(event: DragEvent) => { if (!disabled) host._handleSettingsZoneDragOver(event); }}
-      @drop=${(event: DragEvent) => { if (!disabled) host._handleSettingsZoneDrop(entityId, event); }}
-      @dragend=${host._handleSettingsZoneDragEnd}
-    >
-      <header class="settings-zone-header">
-      <button
-        class="settings-drag-handle"
-        type="button"
-        title=${host._t("reorderZones")}
-        aria-label=${host._t("reorderZones")}
-        draggable=${disabled ? "false" : "true"}
-        ?disabled=${disabled}
+  const disabled = Boolean(options.busy || host._settingsSaving);
+  const { reordering = false, toggle, review } = options;
+  const expanded = !reordering && (options.expanded ?? true);
+  const zone = host._data?.zones[entityId];
+  const showBraking = zone?.execution?.type !== "external" && Boolean(zone?.preconditioning?.room_sensor_assist_enabled);
+  const name = host._friendlyEntityName(entityId);
+  const contentId = `zone-settings-${entityId}`;
+  const identity = html`<span class="settings-zone-identity">
+    <span class="settings-zone-title"><strong>${name}</strong>${renderEntityNameContext(host._data, host.hass, entityId)}</span>
+    <span class="settings-zone-summary">${expanded ? entityId : settingsZoneSummary(host, entityId, showBraking)}</span>
+    ${!expanded && review && review !== nothing ? html`<span class="pill warning">${host._t("unsaved")}</span>` : nothing}
+  </span>`;
+  return html`<div class="settings-zone-row" data-entity-id=${entityId}
+    @dragover=${(event: DragEvent) => { if (reordering && !disabled) host._handleSettingsZoneDragOver(event); }}
+    @drop=${(event: DragEvent) => { if (reordering && !disabled) host._handleSettingsZoneDrop(entityId, event); }}>
+    ${reordering ? html`<header class="settings-zone-header">
+      <button class="settings-drag-handle" type="button" title=${host._t("reorderZones")}
+        aria-label=${host._t("reorderZones")} draggable=${disabled ? "false" : "true"} ?disabled=${disabled}
         @dragstart=${(event: DragEvent) => { if (!disabled) host._handleSettingsZoneDragStart(entityId, event); }}
-        @dragend=${host._handleSettingsZoneDragEnd}
-      >
-        <ha-icon icon="mdi:drag"></ha-icon>
+        @dragend=${host._handleSettingsZoneDragEnd}>
+        <ha-icon icon="mdi:drag" aria-hidden="true"></ha-icon>
       </button>
-        <div class="settings-zone-identity">
-          <div class="settings-zone-title">
-            <strong title=${host._friendlyEntityName(entityId)}>${host._friendlyEntityName(entityId)}</strong>${renderEntityNameContext(host._data, host.hass, entityId)}
-          </div>
-          <span>${entityId}</span>
-        </div>
+      ${identity}
       <div class="settings-row-actions">
-        <button
-          class="icon-button"
-          type="button"
-          title=${host._t("moveUp")}
-          ?disabled=${disabled || index === 0}
-          @click=${() => host._moveSettingsZone(entityId, -1)}
-        >
-          <ha-icon icon="mdi:chevron-up"></ha-icon>
+        <button class="icon-button" type="button" title=${host._t("moveUp")} aria-label=${`${host._t("moveUp")} · ${name}`}
+          ?disabled=${disabled || index === 0} @click=${() => host._moveSettingsZone(entityId, -1)}>
+          <ha-icon icon="mdi:arrow-up" aria-hidden="true"></ha-icon>
         </button>
-        <button
-          class="icon-button"
-          type="button"
-          title=${host._t("moveDown")}
-          ?disabled=${disabled || index === total - 1}
-          @click=${() => host._moveSettingsZone(entityId, 1)}
-        >
-          <ha-icon icon="mdi:chevron-down"></ha-icon>
+        <button class="icon-button" type="button" title=${host._t("moveDown")} aria-label=${`${host._t("moveDown")} · ${name}`}
+          ?disabled=${disabled || index === total - 1} @click=${() => host._moveSettingsZone(entityId, 1)}>
+          <ha-icon icon="mdi:arrow-down" aria-hidden="true"></ha-icon>
         </button>
       </div>
-      </header>
-      <div class="settings-zone-configuration">
-        ${renderSettingsExternalChangePolicy(host, entityId, Boolean(disabled))}
-        ${renderSettingsTargetTempStep(host, entityId, Boolean(disabled))}
-        ${renderSettingsHighBrakingSteps(host, entityId, Boolean(disabled))}
-        ${options.control ?? nothing}
-      </div>
-      ${options.review ?? nothing}
+    </header>` : html`<button class="settings-zone-toggle" type="button"
+      aria-expanded=${String(expanded)} aria-controls=${contentId} @click=${toggle}>
+      ${identity}
+      <ha-icon icon=${expanded ? "mdi:chevron-up" : "mdi:chevron-down"} aria-hidden="true"></ha-icon>
+    </button>`}
+    <div id=${contentId} class="settings-zone-configuration" ?hidden=${!expanded}>
+      ${expanded ? html`
+        <section>
+          <h3><ha-icon icon="mdi:tune-variant" aria-hidden="true"></ha-icon>${host._t("zoneBehavior")}</h3>
+          ${renderSettingsExternalChangePolicy(host, entityId, disabled)}
+        </section>
+        <section>
+          <h3><ha-icon icon="mdi:thermometer" aria-hidden="true"></ha-icon>${host._t("overviewZoneTemperature")}</h3>
+          ${renderSettingsTargetTempStep(host, entityId, disabled)}
+          ${renderSettingsStepAlignment(host, entityId, disabled)}
+          ${options.control ?? nothing}
+        </section>
+        ${showBraking ? html`<section>
+          <h3><ha-icon icon="mdi:home-thermometer-outline" aria-hidden="true"></ha-icon>${host._t("roomSensorAssistBadge")}</h3>
+          ${renderSettingsHighBrakingSteps(host, entityId, disabled)}
+        </section>` : nothing}
+        ${review ?? nothing}` : nothing}
     </div>
-  `;
+  </div>`;
 }
 
 export function renderSettingsHighBrakingSteps(host: SettingsViewHost, entityId: string, disabled = host._settingsSaving) {
@@ -629,7 +653,7 @@ export function renderSettingsHighBrakingSteps(host: SettingsViewHost, entityId:
   if (zone?.execution?.type === "external") return nothing;
   const steps = zone?.preconditioning?.room_sensor_assist_high_braking_steps ?? 2;
   const step = host._entityTemperatureStep(entityId);
-  const equivalent = brakingStepEquivalent(steps, step, host._temperatureUnit(entityId));
+  const equivalent = brakingStepEquivalent(steps, step, host._temperatureUnit(entityId), languageFromHass(host.hass));
   const key = entityId.replace(/[^a-zA-Z0-9_-]/g, "-");
   const inputId = `high-braking-steps-${key}`;
   const descriptionId = `${inputId}-description`;
@@ -662,14 +686,71 @@ export function renderSettingsHighBrakingSteps(host: SettingsViewHost, entityId:
     </div>`;
 }
 
+function renderSettingsStepAlignment(host: SettingsViewHost, entityId: string, disabled = host._settingsSaving) {
+  const state = controlUnitState(host._data, host.hass, entityId);
+  const step = host._entityTemperatureStep(entityId);
+  if (!step || !Number.isFinite(step) || step <= 0 || !state?.attributes) return nothing;
+  const unit = host._temperatureUnit(entityId);
+  const limits = entityTemperatureLimits(state, unit);
+  const [minimum, maximum] = limits;
+  const [zeroMinimum, zeroMaximum] = alignedTemperatureLimits(limits, step, "zero");
+  if (Math.abs(zeroMinimum - minimum) < 0.000001) return nothing;
+
+  const value = host._data?.zones[entityId]?.target_temp_step_alignment ?? "minimum";
+  const key = `step-alignment-${entityId.replace(/[^a-z0-9_-]/gi, "-")}`;
+  const target = state.attributes.temperature ?? state.attributes.target_temp_low;
+  const center = typeof target === "number" && Number.isFinite(target) ? target : (minimum + maximum) / 2;
+  const example = (start: number, end: number) => {
+    const last = Math.floor((end - start) / step + 1e-9);
+    const first = Math.max(0, Math.min(last - 2, Math.round((center - start) / step) - 1));
+    const values = Array.from({ length: Math.min(3, last + 1) }, (_, index) =>
+      zoneNumber(host, start + (first + index) * step));
+    return `${values.join(" → ")} ${unit}`;
+  };
+  const minimumLabel = host._t("targetTempStepAlignmentMinimum");
+  const zeroLabel = host._t("targetTempStepAlignmentZero");
+  return html`<div class="settings-target-temp-step settings-step-alignment">
+    <div class="settings-policy-heading">
+      <span class="label" id=${key}>${host._t("targetTempStepAlignment")}</span>
+      ${renderInlineHelp(`${key}-help`, host._t("targetTempStepAlignment"), host._t("targetTempStepAlignmentHelp"))}
+    </div>
+    <div class="settings-policy-controls">
+      <span class="select-wrap">
+        <select aria-labelledby=${key} aria-describedby=${`${key}-examples`} ?disabled=${disabled}
+          .value=${value} @change=${(event: Event) => {
+            const select = event.currentTarget as HTMLSelectElement;
+            const selected = select.value;
+            select.value = value;
+            if (selected !== value && (selected === "zero" || selected === "minimum")) {
+              void host._saveZoneTargetTempStepAlignment(entityId, selected);
+            }
+          }}>
+          <option value="minimum" ?selected=${value === "minimum"}>${minimumLabel}</option>
+          <option value="zero" ?selected=${value === "zero"} ?disabled=${zeroMinimum > zeroMaximum}>${zeroLabel}</option>
+        </select>
+      </span>
+    </div>
+    <details class="settings-step-comparison">
+      <summary>${host._t("zoneCompareExamples")}</summary>
+      <div class="settings-step-examples" id=${`${key}-examples`}>
+        <span>${minimumLabel} (${zoneNumber(host, minimum)} ${unit})</span><span>${example(minimum, maximum)}</span>
+        ${zeroMinimum <= zeroMaximum ? html`<span>${zeroLabel}</span><span>${example(zeroMinimum, zeroMaximum)}</span>` : nothing}
+      </div>
+    </details>
+  </div>`;
+}
+
 export function renderSettingsTargetTempStep(host: SettingsViewHost, entityId: string, disabled = host._settingsSaving) {
   const publishedStep = entityTemperatureStep(controlUnitState(host._data, host.hass, entityId));
-  if (publishedStep !== undefined) return nothing;
+  if (publishedStep !== undefined) return html`<div class="settings-reported-step">
+    <span class="label">${host._t("targetTempStepFallback")}</span>
+    <span>${zoneNumber(host, publishedStep)} ${host._temperatureUnit(entityId)}</span>
+  </div>`;
   const zone = host._data?.zones?.[entityId];
   const configuredStep = zone?.last_reported_target_temp_step
     ?? zone?.target_temp_step_override
     ?? 1;
-  const [minimum, maximum] = host._entityTemperatureLimits(entityId);
+  const [minimum, maximum] = entityTemperatureLimits(controlUnitState(host._data, host.hass, entityId), host._temperatureUnit(entityId));
   const maximumStep = Math.max(0.001, maximum - minimum);
   const key = entityId.replace(/[^a-z0-9_-]/gi, "-");
   const labelId = `target-temp-step-label-${key}`;

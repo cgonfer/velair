@@ -5,20 +5,34 @@ import {
   climateRangeModeCompatible,
   climateSupportedModes,
   climateSupportsSingleTarget,
+  entityTemperatureGrid,
 } from "./climate";
 
 export type ClimateCardTargetField = "temperature" | "target_temp_low" | "target_temp_high";
 
+type CardControlState = HassState & { physicalLimitsBeforeAlignment?: [number, number] };
+
 /** Keep the displayed member's target, but constrain edits to shared capabilities. */
-export function climateCardControlState(data: ScheduleResponse | undefined, hass: HomeAssistant | undefined, entityId: string): HassState | undefined {
+export function climateCardControlState(data: ScheduleResponse | undefined, hass: HomeAssistant | undefined, entityId: string): CardControlState | undefined {
   const member = hass?.states?.[entityId];
   const owner = controlUnitId(data, entityId);
-  if (!member || owner === entityId) return member;
+  const zone = data?.zones?.[owner];
+  const align = zone?.target_temp_step_alignment === "zero";
+  if (!member || (owner === entityId && !align)) return member;
   const shared = controlUnitState(data, hass, owner);
+  const attrs = shared?.attributes;
+  const minimum = finiteNumber(attrs?.min_temp);
+  const maximum = finiteNumber(attrs?.max_temp);
+  if (align && minimum !== undefined && maximum !== undefined && minimum < maximum) {
+    const unit = data?.temperature_unit ?? hass?.config?.unit_system?.temperature;
+    const { limits: [min_temp, max_temp], step } = entityTemperatureGrid(shared, unit, zone);
+    return { ...member, physicalLimitsBeforeAlignment: [minimum, maximum],
+      attributes: { ...member.attributes, min_temp, max_temp, target_temp_step: step } };
+  }
   return { ...member, attributes: { ...member.attributes,
-    min_temp: shared?.attributes?.min_temp,
-    max_temp: shared?.attributes?.max_temp,
-    target_temp_step: shared?.attributes?.target_temp_step,
+    min_temp: attrs?.min_temp,
+    max_temp: attrs?.max_temp,
+    target_temp_step: attrs?.target_temp_step,
   } };
 }
 
@@ -29,7 +43,7 @@ export function climateCardKeepsAutomatic(zone?: Pick<ScheduleZone, "external_ch
 }
 
 /** An explicit zero feature mask does not permit a native setpoint change. */
-export function climateCardNativeTargetState(state?: HassState): HassState | undefined {
+export function climateCardNativeTargetState(state?: CardControlState): CardControlState | undefined {
   return state?.state === "off" || state?.attributes?.supported_features === 0 ? undefined : state;
 }
 
@@ -73,7 +87,7 @@ export function climateCardPublishedTemperatureGrid(
 }
 
 export function climateCardTargetPayload(
-  state: HassState | undefined,
+  state: CardControlState | undefined,
   field: ClimateCardTargetField,
   direction: -1 | 1,
   temperatureUnit?: string,
@@ -89,14 +103,23 @@ export function climateCardTargetPayload(
     return temperature === undefined ? undefined : { temperature };
   }
   if (field === "temperature") return undefined;
+  // HA expects both endpoints. A reported pair may still use the previous
+  // alignment immediately after the user switches to Zero.
+  const physical = state?.physicalLimitsBeforeAlignment;
+  const companion = (value: number) => physical && value >= physical[0] && value <= physical[1]
+    ? roundTemperature(Math.min(grid.maximum, Math.max(grid.minimum,
+        Math.floor(value / grid.step + 0.5 + 1e-9) * grid.step)))
+    : value;
   if (field === "target_temp_low") {
     const low = nextGridValue(target.low, direction, grid);
-    if (low === undefined || low > target.high || target.high > grid.maximum || target.high < grid.minimum) return undefined;
-    return { target_temp_low: low, target_temp_high: target.high };
+    const high = companion(target.high);
+    if (low === undefined || low > high || high > grid.maximum || high < grid.minimum) return undefined;
+    return { target_temp_low: low, target_temp_high: high };
   }
   const high = nextGridValue(target.high, direction, grid);
-  if (high === undefined || high < target.low || target.low < grid.minimum || target.low > grid.maximum) return undefined;
-  return { target_temp_low: target.low, target_temp_high: high };
+  const low = companion(target.low);
+  if (high === undefined || high < low || low < grid.minimum || low > grid.maximum) return undefined;
+  return { target_temp_low: low, target_temp_high: high };
 }
 
 export function climateCardPublishedHvacModes(state?: HassState): string[] {

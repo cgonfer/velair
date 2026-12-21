@@ -45,8 +45,7 @@ import {
   climateSupportedModes,
   climateSwingHorizontalModeOptions,
   climateSwingModeOptions,
-  entityTemperatureLimits,
-  entityTemperatureStep,
+  entityTemperatureGrid,
 } from "../domain/climate";
 import {
   addDraftBlock,
@@ -78,7 +77,7 @@ import {
   timelineBlocks,
 } from "../controllers/timeline-interactions";
 import { dictionaryLabel, languageFromHass, shortWeekdayName, translate, weekdayName } from "../i18n";
-import { ACTION_SET_CLIMATE_OPTIONS, ACTION_SET_TEMPERATURE, DEFAULT_TARGET_TEMP_STEP, PROFILE_DESCRIPTION_MAX_LENGTH, MODE_NAME_MAX_LENGTH, WEEKDAYS } from "../constants";
+import { ACTION_SET_CLIMATE_OPTIONS, ACTION_SET_TEMPERATURE, PROFILE_DESCRIPTION_MAX_LENGTH, MODE_NAME_MAX_LENGTH, WEEKDAYS } from "../constants";
 import { orderedWeekdays, orderedZoneIds } from "../domain/settings";
 import {
   cloneDayPresetTargets,
@@ -2172,8 +2171,9 @@ export class VelairProfilesView extends LitElement {
   private _blockEditorHost(entityId: string, weekday: string): VelairViewHost {
     const state = controlUnitState(this.data, this.hass, entityId);
     const external = this._externalCapabilities(entityId);
-    const temperatureLimits = entityTemperatureLimits(state, this.data?.temperature_unit);
-    const temperatureStep = this._entityTemperatureStep(entityId, state);
+    const { limits: temperatureLimits, step: temperatureStep } = entityTemperatureGrid(
+      state, this.data?.temperature_unit, this.data?.zones?.[entityId],
+    );
     const host: Record<string, unknown> = {
       _materializingTemplate: this._materializingTemplate,
       _allowBlockPresets: true,
@@ -2288,28 +2288,11 @@ export class VelairProfilesView extends LitElement {
     return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
   }
 
-  private _entityTemperatureStep(
-    entityId: string,
-    state = controlUnitState(this.data, this.hass, entityId),
-  ): number {
-    const published = entityTemperatureStep(state, this.data?.temperature_unit);
-    if (published !== undefined) return published;
-    const zone = this.data?.zones?.[entityId];
-    for (const fallback of [
-      zone?.last_reported_target_temp_step,
-      zone?.target_temp_step_override,
-    ]) {
-      if (typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 0.001) {
-        return fallback;
-      }
-    }
-    return DEFAULT_TARGET_TEMP_STEP;
-  }
-
   private _temperatureError(entityId: string, block: DraftScheduleBlock): string | undefined {
     const state = controlUnitState(this.data, this.hass, entityId);
-    const [minTemperature, maxTemperature] = entityTemperatureLimits(state, this.data?.temperature_unit);
-    const temperatureStep = this._entityTemperatureStep(entityId, state);
+    const { limits: [minTemperature, maxTemperature], step: temperatureStep } = entityTemperatureGrid(
+      state, this.data?.temperature_unit, this.data?.zones?.[entityId],
+    );
     return draftBlockTemperatureError(block, {
       minTemperature,
       maxTemperature,

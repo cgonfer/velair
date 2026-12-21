@@ -63,6 +63,26 @@ async function mountEveryday(page) {
   });
 }
 
+test("hiding the single room name frees the heading space and keeps Quick Boost inside the card", async ({ page }) => {
+  await mountEveryday(page);
+  const card = page.locator("velair-everyday-climate");
+  const heading = card.getByRole("heading", { name: "Lounge" });
+  await expect(heading).toBeVisible();
+  const original = await card.boundingBox();
+  await page.locator('[data-everyday-section="thermostats"] > summary').click();
+  await page.locator('[name="everyday_show_name"]').uncheck();
+  await expect(heading).toBeHidden();
+  await expect(card.getByRole("region", { name: "Lounge" })).toBeVisible();
+  expect((await card.boundingBox()).height).toBeLessThan(original.height - 40);
+  await page.locator('[data-everyday-section="controls"] > summary').click();
+  await page.locator('[name="everyday_temperature_buttons"]').selectOption("quick-boost");
+  await card.locator(".step").last().click();
+  await expect(card.locator(".quick-boost-apply")).toBeVisible();
+  const form = await card.locator(".quick-boost").boundingBox();
+  const expanded = await card.boundingBox();
+  expect(form.y + form.height).toBeLessThanOrEqual(expanded.y + expanded.height);
+});
+
 test("the five editor summaries stay reachable after collapsing a long section", async ({ page }) => {
   await mountEveryday(page);
   const editor = page.locator("velair-card-editor");
@@ -177,6 +197,37 @@ test("Quick Boost rejects zero while typing the minimum and keeps exact shorter 
   await expect(minutes).toHaveValue("10");
 });
 
+test("Quick Boost accepts a custom inactivity timer and Never without changing the thermostat", async ({ page }) => {
+  await page.clock.install();
+  await mountEveryday(page);
+  const controls = page.locator('[data-everyday-section="controls"]');
+  await controls.locator(":scope > summary").click();
+  await controls.locator('[name="everyday_temperature_buttons"]').selectOption("quick-boost");
+  await controls.locator('[name="presentation"]').selectOption("expandable");
+  const group = controls.getByRole("group", { name: /Close after inactivity/ });
+  const seconds = group.getByRole("spinbutton", { name: /1–300 seconds/ });
+  const never = group.getByRole("checkbox", { name: "Never" });
+  await expect(seconds).toHaveValue("10");
+  await seconds.fill("73");
+  await seconds.blur();
+  await expect(seconds).toHaveValue("73");
+  expect(await group.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  const target = page.locator("velair-everyday-climate button.setpoint");
+  await target.click();
+  await page.clock.fastForward(70_000);
+  await expect(target).toHaveAttribute("aria-expanded", "true");
+  await page.clock.fastForward(3_000);
+  await expect(target).toHaveAttribute("aria-expanded", "false");
+  await never.check();
+  await expect(seconds).toBeDisabled();
+  await target.click();
+  await page.clock.fastForward(301_000);
+  await expect(target).toHaveAttribute("aria-expanded", "true");
+  await never.uncheck();
+  await expect(seconds).toHaveValue("10");
+  expect(await page.locator("velair-card").evaluate(card => card.calls)).toEqual([]);
+});
+
 test("expandable Quick Boost keeps the schedule visible and recovers a folded proposal", async ({ page }, testInfo) => {
   await mountEveryday(page);
   const activate = locator => testInfo.project.use.hasTouch ? locator.tap() : locator.click();
@@ -237,12 +288,15 @@ test("automatic Quick Boost allows Undo, pauses during a drag and submits only t
   const up = card.locator(".step").last();
   await activate(up);
   const undo = card.getByRole("button", { name: "Undo" });
-  const progress = undo.locator(".quick-boost-progress");
+  const apply = card.getByRole("button", { name: "Apply", exact: true });
+  const progress = apply.locator(".quick-boost-progress");
+  await expect(undo.locator(".quick-boost-progress")).toHaveCount(0);
   await expect(progress).toBeVisible();
   await expect(progress).toHaveText("6");
   await expect(progress).toHaveCSS("width", "18px");
   await expect(undo).toHaveCSS("height", touch ? "44px" : "34px");
-  await activate(progress);
+  await expect(apply).toHaveCSS("height", touch ? "44px" : "34px");
+  await activate(undo);
   await expect(card.locator(".quick-boost")).toHaveCount(0);
   await activate(up);
   await activate(up);
@@ -267,8 +321,7 @@ test("automatic Quick Boost allows Undo, pauses during a drag and submits only t
 });
 
 for (const infinity of [false, true]) {
-  test(`vertical scrolling over the ${infinity ? "infinity" : "timed"} slider never schedules a Boost`, async ({ page }, testInfo) => {
-    test.skip(!testInfo.project.use.hasTouch, "Requires touch scrolling");
+  test(`vertical scrolling over the ${infinity ? "infinity" : "timed"} slider never schedules a Boost`, { tag: "@touch-only" }, async ({ page }) => {
     await mountEveryday(page);
     const controls = page.locator('[data-everyday-section="controls"]');
     await controls.locator(":scope > summary").tap();
@@ -354,7 +407,7 @@ test("folding and reopening keep the same Quick Boost countdown", async ({ page 
   const card = page.locator("velair-everyday-climate");
   const toggle = card.locator("button.setpoint");
   const undo = card.getByRole("button", { name: "Undo" });
-  const ring = undo.locator(".quick-boost-progress");
+  const ring = card.getByRole("button", { name: "Apply", exact: true }).locator(".quick-boost-progress");
   await activate(card.locator(".step").last());
   const now = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(new Date(now + 2100));
@@ -374,6 +427,68 @@ test("folding and reopening keep the same Quick Boost countdown", async ({ page 
   await expect(toggle).toContainText("21");
   await expect(undo).toHaveCount(0);
   expect(await page.locator("velair-card").evaluate(card => card.calls)).toEqual([]);
+});
+
+for (const folded of [false, true]) {
+  test(`Quick Boost applies immediately from the ${folded ? "folded" : "open"} compact actions`, async ({ page }, testInfo) => {
+    await page.clock.install();
+    await mountEveryday(page);
+    const card = page.locator("velair-everyday-climate");
+    const touch = testInfo.project.use.hasTouch;
+    await page.locator("velair-card").evaluate(el => {
+      el.hass = { ...el.hass, language: "es", locale: { language: "es", time_format: "24" } };
+      el.setConfig({ type: "custom:velair-card", view: "climate-everyday", selected_entity: "climate.lounge",
+        everyday_temperature_buttons: "quick-boost", everyday_quick_boost: { apply_mode: "automatic", presentation: "expandable" } });
+    });
+    await card.locator(".step").last().click();
+    if (folded) await card.locator("button.setpoint").click();
+    const undo = card.getByRole("button", { name: "Deshacer", exact: true });
+    const apply = card.getByRole("button", { name: "Aplicar", exact: true });
+    const ring = apply.locator(".quick-boost-progress");
+    await expect(ring).toBeVisible();
+    for (const width of [366, 260]) {
+      await card.evaluate((el, width) => { el.style.width = width + "px"; }, width);
+      const left = await undo.boundingBox();
+      const right = await apply.boundingBox();
+      expect(left.height).toBe(touch ? 44 : 34);
+      expect(right.height).toBe(left.height);
+      expect(Math.abs(left.y - right.y)).toBeLessThan(1);
+      expect(left.x + left.width).toBeLessThan(right.x);
+      expect(await card.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    if (touch) await ring.tap();
+    else await apply.press("Enter");
+    const calls = () => page.locator("velair-card").evaluate(el => el.calls);
+    await expect.poll(calls).toEqual([["velair", "boost", {
+      entity_id: "climate.lounge", temperature: 21.5, duration_minutes: 60, hvac_mode: "cool", expected_boost_start: "none",
+    }]]);
+    await page.clock.fastForward(8000);
+    await expect(apply).toHaveCount(0);
+    expect(await calls()).toHaveLength(1);
+  });
+}
+
+test("long Dutch actions and a three-digit countdown fit a narrow card", async ({ page }, testInfo) => {
+  await mountEveryday(page);
+  await page.locator("velair-card").evaluate(el => {
+    el.hass = { ...el.hass, language: "nl", locale: { language: "nl", time_format: "24" } };
+    el.setConfig({ type: "custom:velair-card", view: "climate-everyday", selected_entity: "climate.lounge",
+      everyday_temperature_buttons: "quick-boost",
+      everyday_quick_boost: { apply_mode: "automatic", presentation: "expandable", apply_delay_seconds: 120 } });
+  });
+  const card = page.locator("velair-everyday-climate");
+  await card.evaluate(el => { el.style.width = "260px"; });
+  await card.locator(".step").last().click();
+  for (const folded of [false, true]) {
+    if (folded) await card.locator("button.setpoint").click();
+    const apply = card.getByRole("button", { name: "Toepassen", exact: true });
+    const undo = card.getByRole("button", { name: "Ongedaan maken", exact: true });
+    await expect(apply).toHaveCSS("height", testInfo.project.use.hasTouch ? "44px" : "34px");
+    const label = apply.getByText("Toepassen", { exact: true });
+    expect(await label.evaluate(el => el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))).toBe(true);
+    expect((await undo.boundingBox()).y).toBeCloseTo((await apply.boundingBox()).y, 0);
+    expect(await card.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  }
 });
 
 test("the finite endpoint and infinity share a track, with reversible dragging and keyboard selection", async ({ page }, testInfo) => {

@@ -380,7 +380,7 @@ export class VelairEverydayClimate extends LitElement {
             if (event.target === event.currentTarget) this.thermostatSwipe.cancel(event);
           }}
           @click=${this.thermostatSwipe.guardClick}>
-          <header class="identity">
+          <header class="identity" ?hidden=${this.entityIds.length === 1 && config.everyday_show_name === false}>
             ${this.entityIds.length > 1 ? this.renderThermostatSelector(host, c.hass, entityId, nameFor) : html`<h2>${name}</h2>`}
           </header>
           <div class="thermostat-viewport">
@@ -809,7 +809,7 @@ export class VelairEverydayClimate extends LitElement {
   private renderQuickBoostPanel(host: VelairViewHost, c: EverydayContext, draft?: QuickBoostDraft) {
     return html`<div id="quick-boost-panel" class="quick-boost-slot" ?data-open=${Boolean(draft)}>
       ${draft ? this.renderQuickBoost(host, c, draft)
-        : this.quickBoostFolded && this.quickBoost ? this.renderPendingBoost(host, this.quickBoost) : nothing}
+        : this.quickBoostFolded && this.quickBoost ? this.renderPendingBoost(host, c, this.quickBoost) : nothing}
     </div>`;
   }
 
@@ -832,7 +832,7 @@ export class VelairEverydayClimate extends LitElement {
     ].filter(Boolean).join(" ");
   }
 
-  private renderPendingBoost(host: VelairViewHost, draft: QuickBoostDraft) {
+  private renderPendingBoost(host: VelairViewHost, c: EverydayContext, draft: QuickBoostDraft) {
     const timing = quickBoostTiming(draft, everydayQuickBoostSettings(host._config));
     const { automatic, target, entityId } = draft;
     const temperature = target.kind === "single" ? this.temperature(host, target.temperature, entityId)
@@ -854,7 +854,7 @@ export class VelairEverydayClimate extends LitElement {
           ${automatic ? nothing : html`<ha-icon class="chevron" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>`}
         </button>
       </span>
-      ${automatic ? this.renderAutomaticActions(host, draft, [temperature, label].join(" · ")) : nothing}
+      ${automatic ? this.renderAutomaticActions(host, c, draft, [temperature, label].join(" · ")) : nothing}
     </div>`;
   }
 
@@ -1064,7 +1064,7 @@ export class VelairEverydayClimate extends LitElement {
       <div class="quick-boost-footer">
         ${draft.indefinite ? html`<span class="quick-boost-end">${host._t("quickBoostUntilResumed")}</span>`
           : end ? html`<span class="quick-boost-end">${end}</span>` : nothing}
-        ${draft.automatic ? this.renderAutomaticActions(host, draft) : html`<div class="quick-boost-actions">
+        ${draft.automatic ? this.renderAutomaticActions(host, c, draft) : html`<div class="quick-boost-actions">
           <button type="button" ?disabled=${c.busy} @click=${() => this.closeQuickBoost(true)}>${host._t("everydayQuickBoostDiscard")}</button>
           <button type="submit" class="quick-boost-apply" ?disabled=${c.busy || !timing}>${host._t("apply")}</button>
         </div>`}
@@ -1073,18 +1073,22 @@ export class VelairEverydayClimate extends LitElement {
     </form>`;
   }
 
-  private renderAutomaticActions(host: VelairViewHost, draft: QuickBoostDraft, summary?: string) {
+  private renderAutomaticActions(host: VelairViewHost, c: EverydayContext, draft: QuickBoostDraft, summary?: string) {
     const changed = quickBoostChanged(draft);
     const pending = this.pendingAutomaticBoost(draft);
-    return html`<div class="quick-boost-actions">
+    return html`<div class="quick-boost-actions" ?data-countdown=${pending}>
       <span class="quick-boost-result" role="status">${this.boostSession?.sending ? host._t("quickBoostApplying")
         : draft.applied && !changed ? html`<ha-icon icon="mdi:check" aria-hidden="true"></ha-icon>${host._t("quickBoostApplied")}` : nothing}</span>
       ${this.boostSession?.sending ? nothing : changed ? html`
-        <button type="button" class="quick-boost-undo" @click=${() => this.closeQuickBoost(true)}>
-          ${pending ? html`<span class="quick-boost-progress" aria-hidden="true"><span></span></span>` : nothing}
-          ${host._t("quickBoostUndo")}
-        </button>
-        ${pending ? html`<span class="sr-only" role="status">${[host._t("quickBoostAutoPending"), summary].filter(Boolean).join(" · ")}</span>` : nothing}
+        <button type="button" class="quick-boost-undo" @click=${() => this.closeQuickBoost(true)}>${host._t("quickBoostUndo")}</button>
+        ${pending ? html`
+          <button type="button" class="quick-boost-apply" ?disabled=${c.busy}
+            @click=${() => { if (this.quickBoost === draft) void this.applyQuickBoost(); }}>
+            <span class="quick-boost-progress" aria-hidden="true"><span></span></span>
+            <span>${host._t("apply")}</span>
+          </button>
+          <span class="sr-only" role="status">${[host._t("quickBoostAutoPending"), summary].filter(Boolean).join(" · ")}</span>
+        ` : nothing}
         ${this.boostSession?.error ? html`<button type="button" class="quick-boost-retry" @click=${() => this.applyQuickBoost()}>${host._t("quickBoostRetry")}</button>` : nothing}
       ` : !this.expandableBoost && !draft.applied ? html`<button type="button" @click=${() => this.closeQuickBoost(true)}>${host._t("close")}</button>` : nothing}
     </div>`;
@@ -1115,6 +1119,7 @@ export class VelairEverydayClimate extends LitElement {
     if (draft.automatic && (!quickBoostChanged(draft) || (session === this.boostSession && !this.dialog && this.boostInactivity.interacting))) return;
 
     session.sending = true;
+    session.countdown.update();
     session.error = undefined;
     this.requestUpdate();
     try {

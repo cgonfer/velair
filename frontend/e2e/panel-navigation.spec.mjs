@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { assertFitsViewport, connect, openPanel, theme } from "./helpers.mjs";
+import { assertFitsViewport, connect, openPanel, panelTab, panelTabBar, theme } from "./helpers.mjs";
 
 const read = { type: "velair/get_panel_navigation" };
 const update = { type: "velair/update_panel_navigation" };
@@ -63,7 +63,7 @@ test("opens the catalog directly and only offers the pin hint when editing on mo
     await expect(catalog.getByRole("button", { name: "Customize tabs…" })).toBeVisible();
     const more = page.getByRole("button", { name: "More", exact: true });
     await expect(more).toHaveAttribute("aria-expanded", "false");
-    await expect(page.locator("velair-sidebar-panel ha-tab-group-tab[active]")).toHaveCount(0);
+    await expect(panelTabBar(page).locator("ha-tab-group-tab[active]")).toHaveCount(0);
     const hint = catalog.getByText("Tap the pin to show a section as a tab.");
     if (firstMobileVisit) {
       await expect(hint).toBeVisible();
@@ -80,8 +80,7 @@ test("opens the catalog directly and only offers the pin hint when editing on mo
   } finally { api.close(); }
 });
 
-test("keeps More visible through a mobile tab swipe and opens unpinned sections", async ({ page }, testInfo) => {
-  test.skip(!testInfo.project.use.isMobile, "The tab swipe uses a mobile touch viewport");
+test("keeps More visible through a mobile tab swipe and opens unpinned sections", { tag: "@mobile-only" }, async ({ page }) => {
   const api = await connect();
   const previous = await api.call(read);
   let addedComfort = false;
@@ -100,7 +99,7 @@ test("keeps More visible through a mobile tab swipe and opens unpinned sections"
     }
     await openPanel(page);
     const more = page.getByRole("button", { name: "More", exact: true });
-    const rail = page.locator("velair-sidebar-panel ha-tab-group.panel-tabs .nav");
+    const rail = panelTabBar(page).locator(".nav");
     await expect(rail).toBeVisible();
     await assertFitsViewport(more, page, { vertical: true });
     const initial = await more.boundingBox();
@@ -126,7 +125,8 @@ test("keeps More visible through a mobile tab swipe and opens unpinned sections"
     await expect(quickMenu(page)).toBeVisible();
     await assertFitsViewport(quickMenu(page), page, { vertical: true });
     await expect(page).toHaveURL(/\/velair$/);
-    await expect(page.locator('ha-tab-group-tab[panel="overview"][active]')).toBeVisible();
+    await expect(panelTab(page, "overview")).toBeVisible();
+    await expect(panelTab(page, "overview")).toHaveAttribute("active", "");
     await expect(page.locator("[data-pin-view]")).toHaveCount(0);
     await quickMenu(page).getByRole("button", { name: "Comfort", exact: true }).tap();
     await expect(page).toHaveURL(/\/velair\/comfort$/);
@@ -379,7 +379,7 @@ test("switches grouped shortcuts, preserves exact routes and keeps More accessib
   const api = await connect();
   const previous = await api.call(read);
   const more = page.getByRole("button", { name: "More", exact: true });
-  const shortcuts = page.locator("velair-sidebar-panel ha-tab-group-tab");
+  const shortcuts = panelTabBar(page).locator("ha-tab-group-tab");
   try {
     expect(previous.introduction).toBe("ineligible");
     await openPanel(page, "/templates/presets");
@@ -392,8 +392,8 @@ test("switches grouped shortcuts, preserves exact routes and keeps More accessib
       templates: ["templates", "templates-presets", "templates", "presets"],
     };
     for (const [group, [firstTab, secondTab, firstSubsection, secondSubsection]] of Object.entries(groups)) {
-      const firstShortcut = page.locator(`velair-sidebar-panel ha-tab-group-tab[panel="${firstTab}"]`);
-      const secondShortcut = page.locator(`velair-sidebar-panel ha-tab-group-tab[panel="${secondTab}"]`);
+      const firstShortcut = panelTab(page, firstTab);
+      const secondShortcut = panelTab(page, secondTab);
       const select = page.locator(`[data-default-section="${group}"]`);
       const groupCatalog = page.locator(`[data-pin-group="${group}"]`).locator("xpath=../..");
       const marker = groupCatalog.locator(".in-tab-bar");
@@ -441,7 +441,7 @@ test("switches grouped shortcuts, preserves exact routes and keeps More accessib
       await expect(pin).toHaveAttribute("aria-pressed", "true");
     }
     await expect(shortcuts).toHaveCount(12);
-    const settings = page.locator('velair-sidebar-panel ha-tab-group-tab[panel="settings"]');
+    const settings = panelTab(page, "settings");
     await settings.scrollIntoViewIfNeeded();
     await assertFitsViewport(more, page);
     await settings.click();
@@ -496,7 +496,7 @@ test("orders visible shortcuts without disturbing a draft and appends newly pinn
     await setPin("modes", true);
     await orderButton.click();
     const tabKeys = () => dialog.locator("[data-order-tab]").evaluateAll(rows => rows.map(row => row.dataset.orderTab));
-    const tabBar = () => page.locator("velair-sidebar-panel ha-tab-group-tab").evaluateAll(tabs => tabs.map(tab => tab.getAttribute("panel")));
+    const tabBar = () => panelTabBar(page).locator("ha-tab-group-tab").evaluateAll(tabs => tabs.map(tab => tab.getAttribute("panel")));
     await expect(dialog).toBeVisible();
     await assertFitsViewport(dialog, page, { vertical: true });
     await expect.poll(tabKeys).toEqual(["overview", "schedules", "comfort", "modes"]);
@@ -574,8 +574,8 @@ test("customizes tabs with the standard selector and keeps icon-only tabs access
     await assertFitsViewport(dialog, page, { vertical: true });
     const overviewDisplay = dialog.getByRole("combobox", { name: "Tab display for Overview" });
     const scheduleDisplay = dialog.locator('[data-tab-display="schedules"]');
-    const overview = panel.locator('ha-tab-group-tab[panel="overview"]');
-    const schedules = panel.locator('ha-tab-group-tab[panel="schedules"]');
+    const overview = panelTab(page, "overview");
+    const schedules = panelTab(page, "schedules");
     await expect(overviewDisplay).toHaveValue("text");
     await expect(overviewDisplay.locator("option")).toHaveCount(3);
     await expect.poll(() => overviewDisplay.evaluate(selectAppearance)).toEqual(standardAppearance);
@@ -601,7 +601,7 @@ test("customizes tabs with the standard selector and keeps icon-only tabs access
     else await close.click();
     await expect(dialog).toBeHidden();
     await expect(customize).toBeFocused();
-    const accessibleOverview = panel.getByRole("tab", { name: "Overview", exact: true });
+    const accessibleOverview = panelTabBar(page).getByRole("tab", { name: "Overview", exact: true });
     await accessibleOverview.focus();
     await expect(accessibleOverview).toBeFocused();
     await accessibleOverview.press("Enter");
@@ -715,7 +715,7 @@ test("previews and persists a tab bar reset while keeping the open draft", async
     await confirm.click();
     await expect(confirmation).toBeHidden();
     await expect(page.locator("velair-floating-notice .notice.success")).toHaveText(/Tabs reset/);
-    const shortcuts = page.locator("velair-sidebar-panel ha-tab-group-tab");
+    const shortcuts = panelTabBar(page).locator("ha-tab-group-tab");
     await expect(shortcuts).toHaveCount(2);
     await page.goBack();
     await expect(name).toBeVisible();
@@ -750,7 +750,7 @@ test("confirms an offscreen pin and reveals the tab on navigation", async ({ pag
     await openPanel(page);
     await page.getByRole("button", { name: "More", exact: true }).click();
     await editMenu(page).click();
-    const rail = page.locator("velair-sidebar-panel ha-tab-group.panel-tabs .nav");
+    const rail = panelTabBar(page).locator(".nav");
     const initialScroll = await rail.evaluate(node => node.scrollLeft);
     const pin = page.locator('[data-pin-view="comfort"]');
     await pin.click();
@@ -761,7 +761,7 @@ test("confirms an offscreen pin and reveals the tab on navigation", async ({ pag
     await expect(notice.locator(".notice-progress-fill")).toHaveCSS("animation-timing-function", "linear");
     await assertFitsViewport(notice, page, { vertical: true });
 
-    const shortcut = page.locator('velair-sidebar-panel ha-tab-group-tab[panel="comfort"]');
+    const shortcut = panelTab(page, "comfort");
     const visibleFraction = () => shortcut.evaluate(tab => {
       const group = tab.closest("ha-tab-group");
       const rail = group.shadowRoot.querySelector(".nav").getBoundingClientRect();

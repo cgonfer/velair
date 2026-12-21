@@ -410,6 +410,7 @@ class ZoneData(TypedDict):
     external_change_policy: ExternalChangePolicyData
     target_range_modes: NotRequired[list[str]]
     target_range_reference: NotRequired[dict[str, str]]
+    target_temp_step_alignment: NotRequired[str]
     target_temp_step_override: NotRequired[float]
     last_reported_target_temp_step: NotRequired[float]
     execution: NotRequired[ZoneExecutionData]
@@ -945,6 +946,10 @@ def normalize_schedule_data(
             zones[entity_id]["target_range_reference"] = validate_range_reference(
                 zone_data["target_range_reference"]
             )
+        if "target_temp_step_alignment" in zone_data:
+            zones[entity_id]["target_temp_step_alignment"] = validate_target_temp_step_alignment(
+                zone_data["target_temp_step_alignment"]
+            )
         target_temp_step_override = normalize_target_temp_step_override(
             zone_data.get("target_temp_step_override")
         )
@@ -1433,6 +1438,13 @@ def _normalize_modes(
         seen_keys.add(key)
         seen_names.add(folded_name)
     return normalized
+
+
+def validate_target_temp_step_alignment(value: Any) -> str:
+    """Validate an explicit absolute target alignment without coercion."""
+    if value not in ("minimum", "zero"):
+        raise ValueError("target_temp_step_alignment must be minimum or zero")
+    return value
 
 
 def normalize_target_temp_step_override(raw_value: Any) -> float | None:

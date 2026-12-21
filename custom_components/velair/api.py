@@ -76,6 +76,7 @@ from .models import (
     validate_preconditioning_dependencies,
     validate_equipment_shutdown_seconds,
     validate_equipment_shutdown_settings,
+    validate_target_temp_step_alignment,
     normalize_preconditioning_learning_data,
     normalize_sensor_entity_id,
     preconditioning_comfort_percentile,
@@ -113,7 +114,7 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 34
+EXPORT_MODEL_VERSION = 35
 DEFAULT_EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
@@ -402,6 +403,7 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_preview_target_range_policy)
     websocket_api.async_register_command(hass, ws_apply_target_range_policy)
     websocket_api.async_register_command(hass, ws_update_zone_range_reference)
+    websocket_api.async_register_command(hass, ws_update_zone_target_temp_step_alignment)
     websocket_api.async_register_command(hass, ws_get_schedule)
     websocket_api.async_register_command(hass, ws_get_panel_navigation)
     websocket_api.async_register_command(hass, ws_update_panel_navigation)
@@ -2572,6 +2574,31 @@ async def ws_update_zone_range_reference(hass, connection, msg):
     connection.send_result(msg["id"], _build_schedule_response(runtime))
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/update_zone_target_temp_step_alignment",
+    vol.Required("entity_id"): cv.entity_id,
+    vol.Required("target_temp_step_alignment"): vol.In(["minimum", "zero"]),
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.async_response
+async def ws_update_zone_target_temp_step_alignment(hass, connection, msg):
+    """Save the zone's absolute temperature increment origin."""
+    runtime = _get_runtime(hass)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    if _reject_temperature_migration_mutation(runtime, connection, msg):
+        return
+    try:
+        await runtime["scheduler"].async_update_zone_target_temp_step_alignment(
+            msg["entity_id"], msg["target_temp_step_alignment"], msg["expected_revision"]
+        )
+    except ValueError as err:
+        _send_configuration_error(connection, msg, err)
+        return
+    connection.send_result(msg["id"], _build_schedule_response(runtime))
+
+
 ROOM_GROUP_FIELDS = {
     vol.Required("group"): dict,
     vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
@@ -2911,8 +2938,7 @@ def _build_export_payload(
     if "planned_return" in sections:
         exported_sections["planned_return"] = deepcopy(stored_data.get("planned_return", {}))
 
-    # Older importers reject the new supply fields. Preserve their ability to
-    # open exports that do not contain a configured demand source.
+    # Keep exports readable by the oldest importer supporting the selected settings.
     model_version = DEFAULT_EXPORT_MODEL_VERSION
     supplies = exported_sections.get("settings", {}).get("shared_demand_groups", [])
     for supply in supplies if isinstance(supplies, list) else ():
@@ -2923,8 +2949,10 @@ def _build_export_payload(
             isinstance(zones, dict)
             and any(isinstance(zone, dict) and "demand_source" in zone for zone in zones.values())
         ):
-            model_version = EXPORT_MODEL_VERSION
+            model_version = 34
             break
+    if any("target_temp_step_alignment" in zone for zone in exported_sections.get("zones", {}).values()):
+        model_version = 35
     return {
         "format": EXPORT_FORMAT,
         "model_version": model_version,
@@ -3036,7 +3064,7 @@ def _build_import_data(
         )
     if "zones" in sections:
         _validate_portable_zone_schedules(
-            selected_payload["zones"], current_zones, payload_unit
+            selected_payload["zones"], current_zones, payload_unit, payload["model_version"]
         )
     if "templates" in sections:
         _validate_portable_templates(selected_payload["templates"])
@@ -3057,6 +3085,7 @@ def _build_import_data(
         payload_unit,
         target_unit,
         getattr(storage, "_hass", None),
+        current_zones=current_zones,
     )
 
     if "zones" in sections:
@@ -3312,6 +3341,7 @@ def _export_zones(zones: dict[str, Any]) -> dict[str, Any]:
             "day_layout_key": zone.get("day_layout_key", "individual"),
             **({"target_range_modes": list(zone["target_range_modes"])} if "target_range_modes" in zone else {}),
             **({"target_range_reference": dict(zone["target_range_reference"])} if "target_range_reference" in zone else {}),
+            **({"target_temp_step_alignment": "zero"} if zone.get("target_temp_step_alignment") == "zero" else {}),
             "preconditioning": deepcopy(zone.get("preconditioning", {})),
             "comfort": deepcopy(zone.get("comfort", {})),
             "external_change_policy": deepcopy(
@@ -3656,6 +3686,7 @@ def _validate_portable_zone_schedules(
     raw_zones: Any,
     current_zones: dict[str, Any],
     temperature_unit: str,
+    model_version: int = EXPORT_MODEL_VERSION,
 ) -> None:
     """Reject malformed imported schedules instead of silently dropping blocks."""
     if not isinstance(raw_zones, dict):
@@ -3667,6 +3698,10 @@ def _validate_portable_zone_schedules(
         if "target_range_reference" in zone:
             from .target_format_policy import validate_range_reference
             validate_range_reference(zone["target_range_reference"])
+        if "target_temp_step_alignment" in zone:
+            if model_version < 35:
+                raise ValueError("Temperature step alignment requires portable model 35")
+            validate_target_temp_step_alignment(zone["target_temp_step_alignment"])
         if "target_temp_step_override" in zone:
             try:
                 fallback_step = float(zone["target_temp_step_override"])

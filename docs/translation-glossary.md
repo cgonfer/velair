@@ -19,6 +19,17 @@ Use **tabs** for an account's selected entries and their preferences.
 | Reset tabs | Restablecer pestañas | Réinitialiser les onglets |
 | When opening the tab | Al abrir la pestaña | À l’ouverture de l’onglet |
 
+Use these panel labels under **Settings → Climates and groups**.
+
+| English | Spanish | French |
+| --- | --- | --- |
+| Expand all | Desplegar todos | Tout déplier |
+| Collapse all | Contraer todos | Tout replier |
+| Reorder | Reordenar | Réorganiser |
+| Done | Hecho | Terminé |
+| Behavior | Comportamiento | Comportement |
+| Compare examples | Comparar ejemplos | Comparer les exemples |
+
 The Room Assist selector **Braking** uses the canonical English options
 **Default**, **Moderate** and **High**. Here, braking means withdrawing heating
 or cooling demand more firmly around the room target; it does not mean an
@@ -114,6 +125,12 @@ operation. Use these maintained panel labels:
 | Initial duration | Duración inicial | Durée initiale |
 | Duration options | Opciones de duración | Options de durée |
 | Undo | Deshacer | Annuler |
+| Show climate name | Mostrar nombre del termostato | Afficher le nom du thermostat |
+| Close after inactivity | Cerrar tras inactividad | Fermer après une période d’inactivité |
+| Apply | Aplicar | Appliquer |
+| Temperature step alignment | Alineación del paso de temperatura | Alignement du pas de température |
+| Device minimum | Mínimo del dispositivo | Minimum de l’appareil |
+| Zero | Cero | Zéro |
 | climate preset | preset climático | préréglage climatique |
 | linked template | plantilla vinculada | modèle lié |
 | times only | solo horarios | horaires uniquement |
@@ -292,6 +309,12 @@ can differ from these saved settings.
 | Initial duration | Anfangsdauer |
 | Duration options | Daueroptionen |
 | Undo | Rückgängig |
+| Show climate name | Name des Klimageräts anzeigen |
+| Close after inactivity | Bei Inaktivität schließen |
+| Apply | Anwenden |
+| Temperature step alignment | Ausgangspunkt der Temperaturschritte |
+| Device minimum | Geräteminimum |
+| Zero | Null |
 | climate preset | Klima-Preset |
 | linked template | verknüpfte Vorlage |
 | times only | Nur Zeiten |
@@ -365,6 +388,12 @@ The environmental-condition sensor is named **Raumklima** in the integration. **
 | Initial duration | Durata iniziale |
 | Duration options | Opzioni di durata |
 | Undo | Annulla |
+| Show climate name | Mostra nome del termostato |
+| Close after inactivity | Chiudi dopo un periodo di inattività |
+| Apply | Applica |
+| Temperature step alignment | Allineamento degli incrementi di temperatura |
+| Device minimum | Minimo del dispositivo |
+| Zero | Zero |
 | climate preset | preset climatico |
 | linked template | modello collegato |
 | times only | Solo orari |
@@ -438,6 +467,12 @@ The Planned Return selector uses **Ritorno programmato**, while history uses **R
 | Initial duration | Beginduur |
 | Duration options | Duuropties |
 | Undo | Ongedaan maken |
+| Show climate name | Naam van thermostaat tonen |
+| Close after inactivity | Sluiten bij inactiviteit |
+| Apply | Toepassen |
+| Temperature step alignment | Beginpunt van temperatuurstappen |
+| Device minimum | Apparaatminimum |
+| Zero | Nul |
 | climate preset | klimaatpreset |
 | linked template | gekoppeld sjabloon |
 | times only | Alleen tijden |
@@ -511,6 +546,12 @@ The delivery sensor is named **Leveringsdiagnose van {zone}**. The general Boost
 | Initial duration | Początkowy czas trwania |
 | Duration options | Opcje czasu trwania |
 | Undo | Cofnij |
+| Show climate name | Pokaż nazwę termostatu |
+| Close after inactivity | Zamknij po okresie bezczynności |
+| Apply | Zastosuj |
+| Temperature step alignment | Punkt odniesienia kroku temperatury |
+| Device minimum | Minimum urządzenia |
+| Zero | Zero |
 | climate preset | Preset klimatyczny |
 | linked template | powiązany szablon |
 | times only | Tylko godziny |
@@ -584,6 +625,12 @@ The Planned Return selector uses **Planowany powrót**, while history uses **Zap
 | Initial duration | Duração inicial |
 | Duration options | Opções de duração |
 | Undo | Desfazer |
+| Show climate name | Mostrar nome do termostato |
+| Close after inactivity | Fechar após inatividade |
+| Apply | Aplicar |
+| Temperature step alignment | Alinhamento do incremento de temperatura |
+| Device minimum | Mínimo do dispositivo |
+| Zero | Zero |
 | climate preset | predefinição climática |
 | linked template | modelo vinculado |
 | times only | Somente horários |
@@ -655,6 +702,12 @@ The Planned Return selector uses **Planowany powrót**, while history uses **Zap
 | Initial duration | Duração inicial |
 | Duration options | Opções de duração |
 | Undo | Anular |
+| Show climate name | Mostrar nome do termóstato |
+| Close after inactivity | Fechar após inatividade |
+| Apply | Aplicar |
+| Temperature step alignment | Alinhamento do incremento de temperatura |
+| Device minimum | Mínimo do dispositivo |
+| Zero | Zero |
 | climate preset | predefinição climática |
 | linked template | modelo associado / modelo ligado |
 | times only | Apenas horários |
@@ -728,6 +781,12 @@ Some existing interface labels use other Portuguese variants: **Cronograma de pe
 | Initial duration | Начальная длительность |
 | Duration options | Варианты длительности |
 | Undo | Отменить |
+| Show climate name | Показывать название термостата |
+| Close after inactivity | Закрывать при бездействии |
+| Apply | Применить |
+| Temperature step alignment | Выравнивание шага температуры |
+| Device minimum | Минимум устройства |
+| Zero | Ноль |
 | climate preset | климатический пресет |
 | linked template | связанный шаблон |
 | times only | Только время |

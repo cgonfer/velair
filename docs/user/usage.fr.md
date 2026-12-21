@@ -9,7 +9,7 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.14 |
+| Version de référence | 1.9.3-beta.15 |
 | Dernière synchronisation | 2026-12-21 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
@@ -281,8 +281,10 @@ transmission réussie d’une commande ni l’atteinte de la consigne dans la pi
 
 Les informations de préparation du retour sont distinctes de l’indicateur d’autorité : chaque équipement peut afficher son état en attente, en préparation, prêt, suspendu, indisponible ou à l’arrivée uniquement, son début estimé, sa cible d’arrivée et le motif pertinent même s’il suit encore Absence. Les estimations manquantes ne sont pas remplacées par des heures supposées. Les retours inactifs ne conservent pas d’aperçu futur.
 
+Dans **Réglages → Équipements et groupes**, les lignes sont initialement repliées. Sélectionnez plusieurs noms pour afficher leurs réglages ensemble ou utilisez **Tout déplier** et **Tout replier**. Le réglage **Pas de freinage Élevé** apparaît si Room Assist est activé pour cette zone. Choisissez **Réorganiser** pour déplacer les lignes à l’aide des poignées ou des flèches. Velair enregistre chaque déplacement. Sélectionnez **Terminé** pour rouvrir les lignes précédemment dépliées.
+
 Lorsqu’un appareil géré ne publie pas `target_temp_step`, sa ligne dans
-**Paramètres** affiche **Pas de température**. Velair utilise `1` par défaut et
+**Réglages** affiche **Pas de température**. Velair utilise `1` par défaut et
 permet à l’utilisateur de renseigner le pas positif réel de l’appareil. Velair
 mémorise le dernier pas valide signalé par Home Assistant, de sorte qu’une entité
 qui cesse de le publier n’invalide pas les consignes décimales existantes. Un pas
@@ -290,6 +292,8 @@ actuellement publié est toujours prioritaire. Enregistrer une valeur manuelle
 lorsque l’attribut est absent remplace la valeur mémorisée utilisée en repli.
 Si l’entité publie de nouveau un pas, Velair mémorise cette nouvelle grille même
 si la valeur manuelle de repli reste enregistrée.
+
+Si le thermostat accepte 68 °F mais que Velair remplace cette valeur par 68,1 °F, sélectionnez **Comparer les exemples** sous **Alignement du pas de température** dans **Réglages → Équipements et groupes**. **Minimum de l’appareil** conserve le comportement précédent. **Zéro** utilise les multiples du même pas. Le sélecteur apparaît uniquement si les deux options donnent des résultats différents. Consultez [Alignement du pas de température](temperature-units.fr.md#temperature-step-alignment).
 
 La section **Diagnostic** du panneau fournit un instantané en lecture seule du
 planificateur et de chaque zone, un historique limité à l’exécution actuelle et
@@ -595,15 +599,15 @@ Les équipements adaptatifs éligibles ont des points colorés et une légende c
 <a id="everyday-climate-card"></a>
 ### Carte de thermostat pour un usage quotidien
 
-Dans l’éditeur de cartes Velair, choisissez **Thermostat : usage quotidien**. Chacune des cinq sections résume vos choix. Ouvrir une section ferme la précédente. Commencez par **Thermostats de cette carte** pour choisir et ordonner les thermostats. Utilisez **Commandes et comportement** pour les autorisations, les boutons de température et les actions. Dans **Informations et indicateurs**, choisissez les éléments à afficher, puis disposez les icônes en fin de section. **Horaire** et **Apparence** regroupent les réglages de la chronologie, du prochain événement, de l’arrière-plan et du pied de carte.
+Dans l’éditeur de cartes Velair, choisissez **Thermostat : usage quotidien**. Chacune des cinq sections résume vos choix. Ouvrir une section ferme la précédente. Commencez par **Thermostats de cette carte** pour choisir et ordonner les thermostats. Utilisez **Commandes et comportement** pour les autorisations, les boutons de température et les actions. Dans **Informations et indicateurs**, choisissez les éléments à afficher, puis disposez les icônes en fin de section. **Horaire** et **Apparence** regroupent les réglages de la chronologie, du prochain événement, de l’arrière-plan et du pied de carte. Pour les polices et les couleurs, consultez [Personnaliser la carte d’usage quotidien avec card-mod](#styling-everyday-with-card-mod).
 
-Le premier de la liste s’ouvre par défaut. Dès qu’il y en a au moins deux, la liste utilise par défaut une seule ligne défilante. Lorsque les noms débordent, le thermostat actif est centré dans la carte. Faites défiler la liste d’un geste ou en la faisant glisser pour sélectionner le thermostat le plus proche du centre à l’arrêt du défilement, ou utilisez les flèches pour passer d’un thermostat à l’autre. Avec la disposition sur plusieurs lignes, sélectionnez un thermostat en appuyant sur son nom. Dans les deux dispositions, faites glisser le doigt horizontalement sur la température, les commandes ou la ligne du prochain événement pour passer d’un thermostat à l’autre. Un appui active toujours la commande et un geste vertical fait défiler le tableau de bord. À la souris, maintenez le bouton gauche sur la consigne ou les relevés, puis faites glisser latéralement. Le thermostat change lorsque vous relâchez le bouton. S’il n’y en a qu’un, son nom est centré au-dessus de la consigne.
+Le premier de la liste s’ouvre par défaut. Dès qu’il y en a au moins deux, la liste utilise par défaut une seule ligne défilante. Lorsque les noms débordent, le thermostat actif est centré dans la carte. Faites défiler la liste d’un geste ou en la faisant glisser pour sélectionner le thermostat le plus proche du centre à l’arrêt du défilement, ou utilisez les flèches pour passer d’un thermostat à l’autre. Avec la disposition sur plusieurs lignes, sélectionnez un thermostat en appuyant sur son nom. Dans les deux dispositions, faites glisser le doigt horizontalement sur la température, les commandes ou la ligne du prochain événement pour passer d’un thermostat à l’autre. Un appui active toujours la commande et un geste vertical fait défiler le tableau de bord. À la souris, maintenez le bouton gauche sur la consigne ou les relevés, puis faites glisser latéralement. Le thermostat change lorsque vous relâchez le bouton. S’il n’y en a qu’un, son nom est par défaut centré au-dessus de la consigne. Si le tableau de bord affiche déjà le nom de la pièce, désactivez **Afficher le nom du thermostat** dans **Thermostats de cette carte** (`everyday_show_name: false`). La carte conserve le nom personnalisé et affiche toujours le sélecteur dès que vous ajoutez un deuxième thermostat.
 
 Si le démarrage est lent, la carte affiche **Connexion à Velair…**. Une fois la programmation chargée, elle attend jusqu’à huit secondes que le premier thermostat signale son état. Un thermostat à l’arrêt est considéré comme prêt.
 
 Si un thermostat est indisponible, vous pouvez toujours sélectionner une autre pièce. La carte masque les commandes et les relevés de la pièce indisponible, mais conserve la chronologie et le prochain événement s’ils sont connus. Les commandes reviennent automatiquement à la reconnexion. Si Velair est inaccessible ou si la requête initiale prend plus de dix secondes, sélectionnez **Réessayer** pour redemander la programmation.
 
-S’il y a au moins deux thermostats, activez **Afficher l’activité à côté du nom des thermostats** pour voir lesquels chauffent, refroidissent ou sont inactifs sans les sélectionner. Les pastilles suivent la même activité signalée que le halo de température. L’orange indique le chauffage ou le préchauffage, le bleu le refroidissement et le gris l’inactivité. Une pastille évidée indique que le thermostat est à l’arrêt ou indisponible.
+S’il y a au moins deux thermostats, activez **Afficher l’activité à côté du nom des thermostats** pour voir lesquels chauffent, refroidissent ou sont inactifs sans les sélectionner. Les pastilles suivent la même activité signalée que le halo de température. Par défaut, l’orange indique le chauffage ou le préchauffage, le bleu le refroidissement et le gris l’inactivité. Une pastille évidée indique que le thermostat est à l’arrêt ou indisponible.
 
 S’il y a au moins deux thermostats, utilisez **Transition entre les thermostats**, à côté de **Disposition de la liste des thermostats**. Le **Glissement continu** est l’option par défaut. Le thermostat voisin suit votre geste. Déplacez-le d’au moins 24 % de la largeur du corps de la carte avant de relâcher pour changer de thermostat, ou sélectionnez un nom pour afficher le glissement complet. Avec **Glissement croisé**, les deux thermostats se déplacent en sens opposés avec un fondu. Avec **Zoom léger**, le thermostat sélectionné apparaît avec un léger changement d’échelle. **Sans animation** effectue le changement immédiatement, comme lorsque votre appareil est réglé pour réduire les animations. Les cartes enregistrées avec **Subtile** ou **Plus visible** passent au **Glissement continu**. Celles enregistrées avec **Instantanée** passent à **Sans animation**.
 
@@ -657,7 +661,7 @@ Lorsqu’un nouveau forçage est possible, **Ouvrir le Forçage** ouvre le dialo
 **Ouvrir le Forçage rapide dans la carte** affiche la température proposée et la durée modifiable sous les commandes du thermostat. Choisissez comment **Appliquer les modifications**.
 
 - **Manuellement** est le choix par défaut. Touchez **+** et **−** pour régler la température proposée, puis **Appliquer** pour confirmer ou **Ignorer** pour revenir à la consigne actuelle.
-- **Automatiquement** envoie une seule modification six secondes après le dernier réglage par défaut. Réglez **Délai avant application (secondes)** sur un nombre entier d’au moins 3. Gardez le tableau de bord ouvert jusqu’à la fin du compte à rebours. Il s’interrompt pendant que vous déplacez le curseur ou modifiez un champ de durée. Le cercle sur **Annuler** indique le temps restant. Touchez la consigne ou appuyez sur **Échap** pour replier le volet sans interrompre le compte à rebours. La température proposée reste visible avec l’heure de fin proposée ou **Manuel ∞**. Touchez le résumé pour le rouvrir sans relancer le compte à rebours. Pour annuler, touchez **Annuler** ou rétablissez les deux valeurs initiales avant la fin du décompte. Ouvrir le volet seul ne lance jamais de forçage.
+- **Automatiquement** envoie une seule modification six secondes après le dernier réglage par défaut. Réglez **Délai avant application (secondes)** sur un nombre entier d’au moins 3. Gardez le tableau de bord ouvert jusqu’à la fin du compte à rebours. Il s’interrompt pendant que vous déplacez le curseur ou modifiez un champ de durée. Le cercle sur **Appliquer** indique le temps restant. Touchez **Appliquer** pour confirmer immédiatement ou **Annuler** pour annuler la modification. Les deux boutons restent disponibles quand le volet est replié. Touchez la consigne ou appuyez sur **Échap** pour replier le volet sans interrompre le compte à rebours. La température proposée reste visible avec l’heure de fin proposée ou **Manuel ∞**. Touchez le résumé pour le rouvrir sans relancer le compte à rebours. Rétablir les deux valeurs initiales annule également la modification en attente. Ouvrir le volet seul ne lance jamais de forçage.
 
 Tant que la carte reste ouverte, chaque thermostat conserve sa modification en attente. Changer de pièce ou ouvrir une autre commande laisse le compte à rebours se poursuivre. À zéro, Velair applique la modification au thermostat d’origine. En confirmation manuelle, revenez à ce thermostat pour **Appliquer** ou **Ignorer** la modification. Si le thermostat rejoint ou quitte un groupe de pièces, ou si la composition du groupe change, la carte abandonne la modification en attente. Réordonner les mêmes membres conserve la modification et le compte à rebours.
 
@@ -673,7 +677,7 @@ Avec **Automatiquement** ou ∞ activé, vous pouvez continuer à toucher **+** 
 
 Sous **Présentation**, **Superposition** conserve le fonctionnement habituel et masque temporairement les relevés et la chronologie. Choisissez **Volet dépliable** pour les garder visibles. Touchez la consigne pour ouvrir le Forçage rapide sans la modifier. Touchez-la à nouveau ou appuyez sur **Échap** pour replier le volet. Avec **Manuellement**, si des modifications ne sont pas enregistrées, la consigne actuelle reste au-dessus du bouton **En attente**, qui affiche la température et la durée proposées ou ∞. Si seule la température d’un forçage actif change, la durée correspond au temps restant. Une durée incorrecte affiche **Modifications en attente** à la place. Touchez le bouton pour vérifier et appliquer ou ignorer la modification.
 
-Avec **Volet dépliable** ou **Automatiquement**, réglez **Fermer après une période d’inactivité** sur 5, 10, 15 ou 30 secondes, ou **Jamais**. La valeur par défaut est 10 secondes. Le délai s’écoule quand la proposition est valide et qu’aucune modification n’est en attente. Il s’interrompt pendant la saisie ou le déplacement du curseur. Même avec **Jamais**, le volet se replie après une modification automatique réussie. Fermer le volet laisse le forçage appliqué en cours.
+Avec **Volet dépliable** ou **Automatiquement**, saisissez un nombre entier de 1 à 300 secondes dans **Fermer après une période d’inactivité**. La valeur par défaut est de 10 secondes. Cochez **Jamais** pour désactiver le délai. Décochez **Jamais** pour rétablir les 10 secondes. Le délai s’écoule quand la proposition est valide et qu’aucune modification n’est en attente. Il s’interrompt pendant la saisie ou le déplacement du curseur. Même avec **Jamais**, le volet se replie après une modification automatique réussie. Fermer le volet laisse le forçage appliqué en cours.
 
 Réglez **Durée initiale** en heures et minutes pour cette carte. Si ∞ est le choix par défaut, **Durée par défaut du minuteur** détermine la durée proposée au retour au minuteur. Chaque nouveau minuteur démarre avec la durée configurée, une heure par défaut. La carte maintient la valeur initiale dans les limites du curseur sans l’arrondir au pas. Vous pouvez ainsi commencer à 45 minutes avec un pas de 10 minutes.
 
@@ -712,6 +716,58 @@ Dans **Couleurs de la chronologie**, choisissez **Par préréglage** ou **Par te
 Avec **Par température**, ouvrez **Plages de température** pour attribuer des couleurs à 12 plages au maximum. Une limite est commune aux deux plages adjacentes. Une consigne égale à une limite utilise la plage inférieure. Par exemple, avec une limite de 17 °C, 17 °C utilise la couleur de la plage inférieure et 17,5 °C celle de la suivante. **Ajouter une plage** scinde une plage existante à une nouvelle limite. En supprimant une plage, vous pouvez voir la plage fusionnée et sa couleur avant de confirmer. Choisissez une couleur par plage. L’échantillon à côté du sélecteur affiche le contour et le fond avec le thème actif. Les blocs programmés et le forçage utilisent les mêmes plages de température. Une paire de consignes prend la couleur d’une plage si les deux valeurs s’y trouvent. Un éclair identifie le forçage. Les réglages manuels et les pauses conservent leurs propres couleurs.
 
 Le résumé du prochain événement indique quand une dérogation temporaire prend fin et ce que Velair prévoit d’appliquer à ce moment-là, s’il peut le déterminer.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### Personnaliser la carte d’usage quotidien avec card-mod
+
+Vous pouvez modifier la typographie et les couleurs d’une seule carte d’usage quotidien sans changer le thème du tableau de bord. Pour utiliser ces exemples, installez et chargez [card-mod](https://github.com/thomasloven/lovelace-card-mod) dans Home Assistant. Velair fonctionne aussi sans cette extension.
+
+**Facilitez la lecture sur téléphone.** Ouvrez l’éditeur de code de la carte. Pour une carte existante, copiez uniquement la section `card_mod` avec le même retrait que `view`. Pour une nouvelle carte, remplacez `climate.living_room` par votre thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+Les relevés actuels sont ainsi agrandis et la consigne s’affiche en caractères plus fins. `10cqi` correspond à 10 % de la largeur intérieure de la carte. `clamp()` maintient le résultat entre 28 et 42 pixels. Pour un thermostat à deux consignes, essayez d’abord d’omettre `target-size` pour que Velair conserve la présentation plus compacte des plages.
+
+**Reprenez les couleurs du tableau de bord.** Utilisez une couleur fixe pour chaque activité et laissez Home Assistant choisir la couleur des actions lors des changements de thème.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Pour combiner les exemples, collez les lignes de couleur dans le premier bloc `ha-card { ... }`. Conservez une seule clé `card_mod` par carte. Ajoutez les variables du tableau de la même façon, en terminant chaque ligne par un point-virgule. Supprimez une ligne pour rétablir la valeur par défaut. Après avoir modifié les tailles ou les couleurs du texte, vérifiez le résultat dans la colonne la plus étroite du tableau de bord ainsi qu’avec les thèmes clair et sombre.
+
+| Variable | Effet |
+| --- | --- |
+| `--velair-everyday-name-size` | Taille des caractères du titre de la pièce ou des noms dans le sélecteur de thermostats |
+| `--velair-everyday-name-weight` | Épaisseur des caractères de ces noms |
+| `--velair-everyday-target-size` | Taille des chiffres de la consigne, y compris les deux valeurs d’une plage. L’unité suit les mêmes proportions |
+| `--velair-everyday-target-weight` | Épaisseur des caractères de la consigne et de son unité |
+| `--velair-everyday-target-color` | Couleur habituelle de la consigne. L’aperçu du Forçage rapide utilise la couleur du Forçage |
+| `--velair-everyday-reading-size` | Taille de la température actuelle, de l’humidité et des indicateurs dans les lignes d’information |
+| `--velair-everyday-heat-color` | Halo de chauffage, pastilles d’activité et icônes de chauffage et de température |
+| `--velair-everyday-cool-color` | Halo de refroidissement, pastilles d’activité et icônes de refroidissement et d’humidité |
+| `--velair-everyday-boost-color` | Indicateurs de Forçage, aperçu du Forçage rapide, curseur, compte à rebours et couleur par défaut du Forçage dans la chronologie |
+| `--velair-everyday-accent-color` | Mise en valeur des actions, par exemple la teinte du bouton **Appliquer** et l’icône du prochain événement |
+
+Utilisez des longueurs CSS comme `18px` ou `1.125rem` pour les tailles, des nombres sans unité comme `400` ou `700` pour l’épaisseur et des couleurs CSS ou des variables du thème pour les couleurs. Velair mélange les halos et les fonds des boutons avec le fond de la carte. La chronologie conserve les couleurs attribuées par préréglage ou plage de température.
 
 <a id="climate-status-and-control-card"></a>
 ### Carte d’état et de contrôle climatique
@@ -1787,7 +1843,7 @@ Le fichier peut contenir :
 
 Les exports conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les réglages de zone conservent aussi l’Arrêt de l’équipement et ses durées minimales de marche/d’arrêt, indépendamment des programmations thermiques et Profils.
 
-Les exports utilisent le modèle 34 lorsqu’ils incluent une source de demande configurée pour une alimentation partagée ou un thermostat. Ces fichiers nécessitent Velair 1.9.3-beta.11 ou une version ultérieure compatible. Les exports sans réglage de source de demande utilisent le modèle 33, que Velair 1.9.3-beta.9 et les versions ultérieures compatibles peuvent importer. Les imports anciens compatibles utilisent l’hystérésis lorsqu’aucune source de demande n’est configurée. En l’absence des réglages d’Arrêt de l’équipement, cette fonction reste désactivée et les deux durées minimales valent zéro. Conservez un export de votre version précédente si vous envisagez d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
+Les exports qui incluent une zone avec l’alignement **Zéro** utilisent le modèle 35 et nécessitent un outil d’import qui prend en charge l’alignement du pas de température. Les sauvegardes de zones antérieures utilisent **Minimum de l’appareil**. Dans les autres cas, les exports utilisent le modèle 34 lorsqu’ils incluent une source de demande configurée pour une alimentation partagée ou un thermostat. Ces fichiers nécessitent Velair 1.9.3-beta.11 ou une version ultérieure compatible. Les exports sans aucun de ces deux réglages utilisent le modèle 33, que Velair 1.9.3-beta.9 et les versions ultérieures compatibles peuvent importer. Les imports anciens compatibles utilisent l’hystérésis lorsqu’aucune source de demande n’est configurée. En l’absence des réglages d’Arrêt de l’équipement, cette fonction reste désactivée et les deux durées minimales valent zéro. Conservez un export de votre version précédente si vous envisagez d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
 
 À l’import, Velair permet de choisir les sections à écraser. L’import
 remplace les données sélectionnées : exportez d’abord si vous avez besoin

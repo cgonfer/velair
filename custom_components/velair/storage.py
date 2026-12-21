@@ -15,6 +15,7 @@ from .const import DOMAIN
 from .models import (
     DEFAULT_ROOM_SENSOR_ASSIST_DEADBAND,
     DEFAULT_SCHEDULE_TEMPLATES,
+    DEFAULT_TARGET_TEMP_STEP,
     ScheduleTemplateData,
     SchedulerData,
     normalize_schedule_data,
@@ -25,6 +26,7 @@ from .temperature import (
     CELSIUS,
     FAHRENHEIT,
     absolute_temperature,
+    aligned_temperature_limits,
     normalize_temperature_unit,
     rate_per_degree,
     snap_temperature_to_step,
@@ -445,6 +447,7 @@ def _entity_target_grid(
     *,
     source_unit: str | None = None,
     fallback_step: float | None = None,
+    alignment: str = "minimum",
 ) -> tuple[float, float, float | None]:
     """Return safe limits and the published or configured target step."""
     default_limits = (41.0, 95.0) if unit == FAHRENHEIT else (5.0, 35.0)
@@ -482,6 +485,9 @@ def _entity_target_grid(
         # while persisted fallback steps were converted with the data already.
         if step is not None and step_is_published:
             step = temperature_delta(step, source_unit, unit)
+    if alignment == "zero":
+        step = step or DEFAULT_TARGET_TEMP_STEP
+        minimum, maximum = aligned_temperature_limits(minimum, maximum, step, alignment)
     return minimum, maximum, step
 
 
@@ -499,6 +505,7 @@ def _template_target_step(
     *,
     source_unit: str | None = None,
     fallback_steps: dict[str, float] | None = None,
+    alignments: dict[str, str] | None = None,
 ) -> tuple[float, float | None]:
     """Return the combined minimum and step used by frontend validation."""
     default_minimum = 41.0 if unit == FAHRENHEIT else 5.0
@@ -511,6 +518,7 @@ def _template_target_step(
             unit,
             source_unit=source_unit,
             fallback_step=(fallback_steps or {}).get(entity_id),
+            alignment=(alignments or {}).get(entity_id, "minimum"),
         )
         for entity_id in entity_ids
     ]
@@ -538,17 +546,29 @@ def _snap_migrated_editable_temperatures(
     hass: HomeAssistant,
     *,
     source_unit: str | None = None,
+    current_zones: dict[str, Any] | None = None,
 ) -> None:
     """Normalize migrated editable fields while preserving learning precision."""
     zones = data.get("zones")
-    entity_ids = list(zones) if isinstance(zones, dict) else []
+    grid_zones = zones if isinstance(zones, dict) else {}
+    # A profiles-only import still needs the target grid of the retained zone.
+    # The retained fallback step is already in the destination unit.
+    if current_zones and any(
+        zone.get("target_temp_step_alignment") == "zero"
+        for zone in current_zones.values()
+    ):
+        grid_zones = {**current_zones, **grid_zones}
+    alignments = {
+        entity_id: zone.get("target_temp_step_alignment", "minimum")
+        for entity_id, zone in grid_zones.items() if isinstance(zone, dict)
+    }
     fallback_steps = {
         entity_id: float(
             zone["last_reported_target_temp_step"]
             if "last_reported_target_temp_step" in zone
             else zone["target_temp_step_override"]
         )
-        for entity_id, zone in (zones.items() if isinstance(zones, dict) else [])
+        for entity_id, zone in grid_zones.items()
         if isinstance(zone, dict)
         and isinstance(
             zone.get(
@@ -560,10 +580,11 @@ def _snap_migrated_editable_temperatures(
     }
     _template_minimum, template_step = _template_target_step(
         hass,
-        entity_ids,
+        list(grid_zones),
         unit,
         source_unit=source_unit,
         fallback_steps=fallback_steps,
+        alignments=alignments,
     )
     templates = data.get("templates")
     if isinstance(templates, list):
@@ -594,6 +615,7 @@ def _snap_migrated_editable_temperatures(
                     unit,
                     source_unit=source_unit,
                     fallback_step=fallback_steps.get(entity_id),
+                    alignment=alignments.get(entity_id, "minimum"),
                 )
                 target_step = step or 0.1
                 schedule = profile_zone.get("schedule")
@@ -629,6 +651,7 @@ def _snap_migrated_editable_temperatures(
             unit,
             source_unit=source_unit,
             fallback_step=fallback_steps.get(entity_id),
+            alignment=alignments.get(entity_id, "minimum"),
         )
 
         def snap_target(mapping: Any, key: str) -> None:
@@ -859,7 +882,8 @@ def _convert_scheduler_temperatures(
 
 
 def convert_portable_temperature_data(
-    data: dict[str, Any], source: str, target: str, hass: HomeAssistant | None
+    data: dict[str, Any], source: str, target: str, hass: HomeAssistant | None,
+    *, current_zones: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Convert selected portable sections to the active HA temperature grid."""
     converted = deepcopy(data)
@@ -867,6 +891,6 @@ def convert_portable_temperature_data(
         _convert_scheduler_temperatures(converted, source, target)
     if hass is not None:
         _snap_migrated_editable_temperatures(
-            converted, target, hass, source_unit=source
+            converted, target, hass, source_unit=source, current_zones=current_zones
         )
     return converted

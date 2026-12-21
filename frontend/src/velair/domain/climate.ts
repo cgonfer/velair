@@ -1,6 +1,6 @@
-import { HVAC_MODES } from "../constants";
+import { DEFAULT_TARGET_TEMP_STEP, HVAC_MODES } from "../constants";
 import { convertTemperatureDelta } from "./temperature-units";
-import type { HassState, TargetFormatPolicy } from "../types";
+import type { HassState, ScheduleZone, TargetFormatPolicy } from "../types";
 
 export type ClimateCapabilityKey =
   | "currentTemperature"
@@ -94,6 +94,30 @@ export function entityTemperatureStep(
   if (!Number.isFinite(step) || step <= 0) return undefined;
   const sourceUnit = reportedTemperatureGridUnit(state, targetUnit);
   return convertTemperatureDelta(step, sourceUnit, targetUnit);
+}
+
+/** Keep physical limits separate from the first and last selectable targets. */
+export function alignedTemperatureLimits(
+  limits: [number, number],
+  step?: number,
+  alignment?: ScheduleZone["target_temp_step_alignment"],
+): [number, number] {
+  if (alignment !== "zero" || !step || step <= 0 || !Number.isFinite(step)) return limits;
+  const [minimum, maximum] = limits;
+  const first = Math.ceil(minimum / step - 1e-9);
+  const last = Math.floor(maximum / step + 1e-9);
+  return [Number((first * step).toFixed(6)), Number((last * step).toFixed(6))];
+}
+
+export function entityTemperatureGrid(state?: HassState, unit?: string, zone?: ScheduleZone) {
+  const limits = entityTemperatureLimits(state, unit);
+  const step = entityTemperatureStep(state, unit)
+    ?? [zone?.last_reported_target_temp_step, zone?.target_temp_step_override].find(
+      value => typeof value === "number" && Number.isFinite(value) && value >= 0.001
+        && value <= limits[1] - limits[0],
+    )
+    ?? DEFAULT_TARGET_TEMP_STEP;
+  return { limits: alignedTemperatureLimits(limits, step, zone?.target_temp_step_alignment), step };
 }
 
 export function firstTemperatureStepAtOrAbove(minimum: number, _step?: number): number {

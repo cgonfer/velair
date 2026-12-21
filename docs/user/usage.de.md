@@ -8,7 +8,7 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.14 |
+| Referenzversion | 1.9.3-beta.15 |
 | Letzte Synchronisierung | 2026-12-21 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
@@ -164,7 +164,11 @@ Jede betroffene Klimaentität zeigt ein violettes Signal für geplante Rückkehr
 
 Rückkehrvorbereitungsinformationen sind vom Zuständigkeitsindikator getrennt: Jedes Gerät kann Wartet, Vorbereitung, Sollwert erreicht, Ausgesetzt, Nicht verfügbar oder Nur bei Ankunft sowie geschätzten Beginn, Ankunftssollwert und Grund zeigen, auch wenn es noch Abwesenheit folgt. Fehlende Schätzungen werden nicht durch erfundene Zeiten ersetzt. Inaktive Rückkehr behält keine zukünftige Vorbereitungsvorschau.
 
+Unter **Einstellungen → Klimageräte und Gruppen** sind die Zeilen zunächst eingeklappt. Wähle mehrere Namen aus, um ihre Einstellungen gleichzeitig zu sehen, oder nutze **Alle ausklappen** und **Alle einklappen**. **Bremsschritte für Stark** erscheint, wenn Room Assist für die Zone aktiviert ist. Wähle **Neu anordnen** und verschiebe die Zeilen durch Ziehen am Griff oder mit den Pfeilen. Velair speichert jede Verschiebung. **Fertig** klappt die zuvor geöffneten Zeilen wieder auf.
+
 Veröffentlicht eine verwaltete Klimaentität kein `target_temp_step`, zeigt ihre Zeile unter **Einstellungen** die **Temperaturschrittweite**. Velair verwendet standardmäßig `1` und erlaubt die Angabe der tatsächlichen positiven Geräteschrittweite. Es merkt sich die zuletzt von Home Assistant gemeldete gültige Schrittweite. Verschwindet das Attribut, werden vorhandene Dezimalsollwerte daher nicht ungültig. Eine aktuell veröffentlichte Schrittweite hat stets Vorrang. Ein gespeicherter manueller Wert ersetzt bei fehlendem Attribut den gemerkten Fallback. Veröffentlicht die Entität später wieder eine Schrittweite, merkt Velair sich dieses neuere Raster, obwohl der manuelle Fallback gespeichert bleibt.
+
+Wenn dein Thermostat 68 °F akzeptiert, Velair aber daraus 68,1 °F macht, wähle **Beispiele vergleichen** unter **Einstellungen → Klimageräte und Gruppen** bei **Ausgangspunkt der Temperaturschritte**. **Geräteminimum** behält das bisherige Verhalten bei. **Null** verwendet Vielfache derselben Schrittweite. Die Auswahl erscheint nur, wenn die Ergebnisse unterschiedlich sind. Siehe [Ausgangspunkt der Temperaturschritte](temperature-units.de.md#temperature-step-alignment).
 
 **Diagnose** im Panel bietet eine schreibgeschützte Momentaufnahme des Zeitplaners und jeder Zone, einen begrenzten Laufzeitverlauf und einen bereinigten JSON-Bericht für Problemmeldungen. Sie erzeugt keine regelmäßigen Abfragen und hängt nicht von Recorder ab. Am Desktop lassen sich Spalten des Laufzeitprotokolls für die aktuelle Sitzung verbreitern. Die Breiten werden nie gespeichert und beim Neuladen zurückgesetzt. Mobil werden dieselben Ereignisse kompakt dargestellt, ohne Bedienelemente für die Spaltenbreite.
 
@@ -300,15 +304,15 @@ Geeignete adaptive Geräte haben individuelle farbige Vorbereitungspunkte mit pa
 <a id="everyday-climate-card"></a>
 ### Klimakarte für den Alltag
 
-Wähle im Velair-Karteneditor **Klimagerät: Alltagsansicht**. Jeder der fünf Bereiche fasst deine Auswahl zusammen. Beim Öffnen schließt sich der vorherige Bereich. Unter **Thermostate in dieser Karte** wählst du die Thermostate für diese Karte und legst ihre Reihenfolge fest. Unter **Steuerung und Verhalten** findest du Rechte, Temperaturtasten und Aktionen. Wähle unter **Informationen und Anzeigen** die sichtbaren Elemente und ordne am Ende des Bereichs ihre Symbole an. Unter **Zeitplan** und **Darstellung** findest du Zeitleiste, nächstes Ereignis, Hintergrund und Fußzeile.
+Wähle im Velair-Karteneditor **Klimagerät: Alltagsansicht**. Jeder der fünf Bereiche fasst deine Auswahl zusammen. Beim Öffnen schließt sich der vorherige Bereich. Unter **Thermostate in dieser Karte** wählst du die Thermostate für diese Karte und legst ihre Reihenfolge fest. Unter **Steuerung und Verhalten** findest du Rechte, Temperaturtasten und Aktionen. Wähle unter **Informationen und Anzeigen** die sichtbaren Elemente und ordne am Ende des Bereichs ihre Symbole an. Unter **Zeitplan** und **Darstellung** findest du Zeitleiste, nächstes Ereignis, Hintergrund und Fußzeile. Hinweise zu Schriftarten und Farben findest du unter [Alltagsansicht mit card-mod gestalten](#styling-everyday-with-card-mod).
 
-Beim Öffnen ist das erste Thermostat in der festgelegten Reihenfolge ausgewählt. Ab zwei Thermostaten zeigt die Karte standardmäßig eine scrollbare Zeile. Wenn die Namen nicht nebeneinander passen, befindet sich das ausgewählte Thermostat in der Kartenmitte. Wische oder ziehe die Liste. Sobald das Scrollen endet, wird das Thermostat ausgewählt, dessen Name der Mitte am nächsten ist. Mit den Pfeilen wechselst du jeweils zum nächsten oder vorherigen Thermostat. Bei einer mehrzeiligen Liste wählst du ein Thermostat über seinen Namen aus. Bei nur einem Thermostat steht der Name mittig über der Solltemperatur. Auf einem Touchscreen kannst du in beiden Layouts über Temperatur, Bedienelemente oder das nächste Ereignis seitlich wischen, um zum nächsten oder vorherigen Thermostat zu wechseln. Tippen bedient wie gewohnt das angetippte Element, senkrechtes Wischen scrollt das Dashboard. Mit der Maus hältst du die linke Taste über dem Sollwert oder den Messwerten gedrückt und ziehst zur Seite. Das Thermostat wechselt beim Loslassen.
+Beim Öffnen ist das erste Thermostat in der festgelegten Reihenfolge ausgewählt. Ab zwei Thermostaten zeigt die Karte standardmäßig eine scrollbare Zeile. Wenn die Namen nicht nebeneinander passen, befindet sich das ausgewählte Thermostat in der Kartenmitte. Wische oder ziehe die Liste. Sobald das Scrollen endet, wird das Thermostat ausgewählt, dessen Name der Mitte am nächsten ist. Mit den Pfeilen wechselst du jeweils zum nächsten oder vorherigen Thermostat. Bei einer mehrzeiligen Liste wählst du ein Thermostat über seinen Namen aus. Bei nur einem Thermostat steht der Name standardmäßig mittig über der Solltemperatur. Zeigt dein Dashboard schon den Raumnamen, deaktiviere **Name des Klimageräts anzeigen** unter **Thermostate in dieser Karte** (`everyday_show_name: false`). Die Karte behält deinen eigenen Namen bei und zeigt die Auswahl immer an, sobald du ein zweites Thermostat hinzufügst. Auf einem Touchscreen kannst du in beiden Layouts über Temperatur, Bedienelemente oder das nächste Ereignis seitlich wischen, um zum nächsten oder vorherigen Thermostat zu wechseln. Tippen bedient wie gewohnt das angetippte Element, senkrechtes Wischen scrollt das Dashboard. Mit der Maus hältst du die linke Taste über dem Sollwert oder den Messwerten gedrückt und ziehst zur Seite. Das Thermostat wechselt beim Loslassen.
 
 Bei langsamem Start zeigt die Karte **Verbindung mit Velair wird hergestellt…**. Nach dem Laden des Zeitplans wartet sie bis zu acht Sekunden auf die erste Zustandsmeldung des ersten Thermostats der Karte. Auch ein ausgeschaltetes Thermostat gilt als bereit.
 
 Ist ein Thermostat nicht verfügbar, kannst du weiterhin einen anderen Raum wählen. Die Karte blendet Steuerung und Messwerte des betroffenen Raums aus. Bekannte Angaben zur Zeitleiste und zum nächsten Ereignis bleiben sichtbar. Die Steuerung erscheint wieder, sobald die Verbindung steht. Ist Velair selbst nicht erreichbar oder dauert die erste Anfrage länger als zehn Sekunden, fordere den Zeitplan mit **Erneut versuchen** erneut an.
 
-Bei mindestens zwei Thermostaten zeigt **Aktivität neben Thermostatnamen anzeigen** den Betrieb an, ohne das Thermostat auszuwählen. Die Punkte verwenden dieselbe gemeldete Geräteaktivität wie der Schein hinter dem Sollwert. Orange steht für Heizen und Vorheizen, Blau für Kühlen und Grau für Leerlauf. Ein nur umrandeter Punkt zeigt ein ausgeschaltetes oder nicht verfügbares Thermostat an.
+Bei mindestens zwei Thermostaten zeigt **Aktivität neben Thermostatnamen anzeigen** den Betrieb an, ohne das Thermostat auszuwählen. Die Punkte verwenden dieselbe gemeldete Geräteaktivität wie der Schein hinter dem Sollwert. Standardmäßig steht Orange für Heizen und Vorheizen, Blau für Kühlen und Grau für Leerlauf. Ein nur umrandeter Punkt zeigt ein ausgeschaltetes oder nicht verfügbares Thermostat an.
 
 Bei mindestens zwei Thermostaten findest du **Übergang zwischen Thermostaten** neben **Anordnung der Thermostatliste**. Bei **Fließendes Ziehen** (Standard) folgt das benachbarte Thermostat deinem Wischen oder Ziehen. Zum Wechsel ziehst du mindestens 24 % der Breite des Karteninhalts, bevor du loslässt. Bei Auswahl eines Namens gleitet die Ansicht vollständig zum gewählten Thermostat. **Gleiten mit Überblendung** blendet beide Thermostate beim Verschieben in entgegengesetzte Richtungen über. Bei **Sanfte Größenänderung** erscheint das Thermostat mit einer kleinen Größenänderung. **Ohne Animation** wechselt sofort. Das gilt auch bei aktivierter Bewegungsreduktion. Karten mit den bisherigen Einstellungen **Dezent** oder **Deutlicher** verwenden jetzt **Fließendes Ziehen**, Karten mit **Sofort** verwenden **Ohne Animation**.
 
@@ -358,7 +362,7 @@ Wenn eine neue temporäre Anpassung möglich ist, öffnet **Temporäre Anpassung
 **Schnellanpassung in der Karte öffnen** zeigt die vorgeschlagene Temperatur und die einstellbare Dauer unter den Bedienelementen des Thermostats. Wähle unter **Änderungen anwenden** eine Option.
 
 - **Manuell** ist voreingestellt. Ändere den Vorschlag mit **+** und **−**. Bestätige mit **Anwenden** oder kehre mit **Verwerfen** zum aktuellen Sollwert zurück.
-- **Automatisch** sendet standardmäßig sechs Sekunden nach deiner letzten Änderung eine einzige Anpassung. Gib unter **Wartezeit vor dem Anwenden (Sekunden)** eine ganze Zahl ab 3 ein. Lass das Dashboard bis zum Ende des Countdowns geöffnet. Während du den Regler ziehst oder die Dauer eingibst, pausiert der Countdown. Der Kreis auf **Rückgängig** zeigt die Restzeit. Tippe auf den Sollwert oder drücke **Esc**, um den Bereich bei laufendem Countdown einzuklappen. Die vorgeschlagene Temperatur bleibt mit der vorgesehenen Endzeit oder **Manuell ∞** sichtbar. Tippe auf die Zusammenfassung, um den Bereich ohne Neustart des Countdowns zu öffnen. Tippe zum Abbrechen vor Ablauf auf **Rückgängig** oder setze beide Werte zurück. Das Öffnen allein startet keine temporäre Anpassung.
+- **Automatisch** sendet standardmäßig sechs Sekunden nach deiner letzten Änderung eine einzige Anpassung. Gib unter **Wartezeit vor dem Anwenden (Sekunden)** eine ganze Zahl ab 3 ein. Lass das Dashboard bis zum Ende des Countdowns geöffnet. Während du den Regler ziehst oder die Dauer eingibst, pausiert der Countdown. Der Kreis auf **Anwenden** zeigt die Restzeit. Tippe auf **Anwenden**, um sofort zu bestätigen, oder auf **Rückgängig**, um abzubrechen. Beide Tasten bleiben auch im eingeklappten Bereich verfügbar. Tippe auf den Sollwert oder drücke **Esc**, um den Bereich bei laufendem Countdown einzuklappen. Die vorgeschlagene Temperatur bleibt mit der vorgesehenen Endzeit oder **Manuell ∞** sichtbar. Tippe auf die Zusammenfassung, um den Bereich ohne Neustart des Countdowns zu öffnen. Auch wenn du beide Werte zurücksetzt, wird die ausstehende Änderung abgebrochen. Das Öffnen allein startet keine temporäre Anpassung.
 
 Solange die Karte offen ist, behält jedes Thermostat seine ausstehende Änderung. Auch beim Raumwechsel oder Öffnen einer anderen Steuerung läuft der Countdown weiter. Bei null übernimmt Velair die Änderung für das ursprüngliche Thermostat. Kehre bei manueller Bestätigung zu diesem Thermostat zurück und wähle **Anwenden** oder **Verwerfen**. Tritt das Thermostat einer Raumgruppe bei, verlässt es sie oder ändern sich die Mitglieder, verwirft die Karte den Entwurf. Eine reine Umsortierung erhält Entwurf und Countdown.
 
@@ -374,7 +378,7 @@ Mit **Automatisch** oder ∞ kannst du während einer temporären Anpassung weit
 
 Unter **Anzeigeart** verdeckt **Überlagerung** wie bisher vorübergehend Messwerte und Zeitleiste. Mit **Aufklappbar** bleiben sie sichtbar. Tippe auf die Solltemperatur, um die Schnellanpassung ohne Sollwertänderung zu öffnen. Erneutes Tippen oder **Esc** klappt den Bereich ein. Bei **Manuell** und ungespeicherten Änderungen steht der aktuelle Sollwert über der Schaltfläche **Ausstehend** mit vorgeschlagener Temperatur und Dauer oder ∞. Änderst du bei einer laufenden temporären Anpassung nur die Temperatur, ist die Dauer die Restzeit. Bei ungültiger Dauer erscheint **Ausstehende Änderungen**. Tippe auf die Schaltfläche, um den Vorschlag zu prüfen und anzuwenden oder zu verwerfen.
 
-Bei **Aufklappbar** oder **Automatisch** kannst du **Bei Inaktivität schließen** auf 5, 10, 15 oder 30 Sekunden oder **Nie** stellen. Standard sind 10 Sekunden. Die Zeit läuft bei gültigem Vorschlag ohne ausstehende Änderungen und pausiert beim Tippen oder Ziehen des Reglers. Auch bei **Nie** klappt der Bereich nach einer erfolgreichen automatischen Änderung ein. Eine bereits angewendete temporäre Anpassung läuft beim Schließen weiter.
+Bei **Aufklappbar** oder **Automatisch** gibst du unter **Bei Inaktivität schließen** eine ganze Zahl von 1 bis 300 Sekunden ein. Standard sind 10 Sekunden. Mit **Nie** deaktivierst du den Timer. Wenn du **Nie** abwählst, gelten wieder 10 Sekunden. Die Zeit läuft bei gültigem Vorschlag ohne ausstehende Änderungen und pausiert beim Tippen oder Ziehen des Reglers. Auch bei **Nie** klappt der Bereich nach einer erfolgreichen automatischen Änderung ein. Eine bereits angewendete temporäre Anpassung läuft beim Schließen weiter.
 
 Lege die **Anfangsdauer** für diese Karte in Stunden und Minuten fest. Ist ∞ voreingestellt, bestimmt **Standarddauer des Timers** den Vorschlag beim Wechsel zum Timer. Jeder neue Timer beginnt mit der eingestellten Dauer, standardmäßig einer Stunde. Die Karte begrenzt den Anfangswert auf den Reglerbereich, ohne ihn auf einen Schritt zu runden. So kannst du bei 10-Minuten-Schritten mit 45 Minuten beginnen.
 
@@ -413,6 +417,58 @@ Wähle unter **Zeitleistenfarben** für diese Karte **Nach Preset** oder **Nach 
 Öffne bei **Nach Temperatur** die **Temperaturbereiche**, um bis zu 12 Bereichen Farben zuzuweisen. Benachbarte Bereiche teilen sich eine Grenze. Ein Sollwert genau auf der Grenze gehört zum unteren Bereich. Bei einer Grenze von 17 °C erhält 17 °C also die Farbe des unteren Bereichs, 17,5 °C die nächste Farbe. **Bereich hinzufügen** teilt einen bestehenden Bereich an einer neuen Grenze. Beim Entfernen siehst du vor der Bestätigung den zusammengeführten Bereich und seine Farbe. Wähle je Bereich eine Farbe. Das Muster neben der Farbauswahl zeigt Umrandung und Füllung im aktiven Design. Zeitplanblöcke und temporäre Anpassungen verwenden dieselben Temperaturbereiche. Ein Sollwertpaar übernimmt die Bereichsfarbe, wenn beide Werte in diesem Bereich liegen. Der Blitz kennzeichnet eine temporäre Anpassung. Manuelle Anpassungen und Pausen behalten ihre üblichen Farben.
 
 Die Zusammenfassung zeigt das Ende einer befristeten Übersteuerung und, sofern Velair das bestimmen kann, welche Einstellung dann voraussichtlich angewendet wird.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### Alltagsansicht mit card-mod gestalten
+
+Du kannst Schrift und Farben einer einzelnen Karte in der Alltagsansicht ändern, ohne das Dashboard-Theme anzupassen. Installiere und lade [card-mod](https://github.com/thomasloven/lovelace-card-mod) in Home Assistant, um die Beispiele zu nutzen. Velair selbst funktioniert auch ohne diese Erweiterung.
+
+**Messwerte auf dem Smartphone besser lesen.** Öffne den Code-Editor der Karte. Kopiere bei einer vorhandenen Karte nur den Abschnitt `card_mod` mit derselben Einrückung wie `view`. Ersetze bei einer neuen Karte `climate.living_room` durch dein Thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+So werden die aktuellen Messwerte größer und die Solltemperatur dünner dargestellt. `10cqi` entspricht 10 % der Innenbreite der Karte. `clamp()` begrenzt das Ergebnis auf 28 bis 42 Pixel. Lass bei einem Thermostat mit zwei Sollwerten zunächst `target-size` weg, damit Velair die kompaktere Bereichsanzeige beibehält.
+
+**Farben an das Dashboard anpassen.** Lege für jede Aktivität eine feste Farbe fest und lass Home Assistant beim Themewechsel die Aktionsfarbe auswählen.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Um beide Beispiele zu kombinieren, füge die Farbzeilen in den ersten Block `ha-card { ... }` ein. Verwende pro Karte nur einen Schlüssel `card_mod`. Füge die folgenden Variablen genauso hinzu und beende jede Zeile mit einem Semikolon. Entferne eine Zeile, um den Standardwert wiederherzustellen. Prüfe nach Änderungen der Schriftgrößen oder Farben die schmalste Dashboard-Spalte sowie helle und dunkle Themes.
+
+| Variable | Wirkung |
+| --- | --- |
+| `--velair-everyday-name-size` | Schriftgröße der Raumüberschrift oder der Namen in der Thermostatauswahl |
+| `--velair-everyday-name-weight` | Schriftstärke dieser Namen |
+| `--velair-everyday-target-size` | Größe der Solltemperatur einschließlich beider Werte eines Bereichs. Die Einheit skaliert mit |
+| `--velair-everyday-target-weight` | Schriftstärke der Solltemperatur und ihrer Einheit |
+| `--velair-everyday-target-color` | Normale Textfarbe der Solltemperatur. Die Vorschau der Schnellanpassung verwendet die Farbe der temporären Anpassung |
+| `--velair-everyday-reading-size` | Größe von aktueller Temperatur, Luftfeuchtigkeit und Anzeigen in den Informationszeilen |
+| `--velair-everyday-heat-color` | Schein beim Heizen, Aktivitätspunkte, Heizungs- und Temperatursymbole |
+| `--velair-everyday-cool-color` | Schein beim Kühlen, Aktivitätspunkte, Kühlungs- und Feuchtigkeitssymbole |
+| `--velair-everyday-boost-color` | Anzeigen der temporären Anpassung, Vorschau der Schnellanpassung, Schieberegler, Countdown und Standardfarbe temporärer Anpassungen in der Zeitleiste |
+| `--velair-everyday-accent-color` | Hervorhebung von Aktionen wie die Tönung der Taste **Anwenden** und das Symbol für das nächste Ereignis |
+
+Verwende für Größen CSS-Längen wie `18px` oder `1.125rem`, für Schriftstärken Zahlen ohne Einheit wie `400` oder `700` und für Farben CSS-Farben oder Theme-Variablen. Velair mischt den Schein und die Tastenhintergründe mit der Kartenfarbe. Die Zeitleiste behält Farben bei, die über ein Preset oder einen Temperaturbereich festgelegt wurden.
 
 <a id="climate-status-and-control-card"></a>
 ### Karte für Klimastatus und Steuerung
@@ -920,7 +976,7 @@ Die Einstellungen können eine versionierte JSON-Datei exportieren und importier
 
 Exporte erhalten beide Vorlagenverknüpfungen, Presetreferenzen, Vorkonditionierungs-Masterbeziehungen, Zielformat- und Referenzrichtlinien sowie Raumgruppenzuständigkeit und gemeinsame Konfiguration. Zoneneinstellungen erhalten auch optionale Room-Assist-Sensorzeitpläne, die gewählte Bremsstufe, die zonenspezifische Schrittzahl für Stark sowie separate Mindestanforderungs- und Mindestrücknahmeabstände und die optionale Zeitplanzielbegrenzung, unabhängig von Temperaturzeitplänen und Profilen. Akzeptierte Master-Ausführungsanker bleiben lokal. Zeitplan- oder Profilexporte enthalten benötigte Vorlagen und Presets als zusätzliche Auswahl. Sind Gruppen beteiligt, werden erforderliche Raumgruppen, Zeitpläne und Profile ebenfalls eingeschlossen, auch bei einem Lernexport. Importe prüfen die Gesamtkonfiguration einschließlich bestehender Nutzer ersetzter gemeinsamer Ressourcen. Presets werden nach stabilem Schlüssel zusammengeführt: passende ersetzt, nicht enthaltene lokale erhalten. Zoneneinstellungen erhalten auch Geräteabschaltung samt Mindestlauf-/Mindeststillstandszeit unabhängig von Temperaturzeitplänen und Profilen.
 
-Exporte verwenden Modell 34, wenn sie eine eingestellte Bedarfsquelle für eine gemeinsame Versorgung oder ein Thermostat enthalten. Diese Dateien erfordern Velair 1.9.3-beta.11 oder eine kompatible neuere Version. Exporte ohne Bedarfsquelleneinstellungen verwenden Modell 33. Dieses Modell lässt sich ab Velair 1.9.3-beta.9 und mit kompatiblen neueren Versionen importieren. Ältere unterstützte Importe verwenden Hysterese, wenn keine Bedarfsquelle eingestellt ist. Fehlen die Einstellungen für die Geräteabschaltung, bleibt sie deaktiviert und beide Mindestzeiten stehen auf null. Bewahre für ein Downgrade einen Export deiner vorherigen Version auf. Siehe das [Sicherungsbeispiel](linked-schedule-examples.de.md#back-up-the-whole-setup).
+Exporte mit einer Zone, deren Temperaturschritte bei **Null** beginnen, verwenden Modell 35 und erfordern einen Importer, der den Ausgangspunkt der Temperaturschritte unterstützt. Für ältere Zonensicherungen gilt **Geräteminimum**. Ansonsten verwenden Exporte Modell 34, wenn sie eine eingestellte Bedarfsquelle für eine gemeinsame Versorgung oder ein Thermostat enthalten. Diese Dateien erfordern Velair 1.9.3-beta.11 oder eine kompatible neuere Version. Exporte ohne diese beiden Einstellungen verwenden Modell 33. Dieses Modell lässt sich ab Velair 1.9.3-beta.9 und mit kompatiblen neueren Versionen importieren. Ältere unterstützte Importe verwenden Hysterese, wenn keine Bedarfsquelle eingestellt ist. Fehlen die Einstellungen für die Geräteabschaltung, bleibt sie deaktiviert und beide Mindestzeiten stehen auf null. Bewahre für ein Downgrade einen Export deiner vorherigen Version auf. Siehe das [Sicherungsbeispiel](linked-schedule-examples.de.md#back-up-the-whole-setup).
 
 Beim Import wählst du die zu überschreibenden Bereiche. Ausgewählte Daten werden ersetzt; exportiere vorher, wenn ein Wiederherstellungspunkt nötig ist. Profil- und Modusdefinitionen sind portabel, ihre aktive Auswahl nicht. Velair behält aktive Profil-IDs, die noch existieren, und kehrt nur dann zu Standardzeitplänen zurück, wenn keine übrig bleiben.
 
