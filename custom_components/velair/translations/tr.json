@@ -1,0 +1,359 @@
+{
+  "title": "Velair",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Velair kurulumu",
+        "description": "Yaşamınıza uyum sağlayan iklimlendirme otomasyonu. Velair tarafından yönetilecek iklimlendirme varlıklarını seçin.",
+        "data": {
+          "climate_entities": "İklimlendirme varlıkları",
+          "apply_active_schedule_on_startup": "Home Assistant başladıktan sonra etkin programı uygula"
+        }
+      }
+    },
+    "error": {
+      "no_climate_entities": "En az bir iklimlendirme varlığı seçin."
+    },
+    "abort": {
+      "already_configured": "Velair zaten yapılandırılmış."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "İklimlendirme varlıklarını yönet",
+        "description": "Yaşamınıza uyum sağlayan iklimlendirme otomasyonu. Velair tarafından yönetilecek iklimlendirme varlıklarını seçin. Bir varlığı kaldırmak onun yönetimini durdurur.",
+        "data": {
+          "climate_entities": "İklimlendirme varlıkları",
+          "apply_active_schedule_on_startup": "Home Assistant başladıktan sonra etkin programı uygula"
+        }
+      }
+    },
+    "error": {
+      "no_climate_entities": "En az bir iklimlendirme varlığı seçin.",
+      "grouped_climate_entities": "Bu iklimlendirme varlıklarını entegrasyondan kaldırmadan önce Velair Ayarları içindeki oda gruplarından çıkarın."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_climate_event": {
+        "name": "Sonraki zamanlanmış etkinlik"
+      },
+      "scheduler_status": {
+        "name": "Zamanlayıcı durumu",
+        "state": {
+          "paused": "Duraklatıldı",
+          "override_active": "Geçersiz kılma etkin",
+          "scheduled": "Zamanlandı",
+          "idle": "Boşta",
+          "temperature_migration_required": "Sıcaklık güncellemesi gerekli"
+        }
+      },
+      "diagnostics_status": {
+        "name": "Tanılama durumu",
+        "state": {
+          "ok": "Tamam",
+          "warning": "Uyarı",
+          "error": "Hata"
+        }
+      },
+      "zone_active_target_temperature": {
+        "name": "{zone} etkin hedef sıcaklığı"
+      },
+      "zone_environmental_condition": {
+        "name": "{zone} ortam koşulu",
+        "state": {
+          "monitoring_off": "İzlenmiyor",
+          "no_readings": "Ölçüm yok",
+          "temperature_comfortable": "Sıcaklık konforlu",
+          "humidity_comfortable": "Nem konforlu",
+          "comfortable": "Konforlu",
+          "cold": "Soğuk",
+          "hot": "Sıcak",
+          "dry": "Kuru",
+          "humid": "Nemli",
+          "cold_and_dry": "Soğuk ve kuru",
+          "cold_and_humid": "Soğuk ve nemli",
+          "hot_and_dry": "Sıcak ve kuru",
+          "hot_and_humid": "Sıcak ve nemli"
+        }
+      },
+      "zone_ventilation_opportunity": {
+        "name": "{zone} havalandırma fırsatı",
+        "state": {
+          "unavailable": "Kullanılamıyor",
+          "no_opportunity": "Fırsat yok",
+          "may_help": "Yardımcı olabilir",
+          "comfort_possible": "Konfor sağlanabilir",
+          "trade_off": "Dengeli tercih",
+          "already_comfortable": "Zaten konforlu"
+        }
+      },
+      "zone_air_quality": {
+        "name": "{zone} hava kalitesi",
+        "state": {
+          "not_monitored": "İzlenmiyor",
+          "unavailable": "Kullanılamıyor",
+          "good": "İyi",
+          "elevated": "Yüksek",
+          "poor": "Düşük"
+        }
+      },
+      "zone_override_state": {
+        "name": "{zone} geçersiz kılma",
+        "state": {
+          "none": "Geçersiz kılma yok",
+          "boost": "Hızlı güçlendirme",
+          "paused": "Duraklatıldı",
+          "disabled": "Devre dışı"
+        }
+      },
+      "zone_control": {
+        "name": "{zone} kontrolü",
+        "state": {
+          "automatic": "Otomatik",
+          "manual": "Manuel",
+          "external": "Harici"
+        }
+      },
+      "zone_delivery_diagnostics": {
+        "name": "{zone} iletim tanılaması",
+        "state": {
+          "idle": "Boşta",
+          "success": "Başarılı",
+          "failed": "Başarısız",
+          "retrying": "Yeniden deneniyor",
+          "exhausted": "Denemeler tükendi",
+          "invalid_intent": "Geçersiz istek",
+          "cancelled": "İptal edildi",
+          "unavailable": "Kullanılamıyor"
+        }
+      },
+      "zone_preconditioning_start": {
+        "name": "{zone} ön koşullandırma başlangıcı"
+      },
+      "zone_room_assist_state": {
+        "name": "{zone} Oda Desteği",
+        "state": {
+          "unavailable": "Kullanılamıyor",
+          "not_configured": "Yapılandırılmamış",
+          "disabled": "Devre dışı",
+          "blocked": "Engellendi",
+          "idle": "Boşta",
+          "holding": "Bekletiliyor",
+          "assisting": "Destek veriyor",
+          "ready": "Hazır"
+        }
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mod"
+      }
+    },
+    "switch": {
+      "automatic_scheduling": {
+        "name": "Otomatik zamanlama"
+      }
+    }
+  },
+  "services": {
+    "pause_zone": {
+      "name": "Bölgeyi duraklat",
+      "description": "Yönetilen bir iklimlendirme varlığı için otomatik program yürütmesini duraklatan bir neden ekler veya günceller. Herhangi bir neden geçerli olduğu sürece iklimlendirme isteğe bağlı olarak kapatılabilir.",
+      "fields": {
+        "until_next_block": {
+          "name": "Sonraki bloğa kadar",
+          "description": "Bu duraklatmayı bir sonraki zamanlanmış blok başlangıcında sonlandırır. Bitiş zamanı istek anında sabitlenir ve sonraki program düzenlemelerini takip etmez. duration_minutes ile birlikte kullanılamaz. Gelecekte blok yoksa başarısız olur; diğer duraklatma nedenleri etkin kalır."
+        }
+      }
+    },
+    "start_planned_return": {
+      "name": "Evden ayrılıyorum",
+      "description": "Kayıtlı Modlar ve Otomatik zamanlama kullanarak gelecekteki bir tarih ve saat için tek seferlik dönüş planlar. Yapılandırılmış doluluk kaynaklarıyla, Dışarıda modunu şimdi uygula etkin değilse doğrulanmış yokluk bekler; kaynak yoksa Dışarıda modunu anında etkinleştirir. Haftalık rutin kapalıyken de çalışır ve etkin bir yokluğu günceller.",
+      "fields": {
+        "return_date": {
+          "name": "Dönüş tarihi",
+          "description": "Home Assistant saat dilimindeki varış tarihi. Tarih ve saat birlikte gelecekte olmalıdır."
+        },
+        "return_time": {
+          "name": "Dönüş saati",
+          "description": "Home Assistant saat diliminde seçilen tarihteki varış saati. YAML'da HH:MM kullanın; isteğe bağlı saniyeler 00 olmalıdır. Yaz saati geçişinde var olmayan saatler reddedilir."
+        },
+        "apply_away_now": {
+          "name": "Dışarıda modunu şimdi uygula",
+          "description": "Yapılandırılmış Dışarıda modunu hemen uygular. Doluluk kaynakları varsa, otomatik varlık dönüşü yalnızca yapılandırılan doğrulama gecikmesi boyunca kesintisiz yokluktan sonra etkinleşir. Zamanlanmış hazırlık ve varış etkin kalır."
+        }
+      }
+    },
+    "cancel_planned_return": {
+      "name": "Planlı dönüşü iptal et",
+      "description": "Planlanmış bir dönüşü iptal eder veya etkin olmayan bir dönüş bildirimini kapatır. İzlenen ayrılma doğrulamasından önceki anında manuel Dışarıda dahil olmak üzere Dışarıda uygulandıktan sonra, süreç başlamadan önce seçili olan Mod ve Profilleri geri yükler. Normal bekleyen bir ayrılma seçimi değiştirmez. Bu yokluk için otomatik dönüşü durdurur. Sonrasında açıkça yeni bir dönüş planlayabilirsiniz."
+    },
+    "update_block_preset": {
+      "name": "Velair ön ayarını güncelle",
+      "description": "Mevcut bir paylaşılan ön ayarı kalıcı olarak günceller ve programlarını senkronize eder. Güncelleme modunda belirtilmeyen değerler korunur.",
+      "fields": {
+        "preset_key": {
+          "name": "Velair ön ayar kimliği",
+          "description": "Ön ayar düzenleyicisinden kopyalanan sabit kimlik. Değişiklikler tüm başvuruları etkiler."
+        },
+        "temperature": {
+          "name": "Hedef sıcaklık",
+          "description": "Velair sıcaklık biriminde tek hedef. Korumak için boş bırakın."
+        },
+        "target_temp_low": {
+          "name": "Alt hedef sıcaklık",
+          "description": "Her iki aralık sınırını da gönderin. Aralık, tek hedefin yerini alır."
+        },
+        "target_temp_high": {
+          "name": "Üst hedef sıcaklık",
+          "description": "Her iki aralık sınırını da gönderin. Aralık, tek hedefin yerini alır."
+        },
+        "temperature_only": {
+          "name": "Yalnızca sıcaklık",
+          "description": "HVAC modu değişikliği veya açma isteği olmadan hedefleri günceller. Cihaz seçenekleri olmadan bir sıcaklık eylemi gerektirir. Mevcut bir HVAC modunu veya seçenekleri kaldırmak için clear_fields ya da replace kullanın."
+        },
+        "hvac_mode": {
+          "name": "HVAC modu",
+          "description": "Modu korumak için boş bırakın. Yalnızca Kapatma eylemi için action turn_off ile replace kullanın."
+        },
+        "fan_mode": {
+          "name": "Fan modu"
+        },
+        "preset_mode": {
+          "name": "Cihaz ön ayarı",
+          "description": "Paylaşılan Velair ön ayarından ayrı olan cihaz ön ayar modu."
+        },
+        "swing_mode": {
+          "name": "Salınım modu"
+        },
+        "swing_horizontal_mode": {
+          "name": "Yatay salınım modu"
+        },
+        "humidity": {
+          "name": "Hedef nem"
+        },
+        "operation": {
+          "name": "İşlem",
+          "description": "update belirtilmeyen alanları ve eylemi korur. replace belirtilmeyen alanları kaldırır ve eylem gerektirir."
+        },
+        "action": {
+          "name": "Değiştirme eylemi",
+          "description": "Yalnızca replace için. Ortaya çıkacak tam eylemi seçin."
+        },
+        "clear_fields": {
+          "name": "Ayarları kaldır",
+          "description": "Yalnızca update için. Cihazı sıfırlamadan ayarları kaldırır. Sonuç geçerli kalmalıdır."
+        }
+      },
+      "sections": {
+        "temperature_range": {
+          "name": "Sıcaklık aralığı"
+        },
+        "climate_settings": {
+          "name": "Mod ve ek ayarlar"
+        },
+        "advanced": {
+          "name": "Gelişmiş"
+        }
+      }
+    },
+    "copy_day_schedule": {
+      "name": "Gün programını kopyala",
+      "description": "Kayıtlı bir hafta gününü hedef günlere ve yönetilen iklimlendirmelere kopyalar; şablon bağlantılarını ve Velair ön ayar başvurularını korur.",
+      "fields": {
+        "entity_id": {
+          "name": "Kaynak iklimlendirme",
+          "description": "Kayıtlı günü kopyalanacak yönetilen iklimlendirme."
+        },
+        "source_weekday": {
+          "name": "Kaynak hafta günü",
+          "description": "Şablon bağlantısı ve ön ayar başvurularıyla birlikte kopyalanacak kayıtlı gün."
+        },
+        "target_weekdays": {
+          "name": "Hedef hafta günleri",
+          "description": "Seçilen her hedef iklimlendirmede bu kayıtlı günleri değiştirir. Diğer günler değişmez."
+        },
+        "target_entity_ids": {
+          "name": "Hedef iklimlendirmeler",
+          "description": "Kaynak iklimlendirme içinde kopyalamak için boş bırakın. Tüm hedefler birlikte doğrulanır ve kaydedilir."
+        },
+        "expected_revision": {
+          "name": "Yapılandırma revizyonu",
+          "description": "İsteğe bağlı iyimser eşzamanlılık denetimi. Yapılandırma kilidi altında en son kayıtlı kaynağı kopyalamak için boş bırakın."
+        }
+      }
+    },
+    "activate_profile": {
+      "name": "İklimlendirme profilini etkinleştir",
+      "description": "Kayıtlı bir iklimlendirme profilini tam temel olarak ayarlar ve tüm bölge istisnalarını temizler. Kapsam dışındaki bölgeler varsayılan programlarını kullanır. Tüm bölgeleri Varsayılan'a döndürmek için profil kimliğini boş bırakın.",
+      "fields": {
+        "profile_id": {
+          "name": "Profil kimliği",
+          "description": "Etkinleştirilecek profilin sabit anahtarı. Boş bırakıldığında etkin küme temizlenir ve Varsayılan seçilir."
+        }
+      }
+    },
+    "deactivate_profile": {
+      "name": "İklimlendirme profilini devre dışı bırak",
+      "description": "Temel profilleri ve tüm bölge istisnalarını temizleyerek her bölgeyi Varsayılan'a döndürür."
+    },
+    "activate_profiles": {
+      "name": "İklimlendirme profillerini temel olarak etkinleştir",
+      "description": "Tam temeli çakışmayan profillerle değiştirir ve tüm bölge istisnalarını temizler. Boş bir liste Varsayılan'ı seçer. Profil seçimi eşzamanlı fiziksel iletimi garanti etmez.",
+      "fields": {
+        "profile_ids": {
+          "name": "Profil kimlikleri",
+          "description": "Sabit Profil kimliklerinin sıralı listesi. Profiller aynı bölgeyi içermemelidir."
+        }
+      }
+    },
+    "apply_profiles": {
+      "name": "İklimlendirme profillerini istisna olarak uygula",
+      "description": "Yalnızca bu profillerde açıkça yer alan bölgelerdeki istisnaları değiştirir. Diğer bölgeler seçimlerini korur. Bu istekte çakışan profiller tüm işlemi reddeder; boş liste hiçbir şey yapmaz. Bekleyen Eve dönüşü iptal eder.",
+      "fields": {
+        "profile_ids": {
+          "name": "Profil kimlikleri",
+          "description": "Açık bölgelerinin bu profilleri istisna olarak kullanacağı sabit Profil kimlikleri listesi."
+        }
+      }
+    },
+    "set_zone_profile": {
+      "name": "Bölge profil istisnasını ayarla",
+      "description": "Diğer tüm bölge seçimlerini koruyarak kayıtlı bir profilden yalnızca tek bir bölge uygular. Profil bu bölgeyi içermelidir. Varsayılan için YAML null kullanın; temeli devralmak için Profil istisnalarını temizle'yi kullanın. Bekleyen Eve dönüşü iptal eder.",
+      "fields": {
+        "profile_id": {
+          "name": "Profil kimliği",
+          "description": "Sabit Profil kimliği veya bölgenin Varsayılan programını açıkça kullanmak için YAML null."
+        }
+      }
+    },
+    "clear_profile_overrides": {
+      "name": "Profil istisnalarını temizle",
+      "description": "Açıkça seçilen bölgeler için geçerli temeli geri yükler. Önceki istisnalar geri yüklenmez. Boş liste hiçbir şey yapmaz. Bölgeler istendiğinde bekleyen Eve dönüşü iptal eder.",
+      "fields": {
+        "entity_id": {
+          "name": "İklimlendirme varlıkları",
+          "description": "Yönetilen tek bir iklimlendirme varlığı veya bir liste. Herhangi bir istisna kaldırılmadan önce tüm hedefler geçerli olmalıdır."
+        }
+      }
+    }
+  },
+  "selector": {
+    "preset_update_operation": {
+      "options": {
+        "update": "Alanları güncelle",
+        "replace": "Yapılandırmayı değiştir"
+      }
+    },
+    "preset_update_action": {
+      "options": {
+        "set_temperature": "Sıcaklık ve ayarlar",
+        "set_hvac_mode": "Yalnızca mod",
+        "set_climate_options": "Yalnızca ek ayarlar",
+        "turn_off": "Kapat"
+      }
+    }
+  }
+}
