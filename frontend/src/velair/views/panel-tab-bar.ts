@@ -1,8 +1,8 @@
 import { css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import type { PanelShortcut } from "../domain/panel-navigation";
+import type { MoreButtonDisplay, PanelShortcut } from "../domain/panel-navigation";
 import type { TranslationKey } from "../translations";
-import { panelShortcutIcon } from "./tabs";
+import { MORE_MENU_ICON, panelShortcutIcon } from "./tabs";
 
 export function measurePanelTab(tabGroup: HTMLElement, id: string): { rail: HTMLElement; offset: number } | undefined {
   const tabs = tabGroup.shadowRoot?.querySelector<HTMLElement>('[part~="tabs"]');
@@ -52,17 +52,20 @@ export function renderPanelTabBar(options: {
 
 export function renderPanelMenuAccess(options: {
   label: string;
-  href: string;
-  current: boolean;
-  onClick?: (event: MouseEvent) => void;
+  display?: MoreButtonDisplay;
+  open?: boolean;
+  onClick?: () => void;
 }) {
-  const { label, href, current, onClick } = options;
-  return html`<a class="navigation-edit-menu" href=${href}
-    aria-current=${current ? "page" : nothing} @click=${onClick}>${label}</a>`;
+  const { label, display = "both", open = false, onClick } = options;
+  return html`<button type="button" class="navigation-more" aria-haspopup="dialog"
+    aria-label=${label} title=${display === "icon" ? label : nothing} aria-expanded=${String(open)} @click=${onClick}>
+    <ha-icon icon=${MORE_MENU_ICON} aria-hidden="true"></ha-icon>
+    ${display === "both" ? html`<span>${label}</span>` : nothing}
+  </button>`;
 }
 
 export const panelMenuAccessStyles = css`
-  .navigation-edit-menu {
+  .navigation-more {
     align-items: center;
     background: transparent;
     border: 1px solid var(--divider-color);
@@ -75,6 +78,7 @@ export const panelMenuAccessStyles = css`
     font: inherit;
     font-size: var(--ha-font-size-m);
     font-weight: 600;
+    gap: 6px;
     justify-content: center;
     line-height: 1.2;
     min-height: 40px;
@@ -84,22 +88,27 @@ export const panelMenuAccessStyles = css`
     text-align: center;
     text-decoration: none;
   }
-  .navigation-edit-menu[aria-current="page"] {
+  .navigation-more ha-icon {
+    --mdc-icon-size: 18px;
+    flex: 0 0 auto;
+  }
+  .navigation-more span { min-inline-size: 0; }
+  .navigation-more[aria-expanded="true"] {
     background: var(--secondary-background-color, var(--primary-background-color));
     border-color: color-mix(in srgb, var(--primary-color) 45%, var(--divider-color));
     color: color-mix(in srgb, var(--app-header-text-color, var(--primary-text-color)) 50%, var(--primary-color));
   }
-  .navigation-edit-menu:focus-visible {
+  .navigation-more:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
   @media (any-hover: hover) {
-    .navigation-edit-menu:hover {
+    .navigation-more:hover {
       background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     }
   }
   @media (any-pointer: coarse) {
-    .navigation-edit-menu { min-height: 44px; }
+    .navigation-more { min-height: 44px; }
   }
 `;
 

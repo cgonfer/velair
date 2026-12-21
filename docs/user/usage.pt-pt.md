@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.13 |
-| Última sincronização | 2026-12-16 |
+| Versão de referência | 1.9.3-beta.14 |
+| Última sincronização | 2026-12-21 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -59,26 +59,24 @@ Alterar um ID de entidade pode exigir atualizações em automações, painéis, 
 
 **Visão geral** está sempre disponível como separador. Se os separadores não
 couberem no ecrã, deslize ou desloque horizontalmente a barra de separadores.
-Selecione **Editar menu** no cabeçalho do Velair para abrir qualquer secção.
-O alfinete de cada secção permite **Mostrar como separador** ou **Ocultar
-separador**. Um alfinete preenchido indica que a secção tem um separador.
-Na primeira visita num telemóvel, uma dica explica para que servem os alfinetes.
-Se o novo separador ficar fora da parte visível da barra, o Velair confirma
+O botão **Mais** permanece no cabeçalho do Velair e abre uma janela sobre a secção atual. Selecione um atalho para abrir a secção correspondente e fechar a janela. Em navegadores sem suporte a caixas de diálogo modais, **Mais** abre diretamente o editor de menu completo.
+
+Selecione **Personalizar menu** na janela para abrir o catálogo completo de secções e escolher o que aparece na barra de separadores e em **Mais**. Para adicionar um atalho, selecione a grelha vazia ao lado de uma secção sem separador. A grelha preenchida indica que o atalho está incluído. Selecione-a novamente para remover o atalho. O alfinete oferece **Mostrar como separador** ou **Ocultar separador**. Um alfinete preenchido indica que a secção tem um separador. Na primeira visita ao editor num telemóvel, uma dica explica para que servem os alfinetes. Se o novo separador ficar fora da parte visível da barra, o Velair confirma a adição.
 que o adicionou.
 
 Em **Programações e Perfis** e **Modelos e predefinições**, o alfinete com uma
 seta abre um menu onde pode mostrar uma das secções, as duas juntas ou nenhuma.
 Um visto assinala cada secção acessível a partir dos separadores. Quando as duas
 secções partilham um separador, escolha a secção inicial em **Ao abrir o
-separador**. Também pode abrir cada secção diretamente a partir de **Editar
-menu**.
+separador**. Também pode abrir cada secção diretamente no editor de menu.
 
-As preferências dos separadores são guardadas para a sua conta do Home Assistant
-nessa instalação. Após uma atualização, o Velair começa com **Programações** e
-adiciona separadores para as funcionalidades que já configurou. As contas novas
-começam com **Programações**. Pode ocultar todos os separadores opcionais.
+As preferências de navegação ficam guardadas na sua conta do Home Assistant nesta instalação. Ao atualizar, o Velair mantém os separadores atuais, a respetiva ordem e o aspeto. Na primeira atualização para separadores personalizáveis, o Velair começa com **Programações** e adiciona separadores para as funcionalidades que já configurou. As contas novas começam com **Programações**. Pode ocultar todos os separadores opcionais.
 
-Selecione **Personalizar separadores…** em **Editar menu**. Escolha **Ícone e
+Inicialmente, **Mais** inclui todas as secções sem separador. As listas curtas mostram os atalhos diretamente. As mais longas usam as categorias do catálogo. Por exemplo, se mostrar apenas **Programações padrão** na barra de separadores, **Programações de perfil** aparece em **Mais**. O separador combinado **Programações e Perfis** inclui ambas. Ao alterar os atalhos de **Mais**, o Velair guarda a seleção, mesmo que fique vazia. **Personalizar menu** está sempre disponível na janela. Quando fixa um atalho selecionado, ele desaparece de **Mais** enquanto estiver acessível pela barra de separadores. Volta a aparecer quando o desafixa.
+
+Selecione **Personalizar Mais…** no editor de menu para ordenar os atalhos ou alterar o botão do cabeçalho. **Automático** usa a ordem do catálogo e agrupa as listas mais longas por categoria. Escolha **Personalizado** e use as setas para ordenar uma lista sem grupos. Voltar a **Automático** preserva a ordem personalizada para uso futuro. Em **Formato do botão**, compare **Ícone e texto** e **Apenas ícone** na pré-visualização do cabeçalho. Cada alteração fica guardada imediatamente na sua conta e mantém a seleção atual de atalhos.
+
+Selecione **Personalizar separadores…** no editor de menu. Escolha **Ícone e
 texto**, **Apenas ícone** ou **Apenas texto** para qualquer separador visível,
 incluindo **Visão geral**. Use **Subir** ou **Mover para baixo** para ordenar
 os separadores. Cada alteração é guardada imediatamente. Quando mostra um
@@ -88,23 +86,20 @@ Alternar entre uma secção e ambas num grupo mantém a sua posição.
 Use **Repor separadores** na mesma janela para pré-visualizar e repor os valores
 predefinidos da sua conta. Esta ação repõe os separadores **Visão geral** e
 **Programações**, a ordem, a apresentação e a secção inicial de cada grupo de
-separadores. Depois, pode voltar a um editor aberto e continuar a trabalhar no
+separadores. Os atalhos selecionados para **Mais** são mantidos. Depois, pode voltar a um editor aberto e continuar a trabalhar no
 rascunho.
 
 Se o Velair apresentar uma breve introdução após a atualização, pode fechá-la
 e voltar a abri-la mais tarde em **Alterações no menu**. **Rever separadores**
-abre **Editar menu** e termina a introdução. Se selecionar **Não voltar a mostrar**
+abre o editor de menu e termina a introdução. Se selecionar **Não voltar a mostrar**
 antes de carregar em **Ignorar**, a introdução deixa de aparecer na sua conta.
 
-O painel da barra lateral atualiza o URL quando muda de separador ou alterna
-entre as subsecções de Programações e Modelos. Atualizar a página ou abrir um
-URL copiado restaura essa secção. Os botões Voltar e Avançar do navegador
-também acompanham esta navegação, incluindo as visitas a **Editar menu**.
+O painel da barra lateral atualiza o URL quando abre uma secção, muda de subsecção ou abre o editor de menu. Abrir ou fechar **Mais** mantém o URL atual. Atualizar a página ou abrir um URL copiado restaura a secção. Os botões Voltar e Avançar do navegador acompanham estas visitas.
 
 | Secção | Caminho |
 | --- | --- |
 | Visão geral | `/velair` |
-| Editar menu | `/velair/more` |
+| Editor de menu | `/velair/more` |
 | Programações: Predefinição | `/velair/schedules/default` |
 | Programações: Perfis | `/velair/schedules/profiles` |
 | Modos | `/velair/modes` |
@@ -173,7 +168,7 @@ Cada zona pode escolher o que o Velair faz quando seu modo HVAC ou temperatura d
 
 Enquanto o Velair cede o controlo, Visão geral seleciona **Ajuste manual** no controlo permanente Automático/Manual. Isso não é o modo **Manual** do Velair: o modo Manual descreve como os perfis foram selecionados, enquanto Ajuste manual descreve quem controla um termóstato naquele momento. Retomar reaplica a programação do perfil ativo, a programação Predefinição ou outra intenção de controlo atual do agendador. Outros motivos independentes de pausa continuam a aplicar-se.
 
-Visão geral seleciona **Programação automática** enquanto o Velair controla o termóstato. Selecione **Ajuste manual** para manter o estado atual sem precisar de alterar o aparelho primeiro; isso usa a política manual já guardada em Definições. Se **Manter automático** estiver guardado, uma ação manual explícita mantém o controlo manual até a retoma, sem alterar essa configuração. A mesma operação está disponível em `velair.enter_manual_adjustment`; ela captura o estado atual de aquecimento, arrefecimento, desligado ou intervalo nativo e aceita apenas o ID da entidade de climatização.
+Visão geral seleciona **Agendamento automático** enquanto o Velair controla o termóstato. Selecione **Ajuste manual** para manter o estado atual sem precisar de alterar o aparelho primeiro; isso usa a política manual já guardada em Definições. Se **Manter automático** estiver guardado, uma ação manual explícita mantém o controlo manual até a retoma, sem alterar essa configuração. Execute `velair.enter_manual_adjustment` apenas com o ID da entidade de climatização para capturar o estado atual de aquecimento, arrefecimento, desligado ou intervalo nativo com a política guardada.
 
 Com **Manter automático**, o Room Assist recalcula e reaplica a temperatura-alvo pela qual é responsável. Com uma política manual, ele cede o controlo sem restaurar a sua correção programada. São suportadas tanto temperaturas únicas quanto intervalos nativos.
 
@@ -340,8 +335,9 @@ Equipamentos adaptativos elegíveis têm pontos coloridos individuais de prepara
 <a id="everyday-climate-card"></a>
 ### Cartão de termóstato para o dia a dia
 
-No editor de cartões do Velair, escolha **Termóstato: utilização diária**.
-Abra **Termostatos neste cartão** para selecionar e ordenar os termóstatos.
+No editor de cartões do Velair, escolha **Termóstato: utilização diária**. Cada uma das cinco secções resume as escolhas atuais. Abrir uma secção fecha a anterior. Comece por **Termostatos neste cartão** para selecionar e ordenar os termóstatos.
+Use **Controlos e comportamento** para definir permissões, botões de temperatura e ações. Em **Informação e indicadores**, escolha o que mostrar e organize os ícones no fim da secção. **Programação** e **Aspeto** permitem configurar a linha temporal, o próximo evento, o fundo e o rodapé.
+
 O primeiro da lista abre por predefinição. Com dois ou mais, a lista ocupa
 uma linha com deslocamento por predefinição. Quando os nomes não cabem na linha, o termóstato
 ativo fica no centro do cartão. Deslize ou arraste a lista para selecionar o
@@ -355,6 +351,10 @@ Um toque aciona o controlo e um gesto vertical desloca o painel. Com o rato,
 mantenha premido o botão esquerdo sobre a temperatura-alvo ou as leituras e
 arraste para o lado. O termóstato muda quando largar o botão. Quando há apenas
 um termóstato, o nome fica centrado acima da temperatura-alvo.
+
+Se o arranque demorar, o cartão mostra **A ligar ao Velair…**. Depois de carregar a programação, aguarda até oito segundos até que o primeiro termóstato do cartão informe o estado. Um termóstato desligado já conta como pronto.
+
+Se um termóstato estiver indisponível, ainda é possível selecionar outra divisão. O cartão oculta os controlos e as leituras dessa divisão e mantém visíveis a linha temporal e o próximo evento, se conhecidos. Os controlos voltam automaticamente quando o termóstato volta a ligar-se. Se o próprio Velair estiver inacessível ou o pedido inicial demorar mais de dez segundos, use **Tentar novamente** para pedir a programação de novo.
 
 Com dois ou mais termóstatos, ative **Mostrar atividade junto aos nomes dos
 termóstatos** para ver quais estão a aquecer, arrefecer ou em repouso. Os
@@ -392,8 +392,8 @@ everyday_humidity_entities:
 ```
 
 O número maior mostra a temperatura-alvo. As leituras mais pequenas mostram a
-temperatura e a humidade. Em **Temperatura, humidade e Conforto**,
-o campo **Origem da humidade** tem a opção **Automático** selecionada por
+temperatura e a humidade. Em **Temperatura, humidade e Conforto**, abra **Sensores de humidade**.
+O campo **Origem da humidade** tem a opção **Automático** selecionada por
 predefinição para cada termóstato. O cartão usa a origem de humidade do Conforto quando esta função
 monitoriza a humidade do termóstato, incluindo a origem de reserva quando está
 em uso. Nos restantes casos, usa a leitura do termóstato. A opção **Automático**
@@ -412,27 +412,33 @@ temporários ativos. Passe o cursor sobre um indicador ou toque-lhe para ver
 os pormenores. Os indicadores aparecem quando a função está ativa e tem um
 estado a apresentar.
 
-Abra **Janelas e portas** e use **Apresentação das janelas** para escolher **Nenhum**, **Janelas abertas**, **Janelas fechadas** ou **Janelas abertas e fechadas**. Escolha os contactos de cada termóstato imediatamente abaixo, mesmo que os indicadores estejam ocultos. Os contactos da área do termóstato no Home Assistant aparecem primeiro, com o nome, a área e o ID de entidade. O cartão apresenta um ícone e uma contagem para cada grupo ativado com contactos correspondentes. Passe o ponteiro ou toque no ícone para ver os nomes. Os contactos indisponíveis ficam excluídos das duas contagens. Os indicadores são informativos. Uma automação separada ou o [blueprint de pausa por janelas abertas](blueprints/pause-zone-for-open-windows.pt-pt.md) pode colocar o termóstato em pausa.
+Em **Janelas e portas**, use **Apresentação das janelas** para escolher **Nenhum**, **Janelas abertas**, **Janelas fechadas** ou **Janelas abertas e fechadas**. Abra **Configurar contactos** para escolher os contactos de janelas ou portas de cada termóstato. Selecionar **Nenhum** oculta a lista e mantém as escolhas. Os contactos da área do termóstato no Home Assistant aparecem primeiro, com o nome, a área e o ID de entidade. O cartão apresenta um ícone e uma contagem para cada grupo ativado com contactos correspondentes. Passe o ponteiro ou toque no ícone para ver os nomes. Os contactos indisponíveis ficam excluídos das duas contagens. Os indicadores são informativos. Uma automação separada ou o [blueprint de pausa por janelas abertas](blueprints/pause-zone-for-open-windows.pt-pt.md) pode colocar o termóstato em pausa.
+
+Em **Informação e indicadores**, use **Disposição da informação** para organizar as leituras e os indicadores em linhas para todos os termóstatos do cartão. Por predefinição, a primeira linha mostra a temperatura, a humidade, o Conforto e as contagens de janelas ativas. Os outros indicadores aparecem abaixo. O modo do termóstato fica ao lado de **Controlos**, salvo se escolher outra opção em **Apresentação do modo**.
+
+O editor mostra exemplos dos itens ativados para que possa posicionar um aviso ou um Reforço mesmo quando estiver inativo. Arraste um item para outra posição ou selecione-o para ver as setas abaixo da pré-visualização. Também pode usar as setas do teclado. Prima Esc ou selecione o botão de fecho para terminar.
+
+**Adicionar linha** cria uma linha vazia. Use o botão de fecho para a remover. Selecione um item e escolha **Unir linhas** para unir a linha do item à anterior. A primeira linha une-se à segunda. **Repor** repõe a ordem sem alterar a visibilidade dos itens nem a apresentação do modo. Os itens ocultos recuperam a posição ao serem reativados. No painel, os itens passam para a linha seguinte conforme o espaço disponível e as linhas vazias desaparecem.
 
 O halo por trás da temperatura-alvo segue a atividade comunicada pelo
 termóstato selecionado. A cor de aquecimento ou arrefecimento desaparece quando
 o termóstato fica em repouso ou deixa de comunicar a atividade. Durante um
 Reforço, o indicador e a hora de fim permanecem visíveis mesmo em repouso.
 
-Ative **Animar o fundo** em **Aspeto e rodapé** para mostrar ondas lentas de
+Ative **Animar o fundo** em **Aspeto** para mostrar ondas lentas de
 calor durante o aquecimento e flocos de neve em movimento durante o
 arrefecimento. A animação está desativada por predefinição e respeita a
 preferência do dispositivo por movimento reduzido. O halo de pausa mantém-se
 âmbar e imóvel.
 
-O botão **Controlos**, junto do modo, abre por predefinição as opções Manual,
-Reforço e Pausa. Em **Menu de controlos**, escolha os comandos a apresentar,
+O botão **Controlos** abre por predefinição as opções Manual,
+Reforço e Pausa. Em **Controlos e comportamento**, abra **Menu de controlos** e escolha os comandos a apresentar,
 adicione scripts do Home Assistant e defina a respetiva ordem no menu. As
 ações de script aceitam um nome, ícone, cor e confirmação opcional. Se apenas
-uma ação estiver ativada, o botão correspondente aparece junto do modo. Com
+uma ação estiver ativada, o botão correspondente substitui **Controlos**. Com
 várias ações, **Controlos** abre o menu. A marca de água monocromática do Velair
 está centrada na parte inferior do cartão. Ative **Abrir o painel do Velair a
-partir do logótipo no rodapé** em **Aspeto e rodapé** para usar o logótipo como
+partir do logótipo no rodapé** em **Aspeto** para usar o logótipo como
 atalho para o painel. A opção está desativada por predefinição.
 
 Manual, Reforço e Pausa abrem uma caixa de diálogo sobre o painel, mesmo
@@ -447,13 +453,35 @@ para aumentar ou diminuir a temperatura-alvo atual do equipamento. Num
 termóstato com intervalo de temperaturas-alvo, o Reforço relativo desloca
 os dois limites em conjunto.
 
-Abra **Botões de temperatura (+ e −)** para escolher o comportamento dos botões neste cartão. Pode abrir o Reforço ou o Reforço rápido mesmo quando a ação Reforço está oculta no **Menu de controlos**. **Seguir a política do termóstato** é a predefinição. Em Automático, os botões seguem a política de [Ajustes externos](#external-adjustments-and-manual-adjustment). As políticas que permitem ajustes iniciam o controlo Manual. Com **Manter automático**, os botões atenuados indicam onde alterar a política.
+Em **Controlos e comportamento**, use **Botões de temperatura (+ e −)** para escolher o comportamento dos botões neste cartão. Pode abrir o Reforço ou o Reforço rápido mesmo quando a ação Reforço está oculta no **Menu de controlos**. **Seguir a política do termóstato** é a predefinição. Em Automático, os botões seguem a política de [Ajustes externos](#external-adjustments-and-manual-adjustment). As políticas que permitem ajustes iniciam o controlo Manual. Com **Manter automático**, os botões atenuados indicam onde alterar a política.
 
 Quando estiver disponível um novo reforço, **Abrir Reforço** abre o diálogo com a temperatura-alvo proposta, independentemente da política de ajustes externos. Escolha a duração e selecione **Aplicar**.
 
-**Abrir Reforço rápido no cartão** mostra a temperatura proposta e a duração editável por baixo dos controlos do termóstato. Continue a usar **+** e **−** para ajustar a proposta. Depois selecione **Aplicar** para iniciar o Reforço ou **Descartar** para regressar ao alvo atual. Em Manual, os botões ajustam diretamente a temperatura-alvo.
+**Abrir Reforço rápido no cartão** mostra a temperatura proposta e a duração editável abaixo dos controlos do termóstato. Escolha como **Aplicar alterações**.
 
-Defina o mínimo, o máximo e o passo da barra deslizante em minutos inteiros. Por predefinição, a duração pode ir de 0 a 240 minutos em passos de 10. A duração inicial é de uma hora, dentro dos limites definidos. Toque num número para o selecionar e introduzir uma duração exata, como **1 h 25 min**. Use **↑** e **↓** para ajustar o campo ativo em uma hora ou um minuto. **Seguinte** ou **Enter** passa das horas para os minutos. A duração introduzida pode ficar entre dois passos. Uma duração igual a zero ou fora do intervalo desativa **Aplicar**. Os limites podem ser iguais para usar uma duração fixa.
+- **Manualmente** é a opção predefinida. Toque em **+** e **−** para ajustar a temperatura proposta e depois em **Aplicar** para confirmar ou **Descartar** para voltar à temperatura-alvo atual.
+- **Automaticamente** envia uma única alteração, por predefinição seis segundos após o último ajuste. Em **Espera antes de aplicar (segundos)**, introduza um número inteiro igual ou superior a 3. Mantenha o painel do Home Assistant aberto até ao fim da contagem decrescente. A contagem para enquanto arrasta a barra deslizante ou edita um campo de duração. O círculo em **Anular** mostra o tempo restante. Toque na temperatura-alvo ou prima **Esc** para minimizar o painel sem interromper a contagem. A temperatura proposta continua visível com a hora de fim proposta ou **Manual ∞**. Toque no resumo para reabrir o painel sem reiniciar a contagem. Para cancelar, toque em **Anular** ou reponha os dois valores originais antes de a contagem terminar. Abrir o painel por si só nunca inicia um Reforço.
+
+Enquanto o cartão estiver aberto, cada termóstato mantém a sua alteração pendente. Mudar de divisão ou abrir outro controlo mantém a contagem em curso. Ao chegar a zero, o Velair aplica a alteração ao termóstato original. Com confirmação manual, volte a esse termóstato para **Aplicar** ou **Descartar** a alteração. Se o termóstato entrar ou sair de um grupo de divisão ou se os membros do grupo mudarem, o cartão descarta a alteração pendente. Reordenar os mesmos membros preserva a alteração e a contagem.
+Abrir **Controlos → Reforço** recupera a temperatura e o temporizador pendentes quando compatíveis. Fechar a janela mantém o ajuste rápido. Confirmar outra ação para esse termóstato substitui a alteração pendente.
+
+Quando uma alteração automática é bem-sucedida, o painel aberto mostra brevemente **Aplicado** e minimiza-se, deixando o indicador ativo. Se já estiver minimizado, o indicador aparece diretamente. Se a alteração falhar, o painel abre para que possa ler a mensagem e escolher **Tentar novamente** ou **Anular**.
+
+Em **Opções de duração**, **Apenas com temporizador** mantém a barra deslizante original. Escolha **Temporizador por predefinição, permitir ∞** ou **∞ por predefinição, permitir temporizador** para oferecer as duas opções. A primeira marca à direita indica a duração máxima. Arraste para além dela ou toque em **∞** para um ajuste manual por tempo indefinido. Durante a edição, toque novamente em **∞** para recuperar a duração anterior ou arraste de volta para um valor temporizado. O temporizador e a espera antes de aplicar são independentes.
+
+**Manual ∞** mantém a temperatura ou o intervalo selecionado até retomar o controlo automático, mesmo com **Manter automático**. A política de ajustes externos do termóstato permanece inalterada. Toque no indicador para editar o ajuste ou no botão quadrado de paragem para retomar a programação atual. Com ∞ ativo, pode alternar diretamente entre um Reforço e um ajuste manual explícito de duração indefinida. Os outros ajustes manuais mantêm os controlos diretos habituais.
+
+Com **Automaticamente** ou ∞ ativo, pode continuar a tocar em **+** e **−** durante um Reforço ativo. Alterar apenas a temperatura mantém a hora exata de fim. Se escolher outra duração, o novo intervalo começa quando o Velair aceitar a alteração. Por exemplo, se um Reforço terminar às 21:30, aumentar a temperatura às 21:15 mantém o fim às 21:30. Toque no botão quadrado de paragem para cancelar um Reforço ativo. Durante a edição, a linha temporal e **Fim do Reforço atual** continuam a mostrar o Reforço confirmado até o Velair aceitar a alteração.
+
+Em **Apresentação**, **Sobreposição** mantém o comportamento anterior e cobre temporariamente as leituras e a linha temporal. Escolha **Expansível** para manter ambas visíveis. Toque na temperatura-alvo para abrir o Reforço rápido sem alterar o alvo. Toque novamente ou prima **Esc** para minimizar o painel. Se escolheu **Manualmente** e tem alterações por guardar, o cartão mantém o alvo atual acima de um botão **Pendente** com a temperatura proposta e a duração ou ∞. Ao alterar apenas a temperatura de um Reforço ativo, a duração corresponde ao tempo restante. Se a duração for inválida, aparece **Alterações pendentes**. Toque no botão para rever e aplicar ou descartar a alteração.
+
+Com **Expansível** ou **Automaticamente**, defina **Fechar após inatividade** para 5, 10, 15 ou 30 segundos, ou **Nunca**. O valor predefinido é 10 segundos. A contagem decorre quando a proposta é válida e não há alterações pendentes. Fica em pausa enquanto escreve ou arrasta a barra deslizante. Mesmo com **Nunca**, o painel minimiza-se após uma alteração automática bem-sucedida. Fechar o painel mantém o Reforço aplicado em curso.
+
+Defina a **Duração inicial** em horas e minutos para este cartão. Quando ∞ é a opção predefinida, **Duração predefinida do temporizador** define o tempo proposto ao voltar ao temporizador. Cada novo temporizador começa com a duração configurada. Por predefinição, é uma hora. O cartão mantém o valor inicial dentro dos limites sem o arredondar para um passo. Por exemplo, pode começar com 45 minutos e um passo de 10 minutos.
+
+Defina o mínimo, o máximo e o passo da barra deslizante do Reforço rápido em minutos inteiros. Deixe o mínimo em branco para usar **Automático**. A barra deslizante começa no valor de um passo ou no máximo, se este for menor. Por predefinição, vai de 10 a 240 minutos em passos de 10. Ainda é possível introduzir uma duração de apenas 1 minuto. Cartões existentes com mínimo zero usam **Automático**.
+
+Introduza um mínimo positivo para o aplicar tanto à barra deslizante como às durações introduzidas. Com mínimo de 5, passo de 10 e máximo de 32, as opções da barra deslizante são 5, 15, 25 e 32 minutos. Limites iguais fixam a duração e desativam os campos de duração inicial. Toque num dos números da duração para o selecionar e introduzir um valor exato, como **1 h 25 min**. Use **↑** e **↓** para ajustar o campo ativo em uma hora ou um minuto. **Seguinte** ou **Enter** passa das horas para os minutos. A duração introduzida pode ficar entre dois passos. Uma duração igual a zero ou fora dos limites impede tanto a aplicação manual como a automática.
 
 Por exemplo, com uma temperatura-alvo de 21 °C e um passo de 0,5 °C, **+** propõe
 21,5 °C. Se o termóstato usa um intervalo de 20 a 24 °C, o **+** junto do limite
@@ -461,11 +489,23 @@ inferior propõe um intervalo de 20,5 a 24 °C. Cada botão segue o passo e os
 limites do termóstato. Para editar um Reforço em curso, use o indicador de
 Reforço ativo. Use o botão quadrado no mesmo indicador para o terminar.
 
-Selecione o nome ou a hora de fim de uma pausa ativa no cartão de uso diário para abrir o diálogo. O triângulo **Retomar** no mesmo indicador termina diretamente essa pausa. Se outra pausa estiver ativa, o cartão continua a indicar a pausa.
+Selecione o nome ou a hora de fim de uma pausa ativa do cartão de uso diário para abrir a janela. O quadrado vermelho termina a pausa do próprio cartão ou devolve o controlo ao modo automático após um ajuste manual. Se outra pausa continuar ativa, o indicador permanece visível. O botão de paragem do cartão mantém as pausas de outras automações.
 
-Em **Modo do termóstato**, escolha **Só mostrar** ou **Mostrar e alterar**. A segunda opção é a predefinição e permite os modos comunicados por cada termóstato. O modo atual mantém-se junto de **Controlos**. Uma seta indica que o seletor pode ser aberto. Desmarque os modos que pretende excluir. Os termóstatos de um grupo de divisão partilham as opções do grupo. O cartão continua a mostrar o modo definido pela programação, pelo Home Assistant ou por outro controlador.
+Em **Controlos e comportamento**, abra **Modo do termóstato** e escolha a **Apresentação do modo**.
 
-A mesma seleção aplica-se ao Reforço e ao atalho com **+** e **−**. Com modos limitados, o Reforço precisa de um modo permitido. Se o modo atual estiver excluído, escolha um modo permitido no diálogo de Reforço. **Só mostrar** impede iniciar ou alterar um Reforço, mas ainda pode terminar um Reforço em curso. Se **Desligado** estiver excluído, a Pausa deixa o termóstato como está. Os scripts personalizados ficam ocultos em cartões com modos limitados, pois podem alterar o modo por si próprios. Terminar uma pausa ou um Reforço ou voltar ao modo Automático pode repor a programação ativa.
+- **Junto aos controlos** mantém o modo atual ao lado de **Controlos**. É a opção predefinida para cartões novos e existentes. Uma seta indica quando é possível abrir o seletor.
+- **Como indicador** coloca o ícone do modo junto às leituras. Toque nele ou passe o ponteiro sobre ele para ver o modo e a atividade comunicada. Mova o ícone em **Disposição da informação**. O cartão memoriza a posição ao mudar de apresentação.
+- **Oculto** remove o modo da vista principal. O cartão continua a indicar quando o termóstato está desligado, indisponível ou sob controlo externo.
+
+Sem o seletor, o cartão centra o botão restante e omite a linha de controlos se não houver ações. Alterar a apresentação mantém as permissões. Selecione **Permissões de controlo** logo abaixo.
+
+- **Apenas visualizar** (`everyday_mode_control: view`) mostra as leituras e o estado. O cartão não permite alterar a temperatura, mudar de modo, iniciar ou terminar um ajuste.
+- **Apenas temperatura** (`everyday_mode_control: temperature`) permite alterar o alvo no modo atual com os botões de temperatura configurados, incluindo o Reforço rápido e ∞. A política de ajustes do termóstato continua em vigor. Com o termóstato desligado, toque num botão de temperatura bloqueado para obter ajuda. Num grupo de divisão, todos os membros devem estar ligados no mesmo modo. O cartão oculta as mudanças de modo, a Pausa e os scripts personalizados. Terminar um ajuste de temperatura devolve o controlo à programação, que pode mudar o modo.
+- **Controlo total** (predefinição, `everyday_mode_control: change`) permite escolher **Modos permitidos por termóstato**. Desmarque os modos a excluir. Os termóstatos de um grupo de divisão partilham estas definições. Mudar de nível de permissão conserva as exclusões para quando voltar ao Controlo total.
+
+Os cartões existentes com `everyday_mode_control: show` mantêm o comportamento anterior. **Só mostrar (versão anterior)** bloqueia mudanças de modo e novos Reforços, mas os ajustes diretos da temperatura podem continuar disponíveis. Selecione **Apenas visualizar** para os desativar também. Estas definições aplicam-se a este cartão. Os outros controlos do Home Assistant continuam independentes.
+
+Com Controlo total, a mesma seleção vale para o Reforço e o atalho **+** e **−**. Quando há restrições, o Reforço precisa de um modo permitido. Se o modo atual estiver excluído, o cartão continua a mostrá-lo. Escolha um modo permitido na janela do Reforço. Se **Desligado** estiver excluído, a Pausa mantém o termóstato como está. Os scripts personalizados ficam ocultos em cartões com modos restritos, pois podem mudar de modo por conta própria. Terminar uma pausa ou um Reforço ou voltar ao modo Automático pode restaurar a programação ativa.
 
 Com **Manter automático**, escolher outro modo no seletor principal do cartão
 indica como aceder a **Ajuste manual** ou mudar a política do termóstato em
@@ -477,8 +517,9 @@ no título e uma previsão de quando será retomada a programação. Num termós
 de um grupo de divisão, os ajustes manuais usam os controlos do grupo e as
 leituras pertencem ao termóstato selecionado.
 
-A linha temporal mostra a programação efetiva de hoje. Abra **Linha temporal e próximo evento**
-para os ajustar separadamente. Desative **Mostrar a hora atual** para ocultar a
+A linha temporal mostra a programação efetiva de hoje. Uma mão num bloco dourado de cor uniforme identifica um ajuste manual. Um bloco às riscas com o ícone de pausa indica que a programação está em pausa. Uma alteração sem hora de fim começa no momento da ativação e continua após a meia-noite até à retoma da programação. O indicador **∞** e a legenda **Até ser retomado** distinguem esta alteração de uma temporizada. Selecione um bloco para ver quando a alteração começa e termina. Os blocos estreitos mantêm o ícone.
+
+Abra **Programação** para ajustar a linha temporal e o próximo evento separadamente. Desative **Mostrar a hora atual** para ocultar a
 linha da hora atual e a respetiva etiqueta. O marcador está ativo por predefinição. **Rótulos dos blocos
 da linha temporal** oferece **Temperatura**, **Modo** e **Temperatura e modo**.
 Quando mostra ambos, os blocos estreitos dão prioridade à temperatura-alvo.
@@ -492,14 +533,14 @@ quando definida e as cores habituais do Velair nos restantes casos.
 **Por temperatura** usa os intervalos do cartão. Os cartões com intervalos
 já ativos continuam a usá-los. Voltar a **Por predefinição climática** mantém os intervalos guardados.
 
-Em **Por temperatura**, atribua cores a até 12 intervalos no cartão. Cada
+Em **Por temperatura**, abra **Intervalos de temperatura** para atribuir cores a até 12 intervalos no cartão. Cada
 limite separa dois intervalos adjacentes. Uma temperatura-alvo igual ao limite
 usa o intervalo inferior. Por exemplo, com um limite de 17 °C, 17 °C usa a
 cor inferior e 17,5 °C usa a cor seguinte. **Adicionar intervalo** divide um
 intervalo existente num novo limite. Ao remover um intervalo, pode ver o
 intervalo resultante e a sua cor antes de confirmar. Escolha uma cor por
 intervalo e veja o contorno e o preenchimento na amostra junto do seletor,
-no tema ativo. Os blocos programados e de Reforço usam os mesmos intervalos de temperatura. Um par de temperaturas-alvo usa a cor de um intervalo quando ambos os valores estão nesse intervalo. O raio identifica o Reforço. A Pausa e os blocos sem temperatura-alvo mantêm as cores habituais.
+no tema ativo. Os blocos programados e de Reforço usam os mesmos intervalos de temperatura. Um par de temperaturas-alvo usa a cor de um intervalo quando ambos os valores estão nesse intervalo. O raio identifica o Reforço. Os ajustes manuais e as pausas mantêm as próprias cores.
 
 O resumo do próximo evento mostra quando termina o ajuste temporário e o que
 o Velair prevê aplicar nesse momento, quando é possível determinar o resultado.
@@ -1037,8 +1078,8 @@ Assist, definições e aprendizagem do Pré-condicionamento adaptativo e
 comportamento de arranque. Em seguida, recria os valores predefinidos na unidade
 correta para os termóstatos geridos atualmente. A seleção de categorias do
 Diagnóstico e o registo de execução atual continuam disponíveis. As preferências
-dos separadores permanecem na sua conta do Home Assistant. Para restaurar os
-separadores predefinidos, use **Repor separadores** em **Editar menu**. O Velair
+de navegação permanecem na sua conta do Home Assistant. Para restaurar os
+separadores predefinidos, use **Repor separadores** no editor de menu. O Velair
 pede confirmação antes de repor os dados de programação.
 
 <a id="services"></a>
@@ -1174,6 +1215,13 @@ data:
 ```
 
 O Velair captura o estado restaurável do termóstato antes de aplicar o reforço. Um reforço é rejeitado quando o termóstato está indisponível e esse estado não pode ser capturado com segurança.
+
+Por predefinição, iniciar um Reforço exige `duration_minutes` e substitui qualquer Reforço existente. Para evitar substituir o ajuste de outra pessoa, use o campo opcional `expected_boost_start`.
+
+- Envie a cadeia de caracteres `"none"` e uma duração para iniciar apenas quando não houver um Reforço ativo.
+- Para editar um Reforço existente, envie o valor exato de `started_at` em `active_overrides` na resposta de programação do Velair. Omita `duration_minutes` para manter a hora de fim original ou indique uma nova duração para a alterar. O modo HVAC e as opções de climatização omitidas são preservados. Leia o valor atualizado de `started_at` antes de voltar a editar.
+
+O Velair rejeita uma edição desatualizada se o Reforço tiver expirado, tiver sido cancelado ou substituído. Todos os Reforços continuam a ter uma hora de fim definida.
 
 Um reforço com intervalo usa `target_temp_low` e `target_temp_high` no lugar de `temperature`, seguindo as mesmas regras de `velair.set_temperature`.
 

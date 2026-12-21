@@ -254,13 +254,15 @@ export function timelinePauseBlockFromOverride(
   override: Record<string, unknown>,
   now = new Date(),
   timeZone?: string,
+  indefiniteSpan: "full-day" | "from-start" = "full-day",
 ): TimelinePauseBlock | undefined {
   if (!isActivePauseOverride(override, now.getTime())) {
     return undefined;
   }
 
   const untilMs = dateValueMs(override.until);
-  if (!untilMs) {
+  const start = dateValueMs(override.started_at);
+  if (!untilMs && (indefiniteSpan === "full-day" || start === undefined)) {
     return {
       endMinute: 1440,
       indefinite: true,
@@ -270,7 +272,7 @@ export function timelinePauseBlockFromOverride(
     };
   }
 
-  const interval = timelineOverrideMinutes(dateValueMs(override.started_at) ?? now.getTime(), untilMs, now, timeZone);
+  const interval = timelineOverrideMinutes(start ?? now.getTime(), untilMs, now, timeZone);
   if (!interval) return undefined;
   const [startMinute, endMinute] = interval;
   const left = (startMinute / 1440) * 100;
@@ -278,14 +280,14 @@ export function timelinePauseBlockFromOverride(
 
   return {
     endMinute,
-    indefinite: false,
+    indefinite: untilMs === undefined,
     left,
     startMinute,
     width: Math.max(Math.min(width, 100 - left), 0.5),
   };
 }
 
-function timelineOverrideMinutes(start: number, end: number, now: Date, timeZone?: string): [number, number] | undefined {
+function timelineOverrideMinutes(start: number, end: number | undefined, now: Date, timeZone?: string): [number, number] | undefined {
   if (timeZone) {
     try {
       // The schedule axis follows calendar hours in Home Assistant, including on days with a clock change.
@@ -299,7 +301,8 @@ function timelineOverrideMinutes(start: number, end: number, now: Date, timeZone
       };
       const dayLength = 86_400_000;
       const startOfDay = Math.floor(wallClock(now.getTime()) / dayLength) * dayLength;
-      return clipTimelineInterval(wallClock(start), wallClock(end), startOfDay, startOfDay + dayLength);
+      const endOfDay = startOfDay + dayLength;
+      return clipTimelineInterval(wallClock(start), end === undefined ? endOfDay : wallClock(end), startOfDay, endOfDay);
     } catch {
       // Keep the existing browser-local behavior for an invalid timezone.
     }
@@ -308,7 +311,7 @@ function timelineOverrideMinutes(start: number, end: number, now: Date, timeZone
   dayStart.setHours(0, 0, 0, 0);
   const dayEnd = new Date(dayStart);
   dayEnd.setDate(dayStart.getDate() + 1);
-  return clipTimelineInterval(start, end, dayStart.getTime(), dayEnd.getTime());
+  return clipTimelineInterval(start, end ?? dayEnd.getTime(), dayStart.getTime(), dayEnd.getTime());
 }
 
 function clipTimelineInterval(start: number, end: number, dayStart: number, dayEnd: number): [number, number] | undefined {

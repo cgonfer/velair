@@ -2,11 +2,12 @@ import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/librar
 import { focusLibraryOrderControl } from "../views/library-order-controls";
 import { climateCardBoostTemperatureError, climateCardBoostTargetPayload, type ClimateCardBoostDraft } from "../domain/climate-card-boost";
 import { controlUnitId, controlUnitIds, controlUnitState, controlUnitZone } from "../domain/control-units";
+import { everydayControlLevel, everydayRunningMode } from "../domain/everyday-climate";
 import { targetFormatsForEntity } from "../domain/target-format-policy";
 import { activeClimateProfileZoneEffect } from "../domain/climate-profiles";
 import { resolveDayLayout, selectedDayGroup, schedulesEqual } from "../domain/day-layouts";
 import { scheduleUsagePath, type PanelSubsection } from "../domain/panel-routes";
-import { isScheduleResponseCurrent, rawScheduleHass, type PanelScheduleSession } from "../controllers/panel-schedule-session";
+import { isScheduleResponseCurrent, rawScheduleHass, type PanelScheduleSession, type PanelScheduleState } from "../controllers/panel-schedule-session";
 import { acquireLovelaceScheduleSession } from "../controllers/lovelace-schedule-sessions";
 import { isRuntimeScheduleSnapshot } from "../controllers/schedule-runtime-updates";
 import { normalizeTemplateBlocks } from "../controllers/template-impact";
@@ -257,7 +258,7 @@ import {
   updateTemplateDirty,
   updateTemplateNameDraft,
 } from "../controllers/template-actions";
-import { asVelairViewHost } from "../host-types";
+import { asVelairViewHost, type ClimateServiceOptions } from "../host-types";
 import { renderCardContent } from "../views/card-content";
 import {
   dismissOperationStatusAcrossViews,
@@ -310,6 +311,7 @@ export class VelairCard extends LitElement {
         this._data = undefined;
       }
       this._loading = state.loading;
+      this._snapshotStatus = state.snapshotStatus;
       if (!this._error || this._error === this._panelScheduleError) this._error = state.error;
       this._panelScheduleError = state.error;
     });
@@ -463,6 +465,11 @@ export class VelairCard extends LitElement {
   @state() private _error?: string;
   @state() private _loading = false;
   @state() private _showInitialLoading = false;
+  @state() private _snapshotStatus?: PanelScheduleState["snapshotStatus"];
+
+  private _retrySchedule(): void {
+    this.scheduleSession?.retry();
+  }
   @state() private _saving = false;
   @state() private _saveMessage?: string;
   @state() private _selectedEntity?: string;
@@ -1115,7 +1122,8 @@ export class VelairCard extends LitElement {
 
     this._operationalNotices.sync([
       ...(this._saveMessage ? [{ id: "success", message: this._saveMessage }] : []),
-      ...(this._error ? [{ id: "error", message: this._error }] : []),
+      ...(this._error && !(this._effectiveView() === "climate-everyday" && this._snapshotStatus && this._error === this._panelScheduleError)
+        ? [{ id: "error", message: this._error }] : []),
     ]);
   }
 
@@ -2378,24 +2386,26 @@ export class VelairCard extends LitElement {
   private async _runClimateCardService(
     action: "boost" | "cancel-boost" | "pause" | "resume",
     entityId: string,
-    options?: { pauseId?: string; temperatureOffset?: number },
+    options?: ClimateServiceOptions,
   ): Promise<void> {
     if (!this.hass || this._climateCardServiceAction) return;
     this._climateCardServiceAction = action;
     this._error = undefined;
     try {
       if (action === "boost") {
-        const boost = this._climateCardBoost;
+        // A Quick Boost can expire while an unrelated advanced form is open.
+        const boost = options?.boostDraft ?? this._climateCardBoost;
         if (!boost || boost.entityId !== entityId) return;
         const [minimum, maximum] = this._entityTemperatureLimits(entityId);
         const step = this._entityTemperatureStep(entityId) ?? 0.5;
         const humidityLimits = this._entityHumidityLimits(entityId);
         const offset = options?.temperatureOffset;
+        const needsDuration = !options?.keepBoostEnd && !options?.indefinite;
         const targetInvalid = offset === undefined
           ? Boolean(climateCardBoostTemperatureError(boost, minimum, maximum, step))
           : !Number.isFinite(offset);
         if (targetInvalid
-          || !Number.isInteger(boost.durationMinutes) || boost.durationMinutes < 1 || boost.durationMinutes > 10080
+          || (needsDuration && (!Number.isInteger(boost.durationMinutes) || boost.durationMinutes < 1 || boost.durationMinutes > 10080))
           || (boost.humidity !== undefined && (!Number.isInteger(boost.humidity) || !humidityLimits
             || boost.humidity < humidityLimits[0] || boost.humidity > humidityLimits[1]))) {
           this._error = this._t("climateCardActionFailed");
@@ -2403,7 +2413,9 @@ export class VelairCard extends LitElement {
         }
         const data: Record<string, unknown> = {
           entity_id: entityId,
-          duration_minutes: boost.durationMinutes,
+          ...(needsDuration ? { duration_minutes: boost.durationMinutes } : {}),
+          ...(options?.expectedManualStart ? { expected_manual_start: options.expectedManualStart } : {}),
+          ...(options?.expectedBoostStart ? { expected_boost_start: options.expectedBoostStart } : {}),
           ...(offset === undefined ? climateCardBoostTargetPayload(boost) : { temperature_offset: offset }),
         };
         if (boost.hvacMode) data.hvac_mode = boost.hvacMode;
@@ -2412,9 +2424,9 @@ export class VelairCard extends LitElement {
         if (boost.swingMode) data.swing_mode = boost.swingMode;
         if (boost.swingHorizontalMode) data.swing_horizontal_mode = boost.swingHorizontalMode;
         if (typeof boost.humidity === "number") data.humidity = boost.humidity;
-        await this.hass.callService("velair", "boost", data);
-        this._climateCardBoost = undefined;
-        this._showSuccess(this._t("climateCardBoostStarted"));
+        await this.hass.callService("velair", options?.indefinite ? "enter_manual_adjustment" : "boost", data);
+        if (this._climateCardBoost === boost) this._climateCardBoost = undefined;
+        if (!options?.expectedBoostStart && !options?.expectedManualStart) this._showSuccess(this._t("climateCardBoostStarted"));
       } else if (action === "cancel-boost") {
         await this.hass.callService("velair", "cancel_boost", { entity_id: entityId });
         this._showSuccess(this._t("climateCardBoostCancelled"));
@@ -2493,7 +2505,14 @@ export class VelairCard extends LitElement {
     if (!this._climateCardThermostatReady(entityId, startManual)) return;
     const hass = this.hass;
     if (!hass || !this._data) return;
+    const originalMode = hass.states?.[entityId]?.state;
     const readPayload = () => {
+      // Entering Manual is asynchronous. Recheck the card and the live equipment before writing.
+      if (startManual) {
+        const level = everydayControlLevel(this._config);
+        if (level === "view" || (level === "temperature" &&
+          (!originalMode || everydayRunningMode(this._data, this.hass, entityId) !== originalMode))) return;
+      }
       const state = climateCardControlState(this._data, this.hass, entityId);
       return climateCardTargetPayload(
         startManual ? climateCardNativeTargetState(state) : state, field, direction,

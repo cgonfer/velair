@@ -403,11 +403,11 @@
         },
         "duration_minutes": {
           "name": "Duración",
-          "description": "Duración del Refuerzo en minutos."
+          "description": "Obligatoria para un nuevo refuerzo. Omítela únicamente al editar por marca de tiempo de inicio para conservar la hora de finalización actual."
         },
         "hvac_mode": {
           "name": "Modo HVAC",
-          "description": "Modo opcional que se aplica antes del Refuerzo. Si se omite, se conserva el modo actual cuando la entidad de climatización ya está encendida."
+          "description": "Si se omite al editar por marca de tiempo de inicio, se conserva el modo guardado del refuerzo. En los demás casos, Velair mantiene el modo actual si el climatizador está encendido."
         },
         "fan_mode": {
           "name": "Modo del ventilador",
@@ -428,6 +428,14 @@
         "humidity": {
           "name": "Humedad objetivo",
           "description": "Humedad objetivo opcional que se aplica durante el Refuerzo si el dispositivo la admite."
+        },
+        "expected_boost_start": {
+          "name": "Inicio previsto del refuerzo",
+          "description": "Usa 'none' para iniciar el refuerzo solo si no hay ninguno activo, o la marca de tiempo exacta de started_at para editar ese refuerzo. Omite este campo para mantener el comportamiento habitual de sustitución."
+        },
+        "expected_manual_start": {
+          "name": "Inicio previsto del ajuste manual",
+          "description": "Sustituye únicamente el ajuste manual explícito e indefinido que coincida. Indica su marca de tiempo exacta de started_at, una consigna absoluta y una duración."
         }
       }
     },
@@ -648,10 +656,34 @@
         "entity_id": {
           "name": "Entidad de climatización",
           "description": "Entidad de climatización gestionada que se va a controlar."
+        },
+        "temperature": {
+          "name": "Temperatura objetivo",
+          "description": "Consigna única para un ajuste indefinido."
+        },
+        "target_temp_low": {
+          "name": "Temperatura objetivo inferior",
+          "description": "Indica ambos límites para un ajuste de rango indefinido."
+        },
+        "target_temp_high": {
+          "name": "Temperatura objetivo superior",
+          "description": "Indica ambos límites para un ajuste de rango indefinido."
+        },
+        "hvac_mode": {
+          "name": "Modo HVAC",
+          "description": "Obligatorio si se indica una consigna explícita."
+        },
+        "expected_boost_start": {
+          "name": "Inicio previsto del refuerzo",
+          "description": "Usa 'none' para iniciar el ajuste solo si no hay una anulación activa, o la marca de tiempo exacta de started_at para sustituir un refuerzo."
+        },
+        "expected_manual_start": {
+          "name": "Inicio previsto del ajuste manual",
+          "description": "Usa la marca de tiempo exacta de started_at para editar un ajuste manual explícito e indefinido."
         }
       },
       "name": "Iniciar Ajuste manual",
-      "description": "Inicia un Ajuste manual con el modo HVAC y la consigna actuales del equipo de climatización. Utiliza la política guardada para los ajustes externos; si se ha guardado Mantener automático, este ajuste explícito se mantiene hasta que se reanude el control automático."
+      "description": "Mantén el estado actual con la política guardada o indica una consigna explícita, el modo HVAC y un único inicio previsto para mantener el ajuste hasta que reanudes el control automático. Con Mantener automático, el ajuste también dura hasta que lo reanudes."
     }
   },
   "selector": {

@@ -7,7 +7,12 @@ Use **tabs** for an account's selected entries and their preferences.
 
 | English | Spanish | French |
 | --- | --- | --- |
-| Edit menu | Editar menú | Modifier le menu |
+| More | Más | Plus |
+| Customize menu | Personalizar menú | Personnaliser le menu |
+| Customize More… | Personalizar Más… | Personnaliser Plus… |
+| Quick access | Accesos rápidos | Accès rapide |
+| Shortcut order | Orden de los accesos | Ordre des raccourcis |
+| Button format | Formato del botón | Format du bouton |
 | Show as a tab | Mostrar como pestaña | Afficher sous forme d’onglet |
 | Hide tab | Ocultar pestaña | Masquer l’onglet |
 | Customize tabs… | Personalizar pestañas… | Personnaliser les onglets… |
@@ -96,7 +101,19 @@ operation. Use these maintained panel labels:
 | Base | Base | Base |
 | Exceptions | Excepciones | Exceptions |
 | Day layout | Distribución de días | Répartition des jours |
+| Controls and behavior | Controles y comportamiento | Commandes et comportement |
+| Information and indicators | Información e indicadores | Informations et indicateurs |
+| Information layout | Distribución de la información | Disposition des informations |
+| Mode display | Visualización del modo | Affichage du mode |
+| Control permissions | Permisos de control | Autorisations de commande |
+| View only | Solo visualización | Consultation seule |
 | Temperature only | Solo temperatura | Température uniquement |
+| Full control | Control completo | Contrôle total |
+| Quick Boost | Refuerzo rápido | Forçage rapide |
+| Apply changes | Aplicar cambios | Appliquer les modifications |
+| Initial duration | Duración inicial | Durée initiale |
+| Duration options | Opciones de duración | Options de durée |
+| Undo | Deshacer | Annuler |
 | climate preset | preset climático | préréglage climatique |
 | linked template | plantilla vinculada | modèle lié |
 | times only | solo horarios | horaires uniquement |
@@ -256,7 +273,25 @@ can differ from these saved settings.
 | Base | Basis |
 | Exceptions | Ausnahmen |
 | Day layout | Tagesaufteilung |
+| More | Mehr |
+| Customize menu | Menü anpassen |
+| Customize More… | „Mehr“ anpassen… |
+| Quick access | Schnellzugriff |
+| Shortcut order | Reihenfolge der Verknüpfungen |
+| Button format | Schaltflächenformat |
+| Controls and behavior | Steuerung und Verhalten |
+| Information and indicators | Informationen und Anzeigen |
+| Information layout | Anordnung der Informationen |
+| Mode display | Modusanzeige |
+| Control permissions | Steuerungsrechte |
+| View only | Nur ansehen |
 | Temperature only | Nur Temperatur |
+| Full control | Volle Steuerung |
+| Quick Boost | Schnellanpassung |
+| Apply changes | Änderungen anwenden |
+| Initial duration | Anfangsdauer |
+| Duration options | Daueroptionen |
+| Undo | Rückgängig |
 | climate preset | Klima-Preset |
 | linked template | verknüpfte Vorlage |
 | times only | Nur Zeiten |
@@ -311,7 +346,25 @@ The environmental-condition sensor is named **Raumklima** in the integration. **
 | Base | Base |
 | Exceptions | Eccezioni |
 | Day layout | Suddivisione dei giorni |
+| More | Altro |
+| Customize menu | Personalizza menu |
+| Customize More… | Personalizza Altro… |
+| Quick access | Accesso rapido |
+| Shortcut order | Ordine delle scorciatoie |
+| Button format | Formato del pulsante |
+| Controls and behavior | Comandi e comportamento |
+| Information and indicators | Informazioni e indicatori |
+| Information layout | Disposizione delle informazioni |
+| Mode display | Visualizzazione della modalità |
+| Control permissions | Permessi di controllo |
+| View only | Sola lettura |
 | Temperature only | Solo temperatura |
+| Full control | Controllo completo |
+| Quick Boost | Incremento rapido |
+| Apply changes | Applica modifiche |
+| Initial duration | Durata iniziale |
+| Duration options | Opzioni di durata |
+| Undo | Annulla |
 | climate preset | preset climatico |
 | linked template | modello collegato |
 | times only | Solo orari |
@@ -366,7 +419,25 @@ The Planned Return selector uses **Ritorno programmato**, while history uses **R
 | Base | Basis |
 | Exceptions | Uitzonderingen |
 | Day layout | Dagindeling |
+| More | Meer |
+| Customize menu | Menu aanpassen |
+| Customize More… | Meer aanpassen… |
+| Quick access | Snelle toegang |
+| Shortcut order | Volgorde van snelkoppelingen |
+| Button format | Knopweergave |
+| Controls and behavior | Bediening en gedrag |
+| Information and indicators | Informatie en indicatoren |
+| Information layout | Indeling van informatie |
+| Mode display | Modusweergave |
+| Control permissions | Bedieningsrechten |
+| View only | Alleen bekijken |
 | Temperature only | Alleen temperatuur |
+| Full control | Volledige bediening |
+| Quick Boost | Snelle aanpassing |
+| Apply changes | Wijzigingen toepassen |
+| Initial duration | Beginduur |
+| Duration options | Duuropties |
+| Undo | Ongedaan maken |
 | climate preset | klimaatpreset |
 | linked template | gekoppeld sjabloon |
 | times only | Alleen tijden |
@@ -421,7 +492,25 @@ The delivery sensor is named **Leveringsdiagnose van {zone}**. The general Boost
 | Base | Baza |
 | Exceptions | Wyjątki |
 | Day layout | Układ dni |
+| More | Więcej |
+| Customize menu | Dostosuj menu |
+| Customize More… | Dostosuj menu „Więcej”… |
+| Quick access | Szybki dostęp |
+| Shortcut order | Kolejność skrótów |
+| Button format | Format przycisku |
+| Controls and behavior | Sterowanie i zachowanie |
+| Information and indicators | Informacje i wskaźniki |
+| Information layout | Układ informacji |
+| Mode display | Wyświetlanie trybu |
+| Control permissions | Uprawnienia do sterowania |
+| View only | Tylko podgląd |
 | Temperature only | Tylko temperatura |
+| Full control | Pełne sterowanie |
+| Quick Boost | Szybkie wzmocnienie |
+| Apply changes | Stosowanie zmian |
+| Initial duration | Początkowy czas trwania |
+| Duration options | Opcje czasu trwania |
+| Undo | Cofnij |
 | climate preset | Preset klimatyczny |
 | linked template | powiązany szablon |
 | times only | Tylko godziny |
@@ -476,7 +565,25 @@ The Planned Return selector uses **Planowany powrót**, while history uses **Zap
 | Base | Base |
 | Exceptions | Exceções |
 | Day layout | Organização dos dias |
+| More | Mais |
+| Customize menu | Personalizar menu |
+| Customize More… | Personalizar Mais… |
+| Quick access | Acesso rápido |
+| Shortcut order | Ordem dos atalhos |
+| Button format | Formato do botão |
+| Controls and behavior | Controles e comportamento |
+| Information and indicators | Informações e indicadores |
+| Information layout | Layout das informações |
+| Mode display | Exibição do modo |
+| Control permissions | Permissões de controle |
+| View only | Somente visualizar |
 | Temperature only | Somente temperatura |
+| Full control | Controle total |
+| Quick Boost | Reforço rápido |
+| Apply changes | Aplicar alterações |
+| Initial duration | Duração inicial |
+| Duration options | Opções de duração |
+| Undo | Desfazer |
 | climate preset | predefinição climática |
 | linked template | modelo vinculado |
 | times only | Somente horários |
@@ -529,7 +636,25 @@ The Planned Return selector uses **Planowany powrót**, while history uses **Zap
 | Base | Base |
 | Exceptions | Exceções |
 | Day layout | Organização dos dias |
+| More | Mais |
+| Customize menu | Personalizar menu |
+| Customize More… | Personalizar Mais… |
+| Quick access | Acesso rápido |
+| Shortcut order | Ordem dos atalhos |
+| Button format | Formato do botão |
+| Controls and behavior | Controlos e comportamento |
+| Information and indicators | Informação e indicadores |
+| Information layout | Disposição da informação |
+| Mode display | Apresentação do modo |
+| Control permissions | Permissões de controlo |
+| View only | Apenas visualizar |
 | Temperature only | Apenas temperatura |
+| Full control | Controlo total |
+| Quick Boost | Reforço rápido |
+| Apply changes | Aplicar alterações |
+| Initial duration | Duração inicial |
+| Duration options | Opções de duração |
+| Undo | Anular |
 | climate preset | predefinição climática |
 | linked template | modelo associado / modelo ligado |
 | times only | Apenas horários |
@@ -584,7 +709,25 @@ Some existing interface labels use other Portuguese variants: **Cronograma de pe
 | Base | База |
 | Exceptions | Исключения |
 | Day layout | Группировка дней |
+| More | Ещё |
+| Customize menu | Настроить меню |
+| Customize More… | Настроить меню «Ещё»… |
+| Quick access | Быстрый доступ |
+| Shortcut order | Порядок ярлыков |
+| Button format | Формат кнопки |
+| Controls and behavior | Управление и поведение |
+| Information and indicators | Информация и индикаторы |
+| Information layout | Расположение информации |
+| Mode display | Отображение режима |
+| Control permissions | Права управления |
+| View only | Только просмотр |
 | Temperature only | Только температура |
+| Full control | Полное управление |
+| Quick Boost | Быстрый форсаж |
+| Apply changes | Применение изменений |
+| Initial duration | Начальная длительность |
+| Duration options | Варианты длительности |
+| Undo | Отменить |
 | climate preset | климатический пресет |
 | linked template | связанный шаблон |
 | times only | Только время |

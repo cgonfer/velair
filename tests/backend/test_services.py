@@ -353,7 +353,28 @@ class ClimateProfileServiceTest(unittest.IsolatedAsyncioTestCase):
             {"action": "keep_automatic"},
         )
 
-    async def test_enter_manual_adjustment_accepts_only_entity_id(self) -> None:
+    async def test_guarded_manual_and_boost_service_contract(self) -> None:
+        await async_setup_services(self.hass)
+        enter, schema = self.services.handlers[(DOMAIN, SERVICE_ENTER_MANUAL_ADJUSTMENT)]
+        boost, boost_schema = self.services.handlers[(DOMAIN, SERVICE_BOOST)]
+        target = {"entity_id": "climate.salon", "temperature": 21, "hvac_mode": "heat"}
+        start = "2026-01-02T03:04:05+00:00"
+        manual = {**target, "expected_manual_start": start}
+        for invalid in (target, {**manual, "expected_boost_start": "none"},
+                        {**manual, "expected_manual_start": "none"},
+                        {**manual, "hvac_mode": "off"}, {**manual, "target_temp_low": 18}):
+            with self.subTest(invalid=invalid), self.assertRaises(vol.Invalid):
+                schema(invalid)
+        await enter(SimpleNamespace(data=schema({**target, "expected_boost_start": "none"})))
+        self.scheduler.async_enter_manual_adjustment.assert_awaited_once_with(
+            "climate.salon", temperature=21, hvac_mode="heat", expected_boost_start="none",
+        )
+        with self.assertRaises(vol.Invalid):
+            boost_schema(manual)
+        await boost(SimpleNamespace(data=boost_schema({**manual, "duration_minutes": 60})))
+        self.assertEqual(self.scheduler.async_set_zone_boost.await_args.kwargs["expected_manual_start"], start)
+
+    async def test_enter_manual_adjustment_defaults_to_saved_policy(self) -> None:
         await async_setup_services(self.hass)
         handler, schema = self.services.handlers[(DOMAIN, SERVICE_ENTER_MANUAL_ADJUSTMENT)]
 

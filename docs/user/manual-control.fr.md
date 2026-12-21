@@ -8,8 +8,8 @@ Traductions: [Original en anglais](manual-control.md) · [Español](manual-contr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.3 |
-| Dernière synchronisation | 2026-11-22 |
+| Version de référence | 1.9.3-beta.14 |
+| Dernière synchronisation | 2026-12-21 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -422,7 +422,7 @@ Vue d’ensemble affiche toujours **Contrôle Velair** comme **Programmation aut
 
 Pendant le réglage manuel, Vue d’ensemble affiche sa politique exacte de fin et son expiration sous le sélecteur, et présente la consigne physique maintenue ou la plage native plutôt que la consigne programmée en attente. Si le manuel ne peut pas démarrer, son segment reste visible avec une explication accessible : appareil indisponible ou désactivé, programmation automatique arrêtée, profil actif mettant la zone en pause ou autre pause contrôlant la zone. Il reste aussi désactivé tant qu’une migration thermique est non résolue, car la configuration et les sessions manuelles restent immuables jusqu’à sa fin. Un forçage ne bloque pas cette action : le maintien manuel le remplace.
 
-L’action équivalente utilise la politique enregistrée et accepte seulement `entity_id` :
+Pour utiliser la politique enregistrée, appelez l’action équivalente avec le seul paramètre `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -430,7 +430,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Pour un maintien de 90 minutes, enregistrez d’abord `for_duration` et `duration_minutes: 90` avec `velair.set_external_change_policy`, puis appelez cette action. Elle refuse les appareils non gérés, désactivés, `unknown` ou `unavailable`, et ceux bloqués par un arrêt global, une pause de profil active ou une pause indépendante. Un forçage actif est remplacé. Chauffage, refroidissement, `off`, consignes uniques et plages natives `heat_cool` sont capturés par le même processus séquentiel de transmission.
+La carte pour un usage quotidien propose aussi **∞** dans le Forçage rapide. Cette option envoie une consigne explicite et maintient le réglage manuel jusqu’à ce que vous repreniez la programmation ou choisissiez une durée. La politique enregistrée reste inchangée. Consultez le [contrat des services](../developer/api.md) pour les changements de consigne soumis à conditions.
+
+Pour un maintien de 90 minutes avec la politique enregistrée, enregistrez d’abord `for_duration` et `duration_minutes: 90` avec `velair.set_external_change_policy`, puis appelez cette action. Elle refuse les appareils non gérés, désactivés, `unknown` ou `unavailable`, et ceux bloqués par un arrêt global, une pause de profil active ou une pause indépendante. Un forçage actif est remplacé. Chauffage, refroidissement, `off`, consignes uniques et plages natives `heat_cool` sont capturés par le même processus séquentiel de transmission.
 
 <a id="resume-with-a-service"></a>
 ## Reprendre avec un service

@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](manual-control.md) · [Español](manual-contr
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.3 |
-| Ultima sincronizzazione | 2026-11-22 |
+| Versione di riferimento | 1.9.3-beta.14 |
+| Ultima sincronizzazione | 2026-12-21 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -422,7 +422,7 @@ La panoramica mostra sempre **Controllo Velair** come **Programmazione automatic
 
 Durante la regolazione manuale, la panoramica mostra criterio esatto di uscita e scadenza sotto il selettore e rappresenta l’obiettivo fisico singolo o intervallo mantenuto, non quello latente della programmazione. Quando Manuale non può iniziare, il segmento resta visibile con una spiegazione accessibile: dispositivo non disponibile o disabilitato, programmazione automatica arrestata, profilo attivo che mette in pausa o altra pausa di zona responsabile. È disabilitato anche durante una migrazione irrisolta dei dati termici, perché Velair mantiene immutabili configurazione e sessioni manuali fino alla fine della migrazione. Un incremento non blocca l’azione, perché viene sostituito dal mantenimento manuale.
 
-L’azione equivalente usa anch’essa il criterio salvato e accetta solo `entity_id`:
+Per usare il criterio salvato, chiama l’azione equivalente specificando solo `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -430,7 +430,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Per creare un mantenimento di 90 minuti, salva prima `for_duration` e `duration_minutes: 90` con `velair.set_external_change_policy`, poi chiama questa azione. Rifiuta dispositivi non gestiti, disabilitati, `unknown` o `unavailable` e quelli bloccati da arresto globale, pausa di profilo attiva o pausa indipendente. Un incremento attivo viene sostituito. Riscaldamento, raffrescamento, `off`, obiettivi singoli e intervalli nativi `heat_cool` vengono acquisiti attraverso lo stesso percorso serializzato.
+La scheda per l’uso quotidiano offre anche **∞** in Incremento rapido. Questa opzione invia un obiettivo esplicito e mantiene attiva la regolazione manuale finché non riprendi la programmazione o passi a un timer. Il criterio salvato rimane invariato. Consulta il [contratto dei servizi](../developer/api.md) per le modifiche dell’obiettivo soggette a condizioni.
+
+Per creare un mantenimento di 90 minuti con il criterio salvato, salva prima `for_duration` e `duration_minutes: 90` con `velair.set_external_change_policy`, poi chiama questa azione. Rifiuta dispositivi non gestiti, disabilitati, `unknown` o `unavailable` e quelli bloccati da arresto globale, pausa di profilo attiva o pausa indipendente. Un incremento attivo viene sostituito. Riscaldamento, raffrescamento, `off`, obiettivi singoli e intervalli nativi `heat_cool` vengono acquisiti attraverso lo stesso percorso serializzato.
 
 <a id="resume-with-a-service"></a>
 ## Riprendere tramite un servizio

@@ -403,11 +403,11 @@
         },
         "duration_minutes": {
           "name": "Durata",
-          "description": "Durata dell’incremento in minuti."
+          "description": "Obbligatoria per un nuovo incremento. Omettila solo quando modifichi un incremento tramite l’orario di inizio per mantenere l’orario di fine attuale."
         },
         "hvac_mode": {
           "name": "Modalità HVAC",
-          "description": "Modalità facoltativa da applicare prima dell’incremento. Se omessa, viene mantenuta la modalità attuale quando l’entità climatica è già accesa."
+          "description": "Se ometti il campo in una modifica tramite l’orario di inizio, Velair mantiene la modalità salvata dell’incremento. Negli altri casi mantiene la modalità attuale se l’entità climatica è accesa."
         },
         "fan_mode": {
           "name": "Modalità ventola",
@@ -428,6 +428,14 @@
         "humidity": {
           "name": "Umidità obiettivo",
           "description": "Umidità obiettivo facoltativa da applicare durante l’incremento, se supportata."
+        },
+        "expected_boost_start": {
+          "name": "Inizio previsto dell’incremento",
+          "description": "Usa 'none' per avviare solo se non ci sono incrementi attivi oppure il valore esatto di started_at per modificare quell’incremento. Ometti il campo per la sostituzione abituale."
+        },
+        "expected_manual_start": {
+          "name": "Inizio previsto della regolazione manuale",
+          "description": "Sostituisce solo la regolazione manuale esplicita a tempo indeterminato corrispondente. Specifica il suo valore esatto di started_at, un obiettivo assoluto e una durata."
         }
       }
     },
@@ -648,10 +656,34 @@
         "entity_id": {
           "name": "Entità climatica",
           "description": "Entità climatica gestita da controllare."
+        },
+        "temperature": {
+          "name": "Temperatura obiettivo",
+          "description": "Obiettivo singolo per una regolazione a tempo indeterminato."
+        },
+        "target_temp_low": {
+          "name": "Temperatura obiettivo inferiore",
+          "description": "Specifica entrambi i limiti per una regolazione di intervallo a tempo indeterminato."
+        },
+        "target_temp_high": {
+          "name": "Temperatura obiettivo superiore",
+          "description": "Specifica entrambi i limiti per una regolazione di intervallo a tempo indeterminato."
+        },
+        "hvac_mode": {
+          "name": "Modalità HVAC",
+          "description": "Obbligatoria con un obiettivo esplicito."
+        },
+        "expected_boost_start": {
+          "name": "Inizio previsto dell’incremento",
+          "description": "Usa 'none' per iniziare senza interventi temporanei attivi oppure il valore esatto di started_at per sostituire un incremento."
+        },
+        "expected_manual_start": {
+          "name": "Inizio previsto della regolazione manuale",
+          "description": "Usa il valore esatto di started_at per modificare una regolazione manuale esplicita a tempo indeterminato."
         }
       },
       "name": "Avvia Regolazione manuale",
-      "description": "Avvia una Regolazione manuale con la modalità HVAC e la temperatura impostata attuali del dispositivo climatico. Usa il criterio salvato per le modifiche esterne; se è salvato Mantieni l’automatico, questa regolazione esplicita dura fino alla ripresa del controllo automatico."
+      "description": "Mantieni lo stato attuale con il criterio salvato oppure specifica un obiettivo esplicito, una modalità HVAC e un solo inizio previsto per mantenere la regolazione fino alla ripresa. Anche con Mantieni l'automatico la regolazione dura fino alla ripresa."
     }
   },
   "selector": {

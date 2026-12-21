@@ -28,6 +28,33 @@ function connection() {
 }
 
 describe("panel schedule session", () => {
+  it("shares a retry after timeout and ignores a late success from the original read", async () => {
+    vi.useFakeTimers();
+    const mock = connection();
+    const session = new PanelScheduleSession();
+    try {
+      session.connect(mock.hass);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(session.state.snapshotStatus).toBe("timed-out");
+      expect(mock.requests).toHaveLength(1);
+      session.retry();
+      session.retry();
+      expect(mock.requests).toHaveLength(2);
+      expect(mock.streams).toHaveLength(1);
+      mock.requests[0].resolve(data(1));
+      await flush();
+      expect(session.state.data).toBeUndefined();
+      expect(session.state.loading).toBe(true);
+      mock.requests[1].resolve(data(2));
+      await flush();
+      expect(session.state.data?.configuration_revision).toBe(2);
+      expect(session.state.snapshotStatus).toBeUndefined();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      session.disconnect();
+      vi.useRealTimers();
+    }
+  });
   describe.each(["load", "subscription"] as const)("%s errors", (operation) => {
     it.each([
       { name: "Home Assistant error object", error: { code: "not_loaded", message: "Velair is not loaded" }, expected: "Velair is not loaded" },

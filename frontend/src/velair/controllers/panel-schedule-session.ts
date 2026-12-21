@@ -8,6 +8,8 @@ export type PanelScheduleState = {
   data?: ScheduleResponse;
   loading: boolean;
   error?: string;
+  /** A cached snapshot may still exist while the backend is unreachable. */
+  snapshotStatus?: "connecting" | "unavailable" | "timed-out";
 };
 
 // A late editor reply must stay stale even if that editor joins another session.
@@ -39,6 +41,7 @@ export class PanelScheduleSession {
   private _unsubscribe?: () => Promise<void> | void;
   private _subscribing = false;
   private _refresh?: Promise<void>;
+  private _snapshotTimer?: ReturnType<typeof setTimeout>;
   private _refreshAgain = false;
   private _listeners = new Set<(state: PanelScheduleState) => void>();
   private _lastInvalidation?: object;
@@ -80,14 +83,12 @@ export class PanelScheduleSession {
     if (connection.addEventListener && connection.removeEventListener) {
       const disconnected = () => {
         this._generation++;
-        this._refresh = undefined;
-        this._refreshAgain = false;
+        this._abandonRead();
         this._runtimeUpdates.reset();
-        this._set({ loading: false });
+        this._set({ loading: false, snapshotStatus: "unavailable" });
       };
       const ready = () => {
-        void this.refresh();
-        if (!this._unsubscribe && !this._subscribing) void this._subscribe(connection);
+        this.retry();
       };
       connection.addEventListener("disconnected", disconnected);
       connection.addEventListener("ready", ready);
@@ -146,12 +147,32 @@ export class PanelScheduleSession {
     const origin = responseSessions.get(data);
     if (!this._active || origin && (origin.session !== this || origin.generation !== this._generation)) return undefined;
     if (staleResponses.has(data)) return this._state.data;
-    if (data !== this._state.data) {
+    if (data !== this._state.data || this._state.snapshotStatus) {
+      this._clearSnapshotTimer();
       this._runtimeUpdates.reset();
       this._sequence++;
-      this._set({ data, loading: false, error: undefined });
+      this._set({ data, loading: false, error: undefined, snapshotStatus: undefined });
     }
     return this._state.data;
+  }
+
+  public retry(): void {
+    if (!this._active || !this._connection) return;
+    // Supersede only a stalled read. Simultaneous retries still share one request.
+    if (this._state.snapshotStatus === "timed-out") this._abandonRead();
+    void this.refresh();
+    if (!this._unsubscribe && !this._subscribing) void this._subscribe(this._connection);
+  }
+
+  private _clearSnapshotTimer(): void {
+    if (this._snapshotTimer !== undefined) clearTimeout(this._snapshotTimer);
+    this._snapshotTimer = undefined;
+  }
+
+  private _abandonRead(): void {
+    this._clearSnapshotTimer();
+    this._refresh = undefined;
+    this._refreshAgain = false;
   }
 
   public refresh(invalidation?: object): Promise<void> {
@@ -170,18 +191,29 @@ export class PanelScheduleSession {
     const runtimeRevision = this._runtimeUpdates.revision;
     const operationId = this._state.data?.operation_status?.id ?? null;
     const inputRevision = this._inputRevision;
-    this._set({ loading: true, error: undefined });
+    const needsSnapshot = !this._state.data || Boolean(this._state.snapshotStatus);
+    this._set({ loading: true, error: undefined, snapshotStatus: needsSnapshot ? "connecting" : undefined });
+    if (needsSnapshot) {
+      // Keep listening for late success. A timeout only makes manual retry available.
+      this._snapshotTimer = setTimeout(() => this._set({ snapshotStatus: "timed-out" }), 10_000);
+    }
     // Preserve immediate dispatch, while catching synchronous transport errors.
     const fetchSchedule = async () => new VelairApiClient(hass).getSchedule();
-    const request = fetchSchedule().then((data) => {
+    const currentRead = () => this._refresh === request && this._current(connection, generation)
+      && sequence === this._sequence && inputRevision === this._inputRevision;
+    const request: Promise<void> = fetchSchedule().then((data) => {
       if (!data || typeof data !== "object") throw new Error("Invalid schedule response");
-      if (this._current(connection, generation) && sequence === this._sequence && inputRevision === this._inputRevision) {
+      if (currentRead()) {
         this.publish(this._runtimeUpdates.merge(data, runtimeRevision, false, operationId));
       }
     }).catch((error: unknown) => {
-      if (this._current(connection, generation) && sequence === this._sequence && inputRevision === this._inputRevision) this._set({ error: backendErrorMessage(error, translate(languageFromHass(this._hass), "unableLoad")) });
+      if (currentRead()) this._set({
+        snapshotStatus: "unavailable",
+        error: backendErrorMessage(error, translate(languageFromHass(this._hass), "unableLoad")),
+      });
     }).finally(() => {
-      if (!this._current(connection, generation)) return;
+      if (this._refresh !== request || !this._current(connection, generation)) return;
+      this._clearSnapshotTimer();
       this._refresh = undefined;
       this._set({ loading: false });
       if (this._refreshAgain) { this._refreshAgain = false; return this.refresh(); }
@@ -209,7 +241,10 @@ export class PanelScheduleSession {
         if (!current()) return;
         if (message.loaded && message.schedule) this.publish(message.schedule);
         else if (!message.loaded) {
+          // A read from before the unload cannot describe the new integration.
+          this._abandonRead();
           this._runtimeUpdates.reset();
+          this._set({ snapshotStatus: "unavailable" });
           void this.refresh({});
         } else if (this._runtimeUpdates.accept(message) && this._state.data) {
           this._set({ data: this._runtimeUpdates.merge(this._state.data, 0, true) });
@@ -234,11 +269,10 @@ export class PanelScheduleSession {
   }
 
   private _stop(): void {
+    this._abandonRead();
     this._generation++;
     this._streamGeneration++;
     this._subscribing = false;
-    this._refresh = undefined;
-    this._refreshAgain = false;
     this._lastInvalidation = undefined;
     this._runtimeUpdates.reset();
     if (this._preconditioningRefreshTimer !== undefined) clearTimeout(this._preconditioningRefreshTimer);

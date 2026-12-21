@@ -177,6 +177,7 @@ class ZonePauseReason(TypedDict):
     pause_id: NotRequired[str]
     manual_policy: NotRequired[str]
     manual_source: NotRequired[str]
+    targeted_manual: NotRequired[bool]
     duration_minutes: NotRequired[int]
     changed_fields: NotRequired[list[str]]
 
@@ -3339,6 +3340,8 @@ def _normalize_zone_pauses(raw_zone: dict[str, Any]) -> list[ZonePauseReason]:
                     manual_source = candidate.get("manual_source")
                     if manual_source in ("external_change", "explicit"):
                         reason["manual_source"] = str(manual_source)
+                    if manual_source == "explicit" and candidate.get("targeted_manual") is True:
+                        reason["targeted_manual"] = True
                     duration_minutes = candidate.get("duration_minutes")
                     if isinstance(duration_minutes, int) and 1 <= duration_minutes <= 10080:
                         reason["duration_minutes"] = duration_minutes

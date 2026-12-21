@@ -17,6 +17,8 @@ import { measurePanelTab, panelMenuAccessStyles, panelTabBarStyles, renderPanelM
 import { PanelScheduleSession } from "../controllers/panel-schedule-session";
 import { cardSurfaceStyles } from "../styles/base-styles";
 import type { VelairFloatingNotice } from "./floating-notice";
+import "./panel-quick-menu";
+import type { VelairPanelQuickMenu } from "./panel-quick-menu";
 import "./floating-notice";
 import "./navigation-catalog";
 import "./navigation-introduction";
@@ -35,9 +37,10 @@ export class VelairPanel extends LitElement {
   @state() private _navigation?: PanelNavigationPreferences;
   @state() private _navigationSaving = false;
   @state() private _navigationError?: TranslationKey;
-  @state() private _moreOpen = false;
+  @state() private _catalogOpen = false;
   @state() private _showPinHint = false;
   @state() private _introOpen = false;
+  @state() private _quickMenuOpen = false;
   private _catalogVisit = 0;
   private _offeredPinHintVisit?: number;
   private _mobileCatalog?: MediaQueryList;
@@ -98,8 +101,8 @@ export class VelairPanel extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
-    if (this._moreOpen || changed.has("_activeView") || changed.has("_activeSubsection")
-      || changed.has("_moreOpen") || (changed.has("_navigation") && !changed.get("_navigation"))) {
+    if (this._catalogOpen || changed.has("_activeView") || changed.has("_activeSubsection")
+      || changed.has("_catalogOpen") || (changed.has("_navigation") && !changed.get("_navigation"))) {
       void this._revealActiveTab();
     }
     void this._offerPinHint();
@@ -109,9 +112,9 @@ export class VelairPanel extends LitElement {
 
   private _destination(): PanelDestination { return panelDestination(this._activeView, this._activeSubsection); }
 
-  private _setMoreOpen(open: boolean): void {
-    if (this._moreOpen === open) return;
-    this._moreOpen = open;
+  private _setCatalogOpen(open: boolean): void {
+    if (this._catalogOpen === open) return;
+    this._catalogOpen = open;
     this._catalogVisit++;
     this._showPinHint = false;
   }
@@ -133,10 +136,11 @@ export class VelairPanel extends LitElement {
       if (typeof position === "number" && position !== this._historyPosition) {
         this._restoringHistory = true;
         window.history.go(this._historyPosition - position);
-      } else this._writeLocation(this._moreOpen ? { view: "more" } : this._destination(), true);
+      } else this._writeLocation(this._catalogOpen ? { view: "more" } : this._destination(), true);
       return;
     }
-    this._setMoreOpen(destination.view === "more");
+    this._closeQuickMenu();
+    this._setCatalogOpen(destination.view === "more");
     this._historyPosition = position ?? this._historyPosition;
     this._routeInitialized = true;
     if (destination.view === "schedules") {
@@ -189,7 +193,7 @@ export class VelairPanel extends LitElement {
 
   protected render() {
     const shortcuts = panelShortcuts(this._navigation);
-    const active = this._moreOpen ? "" : activePanelShortcut(shortcuts, this._destination())?.id ?? "";
+    const active = this._catalogOpen ? "" : activePanelShortcut(shortcuts, this._destination())?.id ?? "";
     return html`
       <main class=${this.narrow ? "panel narrow" : "panel"}>
         <div class="header">
@@ -202,10 +206,10 @@ export class VelairPanel extends LitElement {
                 <span>${this._t("navigationChanges")}</span>
               </button>` : ""}
             ${renderPanelMenuAccess({
-              label: this._t("navigationEditMenu"),
-              href: panelPath({ view: "more" }, this._prefix()),
-              current: this._moreOpen,
-              onClick: event => this._handleMenuAccess(event),
+              label: this._t("more"),
+              display: this._navigation?.more_display,
+              open: this._quickMenuOpen,
+              onClick: () => this._openQuickMenu(),
             })}
           </div>
           ${renderPanelTabBar({
@@ -213,15 +217,16 @@ export class VelairPanel extends LitElement {
             onTabClick: (shortcut, event) => this._handleTabClick(shortcut.destination, shortcut.wholeView && !this._navigation, event),
           })}
         </div>
-        <section class="view panel-content" ?hidden=${this._moreOpen}>
+        <section class="view panel-content" ?hidden=${this._catalogOpen}>
           ${this._renderActiveView()}
         </section>
-        <section id="velair-more" class="view panel-content" ?hidden=${!this._moreOpen}>
-          ${this._moreOpen ? html`
+        <section id="velair-more" class="view panel-content" ?hidden=${!this._catalogOpen}>
+          ${this._catalogOpen ? html`
             <ha-card>
               <div class="card">
                 <velair-navigation-catalog .language=${this._language()} .preferences=${this._navigation}
-                  .saving=${this._navigationSaving} .error=${this._navigationError} .showPinHint=${this._showPinHint && this._mobileCatalog?.matches === true}
+                  .saving=${this._navigationSaving} .error=${this._navigationError}
+                  .showPinHint=${this._showPinHint && this._mobileCatalog?.matches === true}
                   @velair-panel-navigate=${(event: CustomEvent<PanelDestination>) => {
                     if (this._navigate(event.detail)) void this._focusNavigation();
                   }}
@@ -231,11 +236,19 @@ export class VelairPanel extends LitElement {
               </div>
             </ha-card>` : ""}
         </section>
+        <velair-panel-quick-menu .language=${this._language()} .preferences=${this._navigation} .error=${this._navigationError}
+          @velair-quick-menu-close=${() => { this._quickMenuOpen = false; }}
+          @velair-quick-menu-edit=${() => void this._openCatalog()}
+          @velair-panel-navigate=${(event: CustomEvent<PanelDestination>) => {
+            if (this._navigate(event.detail)) void this._focusNavigation();
+            else event.preventDefault();
+          }}
+        ></velair-panel-quick-menu>
         ${this._introOpen ? html`
           <velair-navigation-introduction .language=${this._language()}
             @velair-navigation-introduction-dismissed=${(event: CustomEvent<IntroOutcome>) => this._finishIntroduction(event.detail)}
           ></velair-navigation-introduction>` : ""}
-        ${!this._moreOpen && this._navigationError === "navigationSaveError" ? html`
+        ${!this._catalogOpen && this._navigationError === "navigationSaveError" ? html`
           <p class="navigation-notice" role="status">${this._t(this._navigationError)}</p>` : ""}
         <velair-floating-notice .language=${this._language()}></velair-floating-notice>
       </main>
@@ -291,7 +304,8 @@ export class VelairPanel extends LitElement {
 
   private _navigate(destination: PanelDestination, source?: Event | HTMLElement): boolean {
     if (!this._selectDestination(destination)) return false;
-    this._setMoreOpen(false);
+    this._closeQuickMenu();
+    this._setCatalogOpen(false);
     this._writeLocation(destination);
     const shortcut = activePanelShortcut(panelShortcuts(this._navigation), destination);
     this._syncTabGroupActive(shortcut?.id ?? "", source);
@@ -335,6 +349,7 @@ export class VelairPanel extends LitElement {
     this._navigationSaving = false;
     this._queuedIntroAction = undefined;
     this._introOpen = false;
+    this._closeQuickMenu();
     this._showPinHint = false;
     this._offeredPinHintVisit = undefined;
     connection?.addEventListener?.("ready", this._navigationReady);
@@ -384,7 +399,7 @@ export class VelairPanel extends LitElement {
       if (generation !== this._navigationGeneration) return;
       this._navigation = preferences;
       if (update.operation === "offer_pin_hint") {
-        this._showPinHint = this._moreOpen && this._catalogVisit === visit && preferences.show_pin_hint === true;
+        this._showPinHint = this._catalogOpen && this._catalogVisit === visit && preferences.show_pin_hint === true;
       } else if (update.operation === "reset") {
         this._showNavigationSuccess(this._t("navigationBarReset"));
       } else if (update.operation === "pin" || update.operation === "set_group") {
@@ -407,23 +422,31 @@ export class VelairPanel extends LitElement {
   }
 
   private async _offerPinHint(): Promise<void> {
-    if (!this._moreOpen || !this._mobileCatalog?.matches || this._introOpen || this._navigationSaving
+    if (!this._catalogOpen || !this._mobileCatalog?.matches || this._introOpen || this._navigationSaving
       || !this._navigation || this._navigation.pin_hint_seen || this._offeredPinHintVisit === this._catalogVisit) return;
     this._offeredPinHintVisit = this._catalogVisit;
     await this._updateNavigation({ operation: "offer_pin_hint" });
   }
 
-  private _handleMenuAccess(event: MouseEvent): void {
-    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    void this._openMore();
+  private get _quickMenu(): VelairPanelQuickMenu | null {
+    return this.renderRoot?.querySelector("velair-panel-quick-menu") ?? null;
   }
 
-  private async _openMore(): Promise<void> {
-    if (this._moreOpen) return;
-    this._writeLocation({ view: "more" });
+  private _openQuickMenu(): void {
+    if (this._quickMenu?.show()) this._quickMenuOpen = true;
+    else void this._openCatalog();
+  }
+
+  private _closeQuickMenu(): void {
+    this._quickMenu?.close();
+    this._quickMenuOpen = false;
+  }
+
+  private async _openCatalog(): Promise<void> {
+    this._closeQuickMenu();
+    if (!this._catalogOpen) this._writeLocation({ view: "more" });
     await this.updateComplete;
-    if (this._moreOpen && !this._introOpen) {
+    if (this._catalogOpen && !this._introOpen) {
       await this.renderRoot.querySelector<HTMLElement & { focusEntry(): Promise<void> }>("velair-navigation-catalog")?.focusEntry();
     }
   }
@@ -441,7 +464,7 @@ export class VelairPanel extends LitElement {
     // Let Home Assistant assign its slotted tabs and the browser restore scroll on history traversal.
     if (window.requestAnimationFrame) await new Promise<void>(resolve => window.requestAnimationFrame(() => resolve()));
     if (!this.isConnected) return;
-    const active = this._moreOpen ? undefined : activePanelShortcut(panelShortcuts(this._navigation), this._destination());
+    const active = this._catalogOpen ? undefined : activePanelShortcut(panelShortcuts(this._navigation), this._destination());
     if (!active) {
       this._syncTabGroupActive("", group);
       return;
@@ -454,7 +477,7 @@ export class VelairPanel extends LitElement {
 
   private async _notifyPinnedTab(shortcut: PanelShortcut, visit: number, generation: number): Promise<void> {
     const group = await this._readyPanelTabs();
-    if (!group || !this._moreOpen || this._catalogVisit !== visit || this._navigationGeneration !== generation) return;
+    if (!group || !this._catalogOpen || this._catalogVisit !== visit || this._navigationGeneration !== generation) return;
     if (measurePanelTab(group, shortcut.id)?.offset) this._showNavigationSuccess(this._t("navigationShortcutPinned", { name: this._t(shortcut.label) }));
   }
 
@@ -465,20 +488,20 @@ export class VelairPanel extends LitElement {
   private async _focusNavigation(): Promise<void> {
     await this.updateComplete;
     (this.renderRoot.querySelector<HTMLElement>(".panel-tabs ha-tab-group-tab[active]")
-      ?? this.renderRoot.querySelector<HTMLElement>(".navigation-edit-menu"))?.focus({ preventScroll: true });
+      ?? this.renderRoot.querySelector<HTMLElement>(".navigation-more"))?.focus({ preventScroll: true });
   }
 
   private async _finishIntroduction(outcome: IntroOutcome): Promise<void> {
     this._introOpen = false;
-    if (outcome === "completed") void this._openMore();
+    if (outcome === "completed") void this._openCatalog();
     if (outcome !== "deferred") {
       this._queuedIntroAction = outcome === "completed" ? "complete" : "suppress";
       await this._flushIntroChoice();
     }
-    if (!this._moreOpen) {
+    if (!this._catalogOpen) {
       await this.updateComplete;
       (this.renderRoot.querySelector<HTMLElement>(".navigation-help")
-        ?? this.renderRoot.querySelector<HTMLElement>(".navigation-edit-menu"))?.focus();
+        ?? this.renderRoot.querySelector<HTMLElement>(".navigation-more"))?.focus();
     }
   }
 
@@ -579,7 +602,7 @@ export class VelairPanel extends LitElement {
     ${panelTabBarStyles}
     ${panelMenuAccessStyles}
 
-    .toolbar .navigation-edit-menu {
+    .toolbar .navigation-more {
       max-inline-size: 45%;
     }
 
@@ -698,7 +721,7 @@ export class VelairPanel extends LitElement {
 
       .toolbar { padding-inline: 12px; }
       .main-title { margin-inline-start: 0; }
-      .toolbar .navigation-edit-menu { padding-inline: 8px; }
+      .toolbar .navigation-more { padding-inline: 8px; }
     }
 
     @container (max-width: 350px) {
@@ -719,7 +742,7 @@ export class VelairPanel extends LitElement {
         justify-self: end;
       }
 
-      .toolbar:has(.navigation-help) .navigation-edit-menu {
+      .toolbar:has(.navigation-help) .navigation-more {
         grid-area: 1 / 3;
         max-inline-size: 140px;
       }

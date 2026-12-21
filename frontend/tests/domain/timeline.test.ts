@@ -54,6 +54,17 @@ describe("timeline domain helpers", () => {
     });
   });
 
+  it("starts open-ended Everyday adjustments at local activation and resets at midnight only on the next day", () => {
+    const zone = "America/Los_Angeles";
+    const pause = { type: "pause", started_at: "2026-03-08T23:30:00Z" };
+    const now = new Date("2026-03-09T01:00:00Z");
+    expect(timelinePauseBlockFromOverride(pause, now, zone, "from-start"))
+      .toMatchObject({ startMinute: 990, endMinute: 1440, indefinite: true, left: 68.75, width: 31.25 });
+    expect(timelinePauseBlockFromOverride(pause, new Date("2026-03-09T07:01:00Z"), zone, "from-start"))
+      .toMatchObject({ startMinute: 0, endMinute: 1440, indefinite: true });
+    expect(timelinePauseBlockFromOverride(pause, now, zone)).toMatchObject({ startMinute: 0, width: 100 });
+  });
+
   it("clips overlays to today's date in Home Assistant's timezone", () => {
     const now = new Date("2026-08-10T00:30:00Z");
     const timeZone = "America/Los_Angeles";

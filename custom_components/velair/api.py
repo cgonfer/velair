@@ -590,6 +590,8 @@ async def ws_get_panel_navigation(
         vol.Required("operation"): str,
         vol.Optional("view"): str,
         vol.Optional("pinned"): bool,
+        vol.Optional("shortcut"): str,
+        vol.Optional("shown"): bool,
         vol.Optional("group"): str,
         vol.Optional("mode"): str,
         vol.Optional("subsection"): str,

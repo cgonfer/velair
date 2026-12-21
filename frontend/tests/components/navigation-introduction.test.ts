@@ -62,6 +62,14 @@ afterEach(() => {
 });
 
 describe("navigation introduction", () => {
+  it("defers the introduction when the browser cannot open its dialog", async () => {
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { value: undefined, configurable: true });
+    const { dialog, outcomes } = await mount();
+    expect(dialog.open).toBe(false);
+    expect(outcomes).toEqual(["deferred"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("uses Spanish action and scene labels", async () => {
     const { root } = await mount(false, "es");
     const caption = root.querySelector(".scene-caption");
@@ -116,8 +124,8 @@ describe("navigation introduction", () => {
     expect(root.querySelector(".player-controls")).toBeNull();
     expect(root.querySelector(".animation-toggle")).toBeNull();
     await click(".next");
-    expect(root.querySelector(".scene-toolbar .navigation-edit-menu")?.textContent?.trim()).toBe("Edit menu");
-    expect(root.querySelector(".scene-toolbar .navigation-edit-menu")?.getAttribute("aria-current")).toBe("page");
+    expect(root.querySelector(".scene-toolbar .navigation-more")?.textContent?.trim()).toBe("More");
+    expect(root.querySelector(".scene-toolbar .navigation-more")?.getAttribute("aria-haspopup")).toBe("dialog");
     expect(tabs(root)).toContain("comfort");
     expect(exampleCatalog(root).querySelector('[data-pin-view="comfort"]')?.getAttribute("aria-pressed")).toBe("true");
     await click(".next");

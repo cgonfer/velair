@@ -289,7 +289,7 @@ describe("Everyday window indicators", () => {
     const ui = await mountEditor({ ...mock.hass, states: validStates }, settings);
     const display = required<HTMLSelectElement>(ui.root, 'select[name="everyday_window_display"]');
     const section = display.closest("details")!;
-    expect(words(required(section, "summary"))).toBe("Windows and doors");
+    expect(words(required(section, '[data-everyday-group="windows"] .section-label'))).toBe("Windows and doors");
     required<HTMLElement>(section, "summary").click();
     expect(display.value).toBe("none");
     expect([...display.options].map(option => [option.value, words(option)])).toEqual([
@@ -303,8 +303,10 @@ describe("Everyday window indicators", () => {
       await ui.editor.updateComplete;
     };
     const picker = (id: string) => required<HTMLSelectElement>(section, `${pickerName}[data-entity="${id}"]`);
-    const officePicker = picker(office);
+    expect(section.querySelector(pickerName)).toBeNull();
     await chooseDisplay("open");
+    const officePicker = picker(office);
+    required<HTMLElement>(officePicker.closest("details")!, "summary").click();
     expect(ui.saved.everyday_show_open_windows).toBe(true);
     expect(ui.saved.everyday_show_closed_windows).not.toBe(true);
     expect(picker(office)).toBe(officePicker);
@@ -342,7 +344,7 @@ describe("Everyday window indicators", () => {
     await chooseDisplay("none");
     expect(ui.saved.everyday_show_open_windows).toBeUndefined();
     expect(ui.saved.everyday_show_closed_windows).toBeUndefined();
-    expect(picker(office)).toBe(officePicker);
+    expect(section.querySelector(pickerName)).toBeNull();
     expect(ui.saved.everyday_window_entities).toEqual(mapping);
     ui.editor.setConfig(ui.saved);
     await ui.editor.updateComplete;

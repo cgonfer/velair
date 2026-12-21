@@ -49,10 +49,27 @@ def navigation_state(introduction, *, pins=(), schedules="first", templates="non
         "schedules", "modes", "templates", "room-groups", "supply-control", "sensors",
         "comfort", "preconditioning", "planned-return", "diagnostics", "settings",
     )
+    more_shortcuts = [tab for tab in default_order if tab not in (*pins, "schedules", "templates")]
+    more_shortcuts.extend({
+        "none": ["schedules/default", "schedules/profiles"], "first": ["schedules/profiles"],
+        "second": ["schedules/default"], "both": [],
+    }[schedules])
+    more_shortcuts.extend({
+        "none": ["templates/templates", "templates/presets"], "first": ["templates/presets"],
+        "second": ["templates/templates"], "both": [],
+    }[templates])
     return {
         "pinned_views": list(pins),
         "tab_order": [tab for tab in default_order if tab in visible],
         "tab_display": {},
+        "more_shortcuts": more_shortcuts,
+        "more_order_mode": "automatic",
+        "more_display": "both",
+        "more_order": [
+            "schedules/default", "schedules/profiles", "modes", "templates/templates",
+            "templates/presets", "planned-return", "sensors", "comfort", "preconditioning",
+            "room-groups", "supply-control", "diagnostics", "settings",
+        ],
         "groups": {
             "schedules": {"mode": schedules, "default_subsection": schedule_default},
             "templates": {"mode": templates, "default_subsection": template_default},
@@ -369,6 +386,12 @@ class PanelNavigationIndependentQA(unittest.IsolatedAsyncioTestCase):
                         before["tab_order"].remove(group)
                     elif group not in before["tab_order"]:
                         before["tab_order"].append(group)
+                    before["more_shortcuts"] = navigation_state(
+                        "ineligible",
+                        pins=before["pinned_views"],
+                        schedules=before["groups"]["schedules"]["mode"],
+                        templates=before["groups"]["templates"]["mode"],
+                    )["more_shortcuts"]
                     self.assertEqual(after, before)
             result = await self.success(hass, HUMAN_A, UPDATE_NAVIGATION,
                                         operation="set_default", group=group, subsection=default)

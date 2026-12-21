@@ -4,6 +4,8 @@ import { assertFitsViewport, connect, openPanel, theme } from "./helpers.mjs";
 const read = { type: "velair/get_panel_navigation" };
 const update = { type: "velair/update_panel_navigation" };
 const section = (page, group) => page.locator(`#pin-choices-${group}`);
+const quickMenu = page => page.getByRole("dialog", { name: "Quick access", exact: true });
+const editMenu = page => quickMenu(page).getByRole("button", { name: "Customize menu", exact: true });
 
 async function expectAlignedPinGlyphs(button) {
   await expect.poll(async () => {
@@ -50,7 +52,7 @@ async function restorePreferences(api, previous) {
   }
 }
 
-test("opens the catalog directly and offers the pin hint once on mobile", async ({ page }) => {
+test("opens the catalog directly and only offers the pin hint when editing on mobile", async ({ page }) => {
   const api = await connect();
   try {
     const previous = await api.call(read);
@@ -59,8 +61,8 @@ test("opens the catalog directly and offers the pin hint once on mobile", async 
     const catalog = page.locator("velair-navigation-catalog");
     await expect(catalog.getByRole("heading", { name: "Your Velair menu" })).toBeVisible();
     await expect(catalog.getByRole("button", { name: "Customize tabs…" })).toBeVisible();
-    const more = page.getByRole("link", { name: "Edit menu", exact: true });
-    await expect(more).toHaveAttribute("aria-current", "page");
+    const more = page.getByRole("button", { name: "More", exact: true });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
     await expect(page.locator("velair-sidebar-panel ha-tab-group-tab[active]")).toHaveCount(0);
     const hint = catalog.getByText("Tap the pin to show a section as a tab.");
     if (firstMobileVisit) {
@@ -71,14 +73,80 @@ test("opens the catalog directly and offers the pin hint once on mobile", async 
       expect((await api.call(read)).pin_hint_seen).toBe(previous.pin_hint_seen);
     }
     await page.reload();
-    await expect(more).toHaveAttribute("aria-current", "page");
+    await expect(more).toHaveAttribute("aria-expanded", "false");
     await expect(catalog.getByRole("heading", { name: "Your Velair menu" })).toBeVisible();
     await expect(hint).toHaveCount(0);
     await expect(page).toHaveURL(/\/velair\/more$/);
   } finally { api.close(); }
 });
 
-test("keeps the tab row full width and lays out Edit menu in both themes", async ({ page }, testInfo) => {
+test("keeps More visible through a mobile tab swipe and opens unpinned sections", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.use.isMobile, "The tab swipe uses a mobile touch viewport");
+  const api = await connect();
+  const previous = await api.call(read);
+  let addedComfort = false;
+  try {
+    for (const group of ["schedules", "templates"]) {
+      await api.call({ ...update, operation: "set_group", group, mode: "both" });
+    }
+    for (const view of ["modes", "room-groups", "preconditioning", "supply-control", "settings"]) {
+      await api.call({ ...update, operation: "pin", view, pinned: true });
+    }
+    await api.call({ ...update, operation: "pin", view: "comfort", pinned: false });
+    const { pinned_views: pinned, more_shortcuts: shortcuts } = await api.call(read);
+    if (!shortcuts.includes("comfort")) {
+      await api.call({ ...update, operation: "set_more_shortcut", shortcut: "comfort", shown: true });
+      addedComfort = true;
+    }
+    await openPanel(page);
+    const more = page.getByRole("button", { name: "More", exact: true });
+    const rail = page.locator("velair-sidebar-panel ha-tab-group.panel-tabs .nav");
+    await expect(rail).toBeVisible();
+    await assertFitsViewport(more, page, { vertical: true });
+    const initial = await more.boundingBox();
+    expect(initial.height).toBeGreaterThanOrEqual(44);
+    const tabs = await rail.boundingBox();
+    const start = await rail.evaluate(node => node.scrollLeft);
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      const x = tabs.x + tabs.width * 0.8;
+      const y = tabs.y + tabs.height / 2;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 12; step++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - step * tabs.width * 0.05, y }] });
+      }
+      // Check the header while the touch gesture is still active, then lift after the position settles.
+      await expect.poll(() => rail.evaluate(node => node.scrollLeft)).toBeGreaterThan(start + 50);
+      expect(await more.boundingBox()).toEqual(initial);
+      await new Promise(resolve => setTimeout(resolve, 200));
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await cdp.detach(); }
+    expect(await more.boundingBox()).toEqual(initial);
+    await more.tap();
+    await expect(quickMenu(page)).toBeVisible();
+    await assertFitsViewport(quickMenu(page), page, { vertical: true });
+    await expect(page).toHaveURL(/\/velair$/);
+    await expect(page.locator('ha-tab-group-tab[panel="overview"][active]')).toBeVisible();
+    await expect(page.locator("[data-pin-view]")).toHaveCount(0);
+    await quickMenu(page).getByRole("button", { name: "Comfort", exact: true }).tap();
+    await expect(page).toHaveURL(/\/velair\/comfort$/);
+    await expect(quickMenu(page)).toHaveCount(0);
+    expect((await api.call(read)).pinned_views).toEqual(pinned);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/velair$/);
+    await more.tap();
+    await editMenu(page).tap();
+    await expect(page).toHaveURL(/\/velair\/more$/);
+    await expect(page.locator('[data-pin-view="comfort"]')).toHaveAttribute("aria-pressed", "false");
+  } finally {
+    try {
+      if (addedComfort) await api.call({ ...update, operation: "set_more_shortcut", shortcut: "comfort", shown: false });
+      await restorePreferences(api, previous);
+    } finally { api.close(); }
+  }
+});
+
+test("keeps the tab row full width and lays out More in both themes", async ({ page }, testInfo) => {
   const api = await connect();
   const previous = await api.call(read);
   try {
@@ -91,9 +159,10 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
 
     const viewport = page.viewportSize();
     await openPanel(page);
-    const more = page.getByRole("link", { name: "Edit menu", exact: true });
-    await expect(more).toHaveAttribute("href", "/velair/more");
-    await expect(more.locator("ha-icon")).toHaveCount(0);
+    const more = page.getByRole("button", { name: "More", exact: true });
+    await expect(more).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(more.locator("ha-icon")).toHaveAttribute("icon", "mdi:view-grid-outline");
+    await expect(more.locator("ha-icon path")).toBeVisible();
     await expect(more).toHaveCSS("cursor", "pointer");
     await expect(more).toHaveCSS("border-top-width", "1px");
     if (!testInfo.project.use.hasTouch) {
@@ -105,6 +174,7 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
     } else {
       await more.tap();
     }
+    await editMenu(page).click();
     await expect(page).toHaveURL(/\/velair\/more$/);
     const surface = page.locator("#velair-more > ha-card");
     const catalog = surface.locator(".card > velair-navigation-catalog");
@@ -119,6 +189,21 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
     await expect(pin).toHaveAccessibleName("Show as a tab — Room Assist");
     await expect(pin).toHaveAttribute("title", "Show as a tab");
     await expect(pin.locator('.pin-icon')).toHaveAttribute("icon", "mdi:pin-outline");
+    const grid = catalog.locator('[data-more-shortcut="sensors"]');
+    const included = (await api.call(read)).more_shortcuts.includes("sensors");
+    for (const shown of [included, !included]) {
+      if (!testInfo.project.use.hasTouch) await grid.hover();
+      await expect(grid).toHaveAttribute("aria-pressed", String(shown));
+      await expect(grid).toHaveAccessibleName("Add to More — Room Assist");
+      await expect(grid).toHaveAttribute("title", shown ? "Remove from More" : "Add to More");
+      await expect(grid).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(grid).toHaveText("");
+      await expect(grid.locator("ha-icon")).toHaveAttribute("icon", shown ? "mdi:view-grid" : "mdi:view-grid-outline");
+      await expect(grid.locator("ha-icon path")).toBeVisible();
+      if (testInfo.project.use.hasTouch) await grid.tap();
+      else await grid.click();
+      await expect(grid).toHaveAttribute("aria-pressed", String(!shown));
+    }
     await pin.click();
     await expect(pin).toHaveAttribute("aria-pressed", "true");
     await expect(pins.filter({ hasText: /\S/ })).toHaveCount(0);
@@ -151,7 +236,7 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
         return button.bottom <= rail.top + 1 && Math.abs(rail.width - header.clientWidth) <= 1;
       })).toBe(true);
       await assertFitsViewport(catalog, page);
-      const { width, fullWidthOrderRow, flatOrderRow, orderActionFits, cards, buttons, pinTargets, alignment } = await catalog.evaluate(element => {
+      const { width, fullWidthOrderRow, flatOrderRow, orderActionFits, cards, buttons, pinTargets, gridTargets, alignment } = await catalog.evaluate(element => {
         const root = element.shadowRoot;
         const orderRow = root.querySelector(".order-settings");
         const order = orderRow.getBoundingClientRect();
@@ -176,7 +261,7 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
             const { x, top, bottom } = card.getBoundingClientRect();
             return { x, top, bottom };
           }),
-          buttons: [...root.querySelectorAll(".pin-action, button.destination, [data-order-tabs]")].map(button => ({
+          buttons: [...root.querySelectorAll(".pin-action, .more-action, button.destination, [data-order-tabs]")].map(button => ({
             name: button.getAttribute("aria-label") ?? button.querySelector("strong")?.textContent,
             cursor: getComputedStyle(button).cursor, height: button.getBoundingClientRect().height,
             overflow: button.scrollWidth - button.clientWidth,
@@ -193,6 +278,23 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
               fitsTogether: !arrow || (arrow.left >= pin.right - 1 && arrow.right <= target.right + 1),
             };
           }),
+          gridTargets: [...root.querySelectorAll(".more-action")].map(button => {
+            const target = button.getBoundingClientRect();
+            const icon = button.querySelector("ha-icon").getBoundingClientRect();
+            const row = button.parentElement;
+            const pin = row.querySelector(".pin-icon") ?? row.closest(".entry").querySelector(".pin-icon");
+            const pinIcon = pin.getBoundingClientRect();
+            const [destination, , pinButton] = row.children;
+            const before = target.left - destination.getBoundingClientRect().right;
+            const after = pinButton ? pinButton.getBoundingClientRect().left - target.right : before;
+            return {
+              name: button.getAttribute("aria-label"),
+              width: target.width,
+              sameSize: icon.width === pinIcon.width && icon.height === pinIcon.height,
+              centerOffset: Math.abs((target.left + target.right - icon.left - icon.right) / 2),
+              gapDifference: Math.abs(before - after),
+            };
+          }),
           alignment: [...root.querySelectorAll(".feature-row, .links li")].map(row => {
             const copy = row.querySelector(".destination-copy");
             const title = copy.firstElementChild.getBoundingClientRect();
@@ -201,9 +303,11 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
             const iconCenter = centerY(row.querySelector(".destination ha-icon"));
             const pin = row.querySelector(".pin-icon");
             const actionCenter = pin ? centerY(pin) : textCenter;
+            const grid = row.querySelector(".more-action ha-icon");
+            const gridCenter = grid ? centerY(grid) : textCenter;
             return {
               name: copy.firstElementChild.textContent.trim(),
-              offset: Math.max(Math.abs(textCenter - iconCenter), Math.abs(textCenter - actionCenter)),
+              offset: Math.max(...[iconCenter, actionCenter, gridCenter].map(center => Math.abs(textCenter - center))),
             };
           }),
         };
@@ -217,6 +321,13 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
         expect(iconWidth, name).toBeGreaterThan(0);
         expect(centerOffset, name).toBeLessThanOrEqual(1);
         expect(fitsTogether, name).toBe(true);
+      }
+      expect(gridTargets.length).toBeGreaterThan(0);
+      for (const { name, width: targetWidth, sameSize, centerOffset, gapDifference } of gridTargets) {
+        expect(targetWidth, name).toBe(44);
+        expect(sameSize, name).toBe(true);
+        expect(centerOffset, name).toBeLessThanOrEqual(1);
+        expect(gapDifference, name).toBeLessThanOrEqual(1);
       }
       await expect(catalog.locator('[data-pin-group="templates"] .chevron')).toBeVisible();
       for (const trigger of await catalog.locator("[data-pin-group]").all()) {
@@ -267,13 +378,14 @@ test("keeps the tab row full width and lays out Edit menu in both themes", async
 test("switches grouped shortcuts, preserves exact routes and keeps More accessible", async ({ page }) => {
   const api = await connect();
   const previous = await api.call(read);
-  const more = page.getByRole("link", { name: "Edit menu", exact: true });
+  const more = page.getByRole("button", { name: "More", exact: true });
   const shortcuts = page.locator("velair-sidebar-panel ha-tab-group-tab");
   try {
     expect(previous.introduction).toBe("ineligible");
     await openPanel(page, "/templates/presets");
     await expect(page.getByRole("dialog", { name: "New navigation in Velair" })).toHaveCount(0);
     await more.click();
+    await editMenu(page).click();
     await expect(page.locator("velair-navigation-catalog")).toBeVisible();
     const groups = {
       schedules: ["schedules", "schedules-profiles", "default", "profiles"],
@@ -319,6 +431,7 @@ test("switches grouped shortcuts, preserves exact routes and keeps More accessib
       await firstShortcut.click();
       await expect(page).toHaveURL(new RegExp(`/velair/${group}/${secondSubsection}$`));
       await more.click();
+      await editMenu(page).click();
       await expect(select).toHaveValue(secondSubsection);
     }
     const pinViews = ["modes", "room-groups", "supply-control", "sensors", "comfort", "preconditioning", "planned-return", "diagnostics", "settings"];
@@ -363,8 +476,9 @@ test("orders visible shortcuts without disturbing a draft and appends newly pinn
     await profiles.locator('button[title="New profile"]').click();
     const name = profiles.locator('input[aria-label="Profile name"]');
     await name.fill("Draft while sorting shortcuts");
-    const more = page.locator("velair-sidebar-panel").getByRole("link", { name: "Edit menu", exact: true });
+    const more = page.locator("velair-sidebar-panel").getByRole("button", { name: "More", exact: true });
     await more.click();
+    await editMenu(page).click();
     const orderButton = page.locator("[data-order-tabs]");
     await expect(orderButton).toBeVisible();
     await orderButton.click();
@@ -446,8 +560,9 @@ test("customizes tabs with the standard selector and keeps icon-only tabs access
     await openPanel(page, "/schedules/default");
     await waitForTheme();
     const panel = page.locator("velair-sidebar-panel");
-    const more = panel.getByRole("link", { name: "Edit menu", exact: true });
+    const more = panel.getByRole("button", { name: "More", exact: true });
     await more.click();
+    await editMenu(page).click();
     const customize = panel.getByRole("button", { name: "Customize tabs…", exact: true });
     await expect(customize).toHaveAttribute("aria-haspopup", "dialog");
     if (testInfo.project.use.hasTouch) await customize.tap();
@@ -508,23 +623,25 @@ test("keeps the editor draft under More and checks before leaving it", async ({ 
   await profiles.locator('button[title="New profile"]').click();
   const name = profiles.locator('input[aria-label="Profile name"]');
   await name.fill("Draft under More");
-  const more = page.getByRole("link", { name: "Edit menu", exact: true });
+  const more = page.getByRole("button", { name: "More", exact: true });
   await more.click();
+  await expect(name).toBeVisible();
+  await editMenu(page).click();
   await expect(page).toHaveURL(/\/velair\/more$/);
   await expect(name).toBeHidden();
   await expect(name).toHaveValue("Draft under More");
   await page.goBack();
   await expect(name).toBeVisible();
   await page.goForward();
-  await expect(more).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("velair-navigation-catalog")).toBeVisible();
   page.once("dialog", dialog => dialog.dismiss());
   await page.locator('[data-destination="templates/presets"]').click();
   await expect(page).toHaveURL(/\/velair\/more$/);
-  await expect(more).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("velair-navigation-catalog")).toBeVisible();
   page.once("dialog", dialog => dialog.accept());
   await page.locator('[data-destination="templates/presets"]').click();
   await expect(page).toHaveURL(/\/velair\/templates\/presets$/);
-  await expect(more).not.toHaveAttribute("aria-current", "page");
+  await expect(page.locator("velair-navigation-catalog")).toHaveCount(0);
 });
 
 test("previews and persists a tab bar reset while keeping the open draft", async ({ page }, testInfo) => {
@@ -542,7 +659,8 @@ test("previews and persists a tab bar reset while keeping the open draft", async
     await profiles.locator('button[title="New profile"]').click();
     const name = profiles.locator('input[aria-label="Profile name"]');
     await name.fill("Draft while resetting shortcuts");
-    await page.getByRole("link", { name: "Edit menu", exact: true }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await editMenu(page).click();
     const customize = page.getByRole("button", { name: "Customize tabs…", exact: true });
     const customizeDialog = page.getByRole("dialog", { name: "Customize tabs", exact: true });
     const pressOutside = () => testInfo.project.use.hasTouch ? page.touchscreen.tap(4, 4) : page.mouse.click(4, 4);
@@ -630,7 +748,8 @@ test("confirms an offscreen pin and reveals the tab on navigation", async ({ pag
     await api.call({ ...update, operation: "set_group", group: "schedules", mode: "both" });
     await api.call({ ...update, operation: "set_group", group: "templates", mode: "both" });
     await openPanel(page);
-    await page.getByRole("link", { name: "Edit menu", exact: true }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await editMenu(page).click();
     const rail = page.locator("velair-sidebar-panel ha-tab-group.panel-tabs .nav");
     const initialScroll = await rail.evaluate(node => node.scrollLeft);
     const pin = page.locator('[data-pin-view="comfort"]');
@@ -774,7 +893,7 @@ for (const outcome of ["completed", "suppressed"]) {
     await expect(help).toHaveCSS("border-top-left-radius", "8px");
     await expect(help).toHaveCSS("cursor", "pointer");
     await assertFitsViewport(help, page, { vertical: true });
-    const edit = page.getByRole("link", { name: "Edit menu", exact: true });
+    const edit = page.getByRole("button", { name: "More", exact: true });
     await assertFitsViewport(edit, page, { vertical: true });
     expect(await edit.evaluate(link => {
       const a = link.getBoundingClientRect();

@@ -63,6 +63,14 @@ and saved feature configuration, or from the new-account defaults.
   "pinned_views": ["sensors"],
   "tab_order": ["sensors", "schedules"],
   "tab_display": { "sensors": "both", "overview": "icon" },
+  "more_shortcuts": ["comfort", "templates/presets"],
+  "more_order_mode": "automatic",
+  "more_order": [
+    "schedules/default", "schedules/profiles", "modes", "templates/templates",
+    "templates/presets", "planned-return", "sensors", "comfort", "preconditioning",
+    "room-groups", "supply-control", "diagnostics", "settings"
+  ],
+  "more_display": "both",
   "groups": {
     "schedules": { "mode": "both", "default_subsection": "default" },
     "templates": { "mode": "none", "default_subsection": "templates" }
@@ -83,6 +91,10 @@ level of the WebSocket message.
 | `set_default` | `group`, `subsection` |
 | `move_tab` | `tab`, `direction` (`up` or `down`) |
 | `set_tab_display` | `tab`, `display` (`text`, `icon`, or `both`) |
+| `set_more_shortcut` | `shortcut`, `shown` (boolean) |
+| `set_more_order_mode` | `mode` (`automatic` or `custom`) |
+| `move_more_shortcut` | `shortcut`, `direction` (`up` or `down`) |
+| `set_more_display` | `display` (`both` or `icon`) |
 | `introduction` | `action` (`offer`, `complete`, `suppress`) |
 | `offer_pin_hint` | None |
 | `reset` | None |
@@ -105,12 +117,32 @@ the IDs from `tab_order` and `overview`. A return to `text` removes the override
 Unpinning a tab retains its appearance for the next time it is pinned. An update
 for a currently unpinned tab leaves the saved preference in place.
 
-`offer_pin_hint` is requested when the account opens **Edit menu** on mobile.
+`more_shortcuts` contains the account's selected shortcuts for the **More**
+dialog. `shortcut` accepts the pinnable view IDs and the exact destinations
+`schedules/default`, `schedules/profiles`, `templates/templates`, and
+`templates/presets`. Before an account changes its **More** selection, the server derives
+the list from the sections currently absent from its tabs. A combined tab
+covers both of its subsections. The first `set_more_shortcut` operation saves
+an explicit selection, and an empty selection remains empty. The response can
+include selected destinations covered by a tab. The panel omits them from the
+dialog while the tab covers them.
+
+`more_order_mode` defaults to `automatic`. In `custom` mode, the panel uses
+`more_order` to rank the visible shortcuts. The ranking may include
+destinations outside the visible selection so a temporarily pinned shortcut
+keeps its rank. `move_more_shortcut` swaps neighbors in the visible custom list.
+Moves beyond either edge, on unavailable shortcuts, or in automatic mode leave
+the ranking in place. Switching to automatic preserves the custom ranking.
+`more_display` defaults to `both` for the grid icon and label in the header.
+`icon` shows the grid alone. Both settings preserve shortcut membership.
+
+`offer_pin_hint` is requested when the account opens the menu editor on mobile.
 The first successful request persists `pin_hint_seen: true` and returns
 `show_pin_hint: true`. Later requests and ordinary reads omit `show_pin_hint`.
 The `reset` operation restores new-account defaults for shortcuts, their order
-and display, and group opening preferences. It preserves the account's
-introduction and pin hint status.
+and display, and group opening preferences. It preserves the account's explicit
+**More** selection, ordering and display preferences, introduction and pin hint
+status.
 
 Introduction states are `ineligible`, `pending`, `deferred`, `completed` and
 `suppressed`. An `offer` from the account in `pending` atomically moves it to
@@ -319,6 +351,31 @@ the compact card's elapsed-time display; they do not report thermal progress.
 See [Planned Return](../user/planned-return.md) for behavior and limits.
 
 Most write commands return the full schedule response:
+
+For an active Boost, `active_overrides[control_unit_id].started_at` identifies
+the current version. Clients editing it through `velair.boost` can send that
+exact string as `expected_boost_start` and omit `duration_minutes` to retain
+`until` without rounding. A successful edit changes `started_at`. Read it again
+before the next edit. Use `expected_boost_start: "none"` with a duration for
+creation only. Velair checks these conditions under the zone lock and rejects
+stale requests. See [Boost service](../user/usage.md#velairboost).
+
+For an indefinite hold, call the Home Assistant service
+`velair.enter_manual_adjustment` with `entity_id`, a supported non-off
+`hvac_mode`, an absolute `temperature` or both `target_temp_low` and
+`target_temp_high`, and exactly one of these guards.
+
+- Use `expected_boost_start: "none"` to start from automatic control.
+- Use `expected_boost_start` with the current Boost timestamp to replace it.
+- Use `expected_manual_start` with the exact
+  `zone_runtime[entity_id].manual_control.started_at` string to edit an
+  explicit `until_resumed` hold. Read the new timestamp after each edit.
+
+To switch that hold directly to a timed Boost, call `velair.boost` with
+`expected_manual_start`, an absolute target and `duration_minutes`. These
+transitions leave the saved external adjustment policy unchanged, reject
+other pause reasons and do not apply the schedule between targets.
+The entity-only service and WebSocket command retain their saved-policy behavior.
 
 The response includes a runtime-only `zone_runtime` mapping. It is derived by the backend and never persisted. Each managed climate reports an authoritative `state` (`stopped`, `paused`, `boost`, `preconditioning`, `scheduled`, `idle`, or `externally_managed`) plus the minimal available room, target, applied setpoint, HVAC mode, and relevant timing fields used by Overview.
 
@@ -600,7 +657,7 @@ its absence when using an older backend.
     "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.13"
+    "integration": "1.9.3-beta.14"
   }
 }
 ```

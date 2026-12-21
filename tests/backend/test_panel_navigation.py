@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from . import helpers
-from custom_components.velair.panel_navigation import PanelNavigationStore
+from custom_components.velair.panel_navigation import PanelNavigationStore, valid_navigation_update
 
 
 class PanelNavigationStoreTest(unittest.IsolatedAsyncioTestCase):
@@ -98,3 +98,48 @@ class PanelNavigationStoreTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(persisted["groups"]["schedules"]["mode"], "none")
         self.assertEqual(persisted["pinned_views"], [])
         self.assertEqual(self.writes, 1)
+
+    async def test_more_defaults_follow_bar_until_first_explicit_edit(self) -> None:
+        account = "account"
+        original = await self.store.async_request(account, dict)
+        self.assertIn("schedules/profiles", original["more_shortcuts"])
+        self.assertNotIn("schedules/default", original["more_shortcuts"])
+        self.assertIn("templates/templates", original["more_shortcuts"])
+        self.assertIn("templates/presets", original["more_shortcuts"])
+        self.assertNotIn("more_shortcuts", self.disk["velair.entry.panel_navigation"]["preferences"][account])
+
+        pinned = await self.store.async_request(
+            account, dict, {"operation": "set_group", "group": "templates", "mode": "both"}
+        )
+        self.assertNotIn("templates/templates", pinned["more_shortcuts"])
+        self.assertNotIn("templates/presets", pinned["more_shortcuts"])
+        chosen = await self.store.async_request(
+            account, dict, {"operation": "set_more_shortcut", "shortcut": "comfort", "shown": False}
+        )
+        self.assertEqual(set(chosen["more_shortcuts"]), set(pinned["more_shortcuts"]) - {"comfort"})
+
+        reset = await self.store.async_request(account, dict, {"operation": "reset"})
+        self.assertEqual(reset["more_shortcuts"], chosen["more_shortcuts"])
+        self.assertEqual(reset["groups"]["templates"]["mode"], "none")
+
+    async def test_explicit_empty_more_survives_reload_for_one_account(self) -> None:
+        original = await self.store.async_request("account", dict)
+        for shortcut in original["more_shortcuts"]:
+            await self.store.async_request(
+                "account", dict, {"operation": "set_more_shortcut", "shortcut": shortcut, "shown": False}
+            )
+        reloaded = PanelNavigationStore(self.hass, "entry")
+        chosen = await reloaded.async_request("account", dict)
+        self.assertEqual(chosen["more_shortcuts"], [])
+        other = await reloaded.async_request("other", dict)
+        self.assertEqual(other["more_shortcuts"], original["more_shortcuts"])
+
+    def test_more_operation_requires_exact_shortcut_and_boolean(self) -> None:
+        change = {"operation": "set_more_shortcut", "shortcut": "templates/presets", "shown": True}
+        self.assertTrue(valid_navigation_update(change))
+        for invalid in (
+            {"shortcut": "templates"}, {"shortcut": "templates/default"}, {"shortcut": "overview"},
+            {"shown": 1}, {"user_id": "other"},
+        ):
+            with self.subTest(invalid=invalid):
+                self.assertFalse(valid_navigation_update({**change, **invalid}))

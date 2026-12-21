@@ -1,3 +1,14 @@
+/** Report whether the browser opened the native modal. */
+export function showPanelModal(dialog: HTMLDialogElement): boolean {
+  if (typeof dialog.showModal !== "function") return false;
+  try {
+    dialog.showModal();
+  } catch {
+    return false;
+  }
+  return dialog.open;
+}
+
 /** Native dialogs also receive clicks on the backdrop as their own events. */
 export function isDialogBackdropEvent(event: MouseEvent): boolean {
   if (event.target !== event.currentTarget) return false;

@@ -8,8 +8,8 @@ Traduções: [Original em inglês](manual-control.md) · [Español](manual-contr
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.3 |
-| Última sincronização | 2026-11-22 |
+| Versão de referência | 1.9.3-beta.14 |
+| Última sincronização | 2026-12-21 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -420,7 +420,7 @@ A Visão geral sempre mostra o **Controle Velair** como **Agendamento automátic
 
 Quando o Ajuste manual está ativo, a Visão geral mostra sua política de encerramento e o horário de término exatos abaixo do seletor. Ela exibe o alvo físico preservado, seja uma temperatura única ou uma faixa nativa, em vez do alvo da programação que está temporariamente sem efeito. Quando o controle manual não pode ser iniciado, sua opção permanece visível com uma explicação acessível: a climatização pode estar indisponível ou desabilitada, a Programação automática pode estar parada, um Perfil ativo pode pausar a zona ou outra pausa da zona pode deter o controle. A opção também fica desabilitada enquanto uma migração dos dados de temperatura não tiver sido concluída, pois o Velair mantém a configuração e as sessões de controle manual inalteradas até o fim da migração. Um Reforço não impede essa ação, porque o ajuste manual o substitui.
 
-A ação equivalente também usa a política salva e aceita apenas `entity_id`:
+Para usar a política salva, execute a ação equivalente apenas com `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -428,7 +428,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Para preservar o estado por 90 minutos, primeiro salve `for_duration` e `duration_minutes: 90` com `velair.set_external_change_policy` e depois execute essa ação. A ação explícita rejeita entidades de climatização não gerenciadas, desabilitadas, `unknown` ou `unavailable`, além daquelas bloqueadas por uma parada global, pela Pausa de um Perfil ativo ou por uma pausa independente da zona. Um Reforço ativo é substituído. Aquecimento, resfriamento, `off`, temperaturas únicas e faixas nativas `heat_cool` são capturados pelo mesmo fluxo de entrega, que processa as operações em sequência.
+No cartão de uso cotidiano, o Reforço rápido também oferece **∞**. Esta opção envia uma temperatura-alvo explícita e mantém o ajuste manual até retomar a programação ou mudar para um temporizador. A política salva permanece inalterada. Consulte o [contrato do serviço](../developer/api.md) para saber como evitar substituir alterações de temperatura-alvo feitas entretanto.
+
+Para preservar o estado por 90 minutos com a política salva, primeiro salve `for_duration` e `duration_minutes: 90` com `velair.set_external_change_policy` e depois execute essa ação. A ação explícita rejeita entidades de climatização não gerenciadas, desabilitadas, `unknown` ou `unavailable`, além daquelas bloqueadas por uma parada global, pela Pausa de um Perfil ativo ou por uma pausa independente da zona. Um Reforço ativo é substituído. Aquecimento, resfriamento, `off`, temperaturas únicas e faixas nativas `heat_cool` são capturados pelo mesmo fluxo de entrega, que processa as operações em sequência.
 
 <a id="resume-with-a-service"></a>
 ## Retomar o controle por um serviço

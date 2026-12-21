@@ -188,11 +188,11 @@
         },
         "duration_minutes": {
           "name": "Duração",
-          "description": "Duração do Reforço em minutos."
+          "description": "Obrigatório para um novo Reforço. Omita apenas ao editar pela data e hora de início para manter a hora de fim atual."
         },
         "hvac_mode": {
           "name": "Modo HVAC",
-          "description": "Modo opcional a aplicar antes do Reforço. Se omitido, mantém o modo atual quando a entidade de climatização já está ligada."
+          "description": "Se omitido numa edição pela data e hora de início, mantém o modo salvo do Reforço. Nos demais casos, o Velair mantém o modo atual se a entidade de climatização estiver ligada."
         },
         "fan_mode": {
           "name": "Modo do ventilador",
@@ -213,6 +213,14 @@
         "humidity": {
           "name": "Umidade-alvo",
           "description": "Umidade-alvo opcional a aplicar durante o Reforço, quando compatível."
+        },
+        "expected_boost_start": {
+          "name": "Início esperado do Reforço",
+          "description": "Use 'none' para iniciar apenas se não houver um Reforço ativo ou o valor exato de started_at para editar esse Reforço. Omita este campo para manter a substituição habitual."
+        },
+        "expected_manual_start": {
+          "name": "Início esperado do ajuste manual",
+          "description": "Substitui apenas o ajuste manual explícito de duração indefinida correspondente. Indique o valor exato de started_at, uma temperatura-alvo absoluta e uma duração."
         }
       }
     },
@@ -645,11 +653,35 @@
     },
     "enter_manual_adjustment": {
       "name": "Iniciar Ajuste manual",
-      "description": "Inicia o Ajuste manual com o modo HVAC e a temperatura solicitada atuais do equipamento. Usa a política salva para ajustes externos; quando Manter automático está salvo, o ajuste explícito permanece até o controle automático ser retomado.",
+      "description": "Mantenha o estado atual com a política salva ou indique uma temperatura-alvo explícita, o modo HVAC e um único início esperado para manter o ajuste até retomar a programação. Manter automático também mantém o ajuste até a retomada.",
       "fields": {
         "entity_id": {
           "name": "Entidade de climatização",
           "description": "Entidade de climatização gerenciada a controlar."
+        },
+        "temperature": {
+          "name": "Temperatura-alvo",
+          "description": "Temperatura-alvo única para um ajuste de duração indefinida."
+        },
+        "target_temp_low": {
+          "name": "Temperatura-alvo inferior",
+          "description": "Use ambos os limites para ajustar a faixa por tempo indefinido."
+        },
+        "target_temp_high": {
+          "name": "Temperatura-alvo superior",
+          "description": "Use ambos os limites para ajustar a faixa por tempo indefinido."
+        },
+        "hvac_mode": {
+          "name": "Modo HVAC",
+          "description": "Obrigatório com uma temperatura-alvo explícita."
+        },
+        "expected_boost_start": {
+          "name": "Início esperado do Reforço",
+          "description": "Use 'none' para iniciar sem ajuste ativo ou indique o valor exato de started_at para substituir um Reforço."
+        },
+        "expected_manual_start": {
+          "name": "Início esperado do ajuste manual",
+          "description": "Use o valor exato de started_at para editar um ajuste manual explícito de duração indefinida."
         }
       }
     }

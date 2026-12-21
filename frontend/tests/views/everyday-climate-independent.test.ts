@@ -230,10 +230,31 @@ describe("Everyday climate dashboard acceptance", () => {
     expect(text(query(view, "h2"))).toBe("Bedroom");
     expect(view.querySelector("nav")).toBeNull();
     expect(view.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
-    for (const step of view.querySelectorAll<HTMLButtonElement>(".step")) {
-      expect(step.disabled).toBe(true);
-      step.click();
-    }
+    expect(text(query(view, ".everyday-status"))).toContain("Waiting for the thermostat");
+    expect(view.querySelector(".step, .next, .timeline")).toBeNull();
+    expect(mock.callService).not.toHaveBeenCalled();
+  });
+
+  it("keeps real schedule blocks while offline, respects visibility settings and restores controls", async () => {
+    vi.setSystemTime(new Date(now));
+    const mock = backend();
+    mock.schedule.next_events = [{
+      entity_id: bedroom, when: expires, weekday: "monday", start: "16:00",
+      action: "set_temperature", hvac_mode: "cool", temperature: 24,
+    }];
+    const { card, view } = await mount(mock);
+    const connected = mock.states[bedroom];
+    card.hass = { ...mock.hass, states: { ...mock.states, [bedroom]: { ...connected, state: "unknown" } } };
+    await settle(card);
+    expect(view.querySelector(".step")).toBeNull();
+    expect(query<HTMLTimeElement>(view, ".next time").dateTime).toBe(expires);
+    expect(view.querySelectorAll(".timeline .overview-timeline-block")).toHaveLength(2);
+    card.setConfig({ type: "custom:velair-card", view: "climate-everyday", everyday_show_timeline: false, everyday_show_next_event: false });
+    await settle(card);
+    expect(view.querySelector(".timeline, .next")).toBeNull();
+    card.hass = mock.hass;
+    await settle(card);
+    expect(view.querySelector(".step")).not.toBeNull();
     expect(mock.callService).not.toHaveBeenCalled();
   });
 
@@ -633,12 +654,47 @@ describe("Everyday climate dashboard acceptance", () => {
     expect(view.querySelector(".override-action")).toBeNull();
     const indicator = '.override[data-kind="pause"]';
     if (otherPause) {
-      expect(text(query(view, `span${indicator}`))).toBe("Paused");
+      expect(text(query(view, `span${indicator}`))).toBe("Pause ∞");
+      expect(view.querySelector(".override-action")).toBeNull();
       expect(text(card.shadowRoot!)).not.toContain("Climate resumed");
     } else {
       expect(view.querySelector(indicator)).toBeNull();
       expect(text(card.shadowRoot!)).toContain("Climate resumed");
     }
+  });
+
+  it.each([
+    ["manual", true], ["manual", false], ["pause", true], ["pause", false], ["mixed", false],
+  ] as const)("keeps %s in sync across the indicator, timeline, detail and footer (timed %s)", async (kind, timed) => {
+    vi.setSystemTime(new Date(now));
+    const mock = backend();
+    const started_at = "2026-12-07T12:00:00Z";
+    const expiry = timed ? { until: expires } : {};
+    mock.schedule.zones[bedroom].override = { type: "pause", started_at, ...expiry };
+    const extra = kind === "mixed" ? ["window"] : [];
+    mock.schedule.zone_runtime![bedroom] = kind === "pause"
+      ? { state: "paused", control_mode: "automatic", pause_count: 1, pause_ids: ["velair.card.everyday"], ...expiry }
+      : { ...manual(), pause_count: 1 + extra.length, pause_ids: ["velair.manual_adjustment", ...extra],
+          manual_control: { active: true, policy: timed ? "for_duration" : "until_resumed", started_at, ...expiry } };
+    const { card, view } = await mount(mock, { selected_entity: bedroom });
+    const isManual = kind === "manual";
+    const block = query<HTMLElement>(view, ".overview-timeline-pause");
+    expect(block.dataset.kind).toBe(isManual ? "manual" : "pause");
+    expect(text(block)).toBe(isManual ? timed ? "Manual" : "Manual ∞" : "Paused");
+    expect(query(block, "ha-icon").getAttribute("icon")).toBe(isManual ? "mdi:hand-back-right-outline" : "mdi:pause");
+    expect(block.parentElement?.classList.contains("paused-indefinite")).toBe(false);
+    expect(view.querySelectorAll(".overview-timeline-block")).toHaveLength(timed ? 2 : 1);
+    expect(text(query(view, ".override"))).toContain(timed ? "16:00" : "∞");
+    if (!timed) expect(text(query(view, ".next"))).toBe("Schedule Until resumed");
+    else expect(query<HTMLTimeElement>(view, ".next time").dateTime).toBe(expires);
+    if (kind === "mixed") expect(view.querySelector(".override-action")).toBeNull();
+    block.click();
+    await settle(card);
+    const description = text(query(view, ".overview-timeline-tap-detail"));
+    expect(description).toContain(isManual ? "Manual adjustment" : "Paused");
+    expect(description).not.toContain(isManual ? "Paused" : "Manual adjustment");
+    expect(description).toContain(timed ? "12:00–16:00" : "From 12:00 · Until resumed");
+    expect(mock.callService).not.toHaveBeenCalled();
   });
 
   it("only shows a Manual expiry when the backend provides one", async () => {

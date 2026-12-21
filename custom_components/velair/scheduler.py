@@ -3866,13 +3866,57 @@ class VelairScheduler:
             return {}
         return _filter_climate_options(options, supported_options)
 
+    def _check_quick_adjustment(
+        self, entity_id: str, expected_boost_start: str | None,
+        expected_manual_start: str | None,
+    ) -> None:
+        """Check authority and version under the same lock as replacement."""
+        self.ensure_managed_entity(entity_id)
+        self._ensure_manual_control_mutation_allowed()
+        now = dt_util.now()
+        reasons = self._zone_pause_reasons(entity_id)
+        if expected_manual_start is not None:
+            manual = self._manual_control_status(entity_id, now)
+            if (expected_boost_start is not None or len(reasons) != 1 or not manual
+                    or manual["started_at"] != expected_manual_start
+                    or manual["source"] != "explicit" or manual.get("until") is not None
+                    or manual["policy"] != EXTERNAL_CHANGE_UNTIL_RESUMED):
+                raise ValueError(f"The Manual adjustment for {entity_id} has changed or ended")
+        else:
+            active = self._get_active_zone_override(entity_id, now)
+            if reasons or expected_boost_start is None or (
+                expected_boost_start == "none" and active is not None
+            ) or (
+                expected_boost_start != "none" and (
+                    not _is_boost_override(active) or active.get("started_at") != expected_boost_start
+                )
+            ):
+                raise ValueError(f"The Boost for {entity_id} has changed or ended")
+        allowed, reason = self._manual_adjustment_availability(
+            entity_id, now, planned_target=self._planned_return.target(entity_id, now),
+        )
+        if not allowed or self._stopped:
+            raise ValueError(f"Quick adjustment unavailable for {entity_id}: {reason or 'stopped'}")
+
+    @staticmethod
+    def _adjustment_start(now: datetime, previous_override: ZoneOverride | None) -> str:
+        """Keep guarded edits distinct even on the same clock tick."""
+        previous_start = (previous_override or {}).get("started_at")
+        if previous_start:
+            previous = dt_util.parse_datetime(previous_start)
+            if previous is not None and previous.tzinfo is not None and previous >= now:
+                now = previous + timedelta(microseconds=1)
+        return now.isoformat()
+
     async def async_set_zone_boost(
         self,
         entity_id: str,
         temperature: float | None,
-        until: str,
+        until: str | None,
         hvac_mode: str | None = None,
         *,
+        expected_boost_start: str | None = None,
+        expected_manual_start: str | None = None,
         target_temp_low: float | None = None,
         target_temp_high: float | None = None,
         temperature_offset: float | None = None,
@@ -3887,12 +3931,34 @@ class VelairScheduler:
         entity_id = self.owner_for_entity(entity_id)
         # Expiry owns removal and lifecycle events. Do not overwrite even an
         # already-due canonical reason before that transaction completes.
-        if self._zone_pause_reasons(entity_id):
+        if expected_manual_start is None and self._zone_pause_reasons(entity_id):
             raise ValueError(f"Cannot start boost while {entity_id} is paused")
         relative_result = None
         async with self._zone_override_lock(entity_id):
             self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
             self._ensure_local_execution(entity_id)
+            # Compare inside the same lock as replacement and cancellation. A
+            # delayed card edit must never restart an expired or replaced Boost.
+            editing = None
+            if expected_manual_start is not None:
+                if temperature_offset is not None:
+                    raise ValueError("Changing Manual adjustment to Boost requires an absolute target")
+                self._check_quick_adjustment(entity_id, expected_boost_start, expected_manual_start)
+            if expected_boost_start is not None:
+                active = self._get_active_zone_override(entity_id, dt_util.now())
+                if expected_boost_start == "none":
+                    if active is not None:
+                        raise ValueError(f"A Boost is already active for {entity_id}")
+                else:
+                    if not _is_boost_override(active) or active.get("started_at") != expected_boost_start:
+                        raise ValueError(f"The Boost for {entity_id} has changed or ended")
+                    editing = active
+                    if until is None:
+                        until = active["until"]
+                    if hvac_mode is None:
+                        hvac_mode = active.get("hvac_mode")
+            if not until:
+                raise ValueError("A new Boost requires an end time")
             if temperature_offset is not None:
                 if any(value is not None for value in (temperature, target_temp_low, target_temp_high)):
                     raise ValueError("temperature_offset cannot be combined with absolute targets")
@@ -3958,12 +4024,16 @@ class VelairScheduler:
                     swing_horizontal_mode=swing_horizontal_mode,
                 ),
             )
+            if editing is not None:
+                climate_options = {**_climate_options_from_mapping(editing), **climate_options}
             await self._async_store_zone_boost(
                 entity_id,
                 until=until,
                 target=normalized_target,
                 hvac_mode=hvac_mode,
                 climate_options=climate_options,
+                editing=editing,
+                expected_manual_start=expected_manual_start,
             )
             boost_override = self._data["zones"][entity_id]["override"]
         self.async_schedule_next_event()
@@ -4058,9 +4128,12 @@ class VelairScheduler:
         target: dict[str, float],
         hvac_mode: str | None,
         climate_options: dict[str, object],
+        editing: ZoneOverride | None,
+        expected_manual_start: str | None = None,
     ) -> None:
         """Persist one boost while the shared zone-override lock is held."""
-        if self._zone_pause_reasons(entity_id):
+        previous_reasons = self._zone_pause_reasons(entity_id)
+        if previous_reasons and expected_manual_start is None:
             raise ValueError(f"Cannot start boost while {entity_id} is paused")
         previous_override = deepcopy(
             self._data["zones"][entity_id].get("override")
@@ -4071,7 +4144,7 @@ class VelairScheduler:
         try:
             await self._async_clear_room_sensor_assist(
                 entity_id,
-                restore=True,
+                restore=expected_manual_start is None,
                 reason="boost_started",
             )
             stored_previous_state = (
@@ -4089,9 +4162,15 @@ class VelairScheduler:
                     f"Cannot start boost while {entity_id} state is unavailable"
                 )
 
+            now = dt_util.now()
+            if editing is not None and self._get_active_zone_override(entity_id, now) is not editing:
+                raise ValueError(f"The Boost for {entity_id} has changed or ended")
+            if expected_manual_start is not None:
+                self._check_quick_adjustment(entity_id, None, expected_manual_start)
+                self._data["zones"][entity_id]["pauses"] = []
             override: ZoneOverride = {
                 "type": "boost",
-                "started_at": dt_util.now().isoformat(),
+                "started_at": self._adjustment_start(now, previous_override),
                 "until": until,
                 **target,
                 "previous_state": previous_state,
@@ -4106,11 +4185,24 @@ class VelairScheduler:
             self._prepare_runtime_projection(configuration=True)
         except (asyncio.CancelledError, Exception):
             self._data["zones"][entity_id]["override"] = previous_override
+            if expected_manual_start is not None:
+                self._data["zones"][entity_id]["pauses"] = previous_reasons
             if previous_session is not None:
                 self._preconditioning_sessions[entity_id] = previous_session
             await self._async_restore_delivery_after_failed_mutation(entity_id)
             raise
 
+        if expected_manual_start is not None:
+            reason = "automatic_control_resumed"
+            self._async_fire_zone_pause_reason(
+                entity_id, previous_reasons[0], operation="removed", reason=reason,
+            )
+            self._async_fire_zone_resumed(entity_id, previous_override, reason=reason)
+            await self._async_log_zone_resume(entity_id, reason=reason)
+            self._async_fire_event(EVENT_TYPE_ZONE_CONTROL_CHANGED, {
+                "entity_id": entity_id, "control_mode": "automatic",
+                "previous_control_mode": "manual", "reason": "resumed",
+            })
         if previous_session is not None:
             self._report_learning_interruption(previous_session)
 
@@ -4164,6 +4256,7 @@ class VelairScheduler:
         manual_source: str | None = None,
         duration_minutes: int | None = None,
         changed_fields: list[str] | None = None,
+        adjustment_guard: tuple[str | None, str | None] | None = None,
     ) -> None:
         """Add or update one independently owned zone-pause reason."""
         requested_entity_id = entity_id
@@ -4197,7 +4290,16 @@ class VelairScheduler:
             ).get("action")
             operation = "added"
             replaced_reasons: list[ZonePauseReason] = []
-            started_at = now.isoformat()
+            # Only targeted holds use started_at as a revision. Ordinary
+            # Manual sessions keep their original start on external changes.
+            renew_manual_start = (
+                pause_id == MANUAL_CONTROL_PAUSE_ID and manual_source == "explicit"
+                and manual_policy == EXTERNAL_CHANGE_UNTIL_RESUMED
+                and (adjustment_guard is not None or any(
+                    reason.get("targeted_manual") for reason in current_reasons
+                ))
+            )
+            started_at = self._adjustment_start(now, previous_override) if renew_manual_start else now.isoformat()
             next_reason: ZonePauseReason = {
                 "started_at": started_at,
                 "action": action,
@@ -4211,6 +4313,8 @@ class VelairScheduler:
                         manual_policy or EXTERNAL_CHANGE_UNTIL_NEXT_BLOCK
                     )
                     next_reason["manual_source"] = manual_source or "external_change"
+                    if renew_manual_start:
+                        next_reason["targeted_manual"] = True
                     if duration_minutes is not None:
                         next_reason["duration_minutes"] = duration_minutes
                     next_reason["changed_fields"] = list(changed_fields or [])
@@ -4238,9 +4342,10 @@ class VelairScheduler:
                             )
                         )
                     )
-                    if unchanged:
+                    if unchanged and not renew_manual_start:
                         return
-                    next_reason["started_at"] = existing["started_at"]
+                    if not renew_manual_start:
+                        next_reason["started_at"] = existing["started_at"]
                     current_reasons[existing_index] = next_reason
                     operation = "updated"
                 else:
@@ -4286,6 +4391,8 @@ class VelairScheduler:
                         ),
                         reason="zone_paused",
                     )
+                if adjustment_guard is not None:
+                    self._check_quick_adjustment(entity_id, *adjustment_guard)
                 self._data["zones"][entity_id]["pauses"] = current_reasons
                 self._data["zones"][entity_id]["override"] = override
                 with self._projection_save_scope():
@@ -4395,8 +4502,15 @@ class VelairScheduler:
     async def async_enter_manual_adjustment(
         self,
         entity_id: str,
+        *,
+        temperature: float | None = None,
+        target_temp_low: float | None = None,
+        target_temp_high: float | None = None,
+        hvac_mode: str | None = None,
+        expected_boost_start: str | None = None,
+        expected_manual_start: str | None = None,
     ) -> None:
-        """Hold live state using this climate's persisted adjustment policy."""
+        """Hold live state by policy or apply a guarded target until resumed."""
         requested_entity_id = entity_id
         entity_id = self.owner_for_entity(entity_id)
         self._ensure_local_execution(entity_id)
@@ -4404,6 +4518,30 @@ class VelairScheduler:
             self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
             self._ensure_manual_control_mutation_allowed()
             self.ensure_managed_entity(entity_id)
+            fields = {
+                ATTR_TEMPERATURE: temperature, ATTR_TARGET_TEMP_LOW: target_temp_low,
+                ATTR_TARGET_TEMP_HIGH: target_temp_high,
+            }
+            target = {key: value for key, value in fields.items() if value is not None}
+            if target or any(value is not None for value in (hvac_mode, expected_boost_start, expected_manual_start)):
+                self._check_quick_adjustment(entity_id, expected_boost_start, expected_manual_start)
+                if not hvac_mode or hvac_mode == "off":
+                    raise ValueError("An explicit target requires an active HVAC mode")
+                normalized = {
+                    key: self.normalize_target_temperature(entity_id, value)
+                    for key, value in temperature_target_from_mapping(target).items()
+                }
+                self._climate_manager.validate_temperature_target(
+                    entity_id, range_target=ATTR_TARGET_TEMP_LOW in normalized,
+                    hvac_mode=hvac_mode, ensure_on=True,
+                )
+                await self._async_enter_manual_adjustment_locked(
+                    entity_id, policy={"action": EXTERNAL_CHANGE_UNTIL_RESUMED},
+                    source="explicit", changed_fields=list(normalized),
+                    observed_snapshot={ATTR_HVAC_MODE: hvac_mode, **normalized},
+                    expected_boost_start=expected_boost_start, expected_manual_start=expected_manual_start,
+                )
+                return
             if self._manual_control_status(entity_id, dt_util.now()) is not None:
                 raise ValueError(f"Manual adjustment is already active for {entity_id}")
             zone = self._data.get("zones", {}).get(entity_id)
@@ -4679,6 +4817,8 @@ class VelairScheduler:
         changed_fields: list[str],
         observed_snapshot: dict[str, object] | None = None,
         live_snapshot: bool = False,
+        expected_boost_start: str | None = None,
+        expected_manual_start: str | None = None,
     ) -> None:
         """Enter Manual adjustment through the shared serialized delivery path."""
         self.ensure_managed_entity(entity_id)
@@ -4717,6 +4857,7 @@ class VelairScheduler:
         )
 
         async def transition() -> None:
+            guarded = expected_boost_start is not None or expected_manual_start is not None
             snapshot = (
                 self._climate_manager.climate_state_snapshot(entity_id)
                 if live_snapshot
@@ -4740,6 +4881,7 @@ class VelairScheduler:
                     else None
                 ),
                 changed_fields=changed_fields,
+                adjustment_guard=(expected_boost_start, expected_manual_start) if guarded else None,
             )
             # Preserve this observation only while no newer intent supersedes it.
             generation = self._room_sensor_assist_generation(entity_id)

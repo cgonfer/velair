@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](manual-control.md) · [Español](manual-cont
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.3 |
-| Última sincronización | 2026-11-22 |
+| Versión de referencia | 1.9.3-beta.14 |
+| Última sincronización | 2026-12-21 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -449,7 +449,7 @@ Resumen siempre muestra **Control de Velair** como **Planificación automática*
 
 Cuando hay un ajuste manual activo, Resumen muestra su política exacta de finalización y vencimiento debajo del selector y representa el objetivo físico conservado, único o de intervalo, en lugar del objetivo del horario que no se está aplicando. Cuando Manual no puede comenzar, su segmento permanece visible con una explicación accesible: equipo no disponible o desactivado, Planificación automática detenida, pausa de Perfil activa u otra pausa de zona que controla el equipo. También se desactiva mientras hay una migración de temperaturas pendiente, porque Velair no permite modificar la configuración ni las sesiones de control manual hasta que termine. Un Refuerzo no bloquea la acción porque el ajuste lo sustituye.
 
-La acción equivalente también utiliza la política guardada y solo acepta `entity_id`:
+Llama a la acción equivalente indicando solo `entity_id` para usar la política guardada.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -457,7 +457,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Para crear un ajuste de 90 minutos, guarda primero `for_duration` y `duration_minutes: 90` mediante `velair.set_external_change_policy` y llama después a esta acción. La acción explícita rechaza equipos no gestionados, desactivados, `unknown` o `unavailable`, y equipos bloqueados por una detención global, Pausa de Perfil activa o pausa independiente de zona. Se sustituye un Refuerzo activo. La calefacción, refrigeración, `off`, objetivos únicos e intervalos nativos `heat_cool` se capturan mediante la misma vía serializada de entrega.
+La tarjeta de uso diario también ofrece **∞** en Refuerzo rápido. Esta opción envía una consigna explícita y mantiene el ajuste manual hasta que reanudes el horario o pases a un temporizador. La política guardada se conserva. Consulta el [contrato del servicio](../developer/api.md) para cambiar la consigna comprobando el inicio del ajuste actual.
+
+Para crear un ajuste de 90 minutos con la política guardada, guarda primero `for_duration` y `duration_minutes: 90` mediante `velair.set_external_change_policy` y llama después a esta acción. La acción explícita rechaza equipos no gestionados, desactivados, `unknown` o `unavailable`, y equipos bloqueados por una detención global, Pausa de Perfil activa o pausa independiente de zona. Se sustituye un Refuerzo activo. La calefacción, refrigeración, `off`, objetivos únicos e intervalos nativos `heat_cool` se capturan mediante la misma vía serializada de entrega.
 
 <a id="resume-with-a-service"></a>
 

@@ -403,11 +403,11 @@
         },
         "duration_minutes": {
           "name": "Duur",
-          "description": "Duur van de tijdelijke aanpassing in minuten."
+          "description": "Vereist voor een nieuwe tijdelijke aanpassing. Laat dit alleen weg bij bewerken via de begintijdstempel om de huidige eindtijd te behouden."
         },
         "hvac_mode": {
           "name": "HVAC-modus",
-          "description": "Optionele modus om vóór de tijdelijke aanpassing toe te passen. Bij weglaten blijft de huidige modus behouden als het klimaatapparaat al aanstaat."
+          "description": "Laat je dit weg bij bewerken via de begintijdstempel, dan blijft de opgeslagen modus van de tijdelijke aanpassing behouden. Anders behoudt Velair de huidige modus als de klimaatentiteit aanstaat."
         },
         "fan_mode": {
           "name": "Ventilatormodus",
@@ -428,6 +428,14 @@
         "humidity": {
           "name": "Doelvochtigheid",
           "description": "Optionele doelvochtigheid voor de tijdelijke aanpassing, indien ondersteund."
+        },
+        "expected_boost_start": {
+          "name": "Verwachte start van de tijdelijke aanpassing",
+          "description": "Gebruik 'none' om alleen te starten als er geen tijdelijke aanpassing actief is, of de exacte tijdstempel started_at om die aanpassing te bewerken. Laat dit veld weg om de bestaande aanpassing zoals gebruikelijk te vervangen."
+        },
+        "expected_manual_start": {
+          "name": "Verwachte start van de handmatige aanpassing",
+          "description": "Vervang alleen de overeenkomende expliciete handmatige aanpassing voor onbepaalde tijd. Geef de exacte tijdstempel started_at van die aanpassing, een absolute doelwaarde en een duur op."
         }
       }
     },
@@ -645,11 +653,35 @@
     },
     "enter_manual_adjustment": {
       "name": "Handmatige aanpassing starten",
-      "description": "Start een handmatige aanpassing met de actuele HVAC-modus en het instelpunt van het klimaatapparaat. Het opgeslagen beleid voor externe aanpassingen wordt gebruikt; als Automatisch behouden is opgeslagen, blijven de expliciet vastgezette instellingen behouden totdat de automatische regeling wordt hervat.",
+      "description": "Behoud de actuele toestand volgens het opgeslagen beleid, of geef een expliciete doelwaarde, HVAC-modus en precies één verwachte begintijd op om de doelwaarde tot hervatting te behouden. Ook bij Automatisch behouden geldt de aanpassing tot hervatting.",
       "fields": {
         "entity_id": {
           "name": "Klimaatentiteit",
           "description": "Te bedienen beheerde klimaatentiteit."
+        },
+        "temperature": {
+          "name": "Doeltemperatuur",
+          "description": "Enkele doelwaarde voor een aanpassing voor onbepaalde tijd."
+        },
+        "target_temp_low": {
+          "name": "Onderste doeltemperatuur",
+          "description": "Gebruik beide grenzen om een bereik voor onbepaalde tijd in te stellen."
+        },
+        "target_temp_high": {
+          "name": "Bovenste doeltemperatuur",
+          "description": "Gebruik beide grenzen om een bereik voor onbepaalde tijd in te stellen."
+        },
+        "hvac_mode": {
+          "name": "HVAC-modus",
+          "description": "Vereist bij een expliciete doelwaarde."
+        },
+        "expected_boost_start": {
+          "name": "Verwachte start van de tijdelijke aanpassing",
+          "description": "Gebruik 'none' om te starten zonder actieve overschrijving of de exacte tijdstempel started_at om een tijdelijke aanpassing te vervangen."
+        },
+        "expected_manual_start": {
+          "name": "Verwachte start van de handmatige aanpassing",
+          "description": "Gebruik de exacte tijdstempel started_at om een expliciete handmatige aanpassing voor onbepaalde tijd te bewerken."
         }
       }
     }

@@ -2,6 +2,9 @@ import type { PanelShortcut } from "../domain/panel-navigation";
 import type { TranslationKey } from "../translations";
 import type { VelairPanelView } from "../types";
 
+export const MORE_MENU_ICON = "mdi:view-grid-outline";
+export const MORE_MENU_INCLUDED_ICON = "mdi:view-grid";
+
 export type PanelTabDefinition = {
   icon: string;
   labelKey: TranslationKey;

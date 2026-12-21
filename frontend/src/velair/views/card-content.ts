@@ -7,6 +7,7 @@ import { VELAIR_LOADING_ICON_URL } from "../constants";
 import { incompatibleScheduleTargetCount } from "../domain/schedule-compatibility";
 import { everydayThermostatTransition } from "../domain/everyday-climate";
 import { renderNoticeStack } from "./notice-view";
+import { renderEverydayConnection } from "./everyday-availability";
 import { operationStatusIsVisible, renderOperationStatus } from "./operation-status-view";
 import { renderComfortView, type ComfortViewOptions } from "./comfort-view";
 import {
@@ -33,6 +34,9 @@ type CardContentHost = VelairViewHost;
 
 export function renderCardContent(host: CardContentHost) {
   const view = host._effectiveView();
+  if (view === "climate-everyday" && (!host._data || host._snapshotStatus)) {
+    return html`<ha-card><div class="card" data-view=${view}>${renderEverydayConnection(host)}</div></ha-card>`;
+  }
   const showOperationStatus = !host._hasExternalConfig || view === "active-setup";
   const zoneIds = host._orderedZoneIds(controlUnitIds(host._data));
   const visibleZoneIds = host._visibleZoneIds(host._data?.configured_entities ?? []);

@@ -785,7 +785,7 @@ class FrontendSourceContractTest(unittest.TestCase):
         self.assertIn("customElements.define(name, constructor)", registration_source)
         self.assertIn("window.customCards", registration_source)
         self.assertIn("keyed(", panel_source)
-        self.assertIn('<section class="view panel-content" ?hidden=${this._moreOpen}>', panel_source)
+        self.assertIn('<section class="view panel-content" ?hidden=${this._catalogOpen}>', panel_source)
         bar_source = FRONTEND_PANEL_SOURCE.with_name("panel-tab-bar.ts").read_text(encoding="utf-8")
         self.assertIn("renderPanelTabBar({", panel_source)
         self.assertIn("?active=${shortcut.id === active}", bar_source)

@@ -2,11 +2,10 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 import { panelShortcuts, type PanelNavigationPreferences } from "../domain/panel-navigation";
-import { panelPath } from "../domain/panel-routes";
 import { translate } from "../i18n";
 import { scheduleSourceStyles } from "../styles/schedule-source-styles";
 import type { SupportedLanguage, TranslationKey } from "../translations";
-import { isDialogBackdropEvent, observePanelDialogAlignment } from "./panel-dialog-alignment";
+import { isDialogBackdropEvent, observePanelDialogAlignment, showPanelModal } from "./panel-dialog-alignment";
 import { panelMenuAccessStyles, panelTabBarStyles, renderPanelMenuAccess, renderPanelTabBar } from "./panel-tab-bar";
 import { renderTemplateLibrarySelector } from "./template-library-selector";
 import "./navigation-catalog";
@@ -37,7 +36,7 @@ const PREFERRED_PRESETS: PanelNavigationPreferences = {
 };
 const INTRO_STEPS = [
   ["navigationIntroBarTitle", "navigationIntroBarDescription"],
-  ["navigationIntroMoreTitle", "navigationIntroMoreDescription"],
+  ["navigationIntroMoreTitle", "navigationIntroEditMenuDescription"],
   ["navigationIntroDefaultTitle", "navigationIntroDefaultDescription"],
 ] as const satisfies readonly (readonly [TranslationKey, TranslationKey])[];
 const SCENE_DURATIONS = [5300, 5750, 6050] as const;
@@ -74,7 +73,10 @@ export class VelairNavigationIntroduction extends LitElement {
 
   protected firstUpdated(): void {
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>("dialog")!;
-    dialog.showModal();
+    if (!showPanelModal(dialog)) {
+      this._dismiss("deferred");
+      return;
+    }
     this._alignmentCleanup = observePanelDialogAlignment(dialog, this, "navigation-intro");
   }
 
@@ -117,10 +119,12 @@ export class VelairNavigationIntroduction extends LitElement {
       });
       this._at(2400, () => { this._phase = 1; this._scrollTabs(false); });
     } else if (this._step === 1) {
-      this._at(650, () => this._press(this.renderRoot.querySelector(".scene .navigation-edit-menu")));
+      this._at(650, () => this._press(this.renderRoot.querySelector(".scene .navigation-more")));
       this._at(1100, () => { this._phase = 1; });
+      this._at(1500, () => this._press(this.renderRoot.querySelector(".scene-edit-menu")));
+      this._at(1950, () => { this._phase = 2; });
       this._at(2300, () => this._press(this._catalogControl('[data-pin-view="comfort"]')));
-      this._at(2750, () => { this._phase = 2; });
+      this._at(2750, () => { this._phase = 3; });
       this._at(2900, () => this._scrollTabs(true));
     } else {
       this._at(380, () => this._scrollTabs(true));
@@ -175,7 +179,8 @@ export class VelairNavigationIntroduction extends LitElement {
     if (this._finished) return;
     this._finished = true;
     this._stopScene();
-    this.renderRoot.querySelector<HTMLDialogElement>("dialog")?.close();
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>("dialog");
+    if (dialog?.open) dialog.close();
     this.dispatchEvent(new CustomEvent<NavigationIntroductionOutcome>(DISMISS_EVENT, { detail: outcome, bubbles: true, composed: true }));
   }
 
@@ -189,9 +194,8 @@ export class VelairNavigationIntroduction extends LitElement {
       <div class="scene-toolbar">
         <span>Velair</span>
         ${preferences ? renderPanelMenuAccess({
-          label: this._t("navigationEditMenu"),
-          href: panelPath({ view: "more" }),
-          current: moreOpen,
+          label: this._t("more"),
+          open: moreOpen,
         }) : nothing}
       </div>
       ${renderPanelTabBar({ shortcuts: panelShortcuts(preferences), active, t: key => this._t(key) })}
@@ -213,13 +217,18 @@ export class VelairNavigationIntroduction extends LitElement {
   }
 
   private _pinScene() {
-    const showDirectory = this._reducedMotion || this._phase >= 1;
-    const preferences = this._reducedMotion || this._phase === 2 ? PINNED_COMFORT : EXAMPLE_PREFERENCES;
+    const showQuickMenu = !this._reducedMotion && this._phase === 1;
+    const showDirectory = this._reducedMotion || this._phase >= 2;
+    const preferences = this._reducedMotion || this._phase === 3 ? PINNED_COMFORT : EXAMPLE_PREFERENCES;
     return html`
-      ${this._bar(preferences, showDirectory ? "" : "overview", showDirectory)}
-      <div class="scene-content" ?data-concealed=${!showDirectory}>
+      ${this._bar(preferences, showDirectory ? "" : "overview", showQuickMenu)}
+      ${showQuickMenu ? html`<div class="scene-quick-menu">
+        <strong>${this._t("navigationQuickAccess")}</strong>
+        <span>${this._t("comfort")}</span>
+        <button type="button" class="scene-edit-menu">${this._t("navigationCustomizeMenu")}</button>
+      </div>` : html`<div class="scene-content" ?data-concealed=${!showDirectory}>
         <velair-navigation-catalog .language=${this.language} .preferences=${preferences} .previewView=${"comfort"}></velair-navigation-catalog>
-      </div>
+      </div>`}
     `;
   }
 
@@ -227,7 +236,7 @@ export class VelairNavigationIntroduction extends LitElement {
     const preferences = this._reducedMotion || this._phase >= 1 ? PREFERRED_PRESETS : GROUPED_TEMPLATES;
     const opened = this._reducedMotion || this._phase === 2;
     return html`
-      ${this._bar(preferences, opened ? "templates" : "", !opened)}
+      ${this._bar(preferences, opened ? "templates" : "")}
       <div class="scene-content scene-destination" ?data-static=${this._reducedMotion}>
         <velair-navigation-catalog .language=${this.language} .preferences=${preferences} .previewView=${"templates"}
           ?data-concealed=${opened && !this._reducedMotion}></velair-navigation-catalog>
@@ -257,7 +266,7 @@ export class VelairNavigationIntroduction extends LitElement {
         <div class="tour-body">
           <section aria-live="polite">
             <h3 id="navigation-intro-step-title">${this._t(title)}</h3>
-            <p>${this._t(description)}</p>
+            <p>${this._t(description, { more: this._t("more"), edit: this._t("navigationCustomizeMenu") })}</p>
             <figure class="scene-player" aria-labelledby="navigation-intro-step-title">
               <div id="navigation-intro-scene" class="scene" ?data-comparison=${this._step === 0} aria-hidden="true" inert>
                 ${this._step === 0 ? this._barScene() : this._step === 1 ? this._pinScene() : this._defaultScene()}
@@ -305,6 +314,7 @@ export class VelairNavigationIntroduction extends LitElement {
     ${scheduleSourceStyles}
 
     dialog {
+      display: none;
       position: fixed;
       left: var(--navigation-intro-center, 50%);
       right: auto;
@@ -429,8 +439,13 @@ export class VelairNavigationIntroduction extends LitElement {
       min-height: 56px;
       padding: 4px 12px;
     }
-    .scene-toolbar span { font-size: 1.15em; }
-    .scene-toolbar .navigation-edit-menu { max-inline-size: 70%; }
+    .scene-toolbar > span { font-size: 1.15em; }
+    .scene-toolbar .navigation-more { max-inline-size: 70%; }
+    .scene-quick-menu {
+      display: grid; gap: 8px; margin: 8px; padding: 8px 12px;
+      border: 1px solid var(--divider-color); border-radius: 8px;
+    }
+    .scene-edit-menu { justify-self: end; }
     .scene-content { min-width: 0; padding: 8px; }
     .scene-content .schedule-source-selector { margin: 0; }
     .scene-destination { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }

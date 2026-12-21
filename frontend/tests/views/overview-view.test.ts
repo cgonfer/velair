@@ -1576,7 +1576,7 @@ describe("overview timeline", () => {
           "climate.office": {
             enabled: true,
             schedule: {},
-            override: { type: "pause", action: "none" },
+            override: { type: "pause", action: "none", started_at: "2026-08-21T11:00:00+02:00" },
             pauses: [
               { started_at: "2026-08-21T11:00:00+02:00", action: "none", pause_id: "manual" },
               { started_at: "2026-08-21T11:30:00+02:00", action: "turn_off", pause_id: "window" },
@@ -1600,6 +1600,10 @@ describe("overview timeline", () => {
     expect(pause.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:hand-back-right-outline");
     expect(name.getAttribute("title")).toContain("pauseActive - manualAdjustment");
     expect(pause.getAttribute("aria-label")).toContain("pauseActive - manualAdjustment");
+    expect(pause.getAttribute("style")).toContain("left: 0%; width: 100%");
+    expect(pause.parentElement?.classList.contains("paused-indefinite")).toBe(true);
+    expect(pause.hasAttribute("data-kind")).toBe(false);
+    expect(pause.textContent?.trim()).toBe("pauseActive");
     expect(name.getAttribute("title")).toContain("pauseReasons: 2");
     expect(pause.getAttribute("aria-label")).toContain("pauseReasons: 2");
     expect(pause.querySelectorAll("ha-icon")).toHaveLength(1);

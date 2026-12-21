@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](manual-control.md) · [Español](manual-control.
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.3 |
-| Laatst gesynchroniseerd | 2026-11-22 |
+| Referentieversie | 1.9.3-beta.14 |
+| Laatst gesynchroniseerd | 2026-12-21 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -418,7 +418,7 @@ Overzicht toont altijd **Velair-bediening** met **Automatische planning** en **H
 
 Bij handmatige besturing toont Overzicht precies het eindbeleid en vervalmoment en het behouden fysieke doel/bereik in plaats van het verborgen schemadoel. Als handmatig niet kan starten, blijft de keuze zichtbaar met toegankelijke reden: onbeschikbaar/uitgeschakeld apparaat, gestopte automatische planning, actief pauzerend profiel of andere zonepauze. Ook onopgeloste temperatuurmigratie schakelt dit uit, omdat handmatige configuratie en perioden tot voltooiing onveranderlijk blijven. Een tijdelijke aanpassing blokkeert niet, want deze wordt vervangen.
 
-De equivalente actie gebruikt opgeslagen beleid en accepteert alleen `entity_id`:
+Roep de bijbehorende actie aan met alleen `entity_id` om het opgeslagen beleid te gebruiken.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -426,7 +426,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Bewaar eerst `for_duration` en `duration_minutes: 90` via `velair.set_external_change_policy` voor een aanpassing van 90 minuten. De expliciete actie weigert onbeheerde, uitgeschakelde, `unknown`/`unavailable`-apparaten en apparaten met globale stop, profielpauze of onafhankelijke zonepauze. Een actieve tijdelijke aanpassing wordt vervangen. Verwarmen, koelen, `off`, enkele doelen en oorspronkelijke bereiken worden via dezelfde opeenvolgende overdracht vastgelegd.
+Op de kaart voor dagelijks gebruik kun je bij Snelle aanpassing ook **∞** kiezen. Zo stuur je een expliciete doeltemperatuur en blijft de handmatige aanpassing actief totdat je het schema hervat of naar een timer overschakelt. Het opgeslagen beleid blijft ongewijzigd. Zie de [servicebeschrijving](../developer/api.md) voor de beveiliging tegen gelijktijdige wijzigingen van de doeltemperatuur.
+
+Bewaar eerst `for_duration` en `duration_minutes: 90` via `velair.set_external_change_policy` en roep vervolgens deze actie aan voor een aanpassing van 90 minuten volgens het opgeslagen beleid. De expliciete actie weigert onbeheerde, uitgeschakelde, `unknown`/`unavailable`-apparaten en apparaten met globale stop, profielpauze of onafhankelijke zonepauze. Een actieve tijdelijke aanpassing wordt vervangen. Verwarmen, koelen, `off`, enkele doelen en oorspronkelijke bereiken worden via dezelfde opeenvolgende overdracht vastgelegd.
 
 <a id="resume-with-a-service"></a>
 ## Hervatten via een service

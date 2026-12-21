@@ -9,7 +9,7 @@ import {
   weekdayName,
 } from "../i18n";
 import { climateStateSignature } from "../domain/climate";
-import { everydayHumidityEntity, everydayWindowEntities, everydayWindowIndicatorsEnabled } from "../domain/everyday-climate";
+import { everydayControlLevel, everydayHumidityEntity, everydayRunningMode, everydayWindowEntities, everydayWindowIndicatorsEnabled } from "../domain/everyday-climate";
 import {
   climateCardAvailabilitySignature,
   climateCardEntityIds,
@@ -92,6 +92,7 @@ export function shouldUpdateForHass(
   if (host._config.view === "climate-everyday") {
     const config = host._config;
     const showWindows = everydayWindowIndicatorsEnabled(config);
+    const temperatureOnly = everydayControlLevel(config) === "temperature";
     return value.connection !== oldValue.connection
       || value.config?.time_zone !== oldValue.config?.time_zone
       || value.locale?.time_format !== oldValue.locale?.time_format
@@ -100,6 +101,7 @@ export function shouldUpdateForHass(
       || everydayClimateEntityIds(host._data, config).some(id => {
         const humidity = config.everyday_show_humidity !== false ? everydayHumidityEntity(config, id) : undefined;
         return climateCardStateSignature(value.states?.[id]) !== climateCardStateSignature(oldValue.states?.[id])
+          || (temperatureOnly && everydayRunningMode(host._data, value, id) !== everydayRunningMode(host._data, oldValue, id))
           || numericEntityState(value, humidity) !== numericEntityState(oldValue, humidity)
           || (showWindows && everydayWindowEntities(config, id).some(contact => {
             const current = value.states?.[contact];

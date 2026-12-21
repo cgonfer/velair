@@ -1,4 +1,5 @@
 import { climateCardAvailabilitySignature, numericEntityState } from "./climate-card";
+import { controlUnitId } from "./control-units";
 import type {
   EverydayQuickBoostSettings, EverydayTemperatureButtons, EverydayThermostatTransition, HomeAssistant, ScheduleResponse, VelairCardConfig,
 } from "../types";
@@ -14,16 +15,51 @@ export function everydayTemperatureButtons(config: VelairCardConfig): EverydayTe
   return config.everyday_boost_from_temperature_buttons === true ? "boost" : "policy";
 }
 
+export const QUICK_BOOST_CLOSE_SECONDS = [0, 5, 10, 15, 30];
+export const DEFAULT_QUICK_BOOST_CLOSE_SECONDS = 10;
+export const MIN_QUICK_BOOST_DELAY_SECONDS = 3;
+// Browser timers take a signed 32-bit delay in milliseconds.
+export const MAX_QUICK_BOOST_DELAY_SECONDS = Math.floor(0x7fffffff / 1000);
+
+export function quickBoostDelaySeconds(settings: Partial<EverydayQuickBoostSettings>): number {
+  const seconds = settings.apply_delay_seconds;
+  return seconds !== undefined && Number.isSafeInteger(seconds)
+    ? Math.max(MIN_QUICK_BOOST_DELAY_SECONDS, Math.min(MAX_QUICK_BOOST_DELAY_SECONDS, seconds)) : 6;
+}
+
 export function everydayQuickBoostSettings(config: VelairCardConfig): EverydayQuickBoostSettings {
   const settings = config.everyday_quick_boost;
   const read = (value: number | undefined, minimum: number, fallback: number) =>
     value !== undefined && Number.isInteger(value) && value >= minimum && value <= MAX_DURATION_MINUTES ? value : fallback;
   const max = read(settings?.max_minutes, 0, 240);
-  return {
+  const normalized: EverydayQuickBoostSettings = {
     min_minutes: Math.min(read(settings?.min_minutes, 0, 0), max),
     max_minutes: max,
     step_minutes: read(settings?.step_minutes, 1, 10),
   };
+  // Leave the default implicit so widening a short range restores the usual hour.
+  const initial = settings?.initial_minutes;
+  if (max > 0 && initial !== undefined && Number.isInteger(initial) && initial > 0) {
+    normalized.initial_minutes = everydayQuickBoostInitialMinutes(normalized, initial);
+  }
+  if (settings?.presentation === "expandable") normalized.presentation = "expandable";
+  if (settings?.apply_mode === "automatic") normalized.apply_mode = "automatic";
+  if (settings?.apply_delay_seconds !== undefined) normalized.apply_delay_seconds = quickBoostDelaySeconds(settings);
+  if (settings?.duration_mode === "timed-or-indefinite" || settings?.duration_mode === "indefinite") {
+    normalized.duration_mode = settings.duration_mode;
+  }
+  const delay = settings?.auto_close_seconds;
+  if (delay !== undefined && QUICK_BOOST_CLOSE_SECONDS.includes(delay)) normalized.auto_close_seconds = delay;
+  return normalized;
+}
+
+// A stored zero means Automatic. Only the slider follows the step, typed timers can start at one minute.
+export function quickBoostFirstStop({ min_minutes, max_minutes, step_minutes }: EverydayQuickBoostSettings): number {
+  return min_minutes || Math.min(step_minutes, max_minutes);
+}
+
+export function everydayQuickBoostInitialMinutes(settings: EverydayQuickBoostSettings, value = settings.initial_minutes ?? 60): number {
+  return Math.min(settings.max_minutes, Math.max(1, settings.min_minutes, value));
 }
 
 export function everydayQuickBoostMinutes({ hours, minutes }: EverydayQuickBoostDuration): number | undefined {
@@ -35,8 +71,23 @@ export function everydayQuickBoostDuration(minutes: number): EverydayQuickBoostD
   return { hours: String(Math.floor(minutes / 60)), minutes: String(minutes % 60) };
 }
 
+// "show" predates control levels. It locks mode changes and Boost but can still allow direct steps.
+export function everydayControlLevel(config: VelairCardConfig) {
+  const level = config.everyday_mode_control;
+  return level === "view" || level === "temperature" || level === "show" ? level : "change";
+}
+
 export function everydayModeChangesEnabled(config: VelairCardConfig): boolean {
-  return config.everyday_mode_control !== "show";
+  return everydayControlLevel(config) === "change";
+}
+
+/** A group temperature adjustment must not turn on or switch another member. */
+export function everydayRunningMode(data: ScheduleResponse | undefined, hass: HomeAssistant | undefined, entityId: string) {
+  const mode = hass?.states?.[entityId]?.state;
+  if (!mode || mode === "off" || mode === "unknown" || mode === "unavailable") return;
+  const group = data?.room_groups?.[controlUnitId(data, entityId)];
+  if (group?.members.some(id => hass?.states?.[id]?.state !== mode)) return;
+  return mode;
 }
 
 export function everydayExcludedHvacModes(config: VelairCardConfig, controlUnit: string): readonly string[] {

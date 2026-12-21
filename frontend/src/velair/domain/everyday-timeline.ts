@@ -5,6 +5,23 @@ import type {
 } from "../types";
 import { validClimateCardActionColor } from "./climate-card-menu";
 import { convertAbsoluteTemperature, isFahrenheit } from "./temperature-units";
+import type { ReadonlyTimelineBlock } from "./timeline";
+
+type Span = Pick<ReadonlyTimelineBlock, "startMinute" | "endMinute" | "left" | "width">;
+
+/** Leave labels and tap targets only on the visible parts of today's schedule. */
+export function everydayScheduleSpans(block: Span, active?: Span): Span[] {
+  if (!active || active.endMinute <= block.startMinute || active.startMinute >= block.endMinute) return [block];
+  const spans: Span[] = [];
+  const add = (startMinute: number, endMinute: number) => {
+    if (endMinute > startMinute) spans.push({
+      startMinute, endMinute, left: startMinute / 1440 * 100, width: (endMinute - startMinute) / 1440 * 100,
+    });
+  };
+  add(block.startMinute, active.startMinute);
+  add(active.endMinute, block.endMinute);
+  return spans;
+}
 
 export const MAX_EVERYDAY_TIMELINE_RANGES = 12;
 export const DEFAULT_EVERYDAY_TIMELINE_COLOR = "#2d7dd2";

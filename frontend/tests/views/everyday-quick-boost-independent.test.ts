@@ -156,6 +156,26 @@ function press(input: HTMLInputElement, key: string): void {
 afterEach(() => document.body.replaceChildren());
 
 describe("Everyday Quick Boost from the Lovelace card", () => {
+  it.each(["Apply", "Discard"] as const)("keeps only the thermostat and draft controls interactive until %s", async action => {
+    const mock = fixture();
+    const { card, view } = await mount(mock, { ...quicker, everyday_logo_opens_panel: true });
+    const covered = [".thermostat-details", ".timeline", ".next", ".velair-panel-shortcut"].map(selector => required(view, selector));
+    const layout = required<HTMLElement>(view, ".content");
+    expect(covered.every(element => !element.hasAttribute("inert"))).toBe(true);
+
+    click(view, increase);
+    await settle(card);
+    expect(covered.every(element => element.hasAttribute("inert"))).toBe(true);
+    expect(required(view, increase).closest("[inert]")).toBeNull();
+    expect(button(view, action).closest("[inert]")).toBeNull();
+
+    button(view, action).click();
+    await vi.waitFor(() => expect(view.querySelector(".quick-boost")).toBeNull());
+    expect(covered.every(element => !element.hasAttribute("inert"))).toBe(true);
+    expect(layout.hasAttribute("data-quick-boost")).toBe(false);
+    expect(layout.style.getPropertyValue("--quick-boost-height")).toBe("");
+  });
+
   it("takes repeated heating target edits and applies exact typed minutes only when confirmed", async () => {
     const mock = fixture();
     const { card, view } = await mount(mock, { ...quicker, everyday_boost_from_temperature_buttons: true });
@@ -223,7 +243,7 @@ describe("Everyday Quick Boost from the Lovelace card", () => {
     expect(mock.callService).not.toHaveBeenCalled();
   });
 
-  it("clears the draft on thermostat change and Discard, then applies the cooling target", async () => {
+  it("restores the draft on return until Discard, then applies only the cooling target", async () => {
     const mock = fixture();
     const { card, view } = await mount(mock, { ...quicker, entities: [office, studio] });
     click(view, increase);
@@ -236,12 +256,8 @@ describe("Everyday Quick Boost from the Lovelace card", () => {
     expect(optionalDurationField(view)).toBeNull();
     button(required(view, ".thermostat-tabs"), "Office").click();
     await settle(card);
-    expect(setpoint(view)).toContain("22");
-    expect(setpoint(view)).not.toContain("22.5");
-    expect(optionalDurationField(view)).toBeNull();
-
-    click(view, increase);
-    await settle(card);
+    expect(setpoint(view)).toContain("22.5");
+    expect(durationValues(view)).toEqual(["1", "27"]);
     button(view, "Discard").click();
     await settle(card);
     expect(setpoint(view)).toContain("22");
@@ -354,7 +370,7 @@ describe("Everyday Quick Boost from the Lovelace card", () => {
     });
   });
 
-  it("starts the command menu's existing modal workflow with a fresh target and duration", async () => {
+  it("initializes the advanced form from the pending timer and replaces it on submit", async () => {
     const mock = fixture();
     const { card, view } = await mount(mock, quicker);
     click(view, increase);
@@ -366,14 +382,14 @@ describe("Everyday Quick Boost from the Lovelace card", () => {
     required<HTMLElement>(commands, "summary").click();
     click(commands, 'button[data-value="boost"]');
     await settle(card);
-    expect(optionalDurationField(view)).toBeNull();
     const modal = required(view, 'dialog[open][data-page="boost"]');
-    expect(required<HTMLInputElement>(modal, 'input[aria-label="Target temperature"]').value).toBe("22");
+    expect(required<HTMLInputElement>(modal, 'input[aria-label="Target temperature"]').value).toBe("22.5");
+    expect(required<HTMLInputElement>(modal, "#duration-amount").value).toBe("83");
     expect(mock.callService).not.toHaveBeenCalled();
     click(modal, 'button[type="submit"]');
-    await settle(card);
+    await vi.waitFor(() => expect(optionalDurationField(view)).toBeNull());
     expect(mock.callService).toHaveBeenCalledExactlyOnceWith("velair", "boost", {
-      entity_id: office, temperature: 22, hvac_mode: "heat", duration_minutes: 60,
+      entity_id: office, temperature: 22.5, hvac_mode: "heat", duration_minutes: 83,
     });
   });
 
@@ -459,6 +475,50 @@ describe("Everyday Quick Boost from the Lovelace card", () => {
 });
 
 describe("Everyday Quick Boost duration boundaries", () => {
+  it("uses only positive slider stops with a legacy zero minimum and keeps the final partial step", async () => {
+    const mock = fixture();
+    const { card, view } = await mount(mock, {
+      ...quicker, everyday_quick_boost: { min_minutes: 0, max_minutes: 45, step_minutes: 10, initial_minutes: 7 },
+    });
+    click(view, increase);
+    await settle(card);
+    const slider = required<HTMLInputElement>(view, 'input[type="range"]');
+    expect(durationValues(view)).toEqual(["0", "7"]);
+    expect(slider.max).toBe("4");
+    for (const [index, expected] of [10, 20, 30, 40, 45].entries()) {
+      write(slider, String(index));
+      await settle(card);
+      expect(durationValues(view)).toEqual(["0", String(expected)]);
+      expect(button(view, "Apply").disabled).toBe(false);
+    }
+  });
+
+  it("only reports a temporary zero after leaving the fields and allows exact one-minute timers", async () => {
+    const mock = fixture();
+    const { card, view } = await mount(mock, quicker);
+    click(view, increase);
+    await settle(card);
+    const hours = durationField(view, "hours");
+    const minutes = durationField(view);
+    hours.focus();
+    write(hours, "0");
+    minutes.focus();
+    await settle(card);
+    expect(button(view, "Apply").disabled).toBe(true);
+    expect(view.querySelector("#quick-boost-duration-error")).toBeNull();
+    minutes.blur();
+    await settle(card);
+    expect(required(view, "#quick-boost-duration-error").textContent).toContain("at least 1 min");
+    write(minutes, "1");
+    await settle(card);
+    minutes.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+    await settle(card);
+    expect(durationValues(view)).toEqual(["0", "1"]);
+    button(view, "Apply").click();
+    await settle(card);
+    expect(mock.callService).toHaveBeenCalledExactlyOnceWith("velair", "boost", expect.objectContaining({ duration_minutes: 1 }));
+  });
+
   it("blocks malformed text, zero and values beyond either configured bound", async () => {
     const mock = fixture();
     const { card, view } = await mount(mock, {
@@ -572,7 +632,7 @@ describe("Everyday Quick Boost editor", () => {
     document.body.append(editor);
     await editor.updateComplete;
     const view = editor.shadowRoot!;
-    const buttons = required(view, '[data-everyday-section="temperature-buttons"]');
+    const buttons = required(view, '[data-everyday-section="controls"]');
     required<HTMLElement>(buttons, "summary").click();
     await editor.updateComplete;
     return { editor, view };
@@ -595,7 +655,9 @@ describe("Everyday Quick Boost editor", () => {
 
     const minuteField = (root: ShadowRoot, name: string) => required<HTMLInputElement>(root, `input[name="${name}"]`);
     const names = ["min_minutes", "max_minutes", "step_minutes"];
-    expect(names.map(name => minuteField(view, name).value)).toEqual(["0", "240", "10"]);
+    expect(names.map(name => minuteField(view, name).value)).toEqual(["", "240", "10"]);
+    expect(minuteField(view, "min_minutes").placeholder).toBe("Automatic");
+    expect(minuteField(view, "min_minutes").min).toBe("1");
     for (const [name, value] of [["min_minutes", "7"], ["max_minutes", "94"], ["step_minutes", "13"]]) {
       write(minuteField(view, name), value, "change");
       await editor.updateComplete;
@@ -615,14 +677,24 @@ describe("Everyday Quick Boost editor", () => {
     const reloaded = await editorFor(mock, saved);
     const separate = await editorFor(mock, config(quicker));
     expect(names.map(name => minuteField(reloaded.view, name).value)).toEqual(["7", "94", "13"]);
-    expect(names.map(name => minuteField(separate.view, name).value)).toEqual(["0", "240", "10"]);
+    expect(names.map(name => minuteField(separate.view, name).value)).toEqual(["", "240", "10"]);
     const zeroChange = vi.fn<(event: Event) => void>();
     separate.editor.addEventListener("config-changed", zeroChange);
     write(minuteField(separate.view, "max_minutes"), "0", "change");
     await separate.editor.updateComplete;
-    expect(zeroChange).toHaveBeenCalledOnce();
-    expect((zeroChange.mock.lastCall?.[0] as CustomEvent<{ config: VelairCardConfig }>).detail.config
-      .everyday_quick_boost).toEqual({ min_minutes: 0, max_minutes: 0, step_minutes: 10 });
+    expect(zeroChange).not.toHaveBeenCalled();
+    expect(minuteField(separate.view, "max_minutes").value).toBe("240");
+    const minimum = minuteField(view, "min_minutes");
+    write(minimum, "0", "input");
+    expect(minimum.value).toBe("7");
+    write(minimum, "0", "change");
+    expect(minimum.value).toBe("7");
+    expect(onChanged).not.toHaveBeenCalled();
+    write(minimum, "", "change");
+    await editor.updateComplete;
+    expect((onChanged.mock.lastCall?.[0] as CustomEvent<{ config: VelairCardConfig }>).detail.config
+      .everyday_quick_boost).toEqual({ min_minutes: 0, max_minutes: 94, step_minutes: 13 });
+    expect(required(view, "#quick-boost-bounds-help").textContent).toContain("13 min");
     expect(mock.callService).not.toHaveBeenCalled();
   });
 });

@@ -156,6 +156,14 @@ afterEach(() => {
 });
 
 describe("Everyday climate customization acceptance", () => {
+  it("opens a card with only a saved thermostat order at the summary list", async () => {
+    const ui = await mountEditor(fixture(), { zone_order: [heatPump, radiator] });
+    expect(ui.root.querySelectorAll("[data-everyday-section]")).toHaveLength(5);
+    expect(ui.root.querySelector("[data-everyday-section][open]")).toBeNull();
+    find(ui.root, '[data-everyday-section="thermostats"] summary').click();
+    expect(ui.saved.zone_order).toEqual([heatPump, radiator]);
+  });
+
   it("uses the footer logo as a panel shortcut only when enabled in the card editor", async () => {
     const mock = fixture();
     const ui = await mountEditor(mock, { selected_entity: radiator, everyday_actions: [] });
@@ -211,27 +219,22 @@ describe("Everyday climate customization acceptance", () => {
       return find<HTMLInputElement>(row!, 'input[type="checkbox"]');
     };
     const groups = [...ui.root.querySelectorAll<HTMLDetailsElement>(".climate-card-options > details")];
-    expect(groups.map(group => words(find(group, "summary")))).toEqual([
-      "Thermostats in this card",
-      "Temperature, humidity and Comfort",
-      "Status indicators",
-      "Windows and doors",
-      "Thermostat mode",
-      "Temperature buttons (+ and −)",
-      "Controls menu",
-      "Timeline and next event",
-      "Appearance and footer",
+    expect(groups.map(group => words(find(group, "summary .section-label")))).toEqual([
+      "Thermostats in this card", "Controls and behavior", "Information and indicators", "Schedule", "Appearance",
     ]);
-    expect(groups.filter(group => group.open)).toEqual([groups[0]]);
+    expect(groups.filter(group => group.open)).toHaveLength(0);
+    find(groups[0], "summary").click();
     expect(groups[0].querySelector(".zone-list")).not.toBeNull();
-    expect(groups[1].querySelector('select[name="everyday_humidity_entities"]')).not.toBeNull();
+    expect(groups[1].querySelector('select[name="everyday_mode_control"]')).not.toBeNull();
+    expect(groups[1].querySelector('select[name="everyday_temperature_buttons"]')).not.toBeNull();
+    expect(groups[1].querySelector('[data-action="boost"]')).not.toBeNull();
+    expect(groups[2].querySelector('select[name="everyday_humidity_entities"]')).not.toBeNull();
     expect(groups[2].querySelector('input[name="everyday_show_diagnostics"]')).not.toBeNull();
-    expect(groups[3].querySelector('select[name="everyday_window_display"]')).not.toBeNull();
-    expect(groups[4].querySelector('select[name="everyday_mode_control"]')).not.toBeNull();
-    expect(groups[5].querySelector('select[name="everyday_temperature_buttons"]')).not.toBeNull();
-    expect(groups[6].querySelector('[data-action="boost"]')).not.toBeNull();
-    expect(groups[7].querySelector('select[name="everyday_timeline_color_mode"]')).not.toBeNull();
-    expect(groups[8].querySelector('input[name="everyday_animate_background"]')).not.toBeNull();
+    expect(groups[2].querySelector('select[name="everyday_window_display"]')).not.toBeNull();
+    expect(groups[2].querySelector('button[data-item="temperature"]')).not.toBeNull();
+    expect(groups[2].querySelector('[data-item="mode"]')).toBeNull();
+    expect(groups[3].querySelector('select[name="everyday_timeline_color_mode"]')).not.toBeNull();
+    expect(groups[4].querySelector('input[name="everyday_animate_background"]')).not.toBeNull();
     expect(ui.root.querySelector(layout)).toBeNull();
     expect(words(ui.root)).not.toContain("Workshop thermostat");
     const single = mountCard(mock, ui.saved);
@@ -264,11 +267,12 @@ describe("Everyday climate customization acceptance", () => {
     const alias = aliasField(heatPump);
     changeValue(alias, "  Loft  ");
     await ui.editor.updateComplete;
-    const visibility = [groups[1], groups[2], groups[7]]
+    const visibility = ["information", "timeline"]
+      .map(section => find(ui.root, `[data-everyday-section="${section}"]`))
       .flatMap(group => [...group.querySelectorAll<HTMLInputElement>('input[name^="everyday_show_"]')]);
     expect(visibility).toHaveLength(10);
     expect(visibility.every(control => control.checked)).toBe(true);
-    const readings = groups[1];
+    const readings = groups[2];
     find(readings, "summary").click();
     find<HTMLInputElement>(readings, 'input[name="everyday_show_humidity"]').click();
     await ui.editor.updateComplete;
@@ -379,7 +383,7 @@ describe("Everyday climate customization acceptance", () => {
     expect(mock.callService).not.toHaveBeenCalled();
   });
 
-  it("saves mode exclusions per thermostat and keeps them when switching to Show only", async () => {
+  it("saves mode exclusions per thermostat and keeps them when switching to View only", async () => {
     const mock = fixture();
     const ui = await mountEditor(mock);
     const controls = 'select[name="everyday_mode_control"]';
@@ -392,9 +396,9 @@ describe("Everyday climate customization acceptance", () => {
     expect(ui.saved.everyday_excluded_hvac_modes).toEqual({ [heatPump]: ["cool"] });
     expect(find<HTMLInputElement>(ui.root, option(radiator, "heat")).checked).toBe(true);
 
-    changeValue(find<HTMLSelectElement>(ui.root, controls), "show");
+    changeValue(find<HTMLSelectElement>(ui.root, controls), "view");
     await ui.editor.updateComplete;
-    expect(ui.saved.everyday_mode_control).toBe("show");
+    expect(ui.saved.everyday_mode_control).toBe("view");
     expect(ui.saved.everyday_excluded_hvac_modes).toEqual({ [heatPump]: ["cool"] });
     expect(ui.root.querySelector('input[name="everyday_hvac_mode"]')).toBeNull();
 
@@ -430,8 +434,7 @@ describe("Everyday climate customization acceptance", () => {
     const boost = find(actions, '.climate-card-action-editor[data-action="boost"]');
     expect(boost.querySelector(".climate-card-action-disclosure")).toBeNull();
     const selector = 'select[name="everyday_temperature_buttons"]';
-    const buttons = find(ui.root, '[data-everyday-section="temperature-buttons"]');
-    find(buttons, "summary").click();
+    const buttons = find(ui.root, '[data-everyday-group="temperature-buttons"]');
     const shortcut = find<HTMLSelectElement>(buttons, selector);
     expect(actions.querySelector(selector)).toBeNull();
     expect(shortcut.value).toBe("boost");

@@ -148,8 +148,39 @@ def _validate_temperature_target_data(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def _validate_adjustment_guard(data: dict[str, Any]) -> None:
+    """Validate mutually exclusive version tokens before acquiring the zone lock."""
+    if "expected_boost_start" in data and "expected_manual_start" in data:
+        raise vol.Invalid("Only one adjustment start can be specified")
+    for key in ("expected_boost_start", "expected_manual_start"):
+        if key not in data or (key == "expected_boost_start" and data[key] == "none"):
+            continue
+        try:
+            if datetime.fromisoformat(data[key]).tzinfo is None:
+                raise ValueError
+        except (ValueError, TypeError) as err:
+            raise vol.Invalid(f"{key} must be a timestamp with time zone") from err
+
+
+def _validate_manual_adjustment_data(data: dict[str, Any]) -> dict[str, Any]:
+    """Entity alone keeps the saved policy. A guarded target lasts until resumed."""
+    if set(data) == {ATTR_ENTITY_ID}:
+        return data
+    _validate_adjustment_guard(data)
+    if not data.get(ATTR_HVAC_MODE) or data[ATTR_HVAC_MODE] == "off":
+        raise vol.Invalid("An explicit target requires an active HVAC mode")
+    if "expected_boost_start" not in data and "expected_manual_start" not in data:
+        raise vol.Invalid("An explicit target requires an adjustment start guard")
+    return _validate_temperature_target_data(data)
+
+
 def _validate_boost_target_data(data: dict[str, Any]) -> dict[str, Any]:
     """Accept one absolute target or a finite, signed live-setpoint offset."""
+    _validate_adjustment_guard(data)
+    if data.get("expected_boost_start", "none") == "none" and ATTR_DURATION_MINUTES not in data:
+        raise vol.Invalid("duration_minutes is required when starting a Boost")
+    if "expected_manual_start" in data and "temperature_offset" in data:
+        raise vol.Invalid("Changing Manual adjustment to Boost requires an absolute target")
     if "temperature_offset" not in data:
         return _validate_temperature_target_data(data)
     if any(key in data for key in (
@@ -244,7 +275,9 @@ BOOST_SCHEMA = vol.All(
         vol.Optional(ATTR_TARGET_TEMP_LOW): vol.Coerce(float),
         vol.Optional(ATTR_TARGET_TEMP_HIGH): vol.Coerce(float),
         vol.Optional("temperature_offset"): lambda value: value,
-        vol.Required(ATTR_DURATION_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Optional(ATTR_DURATION_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Optional("expected_boost_start"): str,
+        vol.Optional("expected_manual_start"): str,
         vol.Optional(ATTR_HVAC_MODE): vol.In(HVAC_MODE_OPTIONS),
         vol.Optional(ATTR_FAN_MODE): cv.string,
         vol.Optional(ATTR_PRESET_MODE): cv.string,
@@ -359,9 +392,17 @@ RESUME_AUTOMATIC_CONTROL_SCHEMA = vol.Schema(
     {vol.Required(ATTR_ENTITY_ID): cv.entity_id}
 )
 
-ENTER_MANUAL_ADJUSTMENT_SCHEMA = vol.Schema(
-    {vol.Required(ATTR_ENTITY_ID): cv.entity_id},
-    extra=vol.PREVENT_EXTRA,
+ENTER_MANUAL_ADJUSTMENT_SCHEMA = vol.All(
+    vol.Schema({
+        vol.Required(ATTR_ENTITY_ID): cv.entity_id,
+        vol.Optional(ATTR_TEMPERATURE): vol.Coerce(float),
+        vol.Optional(ATTR_TARGET_TEMP_LOW): vol.Coerce(float),
+        vol.Optional(ATTR_TARGET_TEMP_HIGH): vol.Coerce(float),
+        vol.Optional(ATTR_HVAC_MODE): vol.In(HVAC_MODE_OPTIONS),
+        vol.Optional("expected_boost_start"): str,
+        vol.Optional("expected_manual_start"): str,
+    }, extra=vol.PREVENT_EXTRA),
+    _validate_manual_adjustment_data,
 )
 
 
@@ -559,19 +600,14 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         scheduler = _get_scheduler(hass)
         entity_id = call.data[ATTR_ENTITY_ID]
         _ensure_managed_entity(scheduler, entity_id)
-        paused_until = (
-            datetime.now(UTC) + timedelta(minutes=call.data[ATTR_DURATION_MINUTES])
-        ).isoformat()
+        duration = call.data.get(ATTR_DURATION_MINUTES)
+        until = (datetime.now(UTC) + timedelta(minutes=duration)).isoformat() if duration is not None else None
 
         try:
-            relative_kwargs = (
-                {"temperature_offset": call.data["temperature_offset"]}
-                if "temperature_offset" in call.data else {}
-            )
             await scheduler.async_set_zone_boost(
                 entity_id,
                 call.data.get(ATTR_TEMPERATURE),
-                paused_until,
+                until,
                 call.data.get(ATTR_HVAC_MODE),
                 target_temp_low=call.data.get(ATTR_TARGET_TEMP_LOW),
                 target_temp_high=call.data.get(ATTR_TARGET_TEMP_HIGH),
@@ -580,7 +616,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 preset_mode=call.data.get(ATTR_PRESET_MODE),
                 swing_mode=call.data.get(ATTR_SWING_MODE),
                 swing_horizontal_mode=call.data.get(ATTR_SWING_HORIZONTAL_MODE),
-                **relative_kwargs,
+                **{key: call.data[key] for key in (
+                    "temperature_offset", "expected_boost_start", "expected_manual_start",
+                ) if key in call.data},
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
@@ -736,7 +774,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         entity_id = call.data[ATTR_ENTITY_ID]
         _ensure_managed_entity(scheduler, entity_id)
         try:
-            await scheduler.async_enter_manual_adjustment(entity_id)
+            await scheduler.async_enter_manual_adjustment(
+                entity_id, **{key: value for key, value in call.data.items() if key != ATTR_ENTITY_ID},
+            )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
 

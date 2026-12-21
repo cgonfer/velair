@@ -283,11 +283,12 @@ describe("Everyday climate timeline independent acceptance", () => {
       everyday_timeline_labels: "temperature",
       everyday_timeline_temperature_colors: { ...colors, ranges: [{ max: 18, color: palette[0] }, { max: 18, color: palette[1] }, { max: null, color: palette[2] }] },
     });
-    expect(appliedBases(view)).toEqual([null]);
+    // Both visible parts of the same block retain its color on either side of the pause.
+    expect(appliedBases(view)).toEqual([null, null]);
     expect(graphicLabels(view)[0]).toMatch(/20\s*°C/);
     card.setConfig(configFor({ everyday_timeline_temperature_colors: colors, everyday_timeline_labels: "temperature" }));
     await settled(card);
-    expect(appliedBases(view)).toEqual([palette[1]]);
+    expect(appliedBases(view)).toEqual([palette[1], palette[1]]);
     const pause = find(view, ".overview-timeline-pause");
     expect(words(pause)).toMatch(/pause/i);
     expect(pause.getAttribute("style")).not.toMatch(/#[\da-f]{6}/i);

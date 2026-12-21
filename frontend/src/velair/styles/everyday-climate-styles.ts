@@ -1,12 +1,19 @@
 import { css } from "lit";
+import { compactCommandHeight, touchCommandHeight } from "./base-styles";
+import { quickBoostDurationStyles } from "../views/quick-boost-duration";
+import { quickBoostSliderStyles } from "../views/quick-boost-slider";
+import { everydayAvailabilityStyles } from "./everyday-availability-styles";
 
 export const everydayClimateStyles = css`
+  ${everydayAvailabilityStyles}
   :host {
     display: block;
     color: var(--primary-text-color);
   }
 
   .everyday {
+    --compact-button-height: ${compactCommandHeight};
+    --choice-height: 36px;
     --surface: var(--ha-card-background, var(--card-background-color, white));
     --soft-surface: color-mix(in srgb, var(--secondary-text-color) 11%, var(--surface));
     --line: color-mix(in srgb, var(--secondary-text-color) 20%, transparent);
@@ -31,12 +38,29 @@ export const everydayClimateStyles = css`
   :is(.everyday, .thermostat-preview)[data-halo="idle"] { --halo: color-mix(in srgb, var(--secondary-text-color) 13%, transparent); }
   :is(.everyday, .thermostat-preview)[data-preparing] { --halo-edge: color-mix(in srgb, var(--violet) 28%, transparent); }
   :is(.everyday, .thermostat-preview)[data-override="pause"] {
-    --halo: color-mix(in srgb, var(--gold) 20%, transparent);
-    --halo-edge: color-mix(in srgb, var(--gold) 10%, transparent);
+    --halo: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+    --halo-edge: transparent;
   }
 
   .content { padding: 13px clamp(12px, 4cqi, 20px) 5px; }
+  .content[data-offline] {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-block-size: var(--everyday-min-height);
+  }
+  .content[data-offline] .thermostat-viewport { display: grid; flex: 1; }
+  .content[data-offline] .everyday-status { height: 100%; }
   .content[data-thermostat-swipe] > :is(.thermostat-viewport, .next) { touch-action: pan-y pinch-zoom; }
+  .content[data-quick-boost] {
+    position: relative;
+    box-sizing: border-box;
+    min-block-size: calc(var(--quick-boost-height, 0px) + 14px);
+  }
+  .content[data-quick-boost] :is(.thermostat-details, .timeline, .next, .velair-watermark, .velair-panel-shortcut)[inert] {
+    visibility: hidden;
+    opacity: 0;
+  }
   button, select, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :is(button, select, input):disabled { cursor: default; opacity: .48; }
@@ -59,7 +83,7 @@ export const everydayClimateStyles = css`
   .thermostat-tabs [data-thermostat] {
     box-sizing: border-box;
     max-width: 100%;
-    min-height: 36px;
+    min-height: var(--choice-height);
     padding: 6px 10px;
     overflow-wrap: anywhere;
     color: var(--primary-text-color);
@@ -143,7 +167,7 @@ export const everydayClimateStyles = css`
   .thermostat-scroll-arrow {
     display: none;
     place-items: center;
-    min-height: 36px;
+    min-height: var(--choice-height);
     padding: 0;
     border: 0;
     border-radius: 8px;
@@ -172,6 +196,7 @@ export const everydayClimateStyles = css`
 
   .thermostat-viewport { position: relative; margin-top: clamp(14px, 3cqi, 18px); }
   .thermostat { --reading-size: max(15px, 1rem); }
+  .thermostat:has(> .quick-boost) { position: relative; }
   .thermostat-preview {
     --halo: transparent;
     --halo-edge: transparent;
@@ -233,7 +258,7 @@ export const everydayClimateStyles = css`
   }
   .target-range .target-stepper { flex: 1 1 190px; width: auto; gap: 4px; }
   .target-range .setpoint strong { font-size: clamp(22px, 6.6cqi, 29px); }
-  .target-range .step { width: 36px; min-height: 40px; font-size: 24px; }
+  .target-range .step { width: var(--choice-height); font-size: 24px; }
   .setpoint { min-width: 0; padding-block: 4px; }
   .setpoint strong {
     display: block;
@@ -247,8 +272,34 @@ export const everydayClimateStyles = css`
   .setpoint small { color: var(--secondary-text-color); }
   .setpoint strong span { font-size: .43em; font-weight: 600; letter-spacing: -.025em; margin-inline-start: .17em; }
   .target-surface[data-quick-boost] .setpoint strong { color: var(--gold); }
+  button.setpoint {
+    position: relative;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    padding-inline: 0;
+    min-height: 44px;
+  }
+  .quick-boost-slot { display: flow-root; overflow: clip; }
+  .quick-boost-slot .quick-boost { position: static; margin-block: 14px 0; }
+  .quick-boost-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    padding-block: 4px;
+    gap: 2px 7px;
+  }
+  .quick-boost-summary .quick-boost-actions { margin-inline-start: 0; }
+  .quick-boost-summary .override-chip::before { inset-block: 0; }
+  .quick-boost-summary .override-chip:only-child::before { inset-block: calc((var(--compact-button-height) - 34px) / 2); }
+  .thermostat-information { display: flow-root; }
+  .quick-boost-pending:focus-visible { outline-offset: -3px; }
 
   .quick-boost {
+    position: absolute;
+    inset-inline: 0;
+    z-index: 3;
     display: grid;
     gap: 7px;
     box-sizing: border-box;
@@ -276,49 +327,7 @@ export const everydayClimateStyles = css`
     color: var(--gold);
     background: color-mix(in srgb, var(--gold) 14%, var(--surface));
   }
-  .quick-boost-duration {
-    display: inline-flex;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--secondary-text-color);
-  }
-  .quick-boost-duration:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .quick-boost-duration[data-invalid] { border-color: var(--red); }
-  .quick-boost-duration label {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    box-sizing: border-box;
-    min-width: 44px;
-    padding-inline: 5px 8px;
-    position: relative;
-    font-size: .75rem;
-    line-height: 1.15;
-  }
-  .quick-boost-duration label + label::before {
-    content: "";
-    position: absolute;
-    inset-block: 11px;
-    inset-inline-start: 0;
-    border-inline-start: 1px solid var(--line);
-  }
-  .quick-boost-duration input {
-    box-sizing: border-box;
-    width: 2.5ch;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: var(--gold);
-    font-size: max(16px, 1rem);
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-  }
-  .quick-boost-duration input[name="quick-boost-hours"] { width: 3.2ch; }
-  .quick-boost-duration input:focus-visible { outline-offset: -3px; }
+  ${quickBoostDurationStyles}
   .quick-boost-range {
     appearance: none;
     display: block;
@@ -332,6 +341,7 @@ export const everydayClimateStyles = css`
     --quick-boost-track: linear-gradient(var(--quick-boost-direction), var(--gold) var(--quick-boost-progress), var(--line) 0);
   }
   .quick-boost-range:dir(rtl) { --quick-boost-direction: to left; }
+  .quick-boost-range:active { outline: none; }
   .quick-boost-range::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: var(--quick-boost-track); }
   .quick-boost-range::-moz-range-track { height: 5px; border-radius: 99px; background: var(--quick-boost-track); }
   .quick-boost-range::-webkit-slider-thumb {
@@ -347,23 +357,67 @@ export const everydayClimateStyles = css`
   .quick-boost-limits { display: flex; justify-content: space-between; }
   .quick-boost-limits, .quick-boost-end, .quick-boost .field-error { font-size: .72rem; }
   .quick-boost-limits, .quick-boost-end { color: var(--secondary-text-color); }
+  ${quickBoostSliderStyles}
   .quick-boost-footer, .quick-boost-actions { flex-wrap: wrap; }
   .quick-boost-actions { margin-inline-start: auto; }
-  .quick-boost-actions button {
-    min-height: 44px;
-    padding: 4px 10px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--soft-surface);
+  .quick-boost-result {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--compact-button-height);
     font-size: .77rem;
     font-weight: 600;
+    color: var(--green);
+    --mdc-icon-size: 15px;
+  }
+  .quick-boost-result:empty { display: none; }
+  .quick-boost-footer { min-height: var(--compact-button-height); }
+  .quick-boost-undo { display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+  .quick-boost-progress {
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    padding: 2px;
+    box-sizing: border-box;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: conic-gradient(var(--gold) var(--sweep, 100%), var(--line) 0);
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
+  }
+  .quick-boost-progress span {
+    min-width: 14px;
+    min-height: 14px;
+    padding-inline: 1px;
+    box-sizing: border-box;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: var(--soft-surface);
+    border-radius: inherit;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .quick-boost-progress { background: var(--gold); }
+  }
+  :is(.quick-boost-actions, .form-actions) button {
+    box-sizing: border-box;
+    min-height: var(--compact-button-height);
+    padding: 4px 10px;
+    border-radius: 8px;
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  .quick-boost-actions button {
+    border: 1px solid var(--line);
+    background: var(--soft-surface);
+    font-size: .77rem;
   }
   .quick-boost-actions button.quick-boost-apply {
     border-color: color-mix(in srgb, var(--accent) 41%, var(--surface));
     background: color-mix(in srgb, var(--accent) 27%, var(--surface));
   }
   .step {
-    width: clamp(44px, 12cqi, 56px);
+    width: 44px;
     aspect-ratio: 1;
     padding: 0;
     border: 0;
@@ -382,7 +436,7 @@ export const everydayClimateStyles = css`
   }
   .step[data-policy-lock] { opacity: .63; }
   .inline-help-tooltip { z-index: 10; }
-  :is(.step-help, .measurements, .mode, [data-window-indicator]) .inline-help-tooltip {
+  :is(.step-help, .measurements, .information-row, .mode, [data-window-indicator]) .inline-help-tooltip {
     border-color: var(--line);
     border-radius: 9px;
     background: var(--surface);
@@ -392,7 +446,7 @@ export const everydayClimateStyles = css`
     text-align: start;
     box-shadow: 0 5px 16px rgb(0 0 0 / 22%);
   }
-  .measurements {
+  .measurements, .information-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -403,6 +457,7 @@ export const everydayClimateStyles = css`
     font-size: var(--reading-size);
     line-height: 1.25;
   }
+  .information-row + .information-row { margin-top: 2px; }
   .measurement {
     display: inline-flex;
     align-items: center;
@@ -410,8 +465,8 @@ export const everydayClimateStyles = css`
     padding-inline: clamp(7px, 2.4cqi, 12px);
     white-space: nowrap;
   }
-  .measurement + .measurement { position: relative; }
-  .measurement + .measurement::before {
+  :is(.measurement, .comfort-help + .inline-help-tooltip) + .measurement { position: relative; }
+  :is(.measurement, .comfort-help + .inline-help-tooltip) + .measurement::before {
     content: "";
     position: absolute;
     inset-inline-start: 0;
@@ -455,19 +510,18 @@ export const everydayClimateStyles = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: var(--compact-button-height);
     border: 0;
     border-radius: 999px;
     color: var(--tone);
     background: transparent;
     isolation: isolate;
   }
-  .indicator-button { width: 40px; padding: 0; cursor: help; }
-  .indicators .indicator-button { font-size: var(--reading-size); }
+  .indicator-button { width: var(--compact-button-height); padding: 0; cursor: help; }
+  :is(.indicators, .measurements, .information-row) .indicator-button { font-size: var(--reading-size); }
   [data-window-indicator] .indicator-button {
     width: auto;
     min-width: 44px;
-    min-height: 44px;
     padding-inline: 7px;
     gap: 5px;
     font-weight: 600;
@@ -489,7 +543,8 @@ export const everydayClimateStyles = css`
     background: color-mix(in srgb, var(--tone) 24%, var(--surface));
   }
   :is(.indicator-button, .comfort-help)[data-tone="good"] { --tone: var(--green); }
-  :is(.indicator-button, .comfort-help)[data-tone="warning"], :is(.override, .next, .override-chip)[data-kind="pause"] { --tone: var(--gold); }
+  :is(.indicator-button, .comfort-help)[data-tone="warning"] { --tone: var(--gold); }
+  :is(.override, .override-chip)[data-kind="pause"] { --tone: var(--secondary-text-color); }
   :is(.indicator-button, .comfort-help)[data-tone="bad"] { --tone: var(--red); }
   :is(.indicator-button, .comfort-help)[data-tone="muted"] { --tone: var(--secondary-text-color); }
   .indicator-button[data-tone="preparing"] { --tone: var(--violet); }
@@ -497,8 +552,9 @@ export const everydayClimateStyles = css`
   .indicator-button[data-tone="cool"] { --tone: var(--cool); }
   .override { gap: 5px; padding: 0 9px; font-size: .76rem; }
   .override::before { inset-inline: 0; inset-block: 7px; }
-  :is(.override, .next, .override-chip)[data-kind="boost"] { --tone: var(--gold); }
-  .everyday[data-boost-cooling] :is(.override, .next, .override-chip)[data-kind="boost"] { --tone: var(--cool); }
+  :is(.override, .override-chip)[data-kind="pending"] { --tone: var(--gold); }
+  :is(.override, .override-chip)[data-kind="boost"] { --tone: var(--gold); }
+  .everyday[data-boost-cooling] :is(.override, .override-chip)[data-kind="boost"] { --tone: var(--cool); }
 
   .override-chip {
     display: inline-flex;
@@ -512,7 +568,7 @@ export const everydayClimateStyles = css`
   .override-chip::before, .override-action::before {
     content: "";
     position: absolute;
-    inset: 7px 0;
+    inset: calc((var(--compact-button-height) - 26px) / 2) 0;
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
@@ -521,18 +577,20 @@ export const everydayClimateStyles = css`
   .override-chip .override {
     min-width: 0;
     padding-inline: 11px 9px;
+  }
+  .override-chip .override:not(:only-child) {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
-  .override-chip .override :is(strong, span) { min-width: 0; overflow-wrap: anywhere; }
+  :is(.override-chip, .information-row) .override :is(strong, span) { min-width: 0; overflow-wrap: anywhere; }
   .override-chip .override::before { background: transparent; }
   .override-action {
-    --action-tone: var(--accent);
+    --action-tone: var(--red);
     position: relative;
     display: grid;
     place-items: center;
-    flex: 0 0 44px;
-    min-height: 44px;
+    flex: 0 0 var(--compact-button-height);
+    min-height: var(--compact-button-height);
     padding: 0;
     border: 0;
     border-start-end-radius: 999px;
@@ -540,19 +598,20 @@ export const everydayClimateStyles = css`
     color: var(--action-tone);
     background: transparent;
   }
-  .override-chip[data-kind="boost"] .override-action { --action-tone: var(--red); }
+  .override-chip[data-kind="manual"], .override-chip[data-kind="manual"] .override { --tone: var(--gold); }
   .override-action::before {
     border-inline-start: 1px solid color-mix(in srgb, var(--action-tone) 34%, var(--surface));
     background: color-mix(in srgb, var(--action-tone) 15%, var(--surface));
   }
   .override-action:hover:not(:disabled)::before { background: color-mix(in srgb, var(--action-tone) 23%, var(--surface)); }
   .override-action::after { content: ""; width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
-  .override-chip[data-kind="pause"] .override-action::after {
-    height: 12px;
-    border-radius: 0;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-  }
 
+  .thermostat-notice {
+    display: block;
+    margin-top: 6px;
+    color: var(--secondary-text-color);
+    overflow-wrap: anywhere;
+  }
   .thermostat-controls {
     --controls-padding: 5px;
     --controls-highlight: color-mix(in srgb, var(--secondary-text-color) 7%, transparent);
@@ -566,12 +625,13 @@ export const everydayClimateStyles = css`
     box-sizing: border-box;
     width: fit-content;
     max-width: 100%;
-    min-height: 44px;
+    min-height: var(--compact-button-height);
     margin: 9px auto 0;
     padding-inline: var(--controls-padding);
     border-radius: 999px;
   }
-  .thermostat-controls[data-has-commands] {
+  .thermostat-controls[data-commands-only] { --controls-split: 0%; }
+  .thermostat-controls[data-has-commands]:not([data-commands-only]) {
     --controls-mode-share: .45;
     --controls-split: calc((100% - 2 * var(--controls-padding) - 1px) * var(--controls-mode-share) + var(--controls-padding) + .5px);
     width: min(100%, 246px);
@@ -582,7 +642,7 @@ export const everydayClimateStyles = css`
   .thermostat-controls:is([data-has-commands], :has(.mode[data-editable]))::before {
     content: "";
     position: absolute;
-    inset: 4px 0;
+    inset: calc((var(--compact-button-height) - ${compactCommandHeight}) / 2) 0;
     z-index: -1;
     border-radius: inherit;
     background: linear-gradient(var(--controls-highlight-direction),
@@ -606,7 +666,7 @@ export const everydayClimateStyles = css`
     flex-wrap: wrap;
     gap: 0 6px;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--compact-button-height);
     color: var(--secondary-text-color);
     font-size: .84rem;
     font-weight: 550;
@@ -616,7 +676,6 @@ export const everydayClimateStyles = css`
   .mode > span:not(.indicator) { min-width: 0; overflow-wrap: anywhere; }
   .mode .indicator-button {
     width: auto;
-    min-height: 44px;
     padding: 0;
     font-size: 16px;
   }
@@ -628,7 +687,7 @@ export const everydayClimateStyles = css`
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 38px;
+    min-height: var(--choice-height);
     list-style: none;
     border-radius: 8px;
     cursor: pointer;
@@ -644,7 +703,7 @@ export const everydayClimateStyles = css`
   .thermostat-controls :is(.choice-picker summary, .direct-command) {
     justify-content: center;
     box-sizing: border-box;
-    min-height: 44px;
+    min-height: var(--compact-button-height);
     padding-inline: 6px;
     border-radius: 999px;
     background: transparent;
@@ -662,7 +721,6 @@ export const everydayClimateStyles = css`
   }
   .choice-picker[data-in-dialog] summary {
     box-sizing: border-box;
-    min-height: 36px;
     border: 1px solid var(--line);
     padding: 5px 8px;
     background: var(--soft-surface);
@@ -751,7 +809,7 @@ export const everydayClimateStyles = css`
     grid-template-columns: minmax(0, 1fr) 16px;
     align-items: center;
     gap: 8px;
-    min-height: 38px;
+    min-height: var(--choice-height);
     padding: 5px 8px;
     overflow-wrap: anywhere;
   }
@@ -782,13 +840,51 @@ export const everydayClimateStyles = css`
   .timeline .overview-timeline-track { height: 29px; }
   .timeline .overview-timeline-now-line { z-index: 6; }
   .timeline .overview-timeline-block { padding-inline: 3px; }
+  .timeline .overview-timeline-block-main {
+    justify-content: center;
+    margin-left: var(--marker-left, 0%);
+    margin-right: var(--marker-right, 0%);
+  }
+  .timeline :is(.overview-timeline-boost, .overview-timeline-pause) {
+    min-width: 18px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .timeline .overview-timeline-boost:not([data-setpoint-color]) {
+    --timeline-handle: var(--gold);
+    background: color-mix(in srgb, var(--gold) 32%, var(--surface));
+    border: 1px solid var(--gold);
+    box-shadow: none;
+  }
+  .timeline .overview-timeline-boost:not([data-setpoint-color])::before,
+  .timeline .overview-timeline-boost:not([data-setpoint-color])::after { content: none; }
+  .timeline .overview-timeline-pause[data-kind="manual"] {
+    background: color-mix(in srgb, var(--gold) 15%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--gold) 68%, var(--surface));
+    color: color-mix(in srgb, var(--gold) 78%, var(--primary-text-color));
+  }
+  .timeline .overview-timeline-pause[data-kind="pause"] { border-style: dashed; }
+  .timeline .overview-timeline-pause ha-icon { color: currentColor; }
+  .timeline .overview-timeline-pause .overview-timeline-block-main > span { flex: none; }
+  /* Keep the icon on the only visible line. Labels wrap out of view independently. */
+  .timeline :is(.overview-timeline-boost, .overview-timeline-pause) .overview-timeline-block-main {
+    height: 13px;
+    --icon-gap: clamp(0px, 50% - 6.5px, 7px);
+    margin-left: max(var(--icon-gap), min(var(--marker-left, 0%), 100% - var(--icon-gap) - 13px));
+    margin-right: max(var(--icon-gap), min(var(--marker-right, 0%), 100% - var(--icon-gap) - 13px));
+    align-content: start;
+    justify-content: center;
+  }
+  .timeline .overview-timeline-boost .overview-timeline-boost-label { display: contents; }
+  .timeline .overview-timeline-boost-label::before { content: none; }
+  .timeline .overview-timeline-boost .overview-timeline-boost-label > small { margin-inline-start: 0; }
   .timeline .overview-timeline-block .overview-timeline-block-main > small,
   .timeline .overview-timeline-boost-label > small { font-size: inherit; }
   .timeline :is(.overview-timeline-block-main, .overview-timeline-boost-label) > small::before { content: "· "; }
   .timeline .overview-timeline-tap-detail {
     display: flex;
     top: auto;
-    bottom: calc(100% + 15px);
+    bottom: calc(100% + 32px);
     z-index: 7;
     max-width: min(100%, 360px);
     transform: none;
@@ -796,6 +892,8 @@ export const everydayClimateStyles = css`
   .timeline .overview-timeline-tap-detail.align-start { left: 0; }
   .timeline .overview-timeline-tap-detail.align-center { left: 50%; transform: translateX(-50%); }
   .timeline .overview-timeline-tap-detail.align-end { right: 0; }
+  .timeline .overview-timeline-tap-detail span { white-space: pre-line; text-align: start; overflow-wrap: anywhere; }
+  .timeline .overview-timeline-tap-detail span::first-line { font-weight: 600; }
   .timeline [data-collision="always"] { visibility: hidden; }
   @container everyday (max-width: 700px) {
     .timeline [data-collision="regular"] { visibility: hidden; }
@@ -868,7 +966,7 @@ export const everydayClimateStyles = css`
     --dialog-tint: color-mix(in srgb, var(--dialog-tone) 15%, var(--surface));
     --dialog-gutter: clamp(12px, 4vw, 16px);
     --dialog-secondary-size: max(13px, .84rem);
-    --dialog-close-size: 36px;
+    --dialog-close-size: var(--choice-height);
     --dialog-width: 352px;
     --dialog-viewport-width: 100vw;
     --dialog-viewport-height: 100vh;
@@ -1051,12 +1149,8 @@ export const everydayClimateStyles = css`
     border-top: 1px solid var(--line);
   }
   .form-actions button {
-    min-height: 33px;
-    padding: 5px 10px;
     border: 0;
-    border-radius: 8px;
     background: var(--soft-surface);
-    font-weight: 600;
   }
   .dialog[data-page="boost"] .form-actions { flex-wrap: nowrap; }
   .dialog[data-page="boost"] .form-actions button.apply { flex: none; }
@@ -1081,9 +1175,12 @@ export const everydayClimateStyles = css`
   }
   @media (pointer: coarse) {
     .thermostat-navigation { --thermostat-arrow-width: 44px; --thermostat-fade-width: 3px; }
-    .thermostat-scroll-arrow, .thermostat-tabs button, .choice-picker summary, .choice-picker[data-in-dialog] summary, .choice-options .selection-row { min-height: 44px; }
     .velair-panel-shortcut { min-height: 44px; }
-    .dialog { --dialog-close-size: 44px; }
-    .form-actions button { min-height: 44px; }
+  }
+  @media (any-pointer: coarse) {
+    .everyday {
+      --compact-button-height: ${touchCommandHeight};
+      --choice-height: ${touchCommandHeight};
+    }
   }
 `;

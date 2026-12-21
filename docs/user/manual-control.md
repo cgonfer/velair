@@ -572,7 +572,7 @@ is unresolved, because Velair keeps Manual-control configuration and sessions
 immutable until the migration finishes. A Boost does not block the action
 because the hold replaces it.
 
-The equivalent action also uses the saved policy and accepts only `entity_id`:
+Call the equivalent action with just `entity_id` to use the saved policy.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -580,7 +580,12 @@ data:
   entity_id: climate.living_room
 ```
 
-To create a 90-minute hold, first save `for_duration` and `duration_minutes: 90`
+The Everyday card also offers **∞** in Quick Boost. This choice sends an
+explicit target and keeps Manual adjustment active until you resume the
+schedule or switch to a timer. It leaves the saved policy unchanged.
+See the [service contract](../developer/api.md) for guarded target changes.
+
+To create a 90-minute hold using the saved policy, first save `for_duration` and `duration_minutes: 90`
 with `velair.set_external_change_policy`, then call this action. The explicit
 action rejects unmanaged, disabled, `unknown`, or `unavailable` climates,
 and climates blocked by a global stop, active Profile Pause, or independent

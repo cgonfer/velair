@@ -4,7 +4,7 @@ import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
   isNavigationGroup, movablePanelShortcuts, NAVIGATION_CATALOG, NAVIGATION_GROUPS, panelNavigationLabel,
-  type NavigationGroup, type NavigationGroupMode, type PanelNavigationPreferences,
+  type MoreShortcutKey, type NavigationGroup, type NavigationGroupMode, type PanelNavigationPreferences,
   type PanelNavigationUpdate, type PanelTabDisplay, type PanelTabKey,
 } from "../domain/panel-navigation";
 import { panelDestination, type PanelDestination } from "../domain/panel-routes";
@@ -14,7 +14,9 @@ import { libraryOrderStyles } from "../styles/library-order-styles";
 import type { SupportedLanguage, TranslationKey } from "../translations";
 import { focusLibraryOrderControl, renderLibraryOrderControls } from "./library-order-controls";
 import { isDialogBackdropEvent, observePanelDialogAlignment } from "./panel-dialog-alignment";
-import { panelShortcutIcon, panelTabIcon } from "./tabs";
+import { MORE_MENU_ICON, MORE_MENU_INCLUDED_ICON, panelShortcutIcon, panelTabIcon } from "./tabs";
+import type { VelairNavigationMoreSettings } from "./navigation-more-settings";
+import "./navigation-more-settings";
 
 type PinnableView = PanelNavigationPreferences["pinned_views"][number];
 type CatalogueView = PinnableView | NavigationGroup;
@@ -63,6 +65,7 @@ export class VelairNavigationCatalog extends LitElement {
   private _stopOrderAlignment?: () => void;
   private _orderFocus?: { tab: DisplayTab; direction?: -1 | 1 };
   private _defaultFocus?: NavigationGroup;
+  private _moreFocus?: MoreShortcutKey;
 
   public disconnectedCallback(): void {
     this._closeChoices();
@@ -70,6 +73,7 @@ export class VelairNavigationCatalog extends LitElement {
     this._stopOrderAlignment = undefined;
     this._orderFocus = undefined;
     this._defaultFocus = undefined;
+    this._moreFocus = undefined;
     super.disconnectedCallback();
   }
 
@@ -85,6 +89,13 @@ export class VelairNavigationCatalog extends LitElement {
     }
     if (this.saving) return;
     if (!changed.has("saving") && !changed.has("preferences") && !changed.has("error")) return;
+    if (this._moreFocus) {
+      const shortcut = this._moreFocus;
+      this._moreFocus = undefined;
+      if (!this.shadowRoot?.activeElement) {
+        this.renderRoot.querySelector<HTMLButtonElement>(`[data-more-shortcut="${shortcut}"]`)?.focus({ preventScroll: true });
+      }
+    }
     if (this._defaultFocus) {
       const group = this._defaultFocus;
       this._defaultFocus = undefined;
@@ -128,7 +139,7 @@ export class VelairNavigationCatalog extends LitElement {
       ` : nothing}
       <header class="catalog-header">
         <h2>${this._t("navigationAllSections")}</h2>
-        ${!preview ? html`<p class="catalog-description">${this._t("navigationMenuDescription")}</p>` : nothing}
+        ${!preview ? html`<p class="catalog-description">${this._t("navigationConfigureShortcuts", { more: this._t("more") })}</p>` : nothing}
         ${this.showPinHint && !preview ? html`<p class="catalog-hint">${this._t("navigationPinHint")}</p>` : nothing}
       </header>
       ${!preview && this.preferences ? html`
@@ -140,7 +151,19 @@ export class VelairNavigationCatalog extends LitElement {
           <button type="button" class="action order-trigger" data-order-tabs aria-haspopup="dialog"
             aria-controls="navigation-order-dialog" aria-describedby="navigation-order-heading navigation-order-hint"
             ?disabled=${this.saving} @click=${this._showOrderDialog}>${this._t("navigationOrderTabs")}…</button>
-        </div>` : nothing}
+        </div>
+        <div class="order-settings">
+          <div class="order-settings-copy">
+            <h3 id="navigation-more-heading">${this._t("navigationMoreSettings")}</h3>
+            <p id="navigation-more-hint">${this._t("navigationMoreSettingsHint", { more: this._t("more") })}</p>
+          </div>
+          <button type="button" class="action order-trigger" data-customize-more aria-haspopup="dialog"
+            aria-controls="navigation-more-settings" aria-describedby="navigation-more-heading navigation-more-hint"
+            ?disabled=${this.saving} @click=${this._showMoreSettings}>${this._t("navigationCustomizeMore", { more: this._t("more") })}…</button>
+        </div>
+        <velair-navigation-more-settings id="navigation-more-settings" .language=${this.language}
+          .preferences=${this.preferences} .saving=${this.saving} .error=${this.error}>
+        </velair-navigation-more-settings>` : nothing}
       <div class="catalog" ?data-preview=${Boolean(preview)}>
         ${preview && previewView ? this._renderCategory(preview, [previewView]) : html`
           <div class="category-column">${this._renderCategory(routines)}</div>
@@ -237,6 +260,12 @@ export class VelairNavigationCatalog extends LitElement {
     this._stopOrderAlignment = observePanelDialogAlignment(dialog, this, "navigation-order");
   }
 
+  private _showMoreSettings(event: MouseEvent): void {
+    this._closeChoices();
+    void this.renderRoot.querySelector<VelairNavigationMoreSettings>("velair-navigation-more-settings")
+      ?.open(event.currentTarget as HTMLButtonElement, this);
+  }
+
   private _orderDialogClosed(): void {
     if (this._orderDialog?.open) return;
     this._orderBackdropPressed = false;
@@ -319,13 +348,15 @@ export class VelairNavigationCatalog extends LitElement {
     const label = this._t(panelNavigationLabel(view));
     const pinned = this.preferences?.pinned_views.includes(view) ?? false;
     const pinLabel = this._t("navigationPin");
+    const showMoreControl = !this.previewView && !pinned;
     return html`
-      <div class="entry feature-row">
+      <div class="entry feature-row" ?data-more-control=${showMoreControl}>
         <button type="button" class="destination" data-destination=${view}
           @click=${() => this._navigate(panelDestination(view))}>
           <span class="feature-icon" aria-hidden="true"><ha-icon icon=${panelTabIcon(view)}></ha-icon></span>
           <span class="destination-copy"><strong>${label}</strong><small>${this._t(HINTS[view])}</small></span>
         </button>
+        ${showMoreControl ? this._renderMoreToggle(view, label) : nothing}
         <button type="button" class="action pin-action" data-pin-view=${view} aria-pressed=${String(pinned)}
           aria-label=${`${pinLabel} — ${label}`} title=${pinned ? this._t("navigationUnpin") : pinLabel} ?disabled=${this._controlsDisabled}
           @click=${() => this._update({ operation: "pin", view, pinned: !pinned })}>
@@ -333,6 +364,21 @@ export class VelairNavigationCatalog extends LitElement {
         </button>
       </div>
     `;
+  }
+
+  private _renderMoreToggle(shortcut: MoreShortcutKey, name: string) {
+    const shown = this.preferences?.more_shortcuts?.includes(shortcut) ?? Boolean(this.preferences);
+    const labels = { more: this._t("more") };
+    const label = this._t("navigationShowInMore", labels);
+    return html`<button type="button" class="action more-action" data-more-shortcut=${shortcut}
+      aria-pressed=${String(shown)} aria-label=${`${label} — ${name}`}
+      title=${shown ? this._t("navigationHideFromMore", labels) : label} ?disabled=${this._controlsDisabled}
+      @click=${(event: MouseEvent) => {
+        if (this.shadowRoot?.activeElement === event.currentTarget) this._moreFocus = shortcut;
+        this._update({ operation: "set_more_shortcut", shortcut, shown: !shown });
+      }}>
+      <ha-icon icon=${shown ? MORE_MENU_INCLUDED_ICON : MORE_MENU_ICON} aria-hidden="true"></ha-icon>
+    </button>`;
   }
 
   private _renderGroup(group: NavigationGroup) {
@@ -354,11 +400,12 @@ export class VelairNavigationCatalog extends LitElement {
           const item = rules[slot];
           const name = this._t(item.label);
           const inTabBar = mode === "both" || mode === slot;
+          const showMoreControl = !this.previewView && !inTabBar;
           const descriptionId = `navigation-${group}-${item.subsection}-description`;
           const statusId = `${descriptionId}-in-tab-bar`;
           return html`
-            <li>
-              <button type="button" class="destination child" data-destination=${`${group}/${item.subsection}`}
+            <li ?data-more-control=${showMoreControl}>
+              <button type="button" class="destination child" ?data-in-tab-bar=${inTabBar} data-destination=${`${group}/${item.subsection}`}
                 aria-label=${name} aria-describedby=${inTabBar ? `${descriptionId} ${statusId}` : descriptionId}
                 @click=${() => this._navigate(panelDestination(group, item.subsection))}>
                 <ha-icon aria-hidden="true" icon=${GROUP_ICONS[group][slot]}></ha-icon>
@@ -371,6 +418,7 @@ export class VelairNavigationCatalog extends LitElement {
                   <span id=${statusId} hidden>${this._t("navigationInBar")}</span>
                 ` : nothing}
               </button>
+              ${showMoreControl ? this._renderMoreToggle(`${group}/${item.subsection}` as MoreShortcutKey, name) : nothing}
             </li>
           `;
         })}
@@ -612,6 +660,7 @@ export class VelairNavigationCatalog extends LitElement {
       gap: 8px;
       padding: 5px var(--row-inset);
     }
+    .feature-row[data-more-control] { grid-template-columns: minmax(0, 1fr) 44px 44px; }
     button { box-sizing: border-box; font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer; }
     button:disabled { cursor: default; opacity: .5; }
     button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
@@ -641,6 +690,7 @@ export class VelairNavigationCatalog extends LitElement {
       color: var(--secondary-text-color);
     }
     .pin-action ha-icon,
+    .more-action ha-icon,
     .child .in-tab-bar {
       display: grid;
       place-items: center;
@@ -649,6 +699,8 @@ export class VelairNavigationCatalog extends LitElement {
     }
     .pin-icon { grid-area: 1 / 2; }
     .pin-action[aria-pressed="true"] .pin-icon, .pin-action[data-pinned] .pin-icon { color: var(--primary-color); }
+    .more-action { padding: 0; color: var(--secondary-text-color); }
+    .more-action[aria-pressed="true"] { color: var(--primary-color); }
     .pin-action[aria-expanded="true"], .choices button[aria-pressed="true"] { background: var(--catalog-accent-surface); }
     .pin-action[aria-expanded="true"] .chevron { transform: rotate(180deg); }
     .chevron {
@@ -667,7 +719,8 @@ export class VelairNavigationCatalog extends LitElement {
     .links { list-style: none; margin: 0; padding: 0; }
     .links li + li { border-block-start: 1px solid var(--catalog-divider); }
     .links .child { width: 100%; padding-inline: 8px; gap: 8px; line-height: 1.3; }
-    .group-destinations[data-pinned] .child {
+    .links li[data-more-control] { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
+    .group-destinations .child[data-in-tab-bar] {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) 44px;
       padding-inline-end: 0;
@@ -687,7 +740,7 @@ export class VelairNavigationCatalog extends LitElement {
     .group-default-field > span:first-child { min-width: 0; overflow-wrap: anywhere; font-size: .875em; }
     .group-default-field .select-wrap { flex: 1 1 14rem; }
     @media (any-hover: hover) {
-      button.destination:hover, .action:hover:not(:disabled, .cancel-reset, .confirm-reset), .choices button:hover {
+      button.destination:hover, .action:hover:not(:disabled, .more-action, .cancel-reset, .confirm-reset), .choices button:hover {
         background: var(--catalog-hover);
       }
     }
@@ -783,6 +836,8 @@ export class VelairNavigationCatalog extends LitElement {
     }
     @container (max-width: 370px) {
       .catalog-header h2 { font-size: 1.2rem; }
+      .feature-row { column-gap: 4px; }
+      .feature-row .destination { gap: 6px; padding-inline-end: 0; }
     }
   `];
 }

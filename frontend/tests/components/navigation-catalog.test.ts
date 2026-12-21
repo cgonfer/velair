@@ -56,6 +56,42 @@ afterEach(() => {
 });
 
 describe("navigation catalog", () => {
+  it("configures More independently for unpinned views and grouped destinations", async () => {
+    const confirmed = { ...preferences, more_shortcuts: ["sensors"] } satisfies PanelNavigationPreferences;
+    const { catalog, updates, button } = await setup(confirmed);
+    const sensors = button('[data-more-shortcut="sensors"]');
+    const profiles = button('[data-more-shortcut="schedules/profiles"]');
+    expect(sensors.getAttribute("aria-pressed")).toBe("true");
+    expect(profiles.getAttribute("aria-pressed")).toBe("false");
+    expect(sensors.textContent?.trim()).toBe("");
+    expect(profiles.textContent?.trim()).toBe("");
+    expect(sensors.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:view-grid");
+    expect(profiles.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:view-grid-outline");
+    expect(sensors.title).toBe("Remove from More");
+    expect(profiles.title).toBe("Add to More");
+    expect(button('[data-more-shortcut="schedules/default"]')).toBeNull();
+    expect(button('[data-more-shortcut="comfort"]')).toBeNull();
+    sensors.click();
+    profiles.click();
+    expect(updates).toEqual([
+      { operation: "set_more_shortcut", shortcut: "sensors", shown: false },
+      { operation: "set_more_shortcut", shortcut: "schedules/profiles", shown: true },
+    ]);
+    expect(sensors.getAttribute("aria-pressed")).toBe("true");
+    catalog.preferences = { ...confirmed, more_shortcuts: ["schedules/profiles"] };
+    await catalog.updateComplete;
+    expect(sensors.getAttribute("aria-pressed")).toBe("false");
+    expect(profiles.getAttribute("aria-pressed")).toBe("true");
+    expect(sensors.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:view-grid-outline");
+    expect(profiles.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:view-grid");
+    expect(sensors.title).toBe("Add to More");
+    expect(profiles.title).toBe("Remove from More");
+    catalog.language = "es";
+    await catalog.updateComplete;
+    expect(sensors.title).toBe("Añadir a Más");
+    expect(profiles.title).toBe("Quitar de Más");
+  });
+
   it("keeps editor destinations available while preferences fail to load", async () => {
     const { catalog, root, updates, destinations, button } = await setup();
     let retries = 0;

@@ -45,6 +45,10 @@ async function panel(mock: ReturnType<typeof backend>, path = "/velair") {
   await activeCard(element).updateComplete; return element;
 }
 const activeCard = (panel: VelairPanel) => panel.shadowRoot!.querySelector("velair-panel-card") as VelairCard;
+async function editNavigation(panel: VelairPanel) {
+  panel.shadowRoot!.querySelector("velair-panel-quick-menu")!.dispatchEvent(new Event("velair-quick-menu-edit"));
+  await panel.updateComplete; await flush();
+}
 async function navigate(panel: VelairPanel, view: string, subsection?: string) {
   (panel as unknown as { _selectView(view: string, source?: Event, subsection?: string): void })._selectView(view, undefined, subsection);
   await panel.updateComplete; await activeCard(panel).updateComplete; await flush();
@@ -177,9 +181,7 @@ describe("panel-only shared schedule lifecycle", () => {
     };
     const element = await panel(mock, "/velair/schedules/profiles");
     const card = activeCard(element);
-    const more = element.shadowRoot!.querySelector<HTMLAnchorElement>(".navigation-edit-menu")!;
-    more.click();
-    await element.updateComplete; await flush();
+    await editNavigation(element);
     const catalog = element.shadowRoot!.querySelector("velair-navigation-catalog")!;
     const comfort = catalog.shadowRoot!.querySelector<HTMLButtonElement>('[data-pin-view="comfort"]')!;
     const comfortTab = () => element.shadowRoot!.querySelector('ha-tab-group-tab[panel="comfort"]');
@@ -197,8 +199,7 @@ describe("panel-only shared schedule lifecycle", () => {
     expect(comfortTab()).not.toBeNull();
     expect(activeCard(element)).toBe(card);
     expect(window.location.pathname).toBe("/velair/more");
-    more.click();
-    await element.updateComplete;
+    await editNavigation(element);
     expect(activeCard(element)).toBe(card);
     expect(card.parentElement?.hidden).toBe(true);
     catalog.shadowRoot!.querySelector<HTMLButtonElement>('[data-destination="schedules/profiles"]')!.click();
@@ -208,7 +209,7 @@ describe("panel-only shared schedule lifecycle", () => {
     expect(card.parentElement?.hidden).toBe(false);
   });
 
-  it.each([true, false])("claims the pin hint only once for a mobile catalog visit: %s", async (mobile) => {
+  it.each([true, false])("claims the pin hint only once when editing on mobile: %s", async (mobile) => {
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: mobile && query === "(max-width: 600px)",
       addEventListener: vi.fn(), removeEventListener: vi.fn(), })));
     const mock = backend();
@@ -233,8 +234,7 @@ describe("panel-only shared schedule lifecycle", () => {
     expect(offer).toHaveBeenCalledTimes(mobile ? 1 : 0);
     expect(catalog()?.showPinHint).toBe(mobile);
     await navigate(element, "overview");
-    element.shadowRoot!.querySelector<HTMLAnchorElement>(".navigation-edit-menu")!.click();
-    await element.updateComplete; await flush();
+    await editNavigation(element);
     expect(offer).toHaveBeenCalledTimes(mobile ? 1 : 0);
     expect(catalog()?.showPinHint).toBe(false);
   });
@@ -262,8 +262,7 @@ describe("panel-only shared schedule lifecycle", () => {
     expect(catalog()?.shadowRoot!.querySelector(".notice")).toBeNull();
     expect(catalog()?.shadowRoot!.querySelector<HTMLButtonElement>('[data-pin-view="comfort"]')?.disabled).toBe(false);
     await navigate(element, "overview");
-    element.shadowRoot!.querySelector<HTMLAnchorElement>(".navigation-edit-menu")!.click();
-    await element.updateComplete; await flush();
+    await editNavigation(element);
     expect(offer).toHaveBeenCalledTimes(2);
     expect(catalog()?.showPinHint).toBe(true);
   });

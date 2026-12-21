@@ -9,7 +9,7 @@ import { renderOverviewTimelineGraphic, overviewTimelineGraphicClasses } from ".
 import { dependencyReasonDetailKeys, dependencyReasonKeys, renderPreconditioningDependency } from "./preconditioning-dependency";
 import { html, nothing } from "lit";
 import { ACTION_SET_CLIMATE_OPTIONS, ACTION_SET_HVAC_MODE, ACTION_TURN_OFF } from "../constants";
-import { everydayTimelineSetpoint, everydayTimelineSetpointColor } from "../domain/everyday-timeline";
+import { everydayScheduleSpans, everydayTimelineSetpoint, everydayTimelineSetpointColor } from "../domain/everyday-timeline";
 import { blockPresetColors, presetKeysByStart } from "../domain/preset-colors";
 import {
   activePauseOverrideForEntity,
@@ -1052,6 +1052,11 @@ export function renderOverviewTimelines(host: OverviewViewHost, zoneIds: string[
 }
 
 type EverydayTimelinePresentation = {
+  hideEmpty?: boolean;
+  manual?: boolean;
+  manualTarget?: string;
+  eventTime?: (value: string) => string;
+  markerLeft?: number;
   formatTemperature: (value: number) => string;
   labels: EverydayTimelineLabels;
   unit: string;
@@ -1083,27 +1088,37 @@ export function renderOverviewTimelineTrack(
   const override = external ? undefined : activeOverrideForEntity(overviewHost, entityId, zone);
   const zonePauseOverride = external ? undefined : activePauseOverrideForEntity(overviewHost, entityId, zone);
   const pauseOverride = external ? undefined : zonePauseOverride ?? globalTimelinePause(host);
-  const manualZonePause = Boolean(
+  const manualZonePause = everyday ? Boolean(zonePauseOverride && everyday.manual) : Boolean(
     zonePauseOverride && host._data?.zone_runtime?.[controlUnitId(host._data, entityId)]?.control_mode === "manual",
   );
   const boostBlock = override ? timelineBoostBlockFromOverride(override, host._currentTimelineNow(), timeZone) : undefined;
-  const pauseBlock = pauseOverride ? timelinePauseBlockFromOverride(pauseOverride, host._currentTimelineNow(), timeZone) : undefined;
-  const trackClass = pauseBlock?.indefinite ? "overview-timeline-track paused-indefinite" : "overview-timeline-track";
+  const pauseBlock = pauseOverride ? timelinePauseBlockFromOverride(
+    pauseOverride, host._currentTimelineNow(), timeZone, everyday ? "from-start" : "full-day",
+  ) : undefined;
+  const active = everyday && (pauseBlock ?? boostBlock);
+  const trackClass = !everyday && pauseBlock?.indefinite ? "overview-timeline-track paused-indefinite" : "overview-timeline-track";
+  const hasContent = timelineBlocks.length || carryOver || boostBlock || pauseBlock;
+  if (everyday?.hideEmpty && !hasContent) return nothing;
 
   return html`
     <div class=${trackClass}>
-      ${timelineBlocks.length || carryOver || boostBlock || pauseBlock
+      ${hasContent
         ? html`
-            ${carryOver ? renderOverviewTimelineCarryOver(host, entityId, carryOver, everyday, carryOverColor) : nothing}
+            ${!carryOver ? nothing : active ? everydayScheduleSpans(carryOver, active).map(span =>
+              renderOverviewTimelineCarryOver(host, entityId, carryOver, everyday, carryOverColor, span))
+              : renderOverviewTimelineCarryOver(host, entityId, carryOver, everyday, carryOverColor)}
             ${timelineBlocks.map(block => {
               const key = block.block.preset_key ?? dayPresetKeys?.get(block.block.start);
-              return renderOverviewTimelineBlock(host, entityId, block, everyday, key ? presetColors?.get(key) : undefined);
+              const preset = key ? presetColors?.get(key) : undefined;
+              if (!active) return renderOverviewTimelineBlock(host, entityId, block, everyday, preset);
+              return everydayScheduleSpans(block, active).map(span =>
+                renderOverviewTimelineBlock(host, entityId, { ...block, ...span }, everyday, preset));
             })}
           `
         : html`<span class="overview-timeline-empty">${host._t("noBlocks")}</span>`}
       ${boostBlock && override ? renderOverviewTimelineBoost(host, entityId, boostBlock, override, everyday) : nothing}
       ${pauseBlock && pauseOverride
-        ? renderOverviewTimelinePause(host, entityId, pauseBlock, pauseOverride, manualZonePause, Boolean(everyday))
+        ? renderOverviewTimelinePause(host, entityId, pauseBlock, pauseOverride, manualZonePause, everyday)
         : nothing}
       ${host._overviewTimelineDetail && host._overviewTimelineDetailEntityId === entityId
         ? html`
@@ -1222,7 +1237,7 @@ export function renderOverviewTimelineBlock(
       type="button"
       data-setpoint-color=${color || nothing}
       data-preset-color=${presetColor || nothing}
-      style=${overviewTimelineBlockStyle(timelineBlock, presetColor, color || undefined)}
+      style=${overviewTimelineBlockStyle(timelineBlock, presetColor, color || undefined, everyday)}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
@@ -1252,7 +1267,7 @@ export function renderOverviewTimelineBoost(
   const until = typeof override.until === "string" ? Date.parse(override.until) : NaN;
   const remaining = Number.isFinite(until) ? host._formatRemaining(Math.max(0, until - host._currentTimelineNow().getTime())) : "";
   const detail = everyday
-    ? [timelineInterval(host, boostBlock), host._t("boostActive"), mode, target,
+    ? [everydayOverridePeriod(host, boostBlock, override, everyday), host._t("boostActive"), mode, target,
       remaining ? `${host._t("boostUntil")}: ${remaining}` : ""].filter(Boolean).join(" · ")
     : `${host._t("boostActive")} - ${host._formatScheduleTime(boostBlock.block.start)} - ${host._formatScheduleTime(timelineClockTime(boostBlock.endMinute))} - ${boostDetailText(asOverviewDataHost(host), entityId, override)}`;
   const label = target && everyday?.labels === "mode" ? mode || host._t("keepMode")
@@ -1264,7 +1279,7 @@ export function renderOverviewTimelineBoost(
       class=${`overview-timeline-boost mode-${modeClass}`}
       type="button"
       data-setpoint-color=${color ?? nothing}
-      style=${overviewTimelineBlockStyle(boostBlock, undefined, color)}
+      style=${overviewTimelineBlockStyle(boostBlock, undefined, color, everyday, true)}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
@@ -1286,34 +1301,62 @@ export function renderOverviewTimelinePause(
   pauseBlock: TimelinePauseBlock,
   override: Record<string, unknown>,
   manualZonePause = false,
-  everyday = false,
+  everyday?: EverydayTimelinePresentation,
 ) {
-  const detail = [
-    everyday ? timelineInterval(host, pauseBlock) : "",
+  const manual = everyday && manualZonePause;
+  const label = manual ? host._t("overviewControlManual") + (pauseBlock.indefinite ? " ∞" : "") : host._t("pauseActive");
+  const detail = everyday ? everydayPauseDetail(host, pauseBlock, override, everyday, manualZonePause) : [
     host._t("pauseActive"),
     manualZonePause ? host._t("manualAdjustment") : "",
     pauseDetailText(asOverviewDataHost(host), override),
-  ].filter(Boolean).join(everyday ? " · " : " - ");
+  ].filter(Boolean).join(" - ");
 
   return html`
     <button
       class=${pauseBlock.indefinite ? "overview-timeline-pause indefinite" : "overview-timeline-pause"}
+      data-kind=${everyday ? manual ? "manual" : "pause" : nothing}
       type="button"
-      style=${`left: ${pauseBlock.left}%; width: ${pauseBlock.width}%;`}
+      style=${overviewTimelineBlockStyle(pauseBlock, undefined, undefined, everyday, true)}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
-        showTimelineBlockDetail(host, entityId, detail, pauseBlock.left + pauseBlock.width / 2, event, everyday)}
+        showTimelineBlockDetail(host, entityId, detail, pauseBlock.left + pauseBlock.width / 2, event, Boolean(everyday))}
     >
       <span class="overview-timeline-block-main">
         <ha-icon
           icon=${manualZonePause ? "mdi:hand-back-right-outline" : "mdi:pause"}
           aria-hidden="true"
         ></ha-icon>
-        <span>${host._t("pauseActive")}</span>
+        <span>${label}</span>
       </span>
     </button>
   `;
+}
+
+function everydayOverridePeriod(
+  host: OverviewViewHost, block: TimelinePauseBlock | TimelineBoostBlock, override: Record<string, unknown>,
+  everyday: EverydayTimelinePresentation,
+) {
+  // The axis is clipped to today and rounded to minutes. Detail uses the actual dates shown in the card.
+  const time = (value: unknown) => typeof value === "string" && everyday.eventTime?.(value);
+  const start = time(override.started_at);
+  const end = time(override.until);
+  return "indefinite" in block && block.indefinite
+    ? [start && `${host._t("pauseFrom")} ${start}`, host._t("overviewZoneUntilResumed")].filter(Boolean).join(" · ")
+    : start && end ? `${start}–${end}` : timelineInterval(host, block);
+}
+
+function everydayPauseDetail(
+  host: OverviewViewHost, block: TimelinePauseBlock, override: Record<string, unknown>,
+  everyday: EverydayTimelinePresentation, manual: boolean,
+) {
+  const count = Number(override.pause_count);
+  const heading = [
+    host._t(manual ? "manualAdjustment" : "pauseActive"),
+    manual && everyday.manualTarget,
+    count > 1 && `${host._t("pauseReasons")}: ${count}`,
+  ].filter(Boolean).join(" · ");
+  return `${heading}\n${everydayOverridePeriod(host, block, override, everyday)}`;
 }
 
 export function overviewTimelineBlockLabel(
@@ -1327,7 +1370,7 @@ export function overviewTimelineBlockLabel(
 function everydayTimelineBlockPresentation(
   host: OverviewViewHost,
   entityId: string,
-  timelineBlock: ReadonlyTimelineBlock | TimelineCarryOverBlock,
+  timelineBlock: Pick<ReadonlyTimelineBlock, "block" | "startMinute" | "endMinute">,
   everyday: EverydayTimelinePresentation,
   continuation?: string,
 ) {
@@ -1392,12 +1435,13 @@ export function renderOverviewTimelineCarryOver(
   carryOver: TimelineCarryOverBlock,
   everyday?: EverydayTimelinePresentation,
   presetColor?: string,
+  span: Pick<ReadonlyTimelineBlock, "startMinute" | "endMinute" | "left" | "width"> = carryOver,
 ) {
   const continuation = host._t("timelineContinuesFrom", {
     day: host._shortWeekdayName(carryOver.sourceWeekday),
     time: host._formatScheduleTime(carryOver.block.start),
   });
-  const presentation = everyday && everydayTimelineBlockPresentation(host, entityId, carryOver, everyday, continuation);
+  const presentation = everyday && everydayTimelineBlockPresentation(host, entityId, { ...carryOver, ...span }, everyday, continuation);
   const label = presentation ? presentation.label : overviewTimelineBlockLabel(host, entityId, carryOver.block);
   const modeLabel = presentation ? presentation.secondary : overviewTimelineBlockModeLabel(host, entityId, carryOver.block);
   const color = !presetColor && presentation?.color;
@@ -1405,10 +1449,10 @@ export function renderOverviewTimelineCarryOver(
   const blockClass = [
     "overview-timeline-block",
     "overview-timeline-carry-over",
-    "overview-timeline-start-edge",
+    span.left === 0 ? "overview-timeline-start-edge" : "",
     `mode-${timelineModeClass(carryOver.block)}`,
-    carryOver.width < 12 ? "compact" : "",
-    carryOver.width < 6 ? "tiny" : "",
+    span.width < 12 ? "compact" : "",
+    span.width < 6 ? "tiny" : "",
   ].filter(Boolean).join(" ");
 
   return html`
@@ -1417,11 +1461,11 @@ export function renderOverviewTimelineCarryOver(
       type="button"
       data-setpoint-color=${color || nothing}
       data-preset-color=${presetColor || nothing}
-      style=${overviewTimelineBlockStyle(carryOver, presetColor, color || undefined)}
+      style=${overviewTimelineBlockStyle(span, presetColor, color || undefined, everyday)}
       title=${detail}
       aria-label=${detail}
       @click=${(event: Event) =>
-        showTimelineBlockDetail(host, entityId, detail, carryOver.width / 2, event, Boolean(everyday))}
+        showTimelineBlockDetail(host, entityId, detail, span.left + span.width / 2, event, Boolean(everyday))}
     >
       ${everyday ? renderOverviewTimelineGraphic(label, modeLabel) : html`<span class="overview-timeline-block-main">
         <span class="overview-timeline-carry-source">${continuation}</span>
@@ -1432,8 +1476,19 @@ export function renderOverviewTimelineCarryOver(
   `;
 }
 
-function overviewTimelineBlockStyle(block: { left: number; width: number }, presetColor?: string, setpointColor?: string) {
-  const position = `left: ${block.left}%; width: ${block.width}%;`;
+function overviewTimelineBlockStyle(
+  block: { left: number; width: number }, presetColor?: string, setpointColor?: string,
+  everyday?: EverydayTimelinePresentation, keepIcon = false,
+) {
+  const left = everyday && keepIcon ? `min(${block.left}%, 100% - 18px)` : `${block.left}%`;
+  let position = `left: ${left}; width: ${block.width}%;`;
+  // Center the label in the larger space beside the clock line while keeping the full block clickable.
+  const marker = everyday?.markerLeft;
+  if (marker !== undefined && marker > block.left && marker < block.left + block.width) {
+    const fraction = (marker - block.left) / block.width;
+    const side = fraction < 0.5 ? "left" : "right";
+    position += `--marker-${side}: ${100 * Math.min(fraction, 1 - fraction)}%;`;
+  }
   if (presetColor) return `${position}--velair-preset-color: ${presetColor};`;
   return setpointColor ? `${position}--everyday-timeline-color: ${setpointColor};` : position;
 }

@@ -186,13 +186,21 @@
           "name": "Upper target temperature",
           "description": "Upper boost target for a temperature range. Use together with the lower target and leave the single target empty."
         },
+        "expected_boost_start": {
+          "name": "Expected Boost start",
+          "description": "Use 'none' to start only when no Boost is active, or the exact started_at timestamp to edit that Boost. Omit this field for the usual replacement behavior."
+        },
+        "expected_manual_start": {
+          "name": "Expected Manual adjustment start",
+          "description": "Replace only the matching explicit indefinite Manual adjustment. Supply its exact started_at timestamp, an absolute target and a duration."
+        },
         "duration_minutes": {
           "name": "Duration",
-          "description": "Boost duration in minutes."
+          "description": "Required for a new Boost. Omit only when editing by start timestamp to keep the current end time."
         },
         "hvac_mode": {
           "name": "HVAC mode",
-          "description": "Optional mode to apply before boost. If omitted, the current mode is kept when the climate entity is already on."
+          "description": "If omitted, an edit by start timestamp keeps the saved Boost mode. Otherwise Velair keeps the current mode when the climate entity is on."
         },
         "fan_mode": {
           "name": "Fan mode",
@@ -645,11 +653,35 @@
     },
     "enter_manual_adjustment": {
       "name": "Enter Manual adjustment",
-      "description": "Enter Manual adjustment with the climate's live HVAC mode and setpoint. It uses the saved external-adjustment policy; when Keep automatic is saved, the explicit hold lasts until automatic control is resumed.",
+      "description": "Hold the live state using the saved policy, or supply an explicit target, HVAC mode and one expected start to hold until resumed. Keep automatic also holds until resumed.",
       "fields": {
         "entity_id": {
           "name": "Climate entity",
           "description": "Managed climate entity to control."
+        },
+        "temperature": {
+          "name": "Target temperature",
+          "description": "Single target for an indefinite adjustment."
+        },
+        "target_temp_low": {
+          "name": "Lower target temperature",
+          "description": "Use both limits for an indefinite range adjustment."
+        },
+        "target_temp_high": {
+          "name": "Upper target temperature",
+          "description": "Use both limits for an indefinite range adjustment."
+        },
+        "hvac_mode": {
+          "name": "HVAC mode",
+          "description": "Required with an explicit target."
+        },
+        "expected_boost_start": {
+          "name": "Expected Boost start",
+          "description": "Use 'none' to start with no override, or the exact started_at timestamp to replace a Boost."
+        },
+        "expected_manual_start": {
+          "name": "Expected Manual adjustment start",
+          "description": "Use the exact started_at timestamp to edit an explicit indefinite Manual adjustment."
         }
       }
     }

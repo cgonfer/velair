@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.3 |
-| Letzte Synchronisierung | 2026-11-22 |
+| Referenzversion | 1.9.3-beta.14 |
+| Letzte Synchronisierung | 2026-12-21 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -418,7 +418,7 @@ Die Übersicht zeigt je Gerät **Velair-Steuerung** als **Automatische Zeitplanu
 
 Bei aktiver manueller Anpassung zeigt die Übersicht die genaue Ausstiegsrichtlinie und Ablaufzeit darunter sowie das gehaltene physische Einzel- oder Bereichsziel statt des ruhenden Zeitplanziels. Kann manuell nicht starten, bleibt das Segment mit zugänglicher Erklärung sichtbar: Gerät nicht verfügbar oder deaktiviert, Automatik gestoppt, aktive Profilpause oder andere zuständige Zonenpause. Es ist auch bei ausstehender Temperatureinheitenmigration deaktiviert, da manuelle Konfiguration und Sitzungen bis zum Abschluss unveränderlich bleiben. Eine temporäre Anpassung blockiert nicht, da sie ersetzt wird.
 
-Die entsprechende Aktion verwendet ebenfalls die gespeicherte Richtlinie und akzeptiert nur `entity_id`:
+Rufe die entsprechende Aktion nur mit `entity_id` auf, um die gespeicherte Richtlinie zu verwenden.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -426,7 +426,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Für 90 Minuten speichere zunächst `for_duration` und `duration_minutes: 90` mit `velair.set_external_change_policy`, dann rufe diese Aktion auf. Sie lehnt nicht verwaltete, deaktivierte, `unknown`- oder `unavailable`-Geräte sowie Geräte mit globalem Stopp, aktiver Profilpause oder unabhängiger Zonenpause ab. Aktive temporäre Anpassungen werden ersetzt. Heizen, Kühlen, `off`, Einzelziele und native `heat_cool`-Bereiche werden über denselben seriellen Weg erfasst.
+Auf der Alltagskarte kannst du in der Schnellanpassung auch **∞** wählen. Dabei wird ein ausdrücklicher Sollwert übermittelt. Die manuelle Anpassung bleibt aktiv, bis du den Zeitplan fortsetzt oder zu einem Timer wechselst. Die gespeicherte Richtlinie bleibt unverändert. Wie du Sollwertänderungen gegen konkurrierende Änderungen absicherst, erfährst du in der [Dienstbeschreibung](../developer/api.md).
+
+Für eine Anpassung von 90 Minuten mit der gespeicherten Richtlinie speichere zunächst `for_duration` und `duration_minutes: 90` mit `velair.set_external_change_policy`, dann rufe diese Aktion auf. Sie lehnt nicht verwaltete, deaktivierte, `unknown`- oder `unavailable`-Geräte sowie Geräte mit globalem Stopp, aktiver Profilpause oder unabhängiger Zonenpause ab. Aktive temporäre Anpassungen werden ersetzt. Heizen, Kühlen, `off`, Einzelziele und native `heat_cool`-Bereiche werden über denselben seriellen Weg erfasst.
 
 <a id="resume-with-a-service"></a>
 ## Über einen Dienst fortsetzen

@@ -403,11 +403,11 @@
         },
         "duration_minutes": {
           "name": "Durée",
-          "description": "Durée du forçage en minutes."
+          "description": "Obligatoire pour un nouveau forçage. Omettez la durée uniquement lors d’une modification par horodatage de début pour conserver l’heure de fin actuelle."
         },
         "hvac_mode": {
           "name": "Mode HVAC",
-          "description": "Mode facultatif à appliquer avant le forçage. S’il est omis, le mode actuel est conservé lorsque l’entité climatique est déjà allumée."
+          "description": "Si vous omettez ce champ lors d’une modification par horodatage de début, Velair conserve le mode enregistré du forçage. Dans les autres cas, il conserve le mode actuel si l’entité climatique est allumée."
         },
         "fan_mode": {
           "name": "Mode du ventilateur",
@@ -428,6 +428,14 @@
         "humidity": {
           "name": "Humidité cible",
           "description": "Humidité cible facultative à appliquer pendant le forçage si l’appareil la prend en charge."
+        },
+        "expected_boost_start": {
+          "name": "Début attendu du forçage",
+          "description": "Utilisez 'none' pour démarrer uniquement en l’absence de forçage actif, ou l’horodatage exact started_at pour modifier ce forçage. Omettez ce champ pour effectuer le remplacement habituel."
+        },
+        "expected_manual_start": {
+          "name": "Début attendu du réglage manuel",
+          "description": "Remplace uniquement le réglage manuel explicite de durée indéterminée correspondant. Indiquez son horodatage exact started_at, une consigne absolue et une durée."
         }
       }
     },
@@ -648,10 +656,34 @@
         "entity_id": {
           "name": "Entité climatique",
           "description": "Entité climatique gérée à contrôler."
+        },
+        "temperature": {
+          "name": "Température cible",
+          "description": "Consigne unique pour un réglage de durée indéterminée."
+        },
+        "target_temp_low": {
+          "name": "Température cible basse",
+          "description": "Indiquez les deux limites pour un réglage de plage de durée indéterminée."
+        },
+        "target_temp_high": {
+          "name": "Température cible haute",
+          "description": "Indiquez les deux limites pour un réglage de plage de durée indéterminée."
+        },
+        "hvac_mode": {
+          "name": "Mode HVAC",
+          "description": "Obligatoire avec une consigne explicite."
+        },
+        "expected_boost_start": {
+          "name": "Début attendu du forçage",
+          "description": "Utilisez 'none' pour démarrer sans dérogation active ou l’horodatage exact started_at pour remplacer un forçage."
+        },
+        "expected_manual_start": {
+          "name": "Début attendu du réglage manuel",
+          "description": "Utilisez l’horodatage exact started_at pour modifier un réglage manuel explicite de durée indéterminée."
         }
       },
       "name": "Démarrer un Réglage manuel",
-      "description": "Démarrer un Réglage manuel avec le mode HVAC et la consigne actuels de l’équipement climatique. La règle enregistrée pour les réglages externes est utilisée ; si Maintenir automatique est enregistré, ce maintien explicite dure jusqu’à la reprise du contrôle automatique."
+      "description": "Maintenez l’état actuel selon la politique enregistrée ou indiquez une consigne explicite, un mode HVAC et un seul début attendu pour maintenir le réglage jusqu’à la reprise. Avec Maintenir automatique, le réglage dure aussi jusqu’à la reprise."
     }
   },
   "selector": {

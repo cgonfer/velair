@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](manual-control.md) · [Español](
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.3 |
-| Ostatnia synchronizacja | 2026-11-22 |
+| Wersja odniesienia | 1.9.3-beta.14 |
+| Ostatnia synchronizacja | 2026-12-21 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -386,7 +386,7 @@ Przegląd zawsze pokazuje sterowanie Velair jako automatyczny harmonogram albo s
 
 Podczas sesji przegląd pokazuje dokładną politykę zakończenia i termin pod przełącznikiem oraz utrzymywaną fizyczną nastawę lub zakres, zamiast niewysyłanego celu harmonogramu. Jeśli sesja nie może się rozpocząć, segment pozostaje widoczny z dostępnym objaśnieniem: urządzenie jest niedostępne lub wyłączone w Velair, automatyka zatrzymana, Profil wstrzymuje strefę albo inna pauza ma kontrolę. Opcja jest także zablokowana podczas nierozstrzygniętej migracji temperatur, ponieważ konfiguracja i sesje ręczne pozostają wtedy niezmienne. Wzmocnienie nie blokuje działania, bo sesja je zastępuje.
 
-Równoważna akcja także korzysta z zapisanej polityki i przyjmuje tylko `entity_id`:
+Aby użyć zapisanej polityki, wywołaj równoważną akcję, podając tylko `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -394,7 +394,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Aby uzyskać 90 minut, najpierw zapisz `for_duration` i `duration_minutes: 90` przez `velair.set_external_change_policy`, potem wywołaj tę akcję. Odrzuca ona urządzenia niezarządzane, wyłączone, `unknown` i `unavailable` oraz zablokowane globalnym zatrzymaniem, pauzą Profilu lub niezależną pauzą strefy. Wzmocnienie zostaje zastąpione. Ogrzewanie, chłodzenie, `off`, pojedyncze temperatury i zakresy `heat_cool` są przechwytywane tą samą szeregowaną ścieżką.
+Na karcie do codziennej obsługi w funkcji Szybkie wzmocnienie możesz też wybrać **∞**. Karta wysyła wtedy konkretną wartość docelową. Regulacja ręczna trwa do wznowienia harmonogramu lub ustawienia czasu. Zapisana polityka pozostaje bez zmian. Warunki bezpiecznej zmiany wartości docelowej opisuje [specyfikacja usług](../developer/api.md).
+
+Aby utrzymać ustawienie przez 90 minut zgodnie z zapisaną polityką, najpierw zapisz `for_duration` i `duration_minutes: 90` przez `velair.set_external_change_policy`, potem wywołaj tę akcję. Odrzuca ona urządzenia niezarządzane, wyłączone, `unknown` i `unavailable` oraz zablokowane globalnym zatrzymaniem, pauzą Profilu lub niezależną pauzą strefy. Wzmocnienie zostaje zastąpione. Ogrzewanie, chłodzenie, `off`, pojedyncze temperatury i zakresy `heat_cool` są przechwytywane tą samą szeregowaną ścieżką.
 
 <a id="resume-with-a-service"></a>
 ## Wznowienie usługą

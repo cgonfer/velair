@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.13 |
-| Dernière synchronisation | 2026-12-16 |
+| Version de référence | 1.9.3-beta.14 |
+| Dernière synchronisation | 2026-12-21 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -61,27 +61,24 @@ Modifier un identifiant d’entité peut nécessiter la mise à jour des automat
 
 **Vue d’ensemble** est toujours disponible sous forme d’onglet. Si tous les
 onglets ne tiennent pas à l’écran, faites défiler la barre d’onglets
-horizontalement. Sélectionnez **Modifier le menu** dans l’en-tête de Velair
-pour ouvrir une section. La punaise permet d’**Afficher sous forme d’onglet**
-ou de **Masquer l’onglet**. Une punaise pleine indique que la section dispose
-d’un onglet. Lors de la première visite sur un téléphone, une courte indication
-explique le rôle des punaises. Si le nouvel onglet se trouve en dehors de la
-partie visible de la barre, Velair confirme son ajout.
+horizontalement. Le bouton **Plus** reste dans l’en-tête de Velair et ouvre une boîte de dialogue au-dessus de la section actuelle. Sélectionnez un raccourci pour ouvrir sa section et fermer la boîte de dialogue. Si votre navigateur ne prend pas en charge les boîtes de dialogue modales, **Plus** ouvre directement l’éditeur de menu complet.
+
+Sélectionnez **Personnaliser le menu** pour ouvrir le catalogue complet et choisir les sections à afficher dans la barre d’onglets et dans **Plus**. À côté d’une section sans onglet, sélectionnez la grille vide pour ajouter son raccourci. Une grille pleine indique que le raccourci est présent. Sélectionnez-la à nouveau pour le retirer. La punaise permet d’**Afficher sous forme d’onglet** ou de **Masquer l’onglet**. Une punaise pleine indique que la section dispose d’un onglet. À la première visite de l’éditeur sur téléphone, une courte indication explique le rôle des punaises. Si le nouvel onglet est hors de la partie visible de la barre, Velair confirme son ajout.
 
 Pour **Programmes et Profils** et **Modèles et préréglages**, la punaise avec
 une flèche ouvre un menu qui permet d’afficher l’une des sections, les deux
 ensemble ou aucune. Une coche indique chaque section accessible depuis les
 onglets. Lorsque les deux sections partagent un onglet, choisissez celle qui
 s’ouvre en premier sous **À l’ouverture de l’onglet**. Vous pouvez aussi ouvrir
-directement chaque section depuis **Modifier le menu**.
+directement chaque section depuis l’éditeur de menu.
 
-Vos préférences d’onglets sont enregistrées pour votre compte Home Assistant
-sur cette installation. Lors d’une mise à jour, Velair affiche **Programmes**
-et ajoute des onglets pour les fonctions déjà configurées. Pour les nouveaux
-comptes, **Programmes** est le seul onglet facultatif affiché au départ. Vous
-pouvez masquer tous les onglets facultatifs.
+Vos préférences de navigation sont enregistrées pour votre compte Home Assistant sur cette installation. Lors d’une mise à jour, Velair conserve vos onglets, leur ordre et leur apparence. À la première mise à jour vers les onglets personnalisables, Velair affiche **Programmes** et ajoute des onglets pour les fonctions déjà configurées. Pour les nouveaux comptes, **Programmes** est le seul onglet facultatif affiché au départ. Vous pouvez masquer tous les onglets facultatifs.
 
-Sélectionnez **Personnaliser les onglets…** dans **Modifier le menu**.
+Au départ, **Plus** contient toutes les sections sans onglet. Les listes courtes affichent directement les raccourcis. Les listes longues reprennent les catégories du catalogue. Par exemple, si vous affichez uniquement **Planifications par défaut** dans la barre, **Planifications des Profils** apparaît dans **Plus**. L’onglet combiné **Programmes et Profils** couvre les deux sections. Dès que vous modifiez les raccourcis de **Plus**, Velair enregistre votre sélection, même vide. **Personnaliser le menu** reste disponible dans la boîte de dialogue. Épingler une section sélectionnée masque son raccourci dans **Plus** tant que la section est accessible dans la barre. Il réapparaît lorsque vous la détachez.
+
+Dans l’éditeur de menu, sélectionnez **Personnaliser Plus…** pour organiser les raccourcis ou modifier le bouton de l’en-tête. **Automatique** suit l’ordre du catalogue et regroupe les longues listes par catégorie. Choisissez **Personnalisé** et utilisez les flèches pour ordonner une liste sans catégories. Revenir à **Automatique** conserve votre ordre personnalisé pour plus tard. Sous **Format du bouton**, comparez **Icône et texte** et **Icône uniquement** dans l’aperçu de l’en-tête. Les modifications sont enregistrées au fur et à mesure dans votre compte et conservent votre sélection de raccourcis.
+
+Sélectionnez **Personnaliser les onglets…** dans l’éditeur de menu.
 Choisissez **Icône et texte**, **Icône uniquement** ou **Texte uniquement**
 pour chaque onglet visible, y compris **Vue d’ensemble**. Utilisez **Monter**
 ou **Descendre** pour modifier l’ordre des onglets. Chaque modification est
@@ -92,25 +89,21 @@ onglet passe d’une section aux deux sections d’un groupe, ou inversement.
 Dans la même boîte de dialogue, **Réinitialiser les onglets** permet de
 prévisualiser et de rétablir les onglets par défaut de votre compte. Cette
 action rétablit **Vue d’ensemble** et **Programmes**, ainsi que l’ordre,
-l’affichage et la section ouverte en premier dans chaque groupe. Vous pouvez
+l’affichage et la section ouverte en premier dans chaque groupe. Les raccourcis choisis pour **Plus** sont conservés. Vous pouvez
 ensuite revenir à un éditeur ouvert et reprendre votre brouillon.
 
 Si Velair affiche une courte présentation après la mise à jour, vous pouvez
 la fermer et la rouvrir ultérieurement via **Modifications du menu**.
-**Voir les onglets** ouvre **Modifier le menu** et termine la présentation.
+**Voir les onglets** ouvre l’éditeur de menu et termine la présentation.
 Cochez **Ne plus afficher** avant de sélectionner **Passer** pour la masquer
 sur votre compte.
 
-Le panneau latéral met à jour son URL lorsque vous changez d’onglet ou passez
-d’une sous-section à l’autre dans Programmes et Modèles.
-Actualiser la page ou ouvrir une URL copiée rétablit cette section. Les boutons
-Précédent et Suivant du navigateur suivent également cette navigation, y compris
-lorsque vous ouvrez **Modifier le menu**.
+Le panneau latéral met à jour son URL lorsque vous ouvrez une section, changez de sous-section ou ouvrez l’éditeur de menu. Ouvrir ou fermer **Plus** laisse l’URL inchangée. Actualiser la page ou ouvrir une URL copiée rétablit la section. Les boutons Précédent et Suivant du navigateur suivent ces visites.
 
 | Section | Chemin |
 | --- | --- |
 | Vue d’ensemble | `/velair` |
-| Modifier le menu | `/velair/more` |
+| Éditeur de menu | `/velair/more` |
 | Programmes : Par défaut | `/velair/schedules/default` |
 | Programmes : Profils | `/velair/schedules/profiles` |
 | Modes | `/velair/modes` |
@@ -256,9 +249,7 @@ l’appareil. Sélectionnez **Réglage manuel** pour conserver l’état actuel 
 l’appareil sans le modifier au préalable ; l’action utilise la politique Manuelle
 déjà enregistrée dans Paramètres. Si **Maintenir automatique** est enregistré,
 une action Manuelle explicite reste Manuelle jusqu’à la reprise sans modifier ce
-paramètre. La même opération est disponible via `velair.enter_manual_adjustment` ;
-elle capture l’état de chauffage, refroidissement, arrêt ou plage native en cours
-et accepte uniquement l’identifiant de l’entité climatique.
+paramètre. Appelez `velair.enter_manual_adjustment` avec le seul identifiant de l’entité climatique pour capturer l’état actuel de chauffage, de refroidissement, d’arrêt ou de plage native selon la politique enregistrée.
 
 Avec **Maintenir automatique**, Room Assist recalcule et réapplique la consigne
 qui fait autorité. Avec une politique Manuelle, il cède la main sans rétablir sa
@@ -604,7 +595,13 @@ Les équipements adaptatifs éligibles ont des points colorés et une légende c
 <a id="everyday-climate-card"></a>
 ### Carte de thermostat pour un usage quotidien
 
-Dans l’éditeur de cartes Velair, choisissez **Thermostat : usage quotidien**. Ouvrez **Thermostats de cette carte** pour sélectionner et ordonner les thermostats à afficher. Le premier de la liste s’ouvre par défaut. Dès qu’il y en a au moins deux, la liste utilise par défaut une seule ligne défilante. Lorsque les noms débordent, le thermostat actif est centré dans la carte. Faites défiler la liste d’un geste ou en la faisant glisser pour sélectionner le thermostat le plus proche du centre à l’arrêt du défilement, ou utilisez les flèches pour passer d’un thermostat à l’autre. Avec la disposition sur plusieurs lignes, sélectionnez un thermostat en appuyant sur son nom. Dans les deux dispositions, faites glisser le doigt horizontalement sur la température, les commandes ou la ligne du prochain événement pour passer d’un thermostat à l’autre. Un appui active toujours la commande et un geste vertical fait défiler le tableau de bord. À la souris, maintenez le bouton gauche sur la consigne ou les relevés, puis faites glisser latéralement. Le thermostat change lorsque vous relâchez le bouton. S’il n’y en a qu’un, son nom est centré au-dessus de la consigne.
+Dans l’éditeur de cartes Velair, choisissez **Thermostat : usage quotidien**. Chacune des cinq sections résume vos choix. Ouvrir une section ferme la précédente. Commencez par **Thermostats de cette carte** pour choisir et ordonner les thermostats. Utilisez **Commandes et comportement** pour les autorisations, les boutons de température et les actions. Dans **Informations et indicateurs**, choisissez les éléments à afficher, puis disposez les icônes en fin de section. **Horaire** et **Apparence** regroupent les réglages de la chronologie, du prochain événement, de l’arrière-plan et du pied de carte.
+
+Le premier de la liste s’ouvre par défaut. Dès qu’il y en a au moins deux, la liste utilise par défaut une seule ligne défilante. Lorsque les noms débordent, le thermostat actif est centré dans la carte. Faites défiler la liste d’un geste ou en la faisant glisser pour sélectionner le thermostat le plus proche du centre à l’arrêt du défilement, ou utilisez les flèches pour passer d’un thermostat à l’autre. Avec la disposition sur plusieurs lignes, sélectionnez un thermostat en appuyant sur son nom. Dans les deux dispositions, faites glisser le doigt horizontalement sur la température, les commandes ou la ligne du prochain événement pour passer d’un thermostat à l’autre. Un appui active toujours la commande et un geste vertical fait défiler le tableau de bord. À la souris, maintenez le bouton gauche sur la consigne ou les relevés, puis faites glisser latéralement. Le thermostat change lorsque vous relâchez le bouton. S’il n’y en a qu’un, son nom est centré au-dessus de la consigne.
+
+Si le démarrage est lent, la carte affiche **Connexion à Velair…**. Une fois la programmation chargée, elle attend jusqu’à huit secondes que le premier thermostat signale son état. Un thermostat à l’arrêt est considéré comme prêt.
+
+Si un thermostat est indisponible, vous pouvez toujours sélectionner une autre pièce. La carte masque les commandes et les relevés de la pièce indisponible, mais conserve la chronologie et le prochain événement s’ils sont connus. Les commandes reviennent automatiquement à la reconnexion. Si Velair est inaccessible ou si la requête initiale prend plus de dix secondes, sélectionnez **Réessayer** pour redemander la programmation.
 
 S’il y a au moins deux thermostats, activez **Afficher l’activité à côté du nom des thermostats** pour voir lesquels chauffent, refroidissent ou sont inactifs sans les sélectionner. Les pastilles suivent la même activité signalée que le halo de température. L’orange indique le chauffage ou le préchauffage, le bleu le refroidissement et le gris l’inactivité. Une pastille évidée indique que le thermostat est à l’arrêt ou indisponible.
 
@@ -627,7 +624,7 @@ everyday_humidity_entities:
 
 Le grand nombre indique la température cible. Les relevés en plus petit affichent la température signalée par le thermostat sélectionné et sa mesure d’humidité.
 
-Dans **Température, humidité et Confort**, la **Source d’humidité** est réglée sur **Automatique** par défaut pour chaque thermostat. Lorsque Confort surveille l’humidité d’un thermostat, la carte suit la même mesure, y compris celle du capteur de secours si Confort l’utilise. Sinon, elle utilise l’humidité signalée par le thermostat. L’option **Automatique** affiche le nom et l’identifiant d’entité de la source. L’identifiant sélectionné est indiqué sous le libellé **Source** au-dessus de chaque sélecteur, à côté du nom du thermostat si la carte en affiche plusieurs. Le bouton d’information à côté de **Source d’humidité** explique comment elle est choisie.
+Dans **Température, humidité et Confort**, ouvrez **Capteurs d’humidité**. La **Source d’humidité** est réglée sur **Automatique** par défaut pour chaque thermostat. Lorsque Confort surveille l’humidité d’un thermostat, la carte suit la même mesure, y compris celle du capteur de secours si Confort l’utilise. Sinon, elle utilise l’humidité signalée par le thermostat. L’option **Automatique** affiche le nom et l’identifiant d’entité de la source. L’identifiant sélectionné est indiqué sous le libellé **Source** au-dessus de chaque sélecteur, à côté du nom du thermostat si la carte en affiche plusieurs. Le bouton d’information à côté de **Source d’humidité** explique comment elle est choisie.
 
 Sélectionnez un capteur Home Assistant pour l’utiliser sur cette carte. Il reste prioritaire jusqu’à ce que vous sélectionniez de nouveau **Automatique**. La carte affiche un tiret si la source ne fournit aucune mesure utilisable.
 
@@ -635,41 +632,84 @@ Si Confort est activé pour le thermostat sélectionné, une icône de canapé c
 
 Dans **Température, humidité et Confort**, choisissez les relevés à afficher et si l’icône de Confort doit apparaître. Dans **Indicateurs d’état**, choisissez si vous souhaitez afficher Room Assist, le préconditionnement, les erreurs et les dérogations actives. Survolez ou touchez un indicateur pour en savoir plus. Les indicateurs d’une fonction apparaissent lorsque celle-ci est activée pour le thermostat sélectionné et qu’un état est disponible.
 
-Dans **Fenêtres et portes**, ouvrez **Affichage des fenêtres** et choisissez **Aucun**, **Fenêtres ouvertes**, **Fenêtres fermées** ou **Fenêtres ouvertes et fermées**. Sélectionnez les contacts de chaque thermostat juste en dessous, même si les indicateurs sont masqués. Les contacts de sa zone Home Assistant apparaissent en premier, avec leur nom, leur zone et leur identifiant d’entité. La carte affiche une icône et un nombre pour chaque groupe activé qui contient des contacts correspondants. Survolez ou touchez l’icône pour voir leurs noms. Les contacts indisponibles sont exclus des deux comptes. Ces indicateurs sont informatifs. Une automatisation indépendante ou le [blueprint de pause pour les fenêtres ouvertes](blueprints/pause-zone-for-open-windows.fr.md) peut mettre le thermostat en pause.
+Dans **Fenêtres et portes**, ouvrez **Affichage des fenêtres** et choisissez **Aucun**, **Fenêtres ouvertes**, **Fenêtres fermées** ou **Fenêtres ouvertes et fermées**. Ouvrez **Configurer les contacts** pour choisir les contacts de fenêtre ou de porte de chaque thermostat. **Aucun** masque la liste et conserve vos choix. Les contacts de sa zone Home Assistant apparaissent en premier, avec leur nom, leur zone et leur identifiant d’entité. La carte affiche une icône et un nombre pour chaque groupe activé qui contient des contacts correspondants. Survolez ou touchez l’icône pour voir leurs noms. Les contacts indisponibles sont exclus des deux comptes. Ces indicateurs sont informatifs. Une automatisation indépendante ou le [blueprint de pause pour les fenêtres ouvertes](blueprints/pause-zone-for-open-windows.fr.md) peut mettre le thermostat en pause.
+
+Utilisez **Disposition des informations** dans **Informations et indicateurs** pour organiser les relevés et les indicateurs en lignes pour tous les thermostats de la carte. Par défaut, la première ligne regroupe température, humidité, Confort et compteurs de fenêtres activés. Les autres indicateurs apparaissent en dessous. Le mode reste à côté de **Commandes** sauf si vous modifiez **Affichage du mode**.
+
+L’éditeur affiche des exemples des éléments activés pour que vous puissiez placer un avertissement ou un forçage même inactif. Faites glisser un élément ou sélectionnez-le pour afficher les flèches de déplacement sous l’aperçu. Les flèches du clavier fonctionnent aussi. Appuyez sur Échap ou sur le bouton de fermeture pour terminer le déplacement.
+
+**Ajouter une ligne** crée une ligne vide. Son bouton de fermeture la supprime. Sélectionnez un élément puis **Fusionner les lignes** pour réunir sa ligne et la précédente. La première fusionne avec la deuxième. **Rétablir** réinitialise l’ordre sans modifier la visibilité des éléments ni l’affichage du mode. Les éléments masqués retrouvent leur position à la réactivation. Sur le tableau de bord, les éléments passent à la ligne selon l’espace disponible et les lignes vides disparaissent.
 
 Le halo derrière la consigne suit l’activité signalée par le thermostat sélectionné. La couleur de chauffage ou de refroidissement disparaît lorsque le thermostat est inactif ou ne signale pas d’activité. L’indicateur de forçage et son heure de fin restent visibles, même lorsque le thermostat est inactif.
 
-Activez **Animer l’arrière-plan** dans **Apparence et pied de carte** pour afficher de lentes vagues de chaleur pendant le chauffage et des flocons mobiles pendant le refroidissement. L’animation est désactivée par défaut et respecte la préférence de réduction des animations de l’appareil. Le halo de pause reste fixe et conserve sa couleur ambre.
+Activez **Animer l’arrière-plan** dans **Apparence** pour afficher de lentes vagues de chaleur pendant le chauffage et des flocons mobiles pendant le refroidissement. L’animation est désactivée par défaut et respecte la préférence de réduction des animations de l’appareil. Le halo de pause reste fixe et conserve sa couleur ambre.
 
-Le bouton **Commandes**, à côté du mode, propose par défaut **Manuel**, **Forçage** et **Mettre en pause**. Dans **Menu des commandes**, choisissez les commandes à afficher, ajoutez des scripts Home Assistant et définissez leur ordre dans le menu. Les actions de script acceptent un nom, une icône, une couleur et une confirmation facultative. Si une seule action est activée, son bouton apparaît à côté du mode. Lorsque plusieurs actions sont activées, **Commandes** ouvre le menu. Le logo monochrome Velair est centré en bas de la carte. Activez **Ouvrir le panneau Velair depuis le logo en bas de la carte** dans **Apparence et pied de carte** pour utiliser le logo comme raccourci vers le panneau. Cette option est désactivée par défaut.
+Le bouton **Commandes** propose par défaut **Manuel**, **Forçage** et **Mettre en pause**. Dans **Commandes et comportement**, ouvrez **Menu des commandes** pour choisir les commandes à afficher, ajouter des scripts Home Assistant et définir leur ordre dans le menu. Les actions de script acceptent un nom, une icône, une couleur et une confirmation facultative. Si une seule action est activée, son bouton remplace **Commandes**. Lorsque plusieurs actions sont activées, **Commandes** ouvre le menu. Le logo monochrome Velair est centré en bas de la carte. Activez **Ouvrir le panneau Velair depuis le logo en bas de la carte** dans **Apparence** pour utiliser le logo comme raccourci vers le panneau. Cette option est désactivée par défaut.
 
 Manuel, Forçage et Mettre en pause ouvrent une boîte de dialogue au-dessus du tableau de bord, même si la carte se trouve dans une fenêtre contextuelle Bubble Card. Sur les écrans peu hauts, les champs défilent dans la boîte de dialogue tandis que le titre et les boutons restent visibles. Les listes déroulantes s’ouvrent au-dessus du formulaire et leurs options défilent indépendamment.
 
 Le forçage et la pause minutée acceptent une durée en heures ou en minutes. Choisissez **Consigne fixe** pour saisir une cible ou **Ajustement relatif** pour augmenter ou diminuer la consigne actuelle de l’équipement. Sur un thermostat qui accepte une plage de températures, un forçage relatif déplace les deux limites ensemble.
 
-Ouvrez **Boutons de température (+ et −)** pour choisir leur comportement sur cette carte. Vous pouvez ouvrir le Forçage ou le Forçage rapide même si l’action Forçage est masquée dans le **Menu des commandes**. **Suivre la politique du thermostat** est l’option par défaut. En mode automatique, les boutons suivent la politique d’[ajustements externes](#external-adjustments-and-manual-adjustment). Une politique qui autorise les ajustements lance le réglage manuel. Avec **Maintenir automatique**, les boutons grisés indiquent où modifier la politique.
+Dans **Commandes et comportement**, utilisez **Boutons de température (+ et −)** pour choisir leur comportement sur cette carte. Vous pouvez ouvrir le Forçage ou le Forçage rapide même si l’action Forçage est masquée dans le **Menu des commandes**. **Suivre la politique du thermostat** est l’option par défaut. En mode automatique, les boutons suivent la politique d’[ajustements externes](#external-adjustments-and-manual-adjustment). Une politique qui autorise les ajustements lance le réglage manuel. Avec **Maintenir automatique**, les boutons grisés indiquent où modifier la politique.
 
 Lorsqu’un nouveau forçage est possible, **Ouvrir le Forçage** ouvre le dialogue avec la consigne proposée, quelle que soit la politique d’ajustements externes. Choisissez une durée, puis sélectionnez **Appliquer**.
 
-**Ouvrir le Forçage rapide dans la carte** affiche la température proposée et la durée modifiable sous les commandes du thermostat. Continuez à utiliser **+** et **−** pour régler la proposition, puis sélectionnez **Appliquer** pour lancer le forçage ou **Ignorer** pour revenir à la consigne actuelle. En mode manuel, les boutons règlent directement la consigne.
+**Ouvrir le Forçage rapide dans la carte** affiche la température proposée et la durée modifiable sous les commandes du thermostat. Choisissez comment **Appliquer les modifications**.
 
-Réglez le minimum, le maximum et le pas du curseur en minutes entières. Par défaut, la plage va de 0 à 240 minutes par pas de 10. La durée initiale est d’une heure, dans les limites définies. Touchez l’un des nombres pour le sélectionner et saisir une durée exacte, par exemple **1 h 25 min**. Utilisez **↑** et **↓** pour ajuster le champ actif d’une heure ou d’une minute. **Suivant** ou **Entrée** passe des heures aux minutes. Une durée saisie peut se situer entre deux pas. Une durée nulle ou hors limites désactive **Appliquer**. Choisissez deux limites identiques pour utiliser une durée fixe.
+- **Manuellement** est le choix par défaut. Touchez **+** et **−** pour régler la température proposée, puis **Appliquer** pour confirmer ou **Ignorer** pour revenir à la consigne actuelle.
+- **Automatiquement** envoie une seule modification six secondes après le dernier réglage par défaut. Réglez **Délai avant application (secondes)** sur un nombre entier d’au moins 3. Gardez le tableau de bord ouvert jusqu’à la fin du compte à rebours. Il s’interrompt pendant que vous déplacez le curseur ou modifiez un champ de durée. Le cercle sur **Annuler** indique le temps restant. Touchez la consigne ou appuyez sur **Échap** pour replier le volet sans interrompre le compte à rebours. La température proposée reste visible avec l’heure de fin proposée ou **Manuel ∞**. Touchez le résumé pour le rouvrir sans relancer le compte à rebours. Pour annuler, touchez **Annuler** ou rétablissez les deux valeurs initiales avant la fin du décompte. Ouvrir le volet seul ne lance jamais de forçage.
+
+Tant que la carte reste ouverte, chaque thermostat conserve sa modification en attente. Changer de pièce ou ouvrir une autre commande laisse le compte à rebours se poursuivre. À zéro, Velair applique la modification au thermostat d’origine. En confirmation manuelle, revenez à ce thermostat pour **Appliquer** ou **Ignorer** la modification. Si le thermostat rejoint ou quitte un groupe de pièces, ou si la composition du groupe change, la carte abandonne la modification en attente. Réordonner les mêmes membres conserve la modification et le compte à rebours.
+
+**Commandes → Forçage** reprend la température et le minuteur en attente s’ils sont compatibles. Fermer la boîte de dialogue conserve le réglage rapide. Confirmer une autre action pour ce thermostat remplace la modification en attente.
+
+Après une modification automatique réussie, le volet ouvert affiche brièvement **Appliqué**, puis se replie pour laisser place à l’indicateur actif. Si le volet est déjà replié, l’indicateur apparaît directement. En cas d’échec, le volet s’ouvre pour vous permettre de lire le message et de choisir **Réessayer** ou **Annuler**.
+
+Dans **Options de durée**, **Durée limitée uniquement** conserve le curseur d’origine. Choisissez **Durée limitée par défaut, autoriser ∞** ou **∞ par défaut, autoriser une durée limitée** pour proposer les deux possibilités. Le premier repère à droite indique la durée maximale. Dépassez-le ou touchez **∞** pour un réglage manuel de durée indéterminée. Pendant la modification, touchez à nouveau **∞** pour rétablir le minuteur précédent ou ramenez le curseur sur une durée limitée. Le minuteur et le délai avant application sont indépendants.
+
+**Manuel ∞** maintient la température ou la plage choisie jusqu’à la reprise du contrôle automatique, même avec **Maintenir automatique**. La politique d’ajustements externes du thermostat reste inchangée. Touchez l’indicateur pour modifier le réglage ou le bouton d’arrêt carré pour reprendre la programmation actuelle. Avec ∞ activé, vous pouvez passer directement d’un forçage à un réglage manuel explicite de durée indéterminée et inversement. Les autres réglages manuels conservent leurs commandes directes habituelles.
+
+Avec **Automatiquement** ou ∞ activé, vous pouvez continuer à toucher **+** et **−** pendant un forçage. Modifier seulement la température conserve l’heure de fin exacte. Une nouvelle durée commence dès que Velair accepte la modification. Par exemple, si un forçage se termine à 21 h 30, augmenter la température à 21 h 15 conserve la fin prévue à 21 h 30. Touchez le bouton d’arrêt carré pour annuler un forçage actif. Pendant la modification, la chronologie et **Fin du forçage en cours** indiquent toujours le forçage confirmé jusqu’à l’acceptation par Velair.
+
+Sous **Présentation**, **Superposition** conserve le fonctionnement habituel et masque temporairement les relevés et la chronologie. Choisissez **Volet dépliable** pour les garder visibles. Touchez la consigne pour ouvrir le Forçage rapide sans la modifier. Touchez-la à nouveau ou appuyez sur **Échap** pour replier le volet. Avec **Manuellement**, si des modifications ne sont pas enregistrées, la consigne actuelle reste au-dessus du bouton **En attente**, qui affiche la température et la durée proposées ou ∞. Si seule la température d’un forçage actif change, la durée correspond au temps restant. Une durée incorrecte affiche **Modifications en attente** à la place. Touchez le bouton pour vérifier et appliquer ou ignorer la modification.
+
+Avec **Volet dépliable** ou **Automatiquement**, réglez **Fermer après une période d’inactivité** sur 5, 10, 15 ou 30 secondes, ou **Jamais**. La valeur par défaut est 10 secondes. Le délai s’écoule quand la proposition est valide et qu’aucune modification n’est en attente. Il s’interrompt pendant la saisie ou le déplacement du curseur. Même avec **Jamais**, le volet se replie après une modification automatique réussie. Fermer le volet laisse le forçage appliqué en cours.
+
+Réglez **Durée initiale** en heures et minutes pour cette carte. Si ∞ est le choix par défaut, **Durée par défaut du minuteur** détermine la durée proposée au retour au minuteur. Chaque nouveau minuteur démarre avec la durée configurée, une heure par défaut. La carte maintient la valeur initiale dans les limites du curseur sans l’arrondir au pas. Vous pouvez ainsi commencer à 45 minutes avec un pas de 10 minutes.
+
+Réglez le minimum, le maximum et le pas du curseur du Forçage rapide en minutes entières. Laissez le minimum vide pour **Automatique**. Le curseur commence à la valeur d’un pas ou au maximum si celui-ci est inférieur. Par défaut, il va de 10 à 240 minutes par pas de 10. Vous pouvez saisir une durée dès 1 minute. Les cartes existantes avec un minimum de zéro utilisent **Automatique**.
+
+Un minimum positif s’applique au curseur et aux durées saisies. Avec un minimum de 5, un pas de 10 et un maximum de 32, le curseur propose 5, 15, 25 et 32 minutes. Des limites identiques imposent une durée fixe et désactivent les champs de durée initiale. Touchez un nombre dans le champ de durée pour le sélectionner et saisir une durée exacte, par exemple **1 h 25 min**. Utilisez **↑** et **↓** pour ajuster le champ actif d’une heure ou d’une minute. **Suivant** ou **Entrée** passe des heures aux minutes. Une durée saisie peut se situer entre deux pas. Une durée nulle ou hors limites empêche l’application manuelle et automatique.
 
 Par exemple, avec une consigne de 21 °C et un pas de 0,5 °C, **+** propose 21,5 °C. Si le thermostat utilise une plage de 20–24 °C, **+** à côté de la valeur basse propose 20,5–24 °C. Chaque bouton respecte le pas et les limites du thermostat. Utilisez l’indicateur de forçage actif pour modifier un forçage en cours. Utilisez le bouton d’arrêt carré du même indicateur pour l’annuler.
 
-Sélectionnez le nom ou l’heure de fin d’une pause active d’Everyday pour ouvrir son dialogue. Le triangle **Reprendre** du même indicateur termine cette pause directement. Si une autre pause est toujours active, la carte continue d’afficher **En pause**.
+Sélectionnez le nom ou l’heure de fin d’une pause active de la carte pour ouvrir sa boîte de dialogue. Le carré rouge met fin à la pause de la carte ou rétablit le contrôle automatique après un réglage manuel. Si une autre pause est active, l’indicateur reste visible. Le bouton d’arrêt de la carte conserve les pauses des autres automatisations.
 
-Dans **Mode du thermostat**, choisissez **Afficher uniquement** ou **Afficher et modifier**. La seconde option est la valeur par défaut et autorise les modes signalés par chaque thermostat. Dans les deux cas, le mode actuel reste à côté des **Commandes**. Un chevron signale que le sélecteur peut s’ouvrir. Décochez les modes à exclure. Les thermostats d’un groupe de pièces partagent les choix du groupe. La carte continue d’afficher un mode défini par la programmation, Home Assistant ou un autre contrôleur.
+Dans **Commandes et comportement**, ouvrez **Mode du thermostat** et choisissez **Affichage du mode**.
 
-Cette sélection s’applique aussi au Forçage et au raccourci **+** et **−**. Si les modes sont restreints, le forçage nécessite un mode autorisé. Si le mode actuel est exclu, choisissez un mode autorisé dans le dialogue de Forçage. **Afficher uniquement** empêche de lancer ou de modifier un forçage, mais permet de terminer un forçage en cours. Si le mode **Arrêt** est exclu, la pause ne modifie pas le thermostat. Les scripts personnalisés sont masqués lorsque les modes sont restreints, car ils peuvent changer le mode eux-mêmes. La fin d’une pause ou d’un forçage et le retour en mode automatique peuvent toujours rétablir la programmation active.
+- **À côté des commandes** conserve le mode actuel à côté de **Commandes**. C’est le choix par défaut pour les cartes nouvelles et existantes. Un chevron indique que le sélecteur peut s’ouvrir.
+- **Sous forme d’indicateur** place l’icône du mode à côté des relevés. Touchez-la ou survolez-la pour voir le mode et l’activité signalée. Déplacez-la dans **Disposition des informations**. La carte mémorise sa position lorsque vous changez d’affichage.
+- **Masqué** retire le mode de la vue principale. La carte indique toujours si le thermostat est éteint, indisponible ou piloté de l’extérieur.
+
+Sans sélecteur, la carte centre le bouton restant et masque la ligne de commandes si aucune action n’est disponible. Changer l’affichage conserve les autorisations. Sélectionnez **Autorisations de commande** juste en dessous.
+
+- **Consultation seule** (`everyday_mode_control: view`) affiche les relevés et l’état. La carte ne peut ni modifier la température ou le mode, ni démarrer ou arrêter un réglage.
+- **Température uniquement** (`everyday_mode_control: temperature`) permet de modifier la consigne dans le mode en cours avec les boutons configurés, y compris le Forçage rapide et ∞. La politique de réglage du thermostat s’applique toujours. Si le thermostat est éteint, touchez un bouton de température verrouillé pour obtenir de l’aide. Tous les membres d’un groupe de pièces doivent être allumés dans le même mode. La carte masque les changements de mode, la pause et les scripts personnalisés. Terminer un réglage de température rend le contrôle à la programmation, qui peut changer le mode.
+- **Contrôle total** (par défaut, `everyday_mode_control: change`) permet de choisir les **Modes autorisés par thermostat**. Décochez les modes à exclure. Les thermostats d’un groupe de pièces partagent ces réglages. Si vous changez de niveau d’autorisation, les exclusions sont conservées pour votre retour au contrôle total.
+
+Les cartes existantes avec `everyday_mode_control: show` conservent leur comportement. **Afficher uniquement (ancien réglage)** bloque les changements de mode et les nouveaux forçages. Le réglage direct de la température peut rester disponible. Choisissez **Consultation seule** pour le désactiver aussi. Ces réglages concernent cette carte. Les autres commandes Home Assistant restent indépendantes.
+
+En contrôle total, cette sélection s’applique aussi au Forçage et au raccourci **+** et **−**. Si les modes sont restreints, le forçage nécessite un mode autorisé. Si le mode actuel est exclu, la carte l’affiche toujours. Choisissez un mode autorisé dans la boîte de dialogue de Forçage. Si le mode **Arrêt** est exclu, la pause ne modifie pas le thermostat. Les scripts personnalisés sont masqués lorsque les modes sont restreints, car ils peuvent changer le mode eux-mêmes. La fin d’une pause ou d’un forçage et le retour en mode automatique peuvent toujours rétablir la programmation active.
 
 Avec **Maintenir automatique**, si vous choisissez un autre mode dans le sélecteur principal, la carte indique comment passer au **Réglage manuel** ou modifier la règle du thermostat dans **Réglages externes**. Le sélecteur laisse le mode actuel en place. Pour changer de mode temporairement avec cette règle, ouvrez **Forçage** et choisissez un mode pris en charge ainsi qu’une durée. Avec une règle qui autorise les réglages, choisir le chauffage ou le refroidissement en mode automatique ouvre un changement minuté dont le titre indique le mode choisi et qui affiche l’heure de reprise de la programmation. Si le thermostat appartient à un groupe de pièce, les réglages manuels utilisent les commandes du groupe et les relevés proviennent du thermostat sélectionné.
 
-La chronologie affiche la programmation effective du jour. Ouvrez **Chronologie et prochain événement** pour les régler séparément. Désactivez **Afficher l’heure actuelle** pour masquer la ligne et le libellé de l’heure actuelle. Le repère est activé par défaut. **Libellés des blocs de la chronologie** propose **Température**, **Mode** et **Température et mode**. Les blocs étroits donnent la priorité à la consigne lorsque les deux sont sélectionnés. Les blocs sans consigne affichent leur action. Sélectionnez un bloc pour afficher sa plage horaire, son action et, s’ils sont définis, son mode HVAC et sa consigne. Si la température ne tient pas en entier, l’étiquette est masquée. Sélectionnez le bloc pour voir la valeur complète.
+La chronologie affiche la programmation effective du jour. Une main sur un bloc doré uni indique un réglage manuel. Un bloc rayé avec une icône de pause indique une programmation en pause. Un changement de durée indéterminée commence à son activation et se poursuit après minuit jusqu’à la reprise. L’indicateur **∞** et la légende **Jusqu’à la reprise** le distinguent d’un changement à durée limitée. Sélectionnez un bloc pour voir ses heures de début et de fin. Les blocs étroits conservent leur icône.
+
+Ouvrez **Horaire** pour régler séparément la chronologie et le prochain événement. Désactivez **Afficher l’heure actuelle** pour masquer la ligne et le libellé de l’heure actuelle. Le repère est activé par défaut. **Libellés des blocs de la chronologie** propose **Température**, **Mode** et **Température et mode**. Les blocs étroits donnent la priorité à la consigne lorsque les deux sont sélectionnés. Les blocs sans consigne affichent leur action. Sélectionnez un bloc pour afficher sa plage horaire, son action et, s’ils sont définis, son mode HVAC et sa consigne. Si la température ne tient pas en entier, l’étiquette est masquée. Sélectionnez le bloc pour voir la valeur complète.
 
 Dans **Couleurs de la chronologie**, choisissez **Par préréglage** ou **Par température** pour cette carte. **Par préréglage** est le choix par défaut pour les nouvelles cartes. Un bloc utilise la [couleur de son préréglage climatique](linked-schedules.fr.md#block-presets) si elle est définie et les couleurs habituelles de Velair dans les autres cas. **Par température** utilise les couleurs des plages configurées sur la carte. Les cartes qui utilisent déjà des plages de température continuent de les utiliser. Revenir à **Par préréglage** conserve les plages pour une utilisation ultérieure.
 
-Avec **Par température**, attribuez des couleurs à 12 plages au maximum. Une limite est commune aux deux plages adjacentes. Une consigne égale à une limite utilise la plage inférieure. Par exemple, avec une limite de 17 °C, 17 °C utilise la couleur de la plage inférieure et 17,5 °C celle de la suivante. **Ajouter une plage** scinde une plage existante à une nouvelle limite. En supprimant une plage, vous pouvez voir la plage fusionnée et sa couleur avant de confirmer. Choisissez une couleur par plage. L’échantillon à côté du sélecteur affiche le contour et le fond avec le thème actif. Les blocs programmés et le forçage utilisent les mêmes plages de température. Une paire de consignes prend la couleur d’une plage si les deux valeurs s’y trouvent. Un éclair identifie le forçage. La pause et les blocs sans consigne conservent leurs couleurs habituelles.
+Avec **Par température**, ouvrez **Plages de température** pour attribuer des couleurs à 12 plages au maximum. Une limite est commune aux deux plages adjacentes. Une consigne égale à une limite utilise la plage inférieure. Par exemple, avec une limite de 17 °C, 17 °C utilise la couleur de la plage inférieure et 17,5 °C celle de la suivante. **Ajouter une plage** scinde une plage existante à une nouvelle limite. En supprimant une plage, vous pouvez voir la plage fusionnée et sa couleur avant de confirmer. Choisissez une couleur par plage. L’échantillon à côté du sélecteur affiche le contour et le fond avec le thème actif. Les blocs programmés et le forçage utilisent les mêmes plages de température. Une paire de consignes prend la couleur d’une plage si les deux valeurs s’y trouvent. Un éclair identifie le forçage. Les réglages manuels et les pauses conservent leurs propres couleurs.
 
 Le résumé du prochain événement indique quand une dérogation temporaire prend fin et ce que Velair prévoit d’appliquer à ce moment-là, s’il peut le déterminer.
 
@@ -1792,8 +1832,8 @@ de Confort et de Room Assist, les réglages et l’apprentissage de l’Anticipa
 adaptative ainsi que le comportement au démarrage. Velair recrée ensuite des
 valeurs par défaut adaptées à l’unité pour les appareils actuellement gérés.
 La sélection des catégories Diagnostic et le journal en cours restent
-disponibles. Vos préférences d’onglets restent associées à votre compte Home
-Assistant. Utilisez **Réinitialiser les onglets** dans **Modifier le menu**
+disponibles. Vos préférences de navigation restent associées à votre compte Home
+Assistant. Utilisez **Réinitialiser les onglets** dans l’éditeur de menu
 pour rétablir les onglets par défaut. Velair demande une confirmation avant
 de réinitialiser les données de programmation.
 
@@ -1974,6 +2014,13 @@ data:
 Velair capture l’état restaurable avant d’appliquer le forçage. Un forçage est
 refusé lorsque l’appareil est indisponible et que cet état ne peut pas être
 capturé de façon sûre.
+
+Par défaut, démarrer un forçage exige `duration_minutes` et remplace tout forçage existant. Pour éviter d’écraser le réglage d’une autre personne, utilisez le champ facultatif `expected_boost_start`.
+
+- Envoyez la chaîne `"none"` et une durée pour démarrer uniquement en l’absence de forçage actif.
+- Pour modifier un forçage, transmettez sa chaîne `started_at` exacte, issue de `active_overrides` dans la réponse de programmation de Velair. Omettez `duration_minutes` pour conserver l’échéance ou indiquez une nouvelle durée pour la modifier. Le mode HVAC et les options du thermostat non précisés sont conservés. Relisez la valeur actualisée de `started_at` avant toute autre modification.
+
+Velair refuse une modification périmée si le forçage a expiré, a été annulé ou remplacé. Tout forçage a toujours une heure de fin définie.
 
 Un forçage de plage utilise `target_temp_low` et `target_temp_high` à la place
 de `temperature`, selon les mêmes règles que `velair.set_temperature`.

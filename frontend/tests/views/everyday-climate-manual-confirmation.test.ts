@@ -343,7 +343,8 @@ describe("Everyday setpoint confirmation", () => {
 
       expect(mock.manualRequests.mock.calls).toEqual([[manualCommand]]);
       expect(mock.callService).not.toHaveBeenCalled();
-      expect(button(view, increase).disabled).toBe(true);
+      if (condition === "unavailable") expect(view.querySelector(increase)).toBeNull();
+      else expect(button(view, increase).disabled).toBe(true);
     },
   );
 });

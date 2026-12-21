@@ -11,12 +11,19 @@ type GroupSubsection = "default" | "profiles" | "templates" | "presets";
 export type PanelTabKey = Exclude<VelairPanelView, "overview">;
 export type PanelTabDisplay = "text" | "icon" | "both";
 type PinnableView = Exclude<PanelTabKey, NavigationGroup>;
+export type MoreShortcutKey = PinnableView | "schedules/default" | "schedules/profiles" | "templates/templates" | "templates/presets";
+export type MoreOrderMode = "automatic" | "custom";
+export type MoreButtonDisplay = "both" | "icon";
 
 export interface PanelNavigationPreferences {
   pinned_views: PinnableView[];
   groups: Record<NavigationGroup, { mode: NavigationGroupMode; default_subsection: GroupSubsection }>;
   tab_order?: PanelTabKey[];
   tab_display?: Partial<Record<PanelTabKey | "overview", PanelTabDisplay>>;
+  more_shortcuts?: MoreShortcutKey[];
+  more_order_mode?: MoreOrderMode;
+  more_order?: MoreShortcutKey[];
+  more_display?: MoreButtonDisplay;
   introduction: IntroStatus;
   show_intro: boolean;
   pin_hint_seen?: boolean;
@@ -29,6 +36,10 @@ export type PanelNavigationUpdate =
   | { operation: "set_default"; group: NavigationGroup; subsection: GroupSubsection }
   | { operation: "move_tab"; tab: PanelTabKey; direction: "up" | "down" }
   | { operation: "set_tab_display"; tab: PanelTabKey | "overview"; display: PanelTabDisplay }
+  | { operation: "set_more_shortcut"; shortcut: MoreShortcutKey; shown: boolean }
+  | { operation: "set_more_order_mode"; mode: MoreOrderMode }
+  | { operation: "move_more_shortcut"; shortcut: MoreShortcutKey; direction: "up" | "down" }
+  | { operation: "set_more_display"; display: MoreButtonDisplay }
   | { operation: "reset" | "offer_pin_hint" }
   | { operation: "introduction"; action: "offer" | "complete" | "suppress" };
 
@@ -129,4 +140,32 @@ export function panelShortcuts(preferences?: PanelNavigationPreferences): PanelS
 export function activePanelShortcut(shortcuts: PanelShortcut[], destination: PanelDestination): PanelShortcut | undefined {
   return shortcuts.find(shortcut => shortcut.destination.view === destination.view
     && (shortcut.wholeView || shortcut.destination.subsection === destination.subsection));
+}
+
+interface MorePanelShortcut extends PanelShortcut {
+  id: MoreShortcutKey;
+}
+
+export function panelMoreGroups(preferences: PanelNavigationPreferences) {
+  const tabs = panelShortcuts(preferences);
+  const selected = preferences.more_shortcuts && new Set<string>(preferences.more_shortcuts);
+  return NAVIGATION_CATALOG.map(({ label, views }) => {
+    const shortcuts = views.flatMap<MorePanelShortcut>(view => {
+      if (!isNavigationGroup(view)) return [{ id: view, label: panelNavigationLabel(view), destination: panelDestination(view) }];
+      const { first, second } = NAVIGATION_GROUPS[view];
+      return [first, second].map(item => ({
+        id: `${view}/${item.subsection}` as MoreShortcutKey, label: item.label, destination: panelDestination(view, item.subsection),
+      }));
+    }).filter(shortcut => (!selected || selected.has(shortcut.id)) && !activePanelShortcut(tabs, shortcut.destination));
+    return { label, shortcuts };
+  }).filter(group => group.shortcuts.length);
+}
+
+export function orderedMoreShortcuts(groups: ReturnType<typeof panelMoreGroups>, preferences: PanelNavigationPreferences) {
+  const shortcuts = groups.flatMap(group => group.shortcuts);
+  if (preferences.more_order_mode === "custom" && preferences.more_order) {
+    const ranks = new Map(preferences.more_order.map((id, index) => [id, index]));
+    shortcuts.sort((left, right) => (ranks.get(left.id) ?? ranks.size) - (ranks.get(right.id) ?? ranks.size));
+  }
+  return shortcuts;
 }

@@ -188,11 +188,11 @@
         },
         "duration_minutes": {
           "name": "Czas trwania",
-          "description": "Czas trwania Wzmocnienia w minutach."
+          "description": "Wymagany dla nowego wzmocnienia. Pomiń tylko podczas edycji według czasu rozpoczęcia, aby zachować bieżącą godzinę zakończenia."
         },
         "hvac_mode": {
           "name": "Tryb HVAC",
-          "description": "Opcjonalny tryb stosowany przed Wzmocnieniem. Jeśli go pominięto, bieżący tryb jest zachowany, gdy urządzenie jest już włączone."
+          "description": "Jeśli pominiesz tryb podczas edycji według czasu rozpoczęcia, Velair zachowa zapisany tryb wzmocnienia. W pozostałych przypadkach przy włączonej encji klimatu Velair zachowuje bieżący tryb."
         },
         "fan_mode": {
           "name": "Tryb wentylatora",
@@ -213,6 +213,14 @@
         "humidity": {
           "name": "Wilgotność docelowa",
           "description": "Opcjonalna wilgotność docelowa stosowana podczas Wzmocnienia, jeśli jest obsługiwana."
+        },
+        "expected_boost_start": {
+          "name": "Oczekiwany początek wzmocnienia",
+          "description": "Podaj 'none', aby rozpocząć tylko wtedy, gdy nie ma aktywnego wzmocnienia, lub dokładny znacznik czasu started_at, aby edytować to wzmocnienie. Pomiń pole, aby jak zwykle zastąpić wzmocnienie."
+        },
+        "expected_manual_start": {
+          "name": "Oczekiwany początek regulacji ręcznej",
+          "description": "Zastąp tylko wskazaną, jawnie ustawioną bezterminową regulację ręczną. Podaj jej dokładny znacznik czasu started_at, bezwzględną wartość docelową i czas trwania."
         }
       }
     },
@@ -645,11 +653,35 @@
     },
     "enter_manual_adjustment": {
       "name": "Rozpocznij regulację ręczną",
-      "description": "Rozpocznij regulację ręczną z bieżącym trybem HVAC i nastawą urządzenia. Stosowane są zapisane zasady zmian zewnętrznych; jeśli zapisano Zachowaj sterowanie automatyczne, jawne utrzymanie ustawień trwa do wznowienia sterowania automatycznego.",
+      "description": "Utrzymaj bieżący stan zgodnie z zapisaną polityką lub podaj wartość docelową, tryb HVAC i jeden oczekiwany czas rozpoczęcia, aby utrzymać ustawienie do wznowienia. Opcja „Zachowaj sterowanie automatyczne” również utrzymuje stan do wznowienia.",
       "fields": {
         "entity_id": {
           "name": "Encja klimatyczna",
           "description": "Zarządzana encja klimatyczna do sterowania."
+        },
+        "temperature": {
+          "name": "Temperatura docelowa",
+          "description": "Pojedyncza wartość docelowa dla regulacji bezterminowej."
+        },
+        "target_temp_low": {
+          "name": "Dolna temperatura docelowa",
+          "description": "Podaj obie granice dla bezterminowej regulacji zakresu."
+        },
+        "target_temp_high": {
+          "name": "Górna temperatura docelowa",
+          "description": "Podaj obie granice dla bezterminowej regulacji zakresu."
+        },
+        "hvac_mode": {
+          "name": "Tryb HVAC",
+          "description": "Wymagany przy jawnym podaniu wartości docelowej."
+        },
+        "expected_boost_start": {
+          "name": "Oczekiwany początek wzmocnienia",
+          "description": "Podaj 'none', aby rozpocząć przy braku aktywnego nadpisania, lub dokładny znacznik czasu started_at, aby zastąpić wzmocnienie."
+        },
+        "expected_manual_start": {
+          "name": "Oczekiwany początek regulacji ręcznej",
+          "description": "Podaj dokładny znacznik czasu started_at, aby edytować jawnie ustawioną bezterminową regulację ręczną."
         }
       }
     }

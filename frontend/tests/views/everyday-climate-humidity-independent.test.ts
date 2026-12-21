@@ -277,7 +277,7 @@ describe("Everyday climate humidity sources", () => {
     expectReadOnly(mock);
   });
 
-  it("updates from sensor-only changes and distinguishes no reading from zero even with an unavailable thermostat", async () => {
+  it("updates from sensor-only changes and restores the latest humidity once the thermostat reconnects", async () => {
     const mock = fixture();
     const card = mountCard(mock.hass, config({
       entities: [office], everyday_humidity_entities: { [office]: officeSensor },
@@ -300,10 +300,14 @@ describe("Everyday climate humidity sources", () => {
 
     const offline = { ...mock.hass.states[office], state: "unavailable" };
     publish("64", offline);
-    await expectHumidity(card, "64 %");
+    await vi.waitFor(() => expect(everydayRoot(card)?.querySelector(".everyday-status")).toBeTruthy());
+    expect(everydayRoot(card)?.querySelector(humidityChip)).toBeNull();
     publish("0", offline);
+    await card.updateComplete;
+    expect(everydayRoot(card)?.querySelector(humidityChip)).toBeNull();
+    publish("0");
     await expectHumidity(card, "0 %");
-    publish(undefined, offline);
+    publish(undefined);
     await expectHumidity(card, "—");
     expectReadOnly(mock);
   });

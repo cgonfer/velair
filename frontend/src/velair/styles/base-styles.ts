@@ -1,5 +1,9 @@
 import { css } from "lit";
 import { draftActionFooterStyles } from "./draft-action-footer-styles";
+import { everydayAvailabilityStyles } from "./everyday-availability-styles";
+
+export const compactCommandHeight = css`34px`;
+export const touchCommandHeight = css`44px`;
 
 export const cardSurfaceStyles = css`
   .card {
@@ -12,7 +16,7 @@ export const cardSurfaceStyles = css`
     position: relative;
   }
 
-  .card:has(> velair-everyday-climate) {
+  .card:has(> :is(velair-everyday-climate, .everyday-connection)) {
     padding: 0;
   }
 
@@ -21,7 +25,7 @@ export const cardSurfaceStyles = css`
   }
 
   @media (max-width: 600px) {
-    ha-card:not(:has(velair-everyday-climate)) {
+    ha-card:not(:has(velair-everyday-climate, .everyday-connection)) {
       --ha-card-background: transparent;
       --ha-card-border-width: 0;
       --ha-card-box-shadow: none;
@@ -37,6 +41,7 @@ export const cardSurfaceStyles = css`
 `;
 
 export const baseStyles = css`
+  ${everydayAvailabilityStyles}
   ${draftActionFooterStyles}
   .entity-name-identity { display: grid; gap: 2px; min-width: 0; text-align: inherit; }
   .entity-name-context {
@@ -253,12 +258,12 @@ export const baseStyles = css`
   }
 
   .command-button.compact {
-    min-height: 34px;
+    min-height: ${compactCommandHeight};
     padding: 4px 10px;
   }
 
   @media (any-pointer: coarse) {
     .command-button,
-    .command-button.compact { min-height: 44px; }
+    .command-button.compact { min-height: ${touchCommandHeight}; }
   }
 `;

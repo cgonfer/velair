@@ -26,15 +26,14 @@ beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(() => { document.body.replaceChildren(); window.history.replaceState(null, "", "/"); vi.restoreAllMocks(); });
 
 describe("panel URL navigation", () => {
-  it("restores the catalog directly and marks the header link as current", async () => {
+  it("restores the editor URL directly with the More dialog closed", async () => {
     const panel = await panelAt("/velair/more/");
     const root = panel.shadowRoot!;
     expect(window.location.pathname).toBe("/velair/more");
-    const edit = root.querySelector(".toolbar a.navigation-edit-menu");
-    expect(edit?.getAttribute("aria-current")).toBe("page");
-    expect(edit?.getAttribute("href")).toBe("/velair/more");
-    expect(edit?.querySelector("ha-icon")).toBeNull();
-    expect(root.querySelector(".panel-tabs .navigation-edit-menu")).toBeNull();
+    const more = root.querySelector(".toolbar button.navigation-more");
+    expect(more?.getAttribute("aria-expanded")).toBe("false");
+    expect(more?.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(root.querySelector(".panel-tabs .navigation-more")).toBeNull();
     expect(root.querySelector('ha-tab-group-tab[active]')).toBeNull();
     expect(root.querySelector<HTMLElement>("velair-panel-card")?.parentElement?.hidden).toBe(true);
     expect(root.querySelector<HTMLElement>("#velair-more")?.hidden).toBe(false);
@@ -45,11 +44,11 @@ describe("panel URL navigation", () => {
     const card = panel.shadowRoot!.querySelector("velair-panel-card");
     state(panel)._activeViewDirty = true;
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    const more = panel.shadowRoot!.querySelector<HTMLAnchorElement>(".navigation-edit-menu")!;
-    more.click(); await panel.updateComplete;
+    const menu = panel.shadowRoot!.querySelector("velair-panel-quick-menu")!;
+    menu.dispatchEvent(new Event("velair-quick-menu-edit")); await panel.updateComplete;
     expect(window.location.pathname).toBe("/velair/more");
     const position = window.history.state.velairPosition;
-    more.click(); await panel.updateComplete;
+    menu.dispatchEvent(new Event("velair-quick-menu-edit")); await panel.updateComplete;
     expect(window.history.state.velairPosition).toBe(position);
     window.history.back();
     await vi.waitFor(() => expect(window.location.pathname).toBe("/velair/settings"));

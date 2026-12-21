@@ -34,12 +34,26 @@ GROUP_SUBSECTIONS = {
     "templates": ("templates", "presets"),
 }
 PINNABLE_VIEWS = tuple(view for view in PANEL_TAB_KEYS if view not in GROUP_SUBSECTIONS)
+MORE_SHORTCUTS = (
+    *PINNABLE_VIEWS,
+    *(f"{group}/{section}" for group, sections in GROUP_SUBSECTIONS.items() for section in sections),
+)
+# Match the catalog's automatic order, independently of selection serialization.
+MORE_CATALOG_ORDER = (
+    "schedules/default", "schedules/profiles", "modes", "templates/templates",
+    "templates/presets", "planned-return", "sensors", "comfort", "preconditioning",
+    "room-groups", "supply-control", "diagnostics", "settings",
+)
 DISPLAY_TAB_KEYS = ("overview", *PANEL_TAB_KEYS)
 TAB_DISPLAY_OVERRIDES = ("icon", "both")
 GROUP_MODES = ("none", "first", "second", "both")
 INTRODUCTION_ACTIONS = ("offer", "complete", "suppress")
 _OPERATION_FIELDS = {
     "pin": {"view", "pinned"},
+    "set_more_shortcut": {"shortcut", "shown"},
+    "set_more_order_mode": {"mode"},
+    "move_more_shortcut": {"shortcut", "direction"},
+    "set_more_display": {"display"},
     "set_group": {"group", "mode"},
     "set_default": {"group", "subsection"},
     "move_tab": {"tab", "direction"},
@@ -62,6 +76,14 @@ def valid_navigation_update(message: dict[str, Any]) -> bool:
         return True
     if operation == "pin":
         return message["view"] in PINNABLE_VIEWS and isinstance(message["pinned"], bool)
+    if operation == "set_more_shortcut":
+        return message["shortcut"] in MORE_SHORTCUTS and isinstance(message["shown"], bool)
+    if operation == "set_more_order_mode":
+        return message["mode"] in ("automatic", "custom")
+    if operation == "move_more_shortcut":
+        return message["shortcut"] in MORE_SHORTCUTS and message["direction"] in ("up", "down")
+    if operation == "set_more_display":
+        return message["display"] in ("both", "icon")
     if operation == "introduction":
         return message["action"] in INTRODUCTION_ACTIONS
     if operation == "move_tab":
@@ -141,7 +163,14 @@ class PanelNavigationStore:
                 await self._async_save(
                     {**data, "preferences": {**accounts, account_id: preferences}}
                 )
-            result = {**deepcopy(preferences), "show_intro": offer == "show_intro"}
+            result = {
+                **deepcopy(preferences),
+                "more_shortcuts": _more_shortcuts(preferences),
+                "more_order_mode": _more_order_mode(preferences),
+                "more_order": _more_order(preferences),
+                "more_display": "icon" if preferences.get("more_display") == "icon" else "both",
+                "show_intro": offer == "show_intro",
+            }
             if offer == "show_pin_hint":
                 result["show_pin_hint"] = True
             return result
@@ -298,6 +327,52 @@ def _reconcile_tab_order(preferences: dict[str, Any]) -> None:
     preferences["tab_order"] = [*ordered, *visible]
 
 
+def _tab_destinations(preferences: dict[str, Any]) -> set[str]:
+    covered = set(preferences["pinned_views"])
+    for group, sections in GROUP_SUBSECTIONS.items():
+        mode = preferences["groups"][group]["mode"]
+        for side, section in zip(("first", "second"), sections, strict=True):
+            if mode in (side, "both"):
+                covered.add(f"{group}/{section}")
+    return covered
+
+
+def _more_shortcuts(preferences: dict[str, Any]) -> list[str]:
+    """Use the sections outside the bar until More is explicitly configured."""
+    saved = preferences.get("more_shortcuts")
+    if isinstance(saved, list):
+        return [shortcut for shortcut in MORE_SHORTCUTS if shortcut in saved]
+    covered = _tab_destinations(preferences)
+    return [shortcut for shortcut in MORE_SHORTCUTS if shortcut not in covered]
+
+
+def _more_order_mode(preferences: dict[str, Any]) -> Literal["automatic", "custom"]:
+    return "custom" if preferences.get("more_order_mode") == "custom" else "automatic"
+
+
+def _more_order(preferences: dict[str, Any]) -> list[str]:
+    """Keep saved ranks and place newly supported destinations last."""
+    saved = preferences.get("more_order")
+    ranked = [shortcut for shortcut in saved if shortcut in MORE_SHORTCUTS] if isinstance(saved, list) else []
+    return list(dict.fromkeys((*ranked, *MORE_CATALOG_ORDER)))
+
+
+def _move_more_shortcut(preferences: dict[str, Any], shortcut: str, direction: str) -> None:
+    if _more_order_mode(preferences) != "custom":
+        return
+    order = _more_order(preferences)
+    visible = set(_more_shortcuts(preferences)) - _tab_destinations(preferences)
+    if shortcut not in visible:
+        return
+    indices = [index for index, key in enumerate(order) if key in visible]
+    slot = indices.index(order.index(shortcut))
+    neighbor = slot + (-1 if direction == "up" else 1)
+    if 0 <= neighbor < len(indices):
+        left, right = indices[slot], indices[neighbor]
+        order[left], order[right] = order[right], order[left]
+        preferences["more_order"] = order
+
+
 def _apply_update(
     preferences: dict[str, Any], update: dict[str, Any]
 ) -> Literal["show_intro", "show_pin_hint"] | None:
@@ -311,6 +386,26 @@ def _apply_update(
             pinned.discard(update["view"])
         preferences["pinned_views"] = [view for view in PINNABLE_VIEWS if view in pinned]
         _reconcile_tab_order(preferences)
+    elif operation == "set_more_shortcut":
+        shown = set(_more_shortcuts(preferences))
+        shortcut = update["shortcut"]
+        if update["shown"]:
+            if shortcut not in shown and (_more_order_mode(preferences) == "custom" or "more_order" in preferences):
+                order = _more_order(preferences)
+                order.remove(shortcut)
+                preferences["more_order"] = [*order, shortcut]
+            shown.add(shortcut)
+        else:
+            shown.discard(shortcut)
+        preferences["more_shortcuts"] = [shortcut for shortcut in MORE_SHORTCUTS if shortcut in shown]
+    elif operation == "set_more_order_mode":
+        preferences["more_order_mode"] = update["mode"]
+        if update["mode"] == "custom":
+            preferences["more_order"] = _more_order(preferences)
+    elif operation == "move_more_shortcut":
+        _move_more_shortcut(preferences, update["shortcut"], update["direction"])
+    elif operation == "set_more_display":
+        preferences["more_display"] = update["display"]
     elif operation == "set_group":
         preferences["groups"][update["group"]]["mode"] = update["mode"]
         _reconcile_tab_order(preferences)

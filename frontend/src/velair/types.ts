@@ -132,8 +132,21 @@ export type EverydayClimateAction =
   | Exclude<ClimateCardAction, { type: "planned-return" }>;
 
 export type EverydayThermostatTransition = "continuous" | "cross-slide" | "scale" | "instant";
+export type EverydayModeDisplay = "controls" | "indicator" | "hidden";
+export type EverydayInformationItem = "temperature" | "humidity" | "comfort" | "room_assist"
+  | "preconditioning" | "diagnostics" | "override" | "windows_open" | "windows_closed" | "mode";
 export type EverydayTemperatureButtons = "policy" | "boost" | "quick-boost";
-export type EverydayQuickBoostSettings = { min_minutes: number; max_minutes: number; step_minutes: number };
+export type EverydayQuickBoostSettings = {
+  presentation?: "overlay" | "expandable";
+  apply_mode?: "manual" | "automatic";
+  apply_delay_seconds?: number;
+  duration_mode?: "timed" | "timed-or-indefinite" | "indefinite";
+  auto_close_seconds?: number;
+  min_minutes: number;
+  max_minutes: number;
+  step_minutes: number;
+  initial_minutes?: number;
+};
 export type EverydayTimelineLabels = "temperature" | "mode" | "both";
 export type EverydayTimelineTemperatureUnit = "°C" | "°F";
 export type EverydayTimelineTemperatureRange = { max: number | null; color: string };
@@ -150,6 +163,8 @@ export type VelairCardConfig = {
   everyday_thermostat_names?: Record<string, string>;
   everyday_animate_background?: boolean;
   everyday_logo_opens_panel?: boolean;
+  everyday_information_layout?: "auto" | "custom" | "classic" | "compact";
+  everyday_information_rows?: EverydayInformationItem[][];
   everyday_show_temperature?: boolean;
   everyday_show_humidity?: boolean;
   everyday_humidity_entities?: Record<string, string>;
@@ -167,7 +182,8 @@ export type VelairCardConfig = {
   everyday_timeline_temperature_colors?: EverydayTimelineTemperatureColors;
   everyday_show_next_event?: boolean;
   everyday_actions?: EverydayClimateAction[];
-  everyday_mode_control?: "show" | "change";
+  everyday_mode_display?: EverydayModeDisplay;
+  everyday_mode_control?: "view" | "temperature" | "change" | "show";
   everyday_excluded_hvac_modes?: Record<string, string[]>;
   everyday_temperature_buttons?: EverydayTemperatureButtons;
   everyday_quick_boost?: Partial<EverydayQuickBoostSettings>;

@@ -188,11 +188,11 @@
         },
         "duration_minutes": {
           "name": "Dauer",
-          "description": "Dauer der temporären Anpassung in Minuten."
+          "description": "Für eine neue temporäre Anpassung erforderlich. Nur beim Bearbeiten über den Startzeitstempel weglassen, um die aktuelle Endzeit beizubehalten."
         },
         "hvac_mode": {
           "name": "HVAC-Modus",
-          "description": "Optionaler Modus, der vor der temporären Anpassung angewendet wird. Ohne Angabe bleibt der aktuelle Modus erhalten, wenn das Klimagerät bereits eingeschaltet ist."
+          "description": "Ohne Angabe bleibt beim Bearbeiten über den Startzeitstempel der gespeicherte Modus der temporären Anpassung erhalten. Andernfalls behält Velair bei eingeschalteter Klimaentität den aktuellen Modus bei."
         },
         "fan_mode": {
           "name": "Lüftermodus",
@@ -213,6 +213,14 @@
         "humidity": {
           "name": "Zielluftfeuchtigkeit",
           "description": "Optionale Zielluftfeuchtigkeit für die temporäre Anpassung, sofern unterstützt."
+        },
+        "expected_boost_start": {
+          "name": "Erwarteter Beginn der temporären Anpassung",
+          "description": "Verwende 'none', um nur zu starten, wenn keine temporäre Anpassung aktiv ist, oder den genauen Zeitstempel started_at, um diese Anpassung zu bearbeiten. Ohne dieses Feld wird die bisherige Anpassung wie üblich ersetzt."
+        },
+        "expected_manual_start": {
+          "name": "Erwarteter Beginn der manuellen Anpassung",
+          "description": "Ersetze nur die passende, ausdrücklich unbefristete manuelle Anpassung. Gib ihren genauen Zeitstempel started_at, einen absoluten Sollwert und eine Dauer an."
         }
       }
     },
@@ -645,11 +653,35 @@
     },
     "enter_manual_adjustment": {
       "name": "Manuelle Anpassung starten",
-      "description": "Die manuelle Anpassung mit dem aktuellen HVAC-Modus und Sollwert des Klimageräts starten. Dabei gilt das gespeicherte Verhalten bei externen Anpassungen; ist Automatisch beibehalten gespeichert, bleibt die ausdrücklich gestartete Anpassung bis zur Fortsetzung der automatischen Steuerung bestehen.",
+      "description": "Halte den aktuellen Zustand gemäß der gespeicherten Richtlinie oder gib Sollwert, HVAC-Modus und genau einen erwarteten Start an, um den Sollwert bis zur Wiederaufnahme zu halten. Auch bei „Automatisch beibehalten“ gilt die Anpassung bis zur Wiederaufnahme.",
       "fields": {
         "entity_id": {
           "name": "Klimaentität",
           "description": "Zu steuernde verwaltete Klimaentität."
+        },
+        "temperature": {
+          "name": "Solltemperatur",
+          "description": "Einzelner Sollwert für eine unbefristete Anpassung."
+        },
+        "target_temp_low": {
+          "name": "Untere Solltemperatur",
+          "description": "Gib für eine unbefristete Bereichsanpassung beide Grenzen an."
+        },
+        "target_temp_high": {
+          "name": "Obere Solltemperatur",
+          "description": "Gib für eine unbefristete Bereichsanpassung beide Grenzen an."
+        },
+        "hvac_mode": {
+          "name": "HVAC-Modus",
+          "description": "Bei einem ausdrücklich angegebenen Sollwert erforderlich."
+        },
+        "expected_boost_start": {
+          "name": "Erwarteter Beginn der temporären Anpassung",
+          "description": "Verwende 'none' für einen Start ohne aktive Übersteuerung oder den genauen Zeitstempel started_at, um eine temporäre Anpassung zu ersetzen."
+        },
+        "expected_manual_start": {
+          "name": "Erwarteter Beginn der manuellen Anpassung",
+          "description": "Verwende den genauen Zeitstempel started_at, um eine ausdrücklich unbefristete manuelle Anpassung zu bearbeiten."
         }
       }
     }

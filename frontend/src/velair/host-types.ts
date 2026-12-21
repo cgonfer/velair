@@ -1,5 +1,6 @@
 import type { ClimateCardBoostDraft } from "./domain/climate-card-boost";
 import type { VelairApiClient } from "./api/client";
+import type { PanelScheduleState } from "./controllers/panel-schedule-session";
 import type { PortableSummaryItem } from "./domain/portable";
 import type { TimelineBlock } from "./domain/timeline";
 import type { SupportedLanguage, TranslationKey } from "./translations";
@@ -36,6 +37,16 @@ export type PortableSummaryViewItem = {
   section: PortableSection;
   title: string;
   value: string | number;
+};
+
+export type ClimateServiceOptions = {
+  boostDraft?: ClimateCardBoostDraft;
+  pauseId?: string;
+  temperatureOffset?: number;
+  expectedBoostStart?: string;
+  expectedManualStart?: string;
+  keepBoostEnd?: boolean;
+  indefinite?: boolean;
 };
 
 export type VelairViewHost = {
@@ -132,6 +143,8 @@ export type VelairViewHost = {
   _importSections: Set<PortableSection>;
   _loading: boolean;
   _showInitialLoading: boolean;
+  _snapshotStatus?: PanelScheduleState["snapshotStatus"];
+  _retrySchedule(): void;
   _sensorIdsPreview?: import("./types").SensorEntityIdsPreview;
   _sensorIdsResult?: import("./types").SensorEntityIdsResult;
   _sensorIdsSelected: Set<string>;
@@ -310,7 +323,7 @@ export type VelairViewHost = {
   _runClimateCardService(
     action: "boost" | "cancel-boost" | "pause" | "resume",
     entityId: string,
-    options?: { pauseId?: string; temperatureOffset?: number },
+    options?: ClimateServiceOptions,
   ): Promise<void>;
   _runClimateCardScriptAction(action: ClimateCardCustomAction, index: number): Promise<void>;
   _scrollClimateCardActions(direction: -1 | 1): void;

@@ -358,8 +358,20 @@ boost:
       selector:
         number:
           mode: box
+    expected_boost_start:
+      name: Expected Boost start
+      description: Use 'none' to start only when no Boost is active, or the exact started_at timestamp to edit that Boost. Omit this field for the usual replacement behavior.
+      required: false
+      selector:
+        text:
+    expected_manual_start:
+      name: Expected Manual adjustment start
+      description: Replace only the matching explicit indefinite Manual adjustment. Supply its exact started_at timestamp, an absolute target and a duration.
+      selector:
+        text:
     duration_minutes:
-      required: true
+      description: Required for a new Boost. Omit only when editing by start timestamp to keep the current end time.
+      required: false
       example: 45
       selector:
         number:
@@ -369,7 +381,7 @@ boost:
           unit_of_measurement: min
     hvac_mode:
       name: HVAC mode
-      description: Optional mode to apply before boost. If omitted, the current mode is kept when the climate entity is already on.
+      description: If omitted, an edit by start timestamp keeps the saved Boost mode. Otherwise Velair keeps the current mode when the climate entity is on.
       required: false
       example: heat
       selector:
@@ -786,10 +798,50 @@ get_notification_text:
 
 enter_manual_adjustment:
   name: Enter Manual adjustment
-  description: Enter Manual adjustment with the climate's live HVAC mode and setpoint. It uses the saved external-adjustment policy; when Keep automatic is saved, the explicit hold lasts until automatic control is resumed.
+  description: Hold the live state using the saved policy, or supply an explicit target, HVAC mode and one expected start to hold until resumed. Keep automatic also holds until resumed.
   fields:
     entity_id:
       required: true
       selector:
         entity:
           domain: climate
+    temperature:
+      name: Target temperature
+      description: Single target for an indefinite adjustment.
+      selector:
+        number:
+          mode: box
+    target_temp_low:
+      name: Lower target temperature
+      description: Use both limits for an indefinite range adjustment.
+      selector:
+        number:
+          mode: box
+    target_temp_high:
+      name: Upper target temperature
+      description: Use both limits for an indefinite range adjustment.
+      selector:
+        number:
+          mode: box
+    hvac_mode:
+      name: HVAC mode
+      description: Required with an explicit target.
+      selector:
+        select:
+          options:
+            - heat
+            - cool
+            - heat_cool
+            - auto
+            - dry
+            - fan_only
+    expected_boost_start:
+      name: Expected Boost start
+      description: Use 'none' to start with no override, or the exact started_at timestamp to replace a Boost.
+      selector:
+        text:
+    expected_manual_start:
+      name: Expected Manual adjustment start
+      description: Use the exact started_at timestamp to edit an explicit indefinite Manual adjustment.
+      selector:
+        text:
