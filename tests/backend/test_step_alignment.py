@@ -40,6 +40,39 @@ class StepAlignmentConfigurationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(normalize(self.entity, 68), 68)
         self.assertEqual(self.zone["target_temp_step_override"], 1)
 
+    async def test_first_floor_alignment_preserves_second_floor_whole_degree_targets(self):
+        other = "climate.second_floor"
+        self.hass.states[other] = deepcopy(self.hass.states[self.entity])
+        self.data["zones"][other] = deepcopy(self.zone)
+        for zone in self.data["zones"].values():
+            zone["schedule"]["tuesday"] = [
+                {"start": start, "action": "set_temperature", "temperature": target}
+                for start, target in (("00:00", 64), ("20:00", 62), ("22:00", 67))
+            ]
+        original = deepcopy(self.data["zones"][other])
+        await self.scheduler.async_update_zone_target_temp_step_alignment(self.entity, "zero", 0)
+        self.assertEqual(self.data["zones"][other], original)
+        self.assertFalse(any(
+            domain == "climate" and payload["entity_id"] == other
+            for domain, _, payload, _ in self.hass.services.calls
+        ))
+
+    async def test_alignment_during_profile_pause_updates_default_without_delivery(self):
+        self.zone["schedule"]["tuesday"] = [
+            {"start": "00:00", "action": "set_temperature", "temperature": 64.1},
+        ]
+        self.data["profiles"] = [{
+            "key": "away", "name": "Away", "color": "#123456",
+            "zones": {self.entity: {"behavior": "pause", "action": "none"}},
+        }]
+        await self.scheduler.async_activate_profile("away")
+        self.hass.services.calls.clear()
+        await self.scheduler.async_update_zone_target_temp_step_alignment(
+            self.entity, "zero", self.data["configuration_revision"],
+        )
+        self.assertEqual(self.zone["schedule"]["tuesday"][0]["temperature"], 64)
+        self.assertFalse(any(domain == "climate" for domain, *_ in self.hass.services.calls))
+
     async def test_inactive_profile_targets_are_realigned_and_boost_blocks_changes(self):
         schedule = deepcopy(self.zone["schedule"])
         schedule["sunday"] = [{

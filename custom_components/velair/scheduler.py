@@ -41,7 +41,7 @@ from .schedule_projection import ZoneSchedule
 from .prepared_configuration import PreparedConfiguration
 from .schedule_issues import TemperatureLimitError
 from .schedule_validation import (
-    FULL_WEEK, ScheduleScope, application_scope, default_scope, profile_scope, shared_scope,
+    FULL_WEEK, ScheduleEdit, ScheduleScope, application_scope, default_scope, profile_scope, shared_scope,
 )
 from .comfort_projection import ComfortProjection
 from .delivery_guard import (
@@ -5191,9 +5191,11 @@ class VelairScheduler:
             # Normal validation writes back independent days only. A day can
             # also mix a preset with local blocks, or bind local targets to
             # shared hours. Keep those references and realign only local data.
+            scope: ScheduleScope = {}
             for destination, source in destinations(candidate):
                 if destination["entity_id"] != entity_id:
                     continue
+                scope[(destination.get("profile_key"), entity_id)] = ScheduleEdit(FULL_WEEK)
                 for day, blocks in source["schedule"].items():
                     if any("preset_key" in block for block in blocks):
                         source["schedule"][day] = self._snap_blocks_for_entity(
@@ -5204,7 +5206,9 @@ class VelairScheduler:
                         link["bindings"][slot] = self._snap_blocks_for_entity(
                             entity_id, [binding], zone_config=zone,
                         )[0]
-            await self._async_commit_configuration(candidate, expected_revision, allow_room_assist_stop=True)
+            await self._async_commit_configuration(
+                candidate, expected_revision, allow_room_assist_stop=True, scope=scope,
+            )
 
     async def async_update_zone_range_reference(self, entity_id, target_range_reference, expected_revision):
         """Persist the shared thermal reference before retiring runtime intent."""
@@ -5494,10 +5498,16 @@ class VelairScheduler:
         # week must not prevent a repair, or be normalized by another edit.
         targets = set(candidate["zones"]) if scope is None else {entity for _, entity in scope}
         selected = self._selection_profiles(data=candidate)
+        alignment_changed = {
+            entity for entity, zone in candidate["zones"].items()
+            if zone.get("target_temp_step_alignment", "minimum")
+            != self._data["zones"][entity].get("target_temp_step_alignment", "minimum")
+        }
         before = {}
         affected = set()
         for entity in targets:
-            if scope is not None:
+            # Alignment belongs to the zone even when a Profile pauses its schedule.
+            if scope is not None and entity not in alignment_changed:
                 owner, behavior = self._profile_effect_from_profiles(selected, entity)
                 key = owner if behavior["behavior"] == "schedule" else None
                 if behavior["behavior"] == "pause" or (key, entity) not in scope:
@@ -5516,11 +5526,6 @@ class VelairScheduler:
         candidate["configuration_revision"] = self._data.get("configuration_revision", 0) + 1
         policy_changed = {entity for entity in candidate["zones"] if candidate["zones"][entity].get("target_range_modes") != self._data["zones"][entity].get("target_range_modes")}
         reference_changed = {entity for entity in candidate["zones"] if candidate["zones"][entity].get("target_range_reference") != self._data["zones"][entity].get("target_range_reference")}
-        alignment_changed = {
-            entity for entity, zone in candidate["zones"].items()
-            if zone.get("target_temp_step_alignment", "minimum")
-            != self._data["zones"][entity].get("target_temp_step_alignment", "minimum")
-        }
         reference_changed.update(alignment_changed)
         policy_changed.update(reference_changed)
         affected.update(policy_changed)
