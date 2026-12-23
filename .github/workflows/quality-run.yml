@@ -29,6 +29,14 @@ on:
         description: Run the functional and visual checks without the load workload
         type: boolean
         default: false
+      load-only:
+        description: Measure release performance after functional and visual validation
+        type: boolean
+        default: false
+      pair:
+        description: Independent comparison pair (1, 2 or 3), or 0 for the normal sequential run
+        type: number
+        default: 0
       compare-release:
         description: Compare against previous published version using the same harness
         type: boolean
@@ -50,9 +58,9 @@ permissions:
 
 jobs:
   browser:
-    name: ${{ inputs.skip-load && 'Functional and visual tests' || 'Browser and load tests' }}
+    name: ${{ inputs.load-only && 'Load measurements' || inputs.skip-load && 'Functional and visual tests' || 'Browser and load tests' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.suite == 'extended' || inputs.compare-release) && 90 || 20 }}
+    timeout-minutes: ${{ inputs.pair && 30 || (inputs.suite == 'extended' || inputs.compare-release) && 90 || 20 }}
     outputs:
       result: ${{ steps.test.outcome }}
     env:
@@ -62,7 +70,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.tested-commit || github.sha }}
+          # Recovery can measure an older product with the current load driver.
+          ref: ${{ inputs.load-only && github.sha || inputs.tested-commit || github.sha }}
           fetch-depth: ${{ inputs.compare-release && '0' || '1' }}
           persist-credentials: false
       - uses: actions/setup-python@v6
@@ -91,11 +100,13 @@ jobs:
           QUALITY_IMAGE: ${{ inputs.image }}
           QUALITY_COMPARE_RELEASE: ${{ inputs.compare-release }}
           QUALITY_SKIP_LOAD: ${{ inputs.skip-load }}
+          QUALITY_LOAD_ONLY: ${{ inputs.load-only }}
+          QUALITY_PAIR: ${{ inputs.pair }}
           QUALITY_VISUAL: ${{ inputs.visual }}
           GH_TOKEN: ${{ inputs.compare-release && github.token || '' }}
         run: |
           python - <<'PY'
-          import importlib.util, json, os, pathlib, re, subprocess, sys, urllib.request
+          import http.client, json, os, pathlib, re, subprocess, sys, urllib.request, zipfile
           source = pathlib.Path(os.environ['RUNNER_TEMP']) / 'quality-input'
           output = pathlib.Path(os.environ['RUNNER_TEMP']) / 'quality-output'
           args = [sys.executable, 'scripts/quality/run.py', '--output', str(output), '--suite', os.environ['QUALITY_SUITE'], '--size', os.environ['QUALITY_SIZE']]
@@ -103,9 +114,19 @@ jobs:
           args += ['--visual', visual]
           if os.environ.get('QUALITY_SKIP_LOAD') == 'true':
               args.append('--skip-load')
+          load_only = os.environ.get('QUALITY_LOAD_ONLY') == 'true'
+          pair = int(os.environ.get('QUALITY_PAIR', '0'))
+          if load_only:
+              args.append('--load-only')
+          if pair and (not load_only or pair not in (1, 2, 3) or os.environ['QUALITY_COMPARE_RELEASE'] != 'true'):
+              raise SystemExit('Invalid load comparison pair')
+          def product_json(path):
+              if load_only and os.environ['QUALITY_TESTED_SHA'] != os.environ['GITHUB_SHA']:
+                  # Full history is available for package comparisons, including recovered tags.
+                  return json.loads(subprocess.check_output(['git', 'show', os.environ['QUALITY_TESTED_SHA'] + ':' + path]))
+              return json.loads(pathlib.Path(path).read_text())
           if os.environ['QUALITY_ARCHIVE'] == 'true':
-              # Recovery checks out the original tag, including its HACS manifest.
-              legacy = json.loads(pathlib.Path('hacs.json').read_text()) == {'name': 'Velair'}
+              legacy = product_json('hacs.json') == {'name': 'Velair'}
               if legacy:
                   archive, = source.glob('velair-custom-component-*.zip')
               else:
@@ -115,9 +136,9 @@ jobs:
           else:
               args += ['--component', str(source)]
           if os.environ['QUALITY_IMAGE']: args += ['--image', os.environ['QUALITY_IMAGE']]
-          if os.environ['QUALITY_COMPARE_RELEASE'] == 'true':
+          def add_baseline(args):
               repo = os.environ['GITHUB_REPOSITORY']
-              current = json.loads(pathlib.Path('custom_components/velair/manifest.json').read_text())['version']
+              current = product_json('custom_components/velair/manifest.json')['version']
               request = urllib.request.Request(f'https://api.github.com/repos/{repo}/releases?per_page=100', headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
               with urllib.request.urlopen(request, timeout=30) as response: releases = json.load(response)
               published = [r for r in releases if not r['draft'] and r['tag_name'] != 'v' + current and re.fullmatch(r'v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?', r['tag_name'])]
@@ -148,22 +169,41 @@ jobs:
                               stream.write(block)
                       sys.path.insert(0, str(pathlib.Path('scripts/quality').resolve()))
                       import run as quality_run
-                      baseline = quality_run.extract_component(archive, source / 'baseline')
+                      try:
+                          baseline = quality_run.extract_component(archive, source / 'baseline')
+                      except (ValueError, zipfile.BadZipFile):
+                          print('::warning::Rejected the historical ZIP. No comparison for this job.')
+                          return
                       args += ['--baseline-component', str(baseline)]
+                      if pair:
+                          args += ['--pair', str(pair)]
+          if os.environ['QUALITY_COMPARE_RELEASE'] == 'true':
+              try:
+                  add_baseline(args)
+              except (OSError, http.client.IncompleteRead, json.JSONDecodeError):
+                  print('::warning::Could not retrieve historical release data. No comparison for this job.')
               if '--baseline-component' not in args:
                   os.environ['QUALITY_COMPARISON_UNAVAILABLE'] = 'No compatible previous published package with verified ancestry was available.'
+                  if pair > 1:
+                      with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+                          print('skipped=true', file=stream)
+                      sys.exit(0)
           sys.exit(subprocess.call(args))
           PY
       - name: Summarize observed results
         if: always()
+        env:
+          PAIR_SKIPPED: ${{ steps.test.outputs.skipped }}
         run: |
-          if [ -f "$RUNNER_TEMP/quality-output/quality-report.md" ]; then
+          if [ "$PAIR_SKIPPED" = true ]; then
+            echo 'No compatible baseline. Only the first job measures the candidate.' >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f "$RUNNER_TEMP/quality-output/quality-report.md" ]; then
             cat "$RUNNER_TEMP/quality-output/quality-report.md" >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'No quality report: setup or execution did not complete.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload bounded machine summary
-        if: always()
+        if: always() && steps.test.outputs.skipped != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.label == 'ci' && 'quality-summary' || format('quality-summary-{0}', inputs.label) }}
@@ -171,7 +211,7 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ (inputs.suite == 'extended' || inputs.suite == 'release') && 30 || 14 }}
       - name: Upload selected public evidence
-        if: always()
+        if: always() && steps.test.outputs.skipped != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: quality-evidence-${{ inputs.label }}
@@ -180,6 +220,7 @@ jobs:
             ${{ runner.temp }}/quality-output/quality-report.md
             ${{ runner.temp }}/quality-output/playwright.json
             ${{ runner.temp }}/quality-output/metrics.json
+            ${{ runner.temp }}/quality-output/*-*/quality-report.json
             ${{ runner.temp }}/quality-output/screenshots/**/*.png
             ${{ runner.temp }}/quality-output/**/browser/**/*.png
             ${{ runner.temp }}/quality-output/**/logs/*.log

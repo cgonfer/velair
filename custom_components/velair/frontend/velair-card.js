@@ -6,7 +6,7 @@ var e = Object.defineProperty, t = (t, n) => {
 		enumerable: !0
 	});
 	return n || e(r, Symbol.toStringTag, { value: "Module" }), r;
-}, n = "20261222225900", r = "1.9.3-beta.16", i = globalThis, a = i.ShadowRoot && (i.ShadyCSS === void 0 || i.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, o = Symbol(), s = /* @__PURE__ */ new WeakMap(), c = class {
+}, n = "20261223133712", r = "1.9.3-beta.17", i = globalThis, a = i.ShadowRoot && (i.ShadyCSS === void 0 || i.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, o = Symbol(), s = /* @__PURE__ */ new WeakMap(), c = class {
 	constructor(e, t, n) {
 		if (this._$cssResult$ = !0, n !== o) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
 		this.cssText = e, this.t = t;
@@ -40398,7 +40398,7 @@ var Vc = "https://github.com/cgonfer/velair", Hc = {
 		"pt-pt": "docs/user/shared-climate-supply.pt-pt.md",
 		ru: "docs/user/shared-climate-supply.ru.md"
 	}
-}, Wc = "1.9.3-beta.16";
+}, Wc = "1.9.3-beta.17";
 function Gc(e, t, n = {}) {
 	let r = K(t), [i, a] = (e === "index" ? "docs/README.md" : Hc[e]).split("#"), o = (n.availability ?? Uc)[i]?.[r], s = r !== "en" && o ? o : i, c = n.releaseVersion ?? Wc;
 	return {
@@ -67141,7 +67141,7 @@ function $C(e) {
         ${ew(e._t("frontendBuild"), n)}
         ${ew(e._t("portableFormatVersion"), `v${r}`)}
         ${ew(e._t("internalStorageVersion"), `v${i} / v${a}`)}
-        ${ew(e._t("integrationVersion"), "1.9.3-beta.16")}
+        ${ew(e._t("integrationVersion"), "1.9.3-beta.17")}
       </div>
     </section>
 

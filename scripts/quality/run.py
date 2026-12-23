@@ -208,6 +208,33 @@ def load_scenario(row, duration_scale=1):
     return result
 
 
+def complete_release_load(metrics):
+    """Only a finished, full-duration release workload can stand on its own."""
+    # Mirror the release plan in frontend/e2e/load.mjs so a partial file cannot
+    # turn into a smaller, apparently faster benchmark.
+    plan = (("idle", 60, 0), ("unrelated_activity", 60, 5),
+            ("combined_activity", 60, 6), ("burst_recovery", 30, 20))
+    scenarios = metrics.get("scenarios", [])
+    if (metrics.get("schema_version") != 1 or metrics.get("suite") != "release" or metrics.get("status") != "passed"
+            or metrics.get("duration_scale") != 1 or len(scenarios) != len(plan)):
+        return False
+    for row, (name, seconds, rate) in zip(scenarios, plan, strict=True):
+        phases, counts, samples = row["phases"], row["load"], row["samples"]
+        expected = seconds * rate
+        if (row["id"] != name or row["status"] != "passed" or row.get("functional_errors")
+                or phases["warmup_seconds"] != 20 or phases["recovery_seconds"] != 20
+                or phases["measurement_seconds"] != seconds or phases["rate"] != rate
+                or any(counts[key] != expected for key in ("planned", "requested", "completed", "expected_observed"))
+                or counts["failed"] != 0 or counts["observed"] < expected
+                or len(samples["service_roundtrip_ms"]) != expected):
+            return False
+        if name == "combined_activity" and (
+                not samples["interaction_ms"] or not samples["save_persist_ms"]
+                or row.get("editingEvidence") != "draft-preserved-during-updates"):
+            return False
+    return True
+
+
 def complete_visual_matrix(proof, mode, status):
     expected = {(project, f"{surface}-{theme}") for project in ("desktop", "mobile", "tablet")
                 for surface in ("overview", "editor", "dialog") for theme in ("light", "dark")}
@@ -243,12 +270,17 @@ def measurement_environment(lock, args):
             "browserImage": lock["browser"]["image"], "browserPlatform": "linux/amd64",
             "platform": platform.system(), "architecture": platform.machine(), "runnerImage": os.getenv("ImageOS", "local") + ":" + os.getenv("ImageVersion", "unknown"),
             "size": args.size, "suite": args.suite, "measurement": lock["measurement"], "definitions": definitions}
+    if getattr(args, "load_only", False):
+        data["scope"] = "load-only"
+    elif getattr(args, "skip_load", False):
+        data["scope"] = "browser-only"
     data["fingerprint"] = quality.fingerprint(data)
     return data
 
 
 def execute(args, component, output, label="candidate"):
     output.mkdir(parents=True, exist_ok=True)
+    load_only = getattr(args, "load_only", False)
     lock = quality.read_json(LOCK)
     result = {"schemaVersion": 1, "actionEvidenceVersion": 2, "invocationId": uuid.uuid4().hex,
               "generatedAt": datetime.now(UTC).isoformat(), "commit": os.getenv("QUALITY_TESTED_SHA" if label == "candidate" else "QUALITY_BASE_SHA") or revision(component),
@@ -263,12 +295,17 @@ def execute(args, component, output, label="candidate"):
     if args.archive and label == "candidate":
         result["artifacts"].append({"name": args.archive.name, "sha256": quality.digest(args.archive)})
         result["artifactRole"] = "release-package"
+    elif load_only and label == "baseline":
+        result["artifactRole"] = "historical-integration"
     else:
         result["artifactRole"] = "committed-integration" if args.suite == "release" else "ci-integration"
     # Historical layouts are diagnostic captures, never compared with the
     # candidate's approved references or candidate-only layout requirements.
     visual = "capture" if label == "baseline" and args.visual == "compare" else args.visual
-    if label == "baseline":
+    if load_only:
+        visual = "off"
+        result["limitations"].append("Load measurements only. Functional journeys and visual comparisons run separately.")
+    elif label == "baseline":
         result["limitations"].append(HISTORICAL_VISUAL_LIMITATION)
     bundle = component / "frontend/velair-card.js"
     result["componentBundleSha256"] = quality.digest(bundle) if bundle.exists() else None
@@ -296,29 +333,37 @@ def execute(args, component, output, label="candidate"):
                 result["environment"]["browserImageId"] = renderer["imageId"]
                 result["environment"].pop("fingerprint", None)
                 result["environment"]["fingerprint"] = quality.fingerprint(result["environment"])
-                npm = "npm.cmd" if os.name == "nt" else "npm"
-                browser_exit = checked([npm, "run", "test:e2e"], cwd=ROOT / "frontend", env=env, timeout=720)
+                browser_exit = 0
+                if not load_only:
+                    npm = "npm.cmd" if os.name == "nt" else "npm"
+                    browser_exit = checked([npm, "run", "test:e2e"], cwd=ROOT / "frontend", env=env, timeout=720)
                 load_exit = 0
                 if args.suite != "calibration" and not args.skip_load:
+                    (output / "metrics.json").unlink(missing_ok=True)
                     load_exit = checked(["node", ROOT / "frontend/e2e/load.mjs", "--state", state, "--output", output,
                                          "--suite", args.suite], env=env, timeout=2700 if args.suite == "extended" else 600)
             raw_path = output / "playwright.json"
             sanitize_browser_outputs(output, runtime)
-            if raw_path.exists():
-                raw = quality.read_json(raw_path, 8_000_000)
-                result["scenarios"] += browser_scenarios(raw)
-            else:
-                raise RuntimeError("Browser runner did not produce its report")
+            if not load_only:
+                result["scenarios"] += browser_scenarios(quality.read_json(raw_path, 8_000_000))
             metrics_path = output / "metrics.json"
             if not args.skip_load and metrics_path.exists():
                 metrics = quality.read_json(metrics_path)
-                for row in metrics.get("scenarios", []):
-                    result["scenarios"].append(load_scenario(row, metrics.get("duration_scale")))
-                result["limitations"] += metrics.get("limitations", [])
+                try:
+                    if load_only and not complete_release_load(metrics):
+                        load_exit = 1
+                        result["limitations"].append("The release load workload failed or was incomplete.")
+                    rows = [load_scenario(row, metrics.get("duration_scale")) for row in metrics.get("scenarios", [])]
+                    if load_only:
+                        quality.validate({**result, "scenarios": rows, "limitations": metrics.get("limitations", [])})
+                    result["scenarios"].extend(rows)
+                    result["limitations"] += metrics.get("limitations", [])
+                except (KeyError, TypeError, AttributeError) as error:
+                    raise ValueError("Malformed load evidence") from error
             elif not args.skip_load and args.suite != "calibration":
                 raise RuntimeError("Load runner did not produce its report")
             proof_path = output / "visual-results.json"
-            proof = quality.read_json(proof_path) if proof_path.exists() else {}
+            proof = quality.read_json(proof_path) if not load_only and proof_path.exists() else {}
             result["visualStatus"] = visual_status(proof, visual, browser_exit)
             if visual != "off":
                 result["limitations"].append("Selected visual screens use deterministic rendering inputs; separate functional journeys exercise real Home Assistant responses and scheduler time.")
@@ -326,12 +371,14 @@ def execute(args, component, output, label="candidate"):
             result["scenarios"].append({"id": "resources/home-assistant", "status": "pass" if any(resources.samples.values()) else "not-run", "samples": resources.samples})
             if resources.errors:
                 result["limitations"].append("Some container resource samples were unavailable.")
-            functional = [row for row in result["scenarios"] if row["id"].startswith("browser/")]
-            result["outcome"] = "pass" if not browser_exit and not load_exit and functional and all(row["status"] == "pass" for row in functional) and all(row["status"] != "fail" for row in result["scenarios"]) else "fail"
+            required = [row for row in result["scenarios"] if row["id"].startswith("load/" if load_only else "browser/")]
+            passed = (not browser_exit and not load_exit and required and all(row["status"] == "pass" for row in required)
+                      and all(row["status"] != "fail" for row in result["scenarios"]))
+            result["outcome"] = "pass" if passed else "fail"
             if result["visualStatus"] not in ("compared", "capture-unreviewed", "off"):
                 result["outcome"] = "fail"
             result["status"] = "unreviewed" if result["outcome"] == "pass" and result["visualStatus"] != "compared" else result["outcome"]
-            if visual != "compare":
+            if not load_only and visual != "compare":
                 result["limitations"].append("This execution does not compare approved visual references; captures are evidence, not a passed regression comparison.")
             if args.skip_load:
                 result["limitations"].append("This execution excludes load measurements.")
@@ -367,25 +414,37 @@ def main():
     parser.add_argument("--image")
     parser.add_argument("--port", type=int, default=8123)
     parser.add_argument("--visual", choices=("policy", "capture", "compare", "off"), default="policy")
-    parser.add_argument("--skip-load", action="store_true")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--skip-load", action="store_true")
+    scope.add_argument("--load-only", action="store_true", help="Run the release workload without repeating browser journeys")
+    parser.add_argument("--pair", type=int, choices=(1, 2, 3), help="Measure one independent release pair on this runner")
     parser.add_argument("--reference", type=Path, help="Historical report; only matching measurement fingerprints compare")
     parser.add_argument("--baseline-component", type=Path, help="Paired sequential runs with the current harness")
     args = parser.parse_args()
+    if args.load_only and (args.suite != "release" or args.visual not in ("policy", "off")):
+        parser.error("--load-only requires the release suite without visual checks")
+    if args.pair and not (args.load_only and args.baseline_component):
+        parser.error("--pair requires --load-only and --baseline-component")
     args.visual = resolve_visual_policy(args.visual, quality.read_json(LOCK))
     args.output = args.output.resolve()
     with tempfile.TemporaryDirectory(prefix="velair-quality-package-") as unpack:
         component = extract_component(args.archive.resolve(), Path(unpack)) if args.archive else args.component.resolve()
         if args.baseline_component:
             baseline_runs, candidate_runs = [], []
-            for repetition in range(3):
+            for repetition in ([args.pair - 1] if args.pair else range(3)):
                 order = ("baseline", "candidate") if repetition % 2 == 0 else ("candidate", "baseline")
                 for label in order:
                     target = args.baseline_component.resolve() if label == "baseline" else component
+                    if args.pair:
+                        print(f"Release pair {args.pair}: measuring {label} on a fresh Home Assistant instance.", flush=True)
                     report = execute(args, target, args.output / f"{label}-{repetition + 1}", label)
                     (baseline_runs if label == "baseline" else candidate_runs).append(report)
             previous = quality.combine_repetitions(baseline_runs)
             result = quality.combine_repetitions(candidate_runs)
-            result["limitations"].append(HISTORICAL_VISUAL_LIMITATION)
+            if not args.load_only:
+                result["limitations"].append(HISTORICAL_VISUAL_LIMITATION)
+            if args.pair:
+                result["limitations"].append(f"Independent pair {args.pair} of 3. This comparison uses only measurements from this runner.")
             result["comparison"] = quality.compare(previous, result)
         else:
             result = execute(args, component, args.output)

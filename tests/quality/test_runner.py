@@ -111,6 +111,27 @@ class QualityArchiveTests(unittest.TestCase):
         self.assertIn(str(Path('scripts/quality/metrics.json')), original['definitions'])
         self.assertNotEqual(original['fingerprint'], changed['fingerprint'])
 
+    def test_release_measurement_scopes_cannot_be_mixed(self):
+        lock = runner.quality.read_json(runner.LOCK)
+        fingerprints = set()
+        for flags in ({}, {"load_only": True}, {"skip_load": True}):
+            args = SimpleNamespace(image=None, size="small", suite="release", **flags)
+            fingerprints.add(runner.measurement_environment(lock, args)["fingerprint"])
+        self.assertEqual(len(fingerprints), 3)
+
+    def test_invalid_load_or_pair_options_stop_before_starting_any_checks(self):
+        for flags in (["--load-only", "--skip-load"], ["--load-only", "--visual", "compare"],
+                      ["--load-only", "--pair", "1"], ["--pair", "2", "--baseline-component", "previous"],
+                      ["--load-only", "--pair", "4", "--baseline-component", "previous"],
+                      ["--load-only", "--suite", "calibration"]):
+            argv = ["run.py", "--suite", "release", "--component", "candidate", "--output", "unused", *flags]
+            with self.subTest(flags=flags), patch.object(runner.sys, "argv", argv), \
+                    contextlib.redirect_stderr(io.StringIO()), patch.object(runner, "execute") as execute:
+                with self.assertRaises(SystemExit) as result:
+                    runner.main()
+                self.assertEqual(result.exception.code, 2)
+                execute.assert_not_called()
+
     def test_browser_action_annotations_and_safe_failed_steps_survive_collection(self):
         raw = {"suites": [{"specs": [{"title": "a renamed test title", "tests": [{
             "projectName": "mobile", "expectedStatus": "passed", "annotations": [

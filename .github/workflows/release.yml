@@ -404,15 +404,21 @@ jobs:
 
   # Reserve runners for the required checks first. Test-only dispatches skip publish.
   performance-package:
-    name: Measure package and compare previous release
+    name: Measure package and compare previous release (pair ${{ matrix.pair }})
     needs: [identity, package-release, evidence, publish]
     if: ${{ !cancelled() && needs.evidence.result == 'success' && (needs.publish.result == 'success' || needs.identity.outputs.publish == 'false') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [1, 2, 3]
     uses: ./.github/workflows/quality-run.yml
     with:
       artifact: velair-release-${{ needs.package-release.outputs.version }}
       archive: true
       suite: release
-      label: performance-package
+      label: performance-package-${{ matrix.pair }}
+      load-only: true
+      pair: ${{ matrix.pair }}
       compare-release: true
       tested-commit: ${{ needs.identity.outputs.commit }}
 
@@ -425,6 +431,7 @@ jobs:
       artifact: velair-committed-component
       suite: release
       label: performance-hacs
+      load-only: true
       tested-commit: ${{ needs.identity.outputs.commit }}
 
   refresh-quality-page:
