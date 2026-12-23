@@ -55,15 +55,11 @@ jobs:
           VALIDATION_RUN_ID: ${{ inputs.validation-run-id }}
         run: python .github/scripts/release-identity.py
 
-  package-release:
-    name: Package release
+  release-tests:
+    name: Test release sources
     needs: identity
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      prerelease: ${{ steps.version.outputs.prerelease }}
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -99,14 +95,6 @@ jobs:
       - name: Run backend tests
         run: python -m unittest discover -s tests
 
-      - name: Preserve committed integration for source installation testing
-        uses: actions/upload-artifact@v7
-        with:
-          name: velair-committed-component
-          path: custom_components/velair
-          if-no-files-found: error
-          retention-days: 30
-
       - name: Run frontend unit tests
         working-directory: frontend
         run: npm run test
@@ -120,6 +108,37 @@ jobs:
         working-directory: frontend
         run: npx tsc --noEmit
 
+  package-release:
+    name: Package release
+    needs: identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.identity.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Preserve committed integration for source installation testing
+        uses: actions/upload-artifact@v7
+        with:
+          name: velair-committed-component
+          path: custom_components/velair
+          if-no-files-found: error
+          retention-days: 30
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
       - name: Build release frontend bundle
         working-directory: frontend
         run: npm run build:release
@@ -206,7 +225,8 @@ jobs:
       suite: release
       label: package
       enforce: true
-      compare-release: true
+      visual: compare
+      skip-load: true
       tested-commit: ${{ needs.identity.outputs.commit }}
 
   quality-hacs:
@@ -218,6 +238,8 @@ jobs:
       suite: release
       label: hacs
       enforce: true
+      visual: compare
+      skip-load: true
       tested-commit: ${{ needs.identity.outputs.commit }}
 
   hacs-install:
@@ -270,7 +292,7 @@ jobs:
     name: Bind release evidence to exact archives
     outputs:
       legacy_hacs: ${{ steps.archives.outputs.legacy_hacs }}
-    needs: [identity, package-release, quality-package, quality-hacs, validate-hacs, validate-hassfest, hacs-install]
+    needs: [identity, release-tests, package-release, quality-package, quality-hacs, validate-hacs, validate-hassfest, hacs-install]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -328,6 +350,7 @@ jobs:
               for name in card.namelist():
                   if card.read(name) != integration.read(prefix + 'frontend/' + name): raise SystemExit('Lovelace archive differs from tested bundle')
           result['artifacts'].append({'name': resource.name, 'sha256': report.digest(resource)})
+          result['limitations'].append('Load tests and historical comparisons run separately. See the performance jobs in the original Release workflow run.')
           report.write(result, evidence)
           PY
           cat "$RUNNER_TEMP/release-evidence/quality-report.md" >> "$GITHUB_STEP_SUMMARY"
@@ -376,6 +399,33 @@ jobs:
           RELEASE_REPORT: ${{ runner.temp }}/release-evidence
           RELEASE_NOTES: .github/release-notes/v${{ needs.package-release.outputs.version }}.md
         run: node .github/scripts/publish-release.mjs
+      - name: Confirm download availability
+        run: echo "Both validated ZIPs are available on the release. Background measurements do not affect availability." >> "$GITHUB_STEP_SUMMARY"
+
+  # Reserve runners for the required checks first. Test-only dispatches skip publish.
+  performance-package:
+    name: Measure package and compare previous release
+    needs: [identity, package-release, evidence, publish]
+    if: ${{ !cancelled() && needs.evidence.result == 'success' && (needs.publish.result == 'success' || needs.identity.outputs.publish == 'false') }}
+    uses: ./.github/workflows/quality-run.yml
+    with:
+      artifact: velair-release-${{ needs.package-release.outputs.version }}
+      archive: true
+      suite: release
+      label: performance-package
+      compare-release: true
+      tested-commit: ${{ needs.identity.outputs.commit }}
+
+  performance-hacs:
+    name: Measure committed integration
+    needs: [identity, package-release, evidence, publish]
+    if: ${{ !cancelled() && needs.evidence.result == 'success' && (needs.publish.result == 'success' || needs.identity.outputs.publish == 'false') }}
+    uses: ./.github/workflows/quality-run.yml
+    with:
+      artifact: velair-committed-component
+      suite: release
+      label: performance-hacs
+      tested-commit: ${{ needs.identity.outputs.commit }}
 
   refresh-quality-page:
     name: Refresh public release evidence

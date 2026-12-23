@@ -328,15 +328,32 @@ together in `.github/workflows/release.yml`. For historical tags that used
 source downloads, HACS tests the tagged repository archive and the package
 checks validate the separate manual ZIP.
 
+Packaging and source tests start in parallel on the same commit. Publication
+requires the unit and tooling checks, TypeScript, documentation validation,
+HACS and Hassfest validation, real HACS installation and the archive checks.
+The ZIP and committed integration must each pass the release browser suite
+and comparison against approved visual references. Each runs once before
+publication, without the load workload.
+
 Each release retains `quality-report.json` and `quality-report.md` as assets.
 The static Quality page is regenerated from those public assets, with stable and
 beta versions separated. Versions without reports show that absence; no historical
 test results are inferred. A failed Pages refresh can be retried independently.
 
+After **Publish exact validated assets** succeeds, the two performance jobs
+run the full workloads on the same build artifacts. A test-only dispatch
+starts them after validation and skips publication. The package job also runs
+the paired comparison when a compatible previous release is available. These
+measurements cannot delay or replace published files. Follow **Original
+validation run** from the quality page to the job summaries. Actions retains
+`quality-evidence-performance-package` and `quality-evidence-performance-hacs`
+for 30 days. The permanent release reports and Pages cover the pre-publication
+checks. They do not gain the later load measurements or comparisons.
+
 Release pages start with a compact overview and closed action rows containing
 names and results. A first failure or partial case is visible without expansion;
 opening an action reveals its scope, variants and screens. An action-results ring
-and operation timing bars are visible on arrival; diagnostic graphs remain behind
+and any recorded operation timings are visible on arrival. Diagnostic graphs remain behind
 a disclosure. These charts time
 switching Overview/Schedules and editing
 and confirming one saved temperature during household activity. Both require
@@ -368,7 +385,7 @@ packages and the committed source installation, and binds evidence to the exact
 archive hashes. Comparisons support the older versioned integration ZIPs with
 an enclosing `velair/` folder. Recovery of those tags retains the original
 archive names and layout. Push a tag alone or save a draft release to keep
-the release private until all checks pass. Publishing directly in GitHub
+the release private until the required checks pass and the ZIPs are attached. Publishing directly in GitHub
 bypasses this protection. When no release exists, the workflow creates a draft
 using `.github/release-notes/v<version>.md` and publishes it after verification.
 When a release already exists, it preserves the maintainer's title and notes,

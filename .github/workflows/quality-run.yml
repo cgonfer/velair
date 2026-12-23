@@ -25,6 +25,10 @@ on:
       enforce:
         type: boolean
         default: false
+      skip-load:
+        description: Run the functional and visual checks without the load workload
+        type: boolean
+        default: false
       compare-release:
         description: Compare against previous published version using the same harness
         type: boolean
@@ -46,7 +50,7 @@ permissions:
 
 jobs:
   browser:
-    name: Browser and load tests
+    name: ${{ inputs.skip-load && 'Functional and visual tests' || 'Browser and load tests' }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ (inputs.suite == 'extended' || inputs.compare-release) && 90 || 20 }}
     outputs:
@@ -86,6 +90,7 @@ jobs:
           QUALITY_SIZE: ${{ inputs.size }}
           QUALITY_IMAGE: ${{ inputs.image }}
           QUALITY_COMPARE_RELEASE: ${{ inputs.compare-release }}
+          QUALITY_SKIP_LOAD: ${{ inputs.skip-load }}
           QUALITY_VISUAL: ${{ inputs.visual }}
           GH_TOKEN: ${{ inputs.compare-release && github.token || '' }}
         run: |
@@ -96,6 +101,8 @@ jobs:
           args = [sys.executable, 'scripts/quality/run.py', '--output', str(output), '--suite', os.environ['QUALITY_SUITE'], '--size', os.environ['QUALITY_SIZE']]
           visual = os.environ['QUALITY_VISUAL']
           args += ['--visual', visual]
+          if os.environ.get('QUALITY_SKIP_LOAD') == 'true':
+              args.append('--skip-load')
           if os.environ['QUALITY_ARCHIVE'] == 'true':
               # Recovery checks out the original tag, including its HACS manifest.
               legacy = json.loads(pathlib.Path('hacs.json').read_text()) == {'name': 'Velair'}
@@ -162,7 +169,7 @@ jobs:
           name: ${{ inputs.label == 'ci' && 'quality-summary' || format('quality-summary-{0}', inputs.label) }}
           path: ${{ runner.temp }}/quality-output/quality-report.json
           if-no-files-found: warn
-          retention-days: ${{ inputs.suite == 'extended' && 30 || 14 }}
+          retention-days: ${{ (inputs.suite == 'extended' || inputs.suite == 'release') && 30 || 14 }}
       - name: Upload selected public evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -177,7 +184,10 @@ jobs:
             ${{ runner.temp }}/quality-output/**/browser/**/*.png
             ${{ runner.temp }}/quality-output/**/logs/*.log
           if-no-files-found: warn
-          retention-days: ${{ inputs.suite == 'extended' && 30 || 14 }}
+          retention-days: ${{ (inputs.suite == 'extended' || inputs.suite == 'release') && 30 || 14 }}
+      - name: Flag incomplete background measurements
+        if: always() && inputs.suite == 'release' && !inputs.enforce && steps.test.outcome != 'success'
+        run: echo "::warning::Release performance measurements did not complete successfully. Check the job summary."
       - name: Enforce validated release checks
         if: inputs.enforce && steps.test.outcome != 'success'
         run: exit 1

@@ -209,12 +209,17 @@ class QualityArchiveTests(unittest.TestCase):
 
 
 class HistoricalVisualTests(unittest.TestCase):
-    def execute(self, label, *, browser_exit=0, complete=True):
+    def execute(self, label, *, browser_exit=0, complete=True, previous_metrics=False):
         with tempfile.TemporaryDirectory(prefix="velair-baseline-visual-test-") as directory:
             root = Path(directory)
             private = root / "private"
             private.mkdir()
             output = root / "output"
+            if previous_metrics:
+                output.mkdir()
+                (output / "metrics.json").write_text(json.dumps({
+                    "scenarios": [{"id": "idle", "status": "passed"}],
+                }), encoding="utf-8")
             captured = {}
 
             def checked(command, *, cwd=None, env=None, timeout=None):
@@ -225,6 +230,7 @@ class HistoricalVisualTests(unittest.TestCase):
                 elif "stop" in command:
                     (private / "ha-state.json").unlink()
                 else:
+                    self.assertIn("test:e2e", command)
                     captured.update(env)
                     mode = env["VELAIR_QUALITY_VISUAL"]
                     status = "compared" if mode == "compare" else "captured"
@@ -253,6 +259,13 @@ class HistoricalVisualTests(unittest.TestCase):
                  patch.object(runner, "Resources", return_value=contextlib.nullcontext(resources)):
                 result = runner.execute(args, ROOT / "custom_components/velair", output, label)
             return result, captured
+
+    def test_browser_only_release_does_not_claim_load_from_an_earlier_run(self):
+        candidate, _ = self.execute("candidate", previous_metrics=True)
+        self.assertEqual(candidate["status"], "pass")
+        self.assertEqual(candidate["visualEvidence"]["compared"], 18)
+        self.assertFalse(any(row["id"].startswith("load/") for row in candidate["scenarios"]))
+        self.assertIn("This execution excludes load measurements.", candidate["limitations"])
 
     def test_historical_capture_does_not_weaken_candidate_visual_gate(self):
         baseline, baseline_env = self.execute("baseline")

@@ -310,7 +310,7 @@ def execute(args, component, output, label="candidate"):
             else:
                 raise RuntimeError("Browser runner did not produce its report")
             metrics_path = output / "metrics.json"
-            if metrics_path.exists():
+            if not args.skip_load and metrics_path.exists():
                 metrics = quality.read_json(metrics_path)
                 for row in metrics.get("scenarios", []):
                     result["scenarios"].append(load_scenario(row, metrics.get("duration_scale")))
@@ -334,7 +334,7 @@ def execute(args, component, output, label="candidate"):
             if visual != "compare":
                 result["limitations"].append("This execution does not compare approved visual references; captures are evidence, not a passed regression comparison.")
             if args.skip_load:
-                result["limitations"].append("Load measurement was explicitly omitted for this diagnostic execution.")
+                result["limitations"].append("This execution excludes load measurements.")
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             # Exception messages from subprocess/network libraries can contain credentials.
             result["limitations"].append(f"Infrastructure preparation or report collection failed ({type(error).__name__}).")

@@ -19,7 +19,8 @@ function example() {
   const assets = releaseFiles
     .map((name) => ({ name, sha256: sha256(Buffer.from(name)) }));
   const report = { schemaVersion: 1, outcome: "pass", commit, releaseVersion: version,
-    executions: [{ artifactRole: "release-package", outcome: "pass" }, { artifactRole: "committed-integration", outcome: "pass" }], artifacts: assets.slice(0, archives.length) };
+    executions: ["release-package", "committed-integration"].map(artifactRole => ({ artifactRole, outcome: "pass", visualStatus: "compared" })),
+    artifacts: assets.slice(0, archives.length) };
   return { assets, report, identity: { version, tag: `v${version}`, commit } };
 }
 
@@ -32,6 +33,16 @@ test("publication requires both paths, exact tag/commit and tested archive hashe
   assert.throws(() => validatePublication(report, [{ ...assets[0], sha256: "f".repeat(64) }, ...assets.slice(1)], identity));
   assert.throws(() => validatePublication(report, [...assets, assets[0]], identity));
   assert.throws(() => validatePublication(report, assets, { ...identity, tag: "v1.0.0" }));
+});
+
+test("both release paths require successful visual comparisons even when functional tests pass", () => {
+  for (const index of [0, 1]) {
+    for (const status of [undefined, "off", "capture-unreviewed", "incomplete-visual-evidence"]) {
+      const { assets, report, identity } = example();
+      report.executions[index].visualStatus = status;
+      assert.throws(() => validatePublication(report, assets, identity), /functional and visual validation/);
+    }
+  }
 });
 
 test("only recovery of a pre-ZIP tag can omit the HACS asset", () => {

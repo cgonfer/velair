@@ -216,11 +216,16 @@ assets when the workflow was triggered by a tag.
 
 You can push a tag, save a draft release, or publish the release directly in
 GitHub. The workflow attaches missing validated assets to an existing mutable
-release, preserving its notes and public visibility. It creates and publishes
+release, preserving its title, notes and public visibility. It creates and publishes
 a draft when no release exists. Existing public files with different content
 are not overwritten, and GitHub immutable releases cannot accept new files.
 Recovery of an existing tag uses explicit tag/SHA/run inputs from main, as described in
 [Release publication and recovery](quality.md#release-publication-and-recovery).
+
+Watch **Publish exact validated assets** in the tag's **Release** run. Once
+that job succeeds, both ZIPs are available even while the performance jobs
+are running. A manually published release can appear before HACS can download
+`velair.zip`. Creating a release for an existing tag does not push the tag again.
 
 The validate workflow runs HACS validation and Hassfest on pushes, pull
 requests, a daily schedule, and manual dispatch. These checks protect Velair's

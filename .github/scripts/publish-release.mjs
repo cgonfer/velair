@@ -18,8 +18,8 @@ export function validatePublication(report, assets, { version, commit, tag, expe
       || report.releaseVersion !== version || report.provenance?.workspaceDirty === true
       || !Array.isArray(report.executions)) throw new Error("Release evidence is missing or does not match this tag");
   for (const role of ["release-package", "committed-integration"]) {
-    if (!report.executions.some((item) => item.artifactRole === role && item.outcome === "pass")) {
-      throw new Error(`Missing successful validation: ${role}`);
+    if (!report.executions.some((item) => item.artifactRole === role && item.outcome === "pass" && item.visualStatus === "compared")) {
+      throw new Error(`Missing successful functional and visual validation: ${role}`);
     }
   }
   const component = legacyHacs && expectedReleaseId ? `velair-custom-component-${version}.zip` : "velair.zip";
