@@ -1355,7 +1355,23 @@ export type PlannedReturnStatus = {
   error: string | null;
 };
 
+export type ScheduleIssue = ResourceDestination & {
+  code: "temperature_out_of_range";
+  hvac_mode?: string;
+  start: string;
+  field: "temperature" | "target_temp_low" | "target_temp_high";
+  value: number;
+  minimum: number;
+  maximum: number;
+  unit: string;
+  preset_key?: string;
+  template_key?: string;
+  template_link_mode?: "full" | "hours";
+  slot_id?: string;
+};
+
 export type ScheduleResponse = {
+  schedule_issues?: ScheduleIssue[];
   planned_return?: PlannedReturnConfig;
   planned_return_status?: PlannedReturnStatus;
   resource_diagnostics?: Array<{ source: "default" | "profile"; entity_id: string; profile_key?: string; code: string; message: string }>;

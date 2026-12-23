@@ -406,7 +406,7 @@ describe("Everyday Quick Boost from the Lovelace card", () => {
       const modal = required(view, 'dialog[open][data-page="boost"]');
       expect(required<HTMLInputElement>(modal, 'input[aria-label="Target temperature"]').value).toBe("22.5");
     } else {
-      expect(durationValues(view)).toEqual(["1", "0"]);
+      expect(durationValues(view)).toEqual(["1", "00"]);
     }
     expect(mock.callService).not.toHaveBeenCalled();
   });
@@ -475,6 +475,37 @@ describe("Everyday Quick Boost from the Lovelace card", () => {
 });
 
 describe("Everyday Quick Boost duration boundaries", () => {
+  it("pads minutes after editing without interrupting typing or changing the applied duration", async () => {
+    const mock = fixture();
+    const { card, view } = await mount(mock, quicker);
+    click(view, increase);
+    await settle(card);
+    const minutes = durationField(view);
+    expect(required(view, ".quick-boost-duration > span[aria-hidden=true]").textContent).toBe(":");
+    expect(durationValues(view)).toEqual(["1", "00"]);
+    minutes.focus();
+    write(minutes, "2");
+    await settle(card);
+    expect(minutes.value).toBe("2");
+    write(minutes, "25");
+    minutes.blur();
+    await settle(card);
+    expect(minutes.value).toBe("25");
+    minutes.focus();
+    write(minutes, "");
+    minutes.blur();
+    await settle(card);
+    expect(minutes.value).toBe("00");
+    minutes.focus();
+    write(minutes, "5");
+    press(minutes, "Enter");
+    await settle(card);
+    expect(durationValues(view)).toEqual(["1", "05"]);
+    button(view, "Apply").click();
+    await settle(card);
+    expect(mock.callService).toHaveBeenCalledExactlyOnceWith("velair", "boost", expect.objectContaining({ duration_minutes: 65 }));
+  });
+
   it("uses only positive slider stops with a legacy zero minimum and keeps the final partial step", async () => {
     const mock = fixture();
     const { card, view } = await mount(mock, {
@@ -483,7 +514,7 @@ describe("Everyday Quick Boost duration boundaries", () => {
     click(view, increase);
     await settle(card);
     const slider = required<HTMLInputElement>(view, 'input[type="range"]');
-    expect(durationValues(view)).toEqual(["0", "7"]);
+    expect(durationValues(view)).toEqual(["0", "07"]);
     expect(slider.max).toBe("4");
     for (const [index, expected] of [10, 20, 30, 40, 45].entries()) {
       write(slider, String(index));
@@ -513,7 +544,7 @@ describe("Everyday Quick Boost duration boundaries", () => {
     await settle(card);
     minutes.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
     await settle(card);
-    expect(durationValues(view)).toEqual(["0", "1"]);
+    expect(durationValues(view)).toEqual(["0", "01"]);
     button(view, "Apply").click();
     await settle(card);
     expect(mock.callService).toHaveBeenCalledExactlyOnceWith("velair", "boost", expect.objectContaining({ duration_minutes: 1 }));
@@ -547,13 +578,13 @@ describe("Everyday Quick Boost duration boundaries", () => {
     const minutes = durationField(view);
     for (const [field, key, expected] of [
       [minutes, "ArrowDown", ["0", "59"]],
-      [minutes, "ArrowUp", ["1", "0"]],
+      [minutes, "ArrowUp", ["1", "00"]],
       [hours, "ArrowUp", ["1", "34"]],
       [minutes, "ArrowUp", ["1", "34"]],
       [minutes, "ArrowDown", ["1", "33"]],
       [hours, "ArrowDown", ["0", "33"]],
-      [hours, "ArrowDown", ["0", "7"]],
-      [minutes, "ArrowDown", ["0", "7"]],
+      [hours, "ArrowDown", ["0", "07"]],
+      [minutes, "ArrowDown", ["0", "07"]],
     ] as const) {
       press(field, key);
       await settle(card);
@@ -574,7 +605,7 @@ describe("Everyday Quick Boost duration boundaries", () => {
     });
     click(view, increase);
     await settle(card);
-    expect(durationValues(view)).toEqual([String(Math.floor(expected / 60)), String(expected % 60)]);
+    expect(durationValues(view)).toEqual([String(Math.floor(expected / 60)), String(expected % 60).padStart(2, "0")]);
     if (min === max) expect(view.querySelector('input[type="range"]')).toBeNull();
     button(view, "Apply").click();
     await settle(card);
@@ -608,7 +639,7 @@ describe("Everyday Quick Boost duration boundaries", () => {
     expect([...view.querySelectorAll(".quick-boost-limits > span")].map(words)).toEqual(["7 min", "1 h 34 min"]);
     write(slider, slider.min);
     await settle(card);
-    expect(durationValues(view)).toEqual(["0", "7"]);
+    expect(durationValues(view)).toEqual(["0", "07"]);
     expect(slider.getAttribute("aria-valuetext")).toBe("7 min");
     write(slider, String(Number(slider.max) - Number(slider.step)));
     await settle(card);

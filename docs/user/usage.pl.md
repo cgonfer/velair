@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.15 |
-| Ostatnia synchronizacja | 2026-12-21 |
+| Wersja odniesienia | 1.9.3-beta.16 |
+| Ostatnia synchronizacja | 2026-12-22 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -182,15 +182,16 @@ Velair tworzy trwałe encje uzupełniające chwilowe zdarzenia:
 - **Stan harmonogramu**: bezczynność, zaplanowanie, nadpisanie lub pauza, z globalnym trybem i końcem pauzy. Szczegóły przyszłych zdarzeń/nadpisań są w osobnych czujnikach, bez duplikowania Recorder.
 - **Stan diagnostyki**: diagnostyczny czujnik wyliczeniowy `ok`, `warning`, `error`; zwarte atrybuty stanu harmonogramu, liczby zdrowych/ostrzegawczych/błędnych urządzeń, problemów i kodów. Daje bieżący stan pulpitom i automatyzacjom bez surowych wyjątków.
 - **Aktywna temperatura docelowa**: osobny czujnik każdej encji pokazuje temperaturę docelową zarządzaną przez Velair, z uwzględnieniem Wzmocnienia i wcześniej rozpoczętych bloków, w jednostce danej encji klimatu. Przy zakresie pojedyncza wartość stanu jest niedostępna; korzystaj z atrybutów `target_temp_low` i `target_temp_high`.
+- **Harmonogram strefy** działa zgodnie z planem tygodniowym także podczas pauz, zmian ręcznych i Wzmocnienia. Wykorzystaj [bieżący blok i następną zmianę](sensors.pl.md#zone-schedule) na pulpicie lub w osobnym sterowniku.
 - **Warunki otoczenia**: osobny czujnik każdej encji opisuje warunki w pomieszczeniu, np. komfortowo, zimno, wilgotno albo gorąco i wilgotno. Udostępnia jakość danych i identyfikatory źródeł, bez kopiowania oryginalnych odczytów temperatury i wilgotności.
 - **Możliwość wentylacji**: osobny czujnik każdej encji ostrożnie ocenia, czy powietrze zewnętrzne może przybliżyć warunki w pomieszczeniu do zakresu Komfortu. Ma charakter wyłącznie obserwacyjny: nie otwiera okien ani nie steruje urządzeniami.
 - **Jakość powietrza**: osobny czujnik każdej encji przedstawia niezależną ocenę CO2: dobrą jakość, podwyższony poziom, złą jakość, niedostępność albo brak monitorowania.
 - **Nadpisanie strefy**: brak nadpisania, aktywne wzmocnienie lub pauza.
-- **Sterowanie strefą**: osobny czujnik każdej encji wskazuje lokalne sterowanie `automatic`, Regulację ręczną albo zewnętrznego dostawcę. Atrybuty opisują kontekst harmonogramu, Profilu, Trybu i Regulacji ręcznej.
+- **Sterowanie strefą**: osobny czujnik każdej encji wskazuje lokalne sterowanie `automatic`, Regulację ręczną albo zewnętrznego dostawcę. Atrybuty opisują kontekst harmonogramu, Profilu, Trybu i Regulacji ręcznej. Jawny wyjątek profilu dodaje `profile_override: true`.
 - **Diagnostyka dostarczania strefy**: osobny, domyślnie wyłączony czujnik każdej encji pokazuje ostatni wynik przekazania polecenia, przechowywany tylko podczas bieżącego działania, oraz cel, którego pełną sekwencję wywołań przyjął Home Assistant. Nie ujawnia surowych błędów ani nie potwierdza fizycznego działania urządzenia.
 - **Początek przygotowania wstępnego**: pokazuje godzinę następnego lub aktualnie aktywnego bloku rozpoczynanego wcześniej. Atrybuty podają godzinę komfortu, wyprzedzenie, kierunek, źródło modelu, temperaturę docelową i tryb HVAC.
 - **Room Assist**: bieżący stan i zwarty kontekst celu bez powielania oryginalnych odczytów.
-- **Automatyczny harmonogram** i **Tryb**: encje sterujące. Wyłączenie harmonogramu zatrzymuje go bezterminowo, włączenie wznawia. Niestandardowy Tryb aktywuje przypisane Profile, **Domyślny** usuwa aktywny zestaw. **Ręczny** oznacza brak niestandardowego Trybu sterującego zestawem, zwykle po bezpośredniej aktywacji; jest pokazywany, nie oferowany jako działanie. Dla czasowej pauzy użyj `velair.pause`.
+- **Automatyczny harmonogram** i **Tryb**: encje sterujące. Wyłączenie harmonogramu zatrzymuje go bezterminowo, włączenie wznawia. Niestandardowy Tryb aktywuje przypisane Profile, **Domyślny** usuwa aktywny zestaw. **Ręczny** oznacza, że żaden niestandardowy Tryb nie opisuje całego obowiązującego zestawu profili. Przy wyjątkach dla stref Tryb bazowy pozostaje w `base_mode_id` i `base_mode_name`. Atrybuty dostępne na żywo pokazują też identyfikatory profili bazowych i obowiązujących oraz ewentualne wyjątki. Velair wyświetla ten stan bez udostępniania go jako działania. Dla czasowej pauzy użyj `velair.pause`.
 
 Encje wykorzystują migawki backendu i aktualizacje dyspozytora, bez odpytywania HA. Zdarzenia służą przejściom; encje odczytywaniu bieżącego stanu. Room Assist może skorygować cel po przyjęciu; jego czujnik daje kontekst korekty. [Informacje o czujnikach](sensors.pl.md) mają pełną listę, a [Czujniki sterowania i przekazywania](zone-sensors.pl.md) szczegółowe kontrakty sterowania, Komfortu, wietrzenia i poleceń.
 
@@ -705,6 +706,13 @@ Nie ma selektora zasięgu poprawek. Naprawa bloku z Presetem tworzy lokalną war
 Bieżąca konfiguracja pozostaje bez zmian, dopóki polityka i poprawki nie mogą zostać zapisane razem. Równoczesna edycja wymaga nowego przeglądu; błąd zapisu zachowuje wcześniejszą konfigurację. Gdy encja przestaje zgłaszać zapisany tryb, Velair zachowuje go i zgłasza zamiast usuwać bez informacji. Room Assist kończy się dopiero po udanym zapisie, bez przywracania starego celu. Następnie Velair stosuje bieżący nominalny cel harmonogramu, a błędy dostarczenia używają zwykłego odzyskiwania. Nieudany zapis zachowuje poprzednią korektę i konfigurację.
 
 Wybranie dwóch nastaw dla Ogrzewania, Chłodzenia lub Auto nie włącza Room Assist ani adaptacyjnego przygotowania. Termiczne wspomaganie zakresów pozostaje ograniczone do Ogrzewania/chłodzenia; Planowany powrót stosuje nominalny cel przy przyjeździe.
+
+<a id="repairing-saved-temperatures"></a>
+## Poprawianie zapisanych temperatur
+
+Jeśli dopuszczalny zakres się zmieni, w sekcji **Harmonogramy** wybierz **Zobacz w diagnostyce**. W sekcji [Problemy z harmonogramem](diagnostics.pl.md) sprawdzisz, skąd pochodzi każda zapisana temperatura docelowa i jaki zakres akceptuje termostat. Nawet po udanym zapisie Velair może pokazać liczbę bloków, które nadal wymagają poprawy w innych miejscach.
+
+W harmonogramie domyślnym popraw wybrany dzień lub grupę dni. W Profilu przed zapisem popraw wszystkie wymagające tego bloki danego Profilu. Wspólne presety muszą być zgodne z każdym termostatem, który z nich korzysta. Sterowniki zewnętrzne otrzymują cały tydzień, więc przed publikacją harmonogram na cały tydzień musi być prawidłowy. Przy uruchomieniu Velair pomija lokalne temperatury docelowe spoza zakresu i nie wysyła ich do urządzeń.
 
 <a id="timeline-editing"></a>
 ## Edycja osi czasu

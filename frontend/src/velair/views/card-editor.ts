@@ -1,3 +1,4 @@
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { controlUnitId, controlUnitIds, controlUnitName, controlUnitLabel, controlUnitState, everydayClimateEntityIds, filteredPhysicalClimateIds } from "../domain/control-units";
 import { acquireLovelaceScheduleSession } from "../controllers/lovelace-schedule-sessions";
 import { rawScheduleHass } from "../controllers/panel-schedule-session";
@@ -1436,13 +1437,12 @@ export class VelairCardEditor extends LitElement {
           if (hours) this.renderRoot.querySelector<HTMLInputElement>('[name="initial_minutes"]')?.focus();
           else (event.currentTarget as HTMLInputElement).blur();
         }}>
-      <span aria-hidden="true">${this._t(hours ? "everydayDurationHoursShort" : "everydayDurationMinutesShort")}</span>
     </label>`;
     const label = settings.duration_mode === "indefinite" ? "quickBoostTimedDuration" : "everydayQuickBoostInitial";
     return html`<div>
       <div class="initial-duration-label" id="initial-duration-label">${this._t(label)}</div>
       <div class="quick-boost-duration" role="group" aria-labelledby="initial-duration-label"
-        @change=${commit} @focusout=${commit}>${part(true)}${part(false)}</div>
+        @change=${commit} @focusout=${commit}>${part(true)}<span aria-hidden="true">:</span>${part(false)}</div>
     </div>`;
   }
 
@@ -2015,6 +2015,7 @@ export class VelairCardEditor extends LitElement {
   }
 
   static styles = [css`
+    ${typographyBase}
     .editor {
       display: grid;
       gap: 16px;
@@ -2024,20 +2025,21 @@ export class VelairCardEditor extends LitElement {
     label span {
       color: var(--secondary-text-color);
       display: block;
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       margin-bottom: 4px;
     }
 
     p {
       color: var(--secondary-text-color);
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       margin: 4px 0 0;
     }
 
     .section-label {
       color: var(--primary-text-color);
       display: block;
-      font-weight: 600;
+      font-size: ${fontSize.section};
+      font-weight: ${fontWeight.semibold};
     }
 
     input,
@@ -2051,6 +2053,9 @@ export class VelairCardEditor extends LitElement {
       min-height: 40px;
       padding: 8px;
       width: 100%;
+    }
+    @media (max-width: 600px) {
+      input:not([type="checkbox"], [type="radio"]), select { font-size: ${fontSize.touch}; }
     }
 
     .climate-card-options, .climate-card-window-editor { display: grid; gap: 12px; }
@@ -2066,7 +2071,7 @@ export class VelairCardEditor extends LitElement {
     .everyday-options > details { overflow-anchor: none; padding-block: 0; }
     .everyday-options > details > summary { min-height: 44px; padding-block: 9px; scroll-margin-block-end: min(30vh, 180px); }
     .everyday-heading { display: grid; gap: 4px; overflow-wrap: anywhere; }
-    .everyday-heading small { font-size: 12px; color: var(--secondary-text-color); line-height: 1.35; }
+    .everyday-heading small { font-size: ${fontSize.secondary}; color: var(--secondary-text-color); line-height: 1.35; }
     .everyday-options > details > .climate-card-option-content {
       padding-block: 12px;
       border-top: 1px solid var(--divider-color);
@@ -2074,21 +2079,21 @@ export class VelairCardEditor extends LitElement {
     .everyday-group { display: grid; gap: 8px; }
     .everyday-group + .everyday-group { padding-top: 12px; border-top: 1px solid var(--divider-color); }
     .everyday-options .everyday-advanced { padding: 0; background: none; border: 0; }
-    .everyday-advanced > summary { min-height: 44px; font-size: 13px; }
+    .everyday-advanced > summary { min-height: 44px; font-size: ${fontSize.action}; }
     .everyday-advanced > summary .section-label { color: color-mix(in srgb, var(--primary-color) 60%, var(--primary-text-color)); }
     .everyday-options .visibility-option { box-sizing: border-box; min-height: 44px; cursor: pointer; }
     .everyday-group[data-everyday-group="indicators"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
     .everyday-group > .section-label { grid-column: 1 / -1; }
     .everyday-advanced > .climate-card-option-content { padding: 0 0 6px; }
     .everyday-options summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-    .climate-card-option-group label > small { color: var(--secondary-text-color); display: block; font-size: 11px; line-height: 1.4; margin-top: 5px; }
+    .climate-card-option-group label > small { color: var(--secondary-text-color); display: block; font-size: ${fontSize.secondary}; line-height: 1.4; margin-top: 5px; }
     .humidity-source-selection { overflow-wrap: anywhere; }
     .everyday-humidity-source { min-width: 0; }
     label > .humidity-source-row-heading {
       align-items: baseline; display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between;
     }
-    .humidity-source-row-heading > span { color: var(--primary-text-color); font-weight: 500; margin: 0; overflow-wrap: anywhere; }
-    .humidity-source-row-heading > small { font-size: 11px; }
+    .humidity-source-row-heading > span { color: var(--primary-text-color); font-weight: ${fontWeight.medium}; margin: 0; overflow-wrap: anywhere; }
+    .humidity-source-row-heading > small { font-size: ${fontSize.compact}; }
     .humidity-source-selection > code { font-size: inherit; }
     .climate-card-name-row { align-items: center; display: grid; gap: 7px; grid-template-columns: minmax(0, 1fr) auto; }
     .climate-card-name-row .icon-button { min-height: 40px; width: 40px; }
@@ -2098,7 +2103,7 @@ export class VelairCardEditor extends LitElement {
     .quick-boost-bounds > input { min-height: 44px; }
     .quick-boost-bounds > input:disabled { opacity: .6; }
     .quick-boost-bounds input::placeholder { color: var(--secondary-text-color); opacity: 1; }
-    .initial-duration-label { font-size: 12px; color: var(--secondary-text-color); margin-bottom: 4px; }
+    .initial-duration-label { font-size: ${fontSize.secondary}; color: var(--secondary-text-color); margin-bottom: 4px; }
     .quick-boost-duration {
       --choice-height: 40px;
       --accent: var(--primary-color);
@@ -2110,8 +2115,8 @@ export class VelairCardEditor extends LitElement {
     }
     .quick-boost-duration label { flex: 1; }
     .quick-boost-duration input:disabled { opacity: .6; }
-    .option-description { color: var(--secondary-text-color); font-size: 11px; line-height: 1.4; }
-    .climate-card-humidity-heading { align-items: center; display: flex; font-size: 12px; gap: 4px; }
+    .option-description { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.4; }
+    .climate-card-humidity-heading { align-items: center; display: flex; font-size: ${fontSize.secondary}; gap: 4px; }
     .option-description a { color: var(--primary-color); }
     .everyday-timeline-ranges, .everyday-timeline-range-edit { display: grid; gap: 8px; }
     .everyday-timeline-range-list { list-style: none; margin: 0; padding: 0; }
@@ -2136,7 +2141,7 @@ export class VelairCardEditor extends LitElement {
     }
     .everyday-timeline-range-color > input, .everyday-timeline-new-range input[type="color"] { padding: 4px; width: 40px; }
     .everyday-timeline-color-sample {
-      border: 1px solid; border-radius: 6px; display: inline-flex; font-size: 11px; padding: 4px; white-space: nowrap;
+      border: 1px solid; border-radius: 6px; display: inline-flex; font-size: ${fontSize.compact}; padding: 4px; white-space: nowrap;
     }
     .everyday-timeline-range-edit { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; }
     .everyday-timeline-new-range { display: flex; flex-wrap: wrap; gap: 8px 12px; }
@@ -2149,7 +2154,7 @@ export class VelairCardEditor extends LitElement {
       .everyday-timeline-range-color { flex-direction: column; }
     }
     .climate-card-window-row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
-    .everyday-window-contact-row { align-items: center; font-size: 12px; overflow-wrap: anywhere; }
+    .everyday-window-contact-row { align-items: center; font-size: ${fontSize.secondary}; overflow-wrap: anywhere; }
     .add-window { align-items: center; background: transparent; border: 1px dashed var(--divider-color); border-radius: 8px; color: var(--primary-color); cursor: pointer; display: inline-flex; gap: 6px; justify-content: center; padding: 8px; }
     .add-window:disabled { color: var(--disabled-text-color, var(--secondary-text-color)); cursor: default; opacity: .65; }
     .climate-card-custom-actions { border-top: 1px solid var(--divider-color); display: grid; gap: 10px; padding-top: 10px; }
@@ -2165,7 +2170,7 @@ export class VelairCardEditor extends LitElement {
     .climate-card-fixed-action.pause .climate-card-action-heading > ha-icon { color: var(--info-color, #3aa7c9); }
     .climate-card-action-heading > span { display: grid; min-width: 0; }
     .climate-card-action-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .climate-card-action-heading small { color: var(--secondary-text-color); font-size: 10px; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; white-space: normal; }
+    .climate-card-action-heading small { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; white-space: normal; }
     .climate-card-custom-action-body { border-top: 1px solid var(--divider-color); display: grid; gap: 9px; margin-top: 9px; padding-top: 10px; }
     .climate-card-custom-action-controls { display: flex; gap: 2px; }
     .climate-card-custom-action-controls .icon-button, .climate-card-action-heading > .icon-button { min-height: 36px; width: 36px; }
@@ -2176,7 +2181,7 @@ export class VelairCardEditor extends LitElement {
     .climate-card-custom-action-appearance > label { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
     .climate-card-custom-action-appearance > label > span { align-self: start; margin: 0; overflow-wrap: anywhere; }
     label .climate-card-custom-action-icon-heading { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 8px; }
-    .climate-card-custom-action-icon-heading > a { color: var(--link-text-color, var(--primary-color)); font-size: 12px; line-height: 1.3; text-decoration: none; }
+    .climate-card-custom-action-icon-heading > a { color: var(--link-text-color, var(--primary-color)); font-size: ${fontSize.secondary}; line-height: 1.3; text-decoration: none; }
     .climate-card-custom-action-icon-heading > a:hover { text-decoration: underline; }
     .climate-card-custom-action-icon-heading > a:focus-visible { border-radius: 3px; outline: 2px solid var(--primary-color); outline-offset: 2px; }
     .climate-card-custom-action input[type="color"] { cursor: pointer; padding: 4px; }
@@ -2279,7 +2284,7 @@ export class VelairCardEditor extends LitElement {
 
     .visibility-option span {
       color: var(--primary-text-color);
-      font-size: 13px;
+      font-size: ${fontSize.body};
       margin: 0;
     }
 
@@ -2308,7 +2313,7 @@ export class VelairCardEditor extends LitElement {
 
     .empty {
       color: var(--secondary-text-color);
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
     }
   `, everydayTimelineColorStyles, inlineHelpStyles, informationEditorStyles, quickBoostDurationStyles];
 }

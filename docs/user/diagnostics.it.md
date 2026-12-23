@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](diagnostics.md) · [Español](diagnostics.es.
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.0-beta.10 |
-| Ultima sincronizzazione | 2026-11-04 |
+| Versione di riferimento | 1.9.3-beta.16 |
+| Ultima sincronizzazione | 2026-12-22 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -27,6 +27,10 @@ Mostra lo stato attuale del pianificatore e una striscia orizzontale compatta de
 - modalità e profili effettivi, intento di esecuzione calcolato, incrementi e pause;
 - ultimo obiettivo di controllo accettato da Home Assistant, errore di invio e stato limitato dei nuovi tentativi;
 - Room Assist, precondizionamento adattivo, Comfort e sensori esplicitamente associati.
+
+Se una temperatura obiettivo salvata non rientra nei limiti indicati dal termostato, **Problemi di programmazione** mostra la zona, la programmazione predefinita o il Profilo, il giorno, l’ora di inizio, l’obiettivo e l’intervallo consentito. I giorni con gli stessi dati sono raggruppati in un’unica riga. Un blocco con due obiettivi fuori intervallo viene conteggiato una sola volta. Velair controlla le impostazioni salvate, inclusi i Profili inattivi, ed esclude i dispositivi non disponibili e i limiti non confermati. I problemi scompaiono man mano che le modifiche agli obiettivi salvati o ai limiti segnalati li risolvono.
+
+Scegli **Modifica programmazione** per aprire il giorno interessato. Se l’obiettivo proviene da un preset condiviso o da un modello interamente collegato, scegli **Modifica preset** o **Modifica modello**. Controlla gli altri blocchi collegati prima di salvare. Se il collegamento condivide solo gli orari, modifica le impostazioni climatiche nella programmazione di destinazione.
 
 Le chiamate riuscite a `velair.set_hvac_mode` compaiono come invio manuale accettato di sola modalità. Includono la modalità HVAC scelta senza inventare una temperatura. Gli errori di validazione non sostituiscono le informazioni accettate precedenti e gli errori di invio fisico non pubblicano un evento di obiettivo riuscito.
 

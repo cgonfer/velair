@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize } from "./typography";
 
 /** Shared by the Default day editor and the atomic Profile editor. */
 export const linkedHoursStyles = css`
@@ -46,7 +47,7 @@ export const linkedHoursStyles = css`
     min-width: 0;
   }
 
-  .block-time-field > .label { font-size: 11px; }
+  .block-time-field > .label { font-size: ${fontSize.compact}; }
 
   .linked-time-input {
     align-self: start;

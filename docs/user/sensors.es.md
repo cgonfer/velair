@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](sensors.md) · [Español](sensors.es.md) · 
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.1 |
-| Última sincronización | 2026-11-14 |
+| Versión de referencia | 1.9.3-beta.16 |
+| Última sincronización | 2026-12-22 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -33,6 +33,7 @@ Los ID de entidad que aparecen aquí son ejemplos. Home Assistant puede añadir 
 | **Estado del planificador** | Integración de Velair | Comprobar si la programación está inactiva, programada, pausada o bajo un control temporal. |
 | **Estado de diagnóstico** | Integración de Velair | Avisar sobre el estado de funcionamiento de Velair. |
 | **Temperatura objetivo activa** | Cada equipo gestionado | Mostrar el objetivo actual controlado por Velair. |
+| **Programación de zona** | Cada equipo gestionado | Consultar el bloque actual y el siguiente cambio incluso durante una pausa. |
 | **Estado ambiental** | Cada equipo gestionado | Consultar el estado de Confort, la calidad de los datos, las métricas derivadas y el contexto exterior. |
 | **Oportunidad de ventilación** | Cada equipo gestionado | Automatizar o mostrar oportunidades prudentes de abrir ventanas. |
 | **Calidad del aire** | Cada equipo gestionado | Mostrar la evaluación de CO2 independientemente del Confort térmico. |
@@ -167,6 +168,40 @@ Atributos principales:
 | `target_when` | Hora del objetivo de confort cuando el preacondicionamiento adelantó la aplicación. |
 
 Para objetivos de intervalo nativo, el estado del sensor no está disponible porque no hay un único valor correcto. Consulta `target_temp_low` y `target_temp_high` en su lugar.
+
+<a id="zone-schedule"></a>
+
+### Programación de zona
+
+Con `sensor.velair_living_room_schedule` puedes seguir la programación semanal aunque otro controlador maneje el equipo. Cada miembro de un grupo muestra el horario del grupo. El sensor sigue el Perfil efectivo, las excepciones de zona, los preajustes y las plantillas vinculadas. Mantiene las horas originales durante las pausas de zona o globales, el Refuerzo, el ajuste manual, Room Assist y la preparación anticipada. Consultarlo nunca envía órdenes al equipo.
+
+El estado es la acción actual, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Una zona deshabilitada, una semana vacía o un Perfil que pausa sin modificar el equipo dan `no_schedule`. Si el Perfil pausa y apaga el equipo, aparece `turn_off` sin hora de bloque. Si no se puede determinar la programación, el sensor no está disponible.
+
+| Atributos en vivo | Significado |
+| --- | --- |
+| `scheduled_weekday`, `scheduled_start` | Día y hora local de inicio originales, aunque el bloque venga de un día anterior. |
+| `scheduled_hvac_mode` | Modo explícito, incluido `off` al apagar. Se omite si el bloque no especifica modo. |
+| `scheduled_temperature` | Consigna única en la unidad del equipo. |
+| `scheduled_target_temp_low`, `scheduled_target_temp_high` | Los dos límites de una consigna de intervalo. Se omite la consigna única. |
+| `scheduled_temperature_only` | Solo aparece con valor verdadero si el bloque debe escribir únicamente la temperatura. |
+| `scheduled_fan_mode`, `scheduled_swing_mode`, `scheduled_swing_horizontal_mode`, `scheduled_preset_mode`, `scheduled_humidity` | Opciones de este bloque. |
+| `scheduled_next_change`, `scheduled_next_action` | Fecha y hora local en formato ISO con desfase UTC y acción del siguiente cambio en el plazo de una semana. |
+| `scheduled_next_hvac_mode`, `scheduled_next_temperature`, `scheduled_next_target_temp_low`, `scheduled_next_target_temp_high`, `scheduled_next_temperature_only` | Campos aplicables a ese cambio. |
+
+Cada bloque actualiza los datos actuales. El próximo cambio omite repeticiones y bloques de solo opciones. Cuenta cualquier cambio de modo, consigna, intervalo, acción o política de solo temperatura. Si a las 07:00 hay calefacción a 21 °C, a las 10:00 cambia el ventilador y a mediodía se repiten los 21 °C, el siguiente cambio puede ser a 19 °C a las 18:00. A las 10:00 el sensor muestra la orden del ventilador sin añadir temperatura y sigue apuntando a las 18:00. Si no hay cambio, se omiten todos los atributos `scheduled_next_*`.
+
+Usa `state_attr` para los valores opcionales. Este ejemplo muestra la próxima consigna simple en un panel.
+
+```jinja
+{% set zone = 'sensor.velair_living_room_schedule' %}
+{% set at = state_attr(zone, 'scheduled_next_change') %}
+{% set target = state_attr(zone, 'scheduled_next_temperature') %}
+{% if at and target is not none %}
+  {{ target }}° at {{ as_local(as_datetime(at)).strftime('%H:%M') }}
+{% endif %}
+```
+
+Recorder guarda la acción y, si los hay, el modo HVAC y la consigna simple o de intervalo actuales. Los demás atributos solo están disponibles en vivo. Sus cambios pueden generar filas en el historial. Vigila los atributos pertinentes en las automatizaciones porque la acción puede seguir siendo `set_temperature` entre bloques consecutivos.
 
 <a id="zone-environmental-condition"></a>
 
@@ -319,6 +354,7 @@ Atributos principales:
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed` o `temperature_migration_required`. |
 | `schedule_source` | `default`, `profile` o `profile_pause`. |
 | `profile_id` / `profile_name` | Perfil que controla efectivamente la zona, cuando procede. |
+| `profile_override` | Verdadero si hay una excepción explícita de zona o grupo, incluido Predeterminado. Se omite al heredar la base. |
 | `mode_id` / `mode_name` | Modo seleccionado, cuando procede. |
 | `manual_source` | `explicit`, `external_change` u `other`, solo en estado manual. |
 | `manual_started_at` | Momento de inicio del ajuste manual. |

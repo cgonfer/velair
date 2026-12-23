@@ -7,17 +7,19 @@ import { assetDecision, publishRelease, releaseIdentityFromEnvironment, sha256, 
 
 const version = "2.0.0-beta.1";
 const commit = "a".repeat(40);
+const archives = ["velair.zip", `velair-lovelace-resource-${version}.zip`];
+const releaseFiles = [...archives, "quality-report.json", "quality-report.md"];
 test("CLI identity follows the tested product commit rather than recovery workflow HEAD", () => {
   const env = { RELEASE_VERSION: version, RELEASE_TAG: `v${version}`, GITHUB_SHA: "b".repeat(40), RELEASE_COMMIT: commit, RELEASE_ID: "17" };
-  assert.deepEqual(releaseIdentityFromEnvironment(env), { version, tag: `v${version}`, commit, expectedReleaseId: "17" });
+  assert.deepEqual(releaseIdentityFromEnvironment(env), { version, tag: `v${version}`, commit, expectedReleaseId: "17", legacyHacs: false });
   delete env.RELEASE_COMMIT; delete env.RELEASE_ID;
-  assert.deepEqual(releaseIdentityFromEnvironment(env), { version, tag: `v${version}`, commit: env.GITHUB_SHA, expectedReleaseId: undefined });
+  assert.deepEqual(releaseIdentityFromEnvironment(env), { version, tag: `v${version}`, commit: env.GITHUB_SHA, expectedReleaseId: undefined, legacyHacs: false });
 });
 function example() {
-  const assets = [`velair-custom-component-${version}.zip`, `velair-lovelace-resource-${version}.zip`, "quality-report.json", "quality-report.md"]
+  const assets = releaseFiles
     .map((name) => ({ name, sha256: sha256(Buffer.from(name)) }));
   const report = { schemaVersion: 1, outcome: "pass", commit, releaseVersion: version,
-    executions: [{ artifactRole: "release-package", outcome: "pass" }, { artifactRole: "committed-integration", outcome: "pass" }], artifacts: assets.slice(0, 2) };
+    executions: [{ artifactRole: "release-package", outcome: "pass" }, { artifactRole: "committed-integration", outcome: "pass" }], artifacts: assets.slice(0, archives.length) };
   return { assets, report, identity: { version, tag: `v${version}`, commit } };
 }
 
@@ -30,6 +32,24 @@ test("publication requires both paths, exact tag/commit and tested archive hashe
   assert.throws(() => validatePublication(report, [{ ...assets[0], sha256: "f".repeat(64) }, ...assets.slice(1)], identity));
   assert.throws(() => validatePublication(report, [...assets, assets[0]], identity));
   assert.throws(() => validatePublication(report, assets, { ...identity, tag: "v1.0.0" }));
+});
+
+test("only recovery of a pre-ZIP tag can omit the HACS asset", () => {
+  const { assets, report, identity } = example();
+  const oldComponent = { name: `velair-custom-component-${version}.zip`, sha256: "b".repeat(64) };
+  const oldAssets = [oldComponent, ...assets.slice(1)];
+  const oldReport = { ...report, artifacts: [oldComponent, ...report.artifacts.slice(1)] };
+  assert.throws(() => validatePublication(report, assets.slice(1), identity), /Unexpected release assets/);
+  assert.throws(() => validatePublication(report, [...assets, oldComponent], identity), /Unexpected release assets/);
+  assert.throws(() => validatePublication(oldReport, assets, identity), /modified asset: velair.zip/);
+  const tampered = assets.map(item => item.name === "velair.zip" ? { ...item, sha256: "f".repeat(64) } : item);
+  assert.throws(() => validatePublication(report, tampered, identity), /modified asset: velair.zip/);
+  for (const extra of [{}, { legacyHacs: true }, { expectedReleaseId: "17" }]) {
+    assert.throws(() => validatePublication(oldReport, oldAssets, { ...identity, ...extra }), /Unexpected release assets/);
+  }
+  const recovery = releaseIdentityFromEnvironment({ RELEASE_TAG: identity.tag, RELEASE_COMMIT: commit,
+    RELEASE_VERSION: version, RELEASE_ID: "17", LEGACY_HACS: "true" });
+  assert.equal(validatePublication(oldReport, oldAssets, recovery), true);
 });
 
 test("missing public assets can be uploaded; existing public files cannot be replaced", () => {
@@ -62,7 +82,7 @@ test("invalid lineage aborts before any GitHub request or draft creation", async
     const artifacts = join(temporary, "assets"); const evidence = join(temporary, "evidence");
     mkdirSync(artifacts); mkdirSync(evidence);
     const { report } = example();
-    for (const name of [`velair-custom-component-${version}.zip`, `velair-lovelace-resource-${version}.zip`]) writeFileSync(join(artifacts, name), "modified");
+    for (const name of archives) writeFileSync(join(artifacts, name), "modified");
     writeFileSync(join(evidence, "quality-report.json"), JSON.stringify(report));
     writeFileSync(join(evidence, "quality-report.md"), "evidence");
     let calls = 0;
@@ -103,7 +123,7 @@ test("uploads without server digests are downloaded and hashed before publicatio
         if (match) { downloaded++; return new Response(corrupt ? Buffer.from('corrupted') : uploaded.get(Number(match[1]))); }
         if (url.endsWith('/releases/1') && !options.method) return new Response(JSON.stringify(release));
         if (url.endsWith('/releases/1') && options.method === 'PATCH') {
-          assert.equal(uploaded.size, 4); assert.ok(downloaded >= 4); assert.ok(tagChecks >= 2);
+          assert.equal(uploaded.size, releaseFiles.length); assert.ok(downloaded >= releaseFiles.length); assert.ok(tagChecks >= 2);
           published = true; return new Response('{}');
         }
         throw new Error('Unexpected request ' + url);
@@ -170,7 +190,7 @@ test("recovery keeps release ID and notes, and aborts if draft state or tag chan
         }
         if (url.endsWith('/releases/17') && options.method === 'PATCH') {
           assert.deepEqual(JSON.parse(options.body), { draft: false });
-          assert.equal(uploaded.size, 4); published = true;
+          assert.equal(uploaded.size, releaseFiles.length); published = true;
           return new Response('{}');
         }
         throw new Error("Unexpected mutation or request " + url);
@@ -191,7 +211,7 @@ function existingReleaseFixture({ draft = false, immutable = false, initial = []
   const fixture = recoveryFixture();
   const { options } = fixture;
   if (!recovery) delete options.expectedReleaseId;
-  const names = [`velair-custom-component-${version}.zip`, `velair-lovelace-resource-${version}.zip`, "quality-report.json", "quality-report.md"];
+  const names = releaseFiles;
   const bytes = new Map(names.map((name) => [name, readFileSync(join(name.endsWith('.zip') ? options.artifactsDirectory : options.reportDirectory, name))]));
   const state = { release: { id: 17, tag_name: `v${version}`, draft, immutable, name: 'Maintainer title',
     body: 'Maintainer notes and upgrade guidance', assets: [], html_url: 'https://github.com/example/velair/releases/tag/test' },
@@ -241,7 +261,7 @@ function existingReleaseFixture({ draft = false, immutable = false, initial = []
 
 test("manually created releases retain their notes and visibility while missing validated assets are attached", async (t) => {
   for (const draft of [false, true]) {
-    for (const count of [0, 2, 4]) {
+    for (const count of [0, 2, releaseFiles.length]) {
       await t.test(`${draft ? 'draft' : 'public'} release with ${count} existing assets`, async () => {
         const fixture = existingReleaseFixture({ draft });
         try {
@@ -252,8 +272,8 @@ test("manually created releases retain their notes and visibility while missing 
           assert.equal(release.name, 'Maintainer title');
           assert.equal(release.body, 'Maintainer notes and upgrade guidance');
           assert.equal(release.draft, false);
-          assert.equal(release.assets.length, 4);
-          assert.equal(mutations.filter(item => item.method === 'POST').length, 4 - count);
+          assert.equal(release.assets.length, releaseFiles.length);
+          assert.equal(mutations.filter(item => item.method === 'POST').length, releaseFiles.length - count);
           assert.equal(mutations.filter(item => item.method === 'PATCH').length, Number(draft));
         } finally { fixture.clean(); }
       });
@@ -274,7 +294,7 @@ test("recovery also fills a public mutable release without unpublishing or chang
   const fixture = existingReleaseFixture({ recovery: true });
   try {
     await publishRelease(fixture.options);
-    assert.equal(fixture.state.release.assets.length, 4);
+    assert.equal(fixture.state.release.assets.length, releaseFiles.length);
     assert.equal(fixture.state.release.draft, false);
     assert.equal(fixture.state.release.body, 'Maintainer notes and upgrade guidance');
     assert.ok(fixture.state.mutations.every(item => item.method === 'POST'));
@@ -327,8 +347,8 @@ test("a matching concurrent upload is kept instead of uploaded twice", async () 
       }
     };
     await publishRelease(fixture.options);
-    assert.equal(fixture.state.release.assets.length, 4);
-    assert.equal(fixture.state.mutations.filter(item => item.method === 'POST').length, 3);
+    assert.equal(fixture.state.release.assets.length, releaseFiles.length);
+    assert.equal(fixture.state.mutations.filter(item => item.method === 'POST').length, releaseFiles.length - 1);
   } finally { fixture.clean(); }
 });
 
@@ -337,7 +357,7 @@ test("a differing draft asset is deleted and replaced with the verified file bef
   try {
     fixture.state.release.assets[0].digest = `sha256:${'b'.repeat(64)}`;
     await publishRelease(fixture.options);
-    assert.equal(fixture.state.release.assets.length, 4);
+    assert.equal(fixture.state.release.assets.length, releaseFiles.length);
     assert.deepEqual(fixture.state.mutations.filter(item => item.name === 'quality-report.md'),
       [{ method: 'DELETE', name: 'quality-report.md' }, { method: 'POST', name: 'quality-report.md' }]);
     assert.equal(fixture.state.release.assets.find(item => item.name === 'quality-report.md').digest,
@@ -346,8 +366,8 @@ test("a differing draft asset is deleted and replaced with the verified file bef
   } finally { fixture.clean(); }
 });
 
-test("a tag or visibility change during the final digest download prevents draft publication", async () => {
-  for (const change of ['tag', 'visibility']) {
+test("changes to the tag, visibility or assets during the final digest download prevent publication", async () => {
+  for (const change of ['tag', 'visibility', 'removed', 'replaced', 'size', 'digest', 'duplicate']) {
     const fixture = existingReleaseFixture({ draft: true });
     try {
       fixture.state.release.assets = fixture.names.map((name, id) => ({ id: id + 30, name,
@@ -357,11 +377,18 @@ test("a tag or visibility change during the final digest download prevents draft
       fixture.state.afterDownload = () => {
         // Preflight, per-file verification, then the final complete digest check.
         if (++downloads === 3) {
+          const assets = fixture.state.release.assets;
+          const component = assets.find(asset => asset.name === 'velair.zip');
           if (change === 'tag') fixture.state.tagSha = 'b'.repeat(40);
-          else fixture.state.release.draft = false;
+          if (change === 'visibility') fixture.state.release.draft = false;
+          if (change === 'removed') assets.splice(assets.indexOf(component), 1);
+          if (change === 'replaced') component.id = 99;
+          if (change === 'size') component.size++;
+          if (change === 'digest') component.digest = `sha256:${'b'.repeat(64)}`;
+          if (change === 'duplicate') assets.push({ ...component, id: 99 });
         }
       };
-      await assert.rejects(publishRelease(fixture.options), /tag changed|identity or state changed/);
+      await assert.rejects(publishRelease(fixture.options), /tag changed|identity or state changed|assets changed/);
       assert.equal(downloads, 3);
       assert.deepEqual(fixture.state.mutations, []);
     } finally { fixture.clean(); }

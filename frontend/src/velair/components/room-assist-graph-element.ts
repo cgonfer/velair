@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { appliedAssistRange, roomAssistDeadbandZone, roomAssistScheduledProtection, scheduledAssistRange, type RoomAssistScheduledProtection } from "../domain/room-assist";
 import { controlUnitId, controlUnitState } from "../domain/control-units";
@@ -56,18 +57,18 @@ export class VelairRoomAssistGraph extends LitElement {
   private heldExampleWidths: { node:HTMLElement; width:string }[] = [];
   private exampleMotionPreferenceChanged = (event:MediaQueryListEvent) => { if(event.matches)this.finishExampleMotion(); };
 
-  static styles = [inlineHelpStyles, css`
-    :host { display:block; min-width:0; color:var(--primary-text-color); font:inherit; --ra-room:var(--success-color,#43864a); --ra-target:var(--error-color,#ba5047); --ra-applied:var(--primary-color,#148cac); --ra-muted:var(--secondary-text-color,#666); --ra-adjust:var(--success-color,#5c9064); --ra-paper:var(--card-background-color,#fff); --ra-fill:var(--secondary-background-color,#eee); --ra-rule:var(--divider-color,#ccc); }
+  static styles = [typographyBase, inlineHelpStyles, css`
+    :host { display:block; min-width:0; color:var(--primary-text-color); --ra-room:var(--success-color,#43864a); --ra-target:var(--error-color,#ba5047); --ra-applied:var(--primary-color,#148cac); --ra-muted:var(--secondary-text-color,#666); --ra-adjust:var(--success-color,#5c9064); --ra-paper:var(--card-background-color,#fff); --ra-fill:var(--secondary-background-color,#eee); --ra-rule:var(--divider-color,#ccc); }
     :host { container-type:inline-size; --ra-compact-height:24px; --ra-compact-line-height:16px; }
     * { box-sizing:border-box; }
     .graph { min-width:0; border:1px solid var(--ra-rule); border-radius:8px; padding:10px 12px; background:var(--ra-fill); }
     .toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 8px; margin-bottom:12px; }
-    .status { display:flex; flex-wrap:wrap; gap:6px; font-size:11px; min-width:0; }
+    .status { display:flex; flex-wrap:wrap; gap:6px; font-size: ${fontSize.compact}; min-width:0; }
     .status span { border:1px solid var(--ra-rule); border-radius:14px; padding:3px 8px; min-height:var(--ra-compact-height); line-height:var(--ra-compact-line-height); }
     .status .extra { color:var(--ra-applied); border-color:color-mix(in srgb,var(--ra-applied) 40%,var(--ra-rule)); }
     .modes { display:inline-flex; height:var(--ra-compact-height); margin-inline-start:auto; gap:1px; padding:1px; border:1px solid var(--ra-rule); border-radius:5px; background:var(--ra-paper); }
     button { font:inherit; color:inherit; cursor:pointer; }
-    .modes button { position:relative; display:inline-flex; align-items:center; justify-content:center; height:calc(var(--ra-compact-height) - 4px); min-height:calc(var(--ra-compact-height) - 4px); font-size:11px; line-height:var(--ra-compact-line-height); white-space:nowrap; border:0; border-radius:3px; padding:0 8px; background:transparent; color:var(--ra-muted); }
+    .modes button { position:relative; display:inline-flex; align-items:center; justify-content:center; height:calc(var(--ra-compact-height) - 4px); min-height:calc(var(--ra-compact-height) - 4px); font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; line-height:var(--ra-compact-line-height); white-space:nowrap; border:0; border-radius:3px; padding:0 8px; background:transparent; color:var(--ra-muted); }
     .modes button[aria-pressed=true] { color:var(--primary-color); background:color-mix(in srgb,var(--primary-color) 12%,var(--ra-paper)); }
     .toolbar[data-example-rows] { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:24px; min-height:24px; }
     .toolbar[data-example-rows="2"] { grid-template-columns:minmax(0,1fr); grid-template-rows:24px 24px; min-height:60px; }
@@ -79,12 +80,12 @@ export class VelairRoomAssistGraph extends LitElement {
     .canvas>svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
     .tag { position:absolute; z-index:2; }
     .tag:has(.inline-help-tooltip.visible),.rail-label:has(.inline-help-tooltip.visible) { z-index:3; }
-    .chip { position:relative; display:flex; align-items:center; gap:5px; white-space:nowrap; border:1px solid color-mix(in srgb,var(--family) 35%,var(--ra-rule)); border-left:3px solid var(--family); background:var(--ra-paper); border-radius:6px; padding:0 6px; height:var(--ra-compact-height); min-height:var(--ra-compact-height); font-size:11px; line-height:var(--ra-compact-line-height); max-width:100%; }
-    .chip strong { font-size:12px; font-weight:600; }
-    .chip small { font-size:10px; color:var(--ra-muted); }
+    .chip { position:relative; display:flex; align-items:center; gap:5px; white-space:nowrap; border:1px solid color-mix(in srgb,var(--family) 35%,var(--ra-rule)); border-left:3px solid var(--family); background:var(--ra-paper); border-radius:6px; padding:0 6px; height:var(--ra-compact-height); min-height:var(--ra-compact-height); font-size: ${fontSize.compact}; line-height:var(--ra-compact-line-height); max-width:100%; }
+    .chip strong { font-size: ${fontSize.secondary}; font-weight: ${fontWeight.semibold}; }
+    .chip small { font-size: ${fontSize.compact}; color:var(--ra-muted); }
     .tag[data-highlighted=true] .chip { outline:2px solid color-mix(in srgb,var(--primary-color) 45%,transparent); outline-offset:2px; }
     [data-highlighted=true] rect { stroke:var(--primary-color); stroke-width:1; }
-    .rail-label { position:absolute; z-index:1; max-width:100%; white-space:normal; padding:0 4px; font-size:11px; line-height:18px; text-align:center; color:var(--rail-color); background:var(--ra-fill); border:1px solid transparent; border-radius:12px; }
+    .rail-label { position:absolute; z-index:1; max-width:100%; white-space:normal; padding:0 4px; font-size: ${fontSize.compact}; line-height:18px; text-align:center; color:var(--rail-color); background:var(--ra-fill); border:1px solid transparent; border-radius:12px; }
     .rail-text { display:inline-block; }
     .rail-label.inline { white-space:nowrap; border-color:var(--rail-color); padding:2px 8px; background:color-mix(in srgb,var(--ra-paper) 32%,var(--ra-fill)); }
     .rail-label.control { color:var(--ra-muted); }
@@ -93,15 +94,15 @@ export class VelairRoomAssistGraph extends LitElement {
     .rail-label .inline-help { width:20px; height:20px; min-width:20px; }
     .rail-label .inline-help ha-icon { --mdc-icon-size:14px; }
     .tag[data-retained=true] { opacity:.55; }
-    .shutdown { display:grid; gap:6px; margin:12px 0 4px; padding:10px 12px; border:1px solid var(--ra-rule); border-radius:8px; font-size:12px; line-height:1.5; }
+    .shutdown { display:grid; gap:6px; margin:12px 0 4px; padding:10px 12px; border:1px solid var(--ra-rule); border-radius:8px; font-size: ${fontSize.secondary}; line-height:1.5; }
     .shutdown p { margin:0; }
-    .shutdown strong { font-weight:600; }
+    .shutdown strong { font-weight: ${fontWeight.semibold}; }
     .shutdown-reading,.shutdown-source { color:var(--ra-muted); overflow-wrap:anywhere; }
-    .legend { display:flex; gap:5px; align-items:center; flex-wrap:wrap; font-size:11px; line-height:18px; color:var(--ra-muted); margin-top:6px; }
+    .legend { display:flex; gap:5px; align-items:center; flex-wrap:wrap; font-size: ${fontSize.compact}; line-height:18px; color:var(--ra-muted); margin-top:6px; }
     .hatch-key { width:20px; height:8px; background-color:color-mix(in srgb,var(--primary-color) 15%,transparent); background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--primary-color) 75%,transparent) 3px 4.25px); border-bottom:1px solid var(--primary-color); }
-    .explanation { padding:8px 2px 2px; font-size:13px; line-height:1.5; }
+    .explanation { padding:8px 2px 2px; font-size: ${fontSize.body}; line-height:1.5; }
     .detail-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
-    .detail-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; color:var(--ra-muted); background:transparent; border:0; border-radius:8px; padding:8px 10px; font-size:12px; line-height:20px; min-height:36px; }
+    .detail-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; color:var(--ra-muted); background:transparent; border:0; border-radius:8px; padding:8px 10px; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; line-height:20px; min-height:36px; }
     .detail-toggle:hover { color:var(--primary-text-color); background:color-mix(in srgb,var(--primary-text-color) 4%,transparent); }
     .detail-toggle[aria-expanded=true] { color:var(--primary-text-color); background:color-mix(in srgb,var(--primary-text-color) 6%,transparent); }
     .detail-icon,.data-chevron { display:inline-flex; align-items:center; justify-content:center; line-height:0; }
@@ -115,11 +116,11 @@ export class VelairRoomAssistGraph extends LitElement {
     .human-explanation p+p { margin-top:10px; }
     .data { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 28px; }
     .data section { min-width:0; }
-    h4 { font-size:13px; font-weight:600; margin:0 0 10px; }
-    dl { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:8px 16px; margin:0; font-size:12px; }
+    h4 { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; margin:0 0 10px; }
+    dl { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:8px 16px; margin:0; font-size: ${fontSize.secondary}; }
     dt { color:var(--ra-muted); }
     dd { margin:0; text-align:end; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
-    .data-reference { color:var(--ra-muted); font-size:12px; margin:12px 0 8px; }
+    .data-reference { color:var(--ra-muted); font-size: ${fontSize.secondary}; margin:12px 0 8px; }
     .data-origin { grid-column:1/-1; border-top:1px solid var(--ra-rule); padding-top:16px; }
     .data-origin-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 28px; }
     .data-origin-fields dl { grid-template-columns:1fr; gap:4px; }

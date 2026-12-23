@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](diagnostics.md) · [Español](dia
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.10 |
-| Ostatnia synchronizacja | 2026-11-04 |
+| Wersja odniesienia | 1.9.3-beta.16 |
+| Ostatnia synchronizacja | 2026-12-22 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -27,6 +27,10 @@ Pokazuje bieżący stan harmonogramu i zwarty poziomy pasek zarządzanych encji 
 - efektywny Tryb i Profile, obliczony zamiar sterowania, Wzmocnienia i pauzy;
 - ostatni cel sterowania zaakceptowany przez Home Assistant, błąd przekazania i stan ograniczonych prób;
 - Room Assist, adaptacyjne przygotowanie temperatury, Komfort i jawnie powiązane czujniki.
+
+Gdy zapisana temperatura docelowa wykracza poza granice zgłoszone przez termostat, w sekcji **Problemy z harmonogramem** zobaczysz strefę, harmonogram domyślny lub Profil, dzień, godzinę rozpoczęcia, temperaturę docelową i dopuszczalny zakres. Dni z identycznymi danymi są ujęte w jednym wierszu. Blok z dwiema temperaturami poza zakresem liczy się tylko raz. Velair sprawdza także zapisane ustawienia nieaktywnych Profili, pomijając niedostępne urządzenia i niepotwierdzone limity. Wpisy znikają, gdy po zmianie nastaw lub limitów zapisane temperatury znów mieszczą się w zgłaszanym zakresie.
+
+Wybierz **Edytuj harmonogram**, aby otworzyć dany dzień. Jeśli temperatura pochodzi ze wspólnego presetu lub w pełni powiązanego szablonu, wybierz **Edytuj preset** lub **Edytuj szablon**. Przed zapisem sprawdź pozostałe powiązane bloki. Jeśli powiązanie obejmuje tylko godziny, zmień ustawienia klimatyczne w harmonogramie docelowym.
 
 Udane wywołania `velair.set_hvac_mode` pojawiają się jako przyjęte ręczne polecenie dotyczące tylko trybu. Obejmują wybrany tryb HVAC, ale nie wymyśloną temperaturę. Błędy sprawdzania nie zastępują poprzedniego potwierdzenia przyjęcia, a błędy fizycznego przekazania nie publikują zdarzenia udanego celu.
 

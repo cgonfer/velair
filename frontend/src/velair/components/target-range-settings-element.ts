@@ -1,4 +1,5 @@
 import { controlUnitState } from "../domain/control-units";
+import { fontSize, fontWeight } from "../styles/typography";
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -62,9 +63,9 @@ export class VelairTargetRangeSettings extends LitElement {
     .settings-target-range-controls { align-self: start; display: grid; gap: 4px; min-width: 0; }
     .target-range-reference label { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
     .target-range-reference label > span:first-child { max-width: 100%; overflow-wrap: anywhere; }
-    .target-range-mode-label { color: var(--secondary-text-color); font-size: 12px; font-weight: 400; }
+    .target-range-mode-label { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; font-weight: ${fontWeight.regular}; }
     .target-range-reference .select-wrap { flex: 1 1 12rem; min-width: 0; margin-top: 0; }
-    .target-range-reference select { width: 100%; height: 44px; font-size: 12px; }
+    .target-range-reference select { width: 100%; height: 44px; font-size: ${fontSize.body}; }
     .target-range-reference p { margin: 0; overflow-wrap: anywhere; color: var(--secondary-text-color); }
 
   `];

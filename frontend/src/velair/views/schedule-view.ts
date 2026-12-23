@@ -1,3 +1,4 @@
+import { renderScheduleIssueNotice } from "./schedule-issues";
 import { renderRoomGroupScheduleNotice } from "./room-group-summary";
 import { renderEntityNameContext } from "./entity-name";
 import { controlUnitLabel } from "../domain/control-units";
@@ -147,6 +148,7 @@ export function renderSchedulesView(
 
 export function renderScheduleSourceSelector(host: ScheduleViewHost) {
   return html`
+    ${renderScheduleIssueNotice(host)}
     <div class="schedule-source-selector" role="group" aria-label=${host._t("scheduleSourceLabel")}>
       <div class=${host._scheduleSource === "default" ? "schedule-source-option active" : "schedule-source-option"}>
       <button
@@ -723,7 +725,7 @@ export function renderEditableBlock(
 
   return html`
     <div class=${isPreset ? "editable-block preset-linked-block" : temperatureError || optionError ? "editable-block invalid" : "editable-block"}
-      data-preset-color=${color ?? nothing} style=${color ? `--velair-preset-color: ${color};` : nothing}>
+      data-block-start=${block.start} data-preset-color=${color ?? nothing} style=${color ? `--velair-preset-color: ${color};` : nothing}>
       <div class="block-time-field">
         <label class="label" for=${scheduleHelpId(host, `${source}-${referenceBlock.slot_id ?? index}-time`)}>${host._t("start")}</label>
         <span class="linked-time-input">
@@ -1008,6 +1010,7 @@ function renderTargetInput(
       <label class="label" for=${inputId}>${host._t(labelKey)} (${unit})</label>
       <input
         id=${inputId}
+        data-target-field=${field}
         class=${error ? "temperature-input invalid" : "temperature-input"}
         type="text"
         inputmode=${host._unboundedTemperatureTargets || minimum < 0 ? "text" : "decimal"}
@@ -1163,6 +1166,7 @@ function renderRangeTargetInput(
     <label class="range-temperature-field">
       <span class="range-input-label" aria-hidden="true">${host._t(shortLabelKey)}</span>
       <input
+        data-target-field=${field}
         class="temperature-input"
         type="text"
         inputmode=${host._unboundedTemperatureTargets || minimum < 0 ? "text" : "decimal"}

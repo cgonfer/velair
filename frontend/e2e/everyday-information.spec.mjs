@@ -149,7 +149,7 @@ test("Quick Boost starts with the exact editor duration, including a change from
   const minutes = group.getByLabel("Minutes");
   await expect(panel.locator('input[type="range"]')).toHaveCount(0);
   await expect(hours).toHaveValue("1");
-  await expect(minutes).toHaveValue("0");
+  await expect(minutes).toHaveValue("00");
   await hours.fill("0");
   await hours.press("Enter");
   await expect(minutes).toBeFocused();
@@ -191,6 +191,7 @@ test("Quick Boost rejects zero while typing the minimum and keeps exact shorter 
   await expect(minutes).toHaveValue("10");
   await minutes.fill("7");
   await minutes.blur();
+  await expect(minutes).toHaveValue("07");
   await expect(slider).toHaveAttribute("aria-valuetext", "7 min");
   await expect(live.locator(".quick-boost-apply")).toBeEnabled();
   await slider.press("Home");

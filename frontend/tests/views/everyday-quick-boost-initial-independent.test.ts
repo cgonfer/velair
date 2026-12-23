@@ -111,7 +111,7 @@ describe("Quick Boost initial duration on a Lovelace card", () => {
     expect(first.root.querySelector('input[name="initial_hours"]')).toBeNull();
     write(get<HTMLSelectElement>(first.root, 'select[name="everyday_temperature_buttons"]'), "quick-boost");
     await first.editor.updateComplete;
-    expect(first.duration()).toEqual(["1", "0"]);
+    expect(first.duration()).toEqual(["1", "00"]);
     await first.edit("1", "17");
     const saved = first.changes.at(-1)!;
     expect(saved).toMatchObject({ ...base, everyday_quick_boost: { ...limits, initial_minutes: 77 } });
@@ -179,7 +179,7 @@ describe("Quick Boost initial duration on a Lovelace card", () => {
     hours.value = "0";
     hours.dispatchEvent(new Event("change", { bubbles: true }));
     hours.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: minutes }));
-    expect(duration()).toEqual(["0", "0"]);
+    expect(duration()).toEqual(["0", "00"]);
     expect(changes).toHaveLength(0);
     write(minutes, "45");
     minutes.blur();
@@ -227,17 +227,17 @@ describe("Quick Boost initial duration on a Lovelace card", () => {
   });
 
   it.each([
-    [0, 125, 1, "0", "1"],
-    [0, 125, 0, "1", "0"],
-    [0, 125, 10.5, "1", "0"],
+    [0, 125, 1, "0", "01"],
+    [0, 125, 0, "1", "00"],
+    [0, 125, 10.5, "1", "00"],
     [5, 44, undefined, "0", "44"],
     [71, 155, undefined, "1", "11"],
-    [5, 125, 3, "0", "5"],
-    [5, 125, 150, "2", "5"],
+    [5, 125, 3, "0", "05"],
+    [5, 125, 150, "2", "05"],
     [37, 37, 77, "0", "37"],
-    [0, 5, 2, "0", "2"],
-    [0, 45, 7, "0", "7"],
-    [0, 0, 77, "0", "0"],
+    [0, 5, 2, "0", "02"],
+    [0, 45, 7, "0", "07"],
+    [0, 0, 77, "0", "00"],
   ] as const)("shows consistent editor and card durations for %i–%i with initial %s", async (min, max, initial, hours, minutes) => {
     const { hass, callService } = fixture();
     const config = { ...base, everyday_quick_boost: {

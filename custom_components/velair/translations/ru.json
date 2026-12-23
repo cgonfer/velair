@@ -60,6 +60,16 @@
       "zone_active_target_temperature": {
         "name": "{zone}: текущая целевая температура"
       },
+      "zone_schedule": {
+        "name": "Расписание для {zone}",
+        "state": {
+          "set_temperature": "Задать температуру",
+          "set_hvac_mode": "Задать режим HVAC",
+          "set_climate_options": "Настроить параметры климатического устройства",
+          "turn_off": "Выключить",
+          "no_schedule": "Нет расписания"
+        }
+      },
       "zone_environmental_condition": {
         "name": "{zone}: состояние окружающей среды",
         "state": {

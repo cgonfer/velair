@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 import { panelShortcuts, type PanelNavigationPreferences } from "../domain/panel-navigation";
@@ -309,6 +310,7 @@ export class VelairNavigationIntroduction extends LitElement {
   }
 
   static styles = css`
+    ${typographyBase}
     ${panelTabBarStyles}
     ${panelMenuAccessStyles}
     ${scheduleSourceStyles}
@@ -336,8 +338,8 @@ export class VelairNavigationIntroduction extends LitElement {
     dialog::backdrop { background: rgb(0 0 0 / 50%); }
     header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     header, footer { flex: none; }
-    h2 { font-size: 1.4em; line-height: 1.3; }
-    h3 { font-size: 1.05em; }
+    h2 { font-size: ${fontSize.dialog}; font-weight: ${fontWeight.semibold}; line-height: 1.3; }
+    h3 { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
     h2, h3, p { margin: 0; }
     header h2 { padding-block-start: 6px; }
     p { color: var(--secondary-text-color); }
@@ -355,7 +357,7 @@ export class VelairNavigationIntroduction extends LitElement {
       color: var(--primary-text-color);
       background: transparent;
       font: inherit;
-      font-weight: 500;
+      font-weight: ${fontWeight.medium};
       cursor: pointer;
     }
     header button:hover, footer button:hover, .animation-toggle:hover { background: var(--secondary-background-color, var(--primary-background-color)); }
@@ -366,9 +368,9 @@ export class VelairNavigationIntroduction extends LitElement {
     footer, .step-actions, .skip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .step-actions { margin-inline-start: auto; justify-content: flex-end; }
     .skip-group { padding-inline-end: 6px; border-radius: 7px; background: var(--secondary-background-color, var(--primary-background-color)); }
-    .opt-out { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: .9em; cursor: pointer; }
+    .opt-out { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: ${fontSize.secondary}; cursor: pointer; }
     .opt-out input { accent-color: var(--primary-color); }
-    .progress { color: var(--secondary-text-color); font-size: .9em; }
+    .progress { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
     .scene-player {
       margin: 4px 0 0;
       min-width: 0;
@@ -392,8 +394,8 @@ export class VelairNavigationIntroduction extends LitElement {
       border-inline-start: 4px solid var(--secondary-text-color);
       background: var(--card-background-color, var(--primary-background-color));
       color: var(--primary-text-color);
-      font-size: 1.15em;
-      font-weight: 700;
+      font-size: ${fontSize.heading};
+      font-weight: ${fontWeight.semibold};
       line-height: 1.25;
     }
     .scene-caption[data-current] {
@@ -439,7 +441,7 @@ export class VelairNavigationIntroduction extends LitElement {
       min-height: 56px;
       padding: 4px 12px;
     }
-    .scene-toolbar > span { font-size: 1.15em; }
+    .scene-toolbar > span { font-size: ${fontSize.page}; font-weight: ${fontWeight.semibold}; }
     .scene-toolbar .navigation-more { max-inline-size: 70%; }
     .scene-quick-menu {
       display: grid; gap: 8px; margin: 8px; padding: 8px 12px;

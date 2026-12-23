@@ -200,7 +200,7 @@ describe("overview next events", () => {
     expect(cssText).toMatch(/\.overview-zone-signal\.overview-external-signal\s*\{[^}]*gap:\s*7px[^}]*min-height:\s*28px[^}]*padding:\s*0 8px 0 0/);
     expect(cssText).toMatch(/\.overview-external-signal-accent\s*\{[^}]*align-self:\s*stretch[^}]*background:\s*var\(--overview-external-accent\)[^}]*padding:\s*4px 8px/);
     expect(cssText).toMatch(/\.overview-external-signal \.overview-external-signal-accent ha-icon\s*\{[^}]*--mdc-icon-size:\s*17px[^}]*height:\s*20px[^}]*width:\s*20px/);
-    expect(cssText).toMatch(/\.overview-external-signal \.overview-external-signal-accent small\s*\{[^}]*align-items:\s*center[^}]*display:\s*inline-flex[^}]*font-size:\s*10px[^}]*height:\s*20px/);
+    expect(cssText).toMatch(/\.overview-external-signal \.overview-external-signal-accent small\s*\{[^}]*align-items:\s*center[^}]*display:\s*inline-flex[^}]*font-size:\s*11px[^}]*height:\s*20px/);
     expect(cssText).toMatch(/\.overview-external-signal > strong\s*\{[^}]*font-size:\s*12px[^}]*line-height:\s*1\.3/);
     expect(cssText).toMatch(/\.overview-external-state\s*\{[^}]*background:[^}]*var\(--overview-external-state-color\) 12%[^}]*border:[^}]*var\(--overview-external-state-color\) 34%[^}]*border-radius:\s*50%[^}]*flex:\s*0 0 20px[^}]*height:\s*20px[^}]*width:\s*20px/);
     expect(cssText).toMatch(/\.overview-external-state ha-icon\s*\{[^}]*--mdc-icon-size:\s*13px[^}]*height:\s*13px[^}]*width:\s*13px/);

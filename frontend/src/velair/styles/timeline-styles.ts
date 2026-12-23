@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const timelineStyles = css`
   .timeline-panel {
@@ -19,7 +20,7 @@ export const timelineStyles = css`
 
   .timeline-hours {
     color: var(--secondary-text-color);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     min-height: 22px;
     position: relative;
   }
@@ -91,8 +92,8 @@ export const timelineStyles = css`
     border: 1px solid color-mix(in srgb, var(--primary-color) 58%, var(--divider-color));
     border-radius: 999px;
     color: var(--primary-text-color);
-    font-size: 10px;
-    font-weight: 600;
+    font-size: ${fontSize.chart};
+    font-weight: ${fontWeight.semibold};
     left: clamp(26px, var(--timeline-now-left), calc(100% - 26px));
     line-height: 1;
     padding: 2px 5px;
@@ -269,12 +270,12 @@ export const timelineStyles = css`
   }
 
   .timeline-block strong {
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
   }
 
   .timeline-block span,
   .timeline-block small {
-    font-size: 11px;
+    font-size: ${fontSize.compact};
   }
 
   .timeline-block .timeline-primary-line {

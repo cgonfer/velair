@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](climate-profiles.md) · [Español](climate-profi
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.7 |
-| Laatst gesynchroniseerd | 2026-12-03 |
+| Referentieversie | 1.9.3-beta.16 |
+| Laatst gesynchroniseerd | 2026-12-22 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -99,6 +99,8 @@ Voor een zone met externe regelaar kiezen profielen en modi de effectieve volled
 **Opslaan als sjabloon** slaat vanuit een bewerkt profielschema alleen een herbruikbaar sjabloon op via de backend en laat het niet-opgeslagen profielconcept ongewijzigd. Kies apparaten in het kloonpaneel **Andere thermostaten** en kies **Kopiëren** om de selectie elders te gebruiken. Het label volgt de indeling: één dag, maandag–vrijdag, zaterdag–zondag of Alle dagen. De bevestiging noemt apparaten en geselecteerde dagen en wijst Standaard-/Pauzezones aan die naar **Profielplanning** veranderen. Alleen die overeenkomende weekdagen worden vervangen; andere onthouden dagen en de dagindeling van het doel blijven behouden. De kopie blijft onderdeel van het profielconcept. Dagen onderling klonen is alleen beschikbaar bij **Afzonderlijke dagen**; gegroepeerde editors tonen dat paneel en de indelingssnelkoppeling niet. Gebruik de gewone **Dagindeling**. Standaard- en profieleditors gebruiken dezelfde geselecteerde groep voor kopieën naar andere thermostaten. Velair valideert doeltype, HVAC-modus, grenzen en temperatuurstap voor elk doel voordat het concept verandert. Niet-ondersteunde opties worden per doel verwijderd. Als een optieblok geen ondersteunde optie overhoudt of een doel/modus onverenigbaar is, blijft het hele concept ongewijzigd. Gekloonde dagen worden pas met het profiel opgeslagen.
 
 Velair controleert doeltype, HVAC-modus, temperatuurgrenzen en stapgrootte voor elk gekozen apparaat vóór conceptwijzigingen. Niet-ondersteunde optionele bediening wordt per bestemming verwijderd. Als een blok met alleen opties geen ondersteunde bediening overhoudt, of doel of modus ongeschikt is, verandert niets aan het concept. Gekloonde dagen worden pas bewaard bij opslaan van het profiel.
+
+Bij het opslaan controleert Velair het hele profiel. Als een thermostaat nu minimaal 16 graden vereist en zowel zaterdag als zondag nog op 14 graden staan, pas dan beide dagen in dat profiel aan. Je kunt het gecorrigeerde profiel opslaan, ook als in een ander profiel nog 14 graden is ingesteld. Kies **Bekijken in Diagnostiek** om de overige blokken te vinden.
 
 Elke profieldag gebruikt dezelfde bewerkbare tijdlijn als standaardschema's en sjablonen, inclusief slepen en formaatwijziging voor bloktijden. Blokken hebben een starttijd maar geen aparte eindtijd; het laatste blok loopt over middernacht en lege weekdagen door tot een volgend blok start. De tijdlijn toont het overgenomen dagdeel met een herkenbaar, niet-bewerkbaar segment en noemt de weekdag waarop het blok werkelijk is ingesteld.
 
@@ -195,6 +197,28 @@ Twee ingebouwde waarden bestaan altijd en zijn niet hernoembaar of verwijderbaar
 
 - **Standaard** deactiveert profielen en herstelt het standaardschema per zone.
 - **Handmatig** betekent dat geen eigen modus de actieve profielverzameling bestuurt. Rechtstreekse profielactivering komt normaal in deze status. Velair toont dit als status, niet als actie in de kiezer. Kies Standaard of een eigen modus om deze te verlaten. De oorspronkelijke Home Assistant-entiteit behoudt de optie Manual voor compatibiliteit; die kiezen behoudt de actieve profielen maar koppelt ze los van hun eigen modus.
+
+De keuzelijst behoudt `base_mode_id` en `base_mode_name` voor de aangepaste basismodus, ook als een zone-uitzondering **Handmatig** laat verschijnen. Gebruik de stabiele ID in automatiseringen, bijvoorbeeld `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Vervang de ID door de sleutel van je modus. Hernoemen verandert alleen de weergavenaam. Beide attributen ontbreken bij Standaard, directe profielkeuze en expliciete keuze van Handmatig. Er zijn drie extra live-attributen. Lege lijsten en toewijzingen worden weggelaten.
+
+| Attribuut | Betekenis |
+| --- | --- |
+| `base_profile_ids` | Geordende sleutels van de basisprofielen, zelfs als uitzonderingen al hun zones vervangen. |
+| `effective_profile_ids` | Unieke sleutels van profielen die na de uitzonderingen minstens één zone beheren, ook als ze deze pauzeren of het standaardschema gebruiken. |
+| `zone_profile_overrides` | Uitzonderingen per zone- of groeps-ID. Een profielsleutel kiest dat profiel, `null` kiest Standaard en een ontbrekende sleutel neemt de basis over. |
+
+De werkkamer gebruikt het vakantieprofiel, de slaapkamer expliciet Standaard en de overige kamers het winterschema.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Controleer eerst of de sleutel bestaat om een expliciete keuze voor Standaard te onderscheiden van een overgenomen keuze. Bekijk voor elke thermostaat, ook binnen een groep, `profile_override` op de [sensor voor zonebediening](zone-sensors.nl.md#zone-control-attributes).
+
+Recorder sluit deze drie verzamelingen uit. De ID en naam van de basismodus kunnen worden opgeslagen. Wijzigingen in live-attributen kunnen ook in de stand Handmatig regels in de geschiedenis aanmaken.
 
 Maak eigen waarden zoals Afwezig, Vakantie of Thuis en koppel elk aan één of meer opgeslagen klimaatprofielen. Kies **Nieuwe modus**, vul de optienaam voor Home Assistant in, selecteer niet-overlappende profielen en sla op. Een eigen waarde kiezen activeert de hele verzameling ondeelbaar. Profielen binnen één modus moeten verschillende zones instellen; Velair weigert overlap in plaats van impliciete voorrang te gebruiken. Meerdere modi mogen naar hetzelfde profiel verwijzen. Namen worden bijgesneden, zijn maximaal 255 tekens, uniek ongeacht hoofdletters en mogen geen ingebouwde naam of gereserveerde Home Assistant-status `unknown` of `unavailable` gebruiken.
 

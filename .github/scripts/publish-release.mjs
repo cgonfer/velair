@@ -8,10 +8,11 @@ const VERSION = /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/;
 export function sha256(bytes) { return createHash("sha256").update(bytes).digest("hex"); }
 export function releaseIdentityFromEnvironment(env) {
   return { version: env.RELEASE_VERSION, tag: env.RELEASE_TAG,
-    commit: env.RELEASE_COMMIT || env.GITHUB_SHA, expectedReleaseId: env.RELEASE_ID || undefined };
+    commit: env.RELEASE_COMMIT || env.GITHUB_SHA, expectedReleaseId: env.RELEASE_ID || undefined,
+    legacyHacs: env.LEGACY_HACS === "true" };
 }
 
-export function validatePublication(report, assets, { version, commit, tag }) {
+export function validatePublication(report, assets, { version, commit, tag, expectedReleaseId, legacyHacs }) {
   if (!VERSION.test(version) || tag !== `v${version}` || !/^[a-f0-9]{40}$/.test(commit)) throw new Error("Invalid release identity");
   if (report?.schemaVersion !== 1 || report.outcome !== "pass" || report.commit !== commit
       || report.releaseVersion !== version || report.provenance?.workspaceDirty === true
@@ -21,7 +22,8 @@ export function validatePublication(report, assets, { version, commit, tag }) {
       throw new Error(`Missing successful validation: ${role}`);
     }
   }
-  const required = [`velair-custom-component-${version}.zip`, `velair-lovelace-resource-${version}.zip`, "quality-report.json", "quality-report.md"];
+  const component = legacyHacs && expectedReleaseId ? `velair-custom-component-${version}.zip` : "velair.zip";
+  const required = [component, `velair-lovelace-resource-${version}.zip`, "quality-report.json", "quality-report.md"];
   if (new Set(assets.map((item) => item.name)).size !== assets.length || assets.length !== required.length
       || required.some((name) => !assets.some((item) => item.name === name))) throw new Error("Unexpected release assets");
   for (const asset of assets.filter((item) => item.name.endsWith(".zip"))) {
@@ -51,7 +53,7 @@ export async function tagCommit(api, tag) {
   throw new Error("Release tag nesting exceeds limit");
 }
 
-export async function publishRelease({ repository, token, version, tag, commit, artifactsDirectory, reportDirectory, notesPath, expectedReleaseId, request = fetch }) {
+export async function publishRelease({ repository, token, version, tag, commit, artifactsDirectory, reportDirectory, notesPath, expectedReleaseId, legacyHacs, request = fetch }) {
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository ?? "")) throw new Error("Invalid repository");
   if (expectedReleaseId !== undefined && !/^[1-9]\d*$/.test(String(expectedReleaseId))) throw new Error("Invalid recovery release ID");
   const load = (path) => {
@@ -60,12 +62,15 @@ export async function publishRelease({ repository, token, version, tag, commit, 
     const bytes = readFileSync(path);
     return { name: basename(path), bytes, sha256: sha256(bytes) };
   };
-  const assets = readdirSync(artifactsDirectory).filter((name) => name.endsWith(".zip")).map((name) => load(join(artifactsDirectory, name)));
+  // Attach the installable integration before the optional Lovelace resource.
+  const assets = readdirSync(artifactsDirectory).filter((name) => name.endsWith(".zip"))
+    .sort((a, b) => Number(b === "velair.zip") - Number(a === "velair.zip"))
+    .map((name) => load(join(artifactsDirectory, name)));
   assets.push(load(join(reportDirectory, "quality-report.json")), load(join(reportDirectory, "quality-report.md")));
   const reportAsset = assets.find((item) => item.name === "quality-report.json");
   if (reportAsset.bytes.length > 2_000_000) throw new Error("Quality report exceeds limit");
   const report = JSON.parse(reportAsset.bytes.toString("utf8"));
-  validatePublication(report, assets, { version, tag, commit });
+  validatePublication(report, assets, { version, tag, commit, expectedReleaseId, legacyHacs });
   const api = async (path, options = {}, allow404 = false) => {
     const response = await request(`https://api.github.com/repos/${repository}${path}`, { ...options,
       headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...options.headers } });
@@ -156,8 +161,15 @@ export async function publishRelease({ repository, token, version, tag, commit, 
   for (const asset of assets) {
     if ((await decisionFor(release, asset)).decision !== "keep") throw new Error("Release assets changed after upload");
   }
-  // Digest downloads can take time; check identity again immediately before publication.
+  // An earlier asset may have been replaced while downloading a later one.
+  const verified = release.assets;
   release = await refreshRelease();
+  if (release.assets?.length !== assets.length || assets.some(asset => {
+    const before = verified.find(item => item.name === asset.name);
+    const current = release.assets.find(item => item.name === asset.name);
+    return !current || current.id !== before.id || current.size !== asset.bytes.length
+      || current.digest !== before.digest;
+  })) throw new Error("Release assets changed during final verification");
   if (release.draft && release.immutable) throw new Error("Immutable release cannot be published by this workflow");
   if (release.draft) await api(`/releases/${release.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ draft: false }) });
   return release.html_url;

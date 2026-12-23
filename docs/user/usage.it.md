@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](usage.md) · [Español](usage.es.md) · [Fran
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.15 |
-| Ultima sincronizzazione | 2026-12-21 |
+| Versione di riferimento | 1.9.3-beta.16 |
+| Ultima sincronizzazione | 2026-12-22 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -184,15 +184,16 @@ Velair crea entità persistenti Home Assistant che completano i suoi eventi tran
 - **Stato della programmazione** descrive inattività, programmazione, sostituzione o pausa. Gli attributi includono modalità globale e scadenza della pausa; eventi futuri e sostituzioni di zona restano nei sensori dedicati evitando duplicazioni nella cronologia Recorder.
 - **Stato della diagnostica** è un sensore enumerato diagnostico con `ok`, `warning` ed `error`. Espone solo attributi compatti: stato del pianificatore, conteggi dei dispositivi sani/con avvisi/con errori, conteggi e codici dei problemi attivi. Rende disponibile lo stato attuale senza testo grezzo delle eccezioni.
 - Il sensore **Temperatura obiettivo attiva** viene creato per ogni dispositivo e mostra l’obiettivo gestito, compresi incrementi e blocchi anticipati. L’unità segue l’entità climatica. Per intervalli nativi lo stato singolo è indisponibile perché non esiste un unico valore corretto; usa gli attributi `target_temp_low` e `target_temp_high`.
+- **Programmazione della zona** segue il programma settimanale durante le pause, le regolazioni manuali e l’Incremento. Usa [il blocco corrente e la prossima modifica](sensors.it.md#zone-schedule) in una dashboard o con un controller separato.
 - Il sensore **Condizione ambientale** viene creato per dispositivo e mostra stati leggibili come confortevole, freddo, umido o caldo e umido. Mantiene qualità dei dati e ID delle fonti come attributi compatti senza copiare letture originali di temperatura o umidità.
 - Il sensore **Opportunità di ventilazione** viene creato per dispositivo. Espone una classificazione prudente osservativa sull’utilità dell’aria esterna per avvicinare la stanza alla zona Comfort configurata. Non apre finestre né controlla il dispositivo.
 - Il sensore **Qualità dell’aria** viene creato per dispositivo e mantiene la valutazione CO2 indipendente: buona, elevata, scarsa, non disponibile o non monitorata.
 - **Sostituzione della zona** mostra nessuna sostituzione, incremento attivo o pausa attiva.
-- **Controllo della zona** viene creato per dispositivo e indica controllo locale `automatic`, regolazione manuale attiva o fornitore esterno responsabile dell’esecuzione fisica. Gli attributi forniscono contesto di pianificatore, profilo, modalità e regolazione manuale.
+- **Controllo della zona** viene creato per dispositivo e indica controllo locale `automatic`, regolazione manuale attiva o fornitore esterno responsabile dell’esecuzione fisica. Gli attributi forniscono contesto di pianificatore, profilo, modalità e regolazione manuale. Un’eccezione esplicita di profilo aggiunge `profile_override: true`.
 - **Diagnostica consegna** è un sensore diagnostico per dispositivo, disabilitato per impostazione predefinita. Espone l’ultimo esito solo di esecuzione e l’ultimo obiettivo la cui sequenza completa è stata accettata, senza errori grezzi o affermazioni sul comportamento fisico.
 - **Avvio del precondizionamento** è un sensore timestamp dell’avvio calcolato del prossimo blocco anticipato o di quello attivo. Include orario di comfort, anticipo, direzione, origine del modello, obiettivo e modalità HVAC.
 - **Room Assist** espone lo stato attuale e il contesto compatto dell’obiettivo senza duplicare letture originali di stanza e dispositivo.
-- **Programmazione automatica** e **Modalità** sono entità di controllo modificabili. Spegnere la programmazione automatica la arresta senza termine; accenderla riprende la programmazione attiva. Una modalità personalizzata attiva i profili associati, **Predefinito** azzera l’insieme. **Manuale** significa che nessuna modalità personalizzata controlla l’insieme: normalmente segue un’attivazione diretta. Velair lo mostra come stato anziché azione. Usa `velair.pause` per una pausa temporanea con durata.
+- **Programmazione automatica** e **Modalità** sono entità di controllo modificabili. Spegnere la programmazione automatica la arresta senza termine; accenderla riprende la programmazione attiva. Una modalità personalizzata attiva i profili associati, **Predefinito** azzera l’insieme. **Manuale** indica che nessuna modalità personalizzata descrive tutti i profili effettivi. Con eccezioni di zona, `base_mode_id` e `base_mode_name` conservano la modalità di base. Gli attributi in tempo reale mostrano anche gli ID dei profili di base ed effettivi e le eventuali eccezioni. Velair lo mostra come stato anziché azione. Usa `velair.pause` per una pausa temporanea con durata.
 
 Queste entità riutilizzano istantanee backend, ricevono aggiornamenti dal dispatcher e non interrogano periodicamente Home Assistant. Gli eventi servono per reagire a transizioni; le entità per conoscere lo stato attuale. Room Assist può correggere l’obiettivo dopo quello accettato; usa il sensore dedicato per il contesto della correzione applicata. Consulta [Riferimento dei sensori](sensors.it.md) per elenco completo, attributi ed esempi e [Sensori di controllo della zona e invio dei comandi](zone-sensors.it.md) per i contratti più dettagliati su controllo, Comfort, ventilazione e invio.
 
@@ -695,6 +696,13 @@ Non c’è un selettore dell’ambito di correzione. Correggere un blocco che us
 La verifica mantiene intatta la configurazione attuale finché politica e correzioni non possono essere salvate insieme. Una modifica concorrente richiede una nuova verifica. Un errore di archiviazione lascia la configurazione precedente. Se un climatizzatore smette di dichiarare una modalità salvata, Velair conserva l’impostazione e la segnala invece di eliminarla silenziosamente. Room Assist termina solo dopo il salvataggio riuscito, senza ripristinare il vecchio obiettivo. Velair applica quindi l’obiettivo nominale programmato attuale; gli errori di invio usano il normale recupero. Un salvataggio fallito mantiene correzione e configurazione precedenti.
 
 Selezionare due setpoint per Caldo, Freddo o Auto non abilita Room Assist né il Precondizionamento adattivo per essi. L’assistenza termica degli intervalli resta limitata a Caldo/Freddo; Ritorno programmato applica comunque l’obiettivo nominale all’arrivo.
+
+<a id="repairing-saved-temperatures"></a>
+## Correzione delle temperature salvate
+
+Se cambia l’intervallo consentito, scegli **Vedi in Diagnostica** in Programmazioni. [Problemi di programmazione](diagnostics.it.md) indica l’origine di ciascun obiettivo salvato e l’intervallo accettato dal termostato. Anche dopo un salvataggio riuscito può comparire il numero di blocchi ancora da correggere altrove.
+
+Per la programmazione predefinita, correggi il giorno o il gruppo di giorni selezionato. Per un Profilo, correggi tutti i blocchi interessati di quel Profilo prima di salvare. I preset condivisi devono essere compatibili con tutti i termostati che li usano. I controller esterni ricevono un’intera settimana, quindi tutta la settimana deve essere valida prima della pubblicazione. All’avvio Velair ignora gli obiettivi locali fuori intervallo e non li invia.
 
 <a id="timeline-editing"></a>
 ## Modifica della sequenza temporale

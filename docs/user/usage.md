@@ -387,6 +387,9 @@ automation events:
   For a native range, its scalar state is unavailable because there is no
   single correct value; use the `target_temp_low` and `target_temp_high`
   attributes instead.
+- **Zone schedule** follows each climate's weekly program through pauses,
+  manual changes and Boost. Use its [current block and next change](sensors.md#zone-schedule)
+  to drive a dashboard or a separate controller.
 - **Environmental condition** is created once per managed climate. It exposes
   readable states such as comfortable, cold, humid, or hot and humid. It keeps
   data quality and source entity IDs as compact attributes without copying the
@@ -402,7 +405,8 @@ automation events:
 - **Zone control** is created once per managed climate and exposes whether
   local control is `automatic`, a Manual adjustment is active, or an external
   schedule provider owns physical execution. Its attributes provide the
-  current scheduler, Profile, Mode, and Manual-adjustment context.
+  current scheduler, Profile, Mode, and Manual-adjustment context. An
+  explicit Profile exception adds `profile_override: true`.
 - **Zone delivery diagnostics** is created once per managed climate as a
   disabled-by-default diagnostic sensor. It exposes the latest runtime-only
   climate delivery outcome and the last target whose complete service sequence
@@ -418,8 +422,11 @@ automation events:
   Turning Automatic scheduling off stops scheduling indefinitely; turning it
   on resumes the active schedule. Selecting a custom Mode activates its mapped
   Profiles, while **Default** clears the active set. **Manual** means no custom
-  Mode controls the active Profile set; direct activation normally enters that
-  state. Velair shows it instead of offering it as an action. Use the
+  Mode describes the entire effective Profile set. With zone exceptions, the
+  selector keeps the underlying Mode in `base_mode_id` and `base_mode_name`.
+  Its live attributes also show the base and effective Profile IDs and
+  zone exceptions when present.
+  Velair shows Manual instead of offering it as an action. Use the
   `velair.pause` action when a temporary pause with a
   duration is required.
 
@@ -1720,6 +1727,19 @@ correction and configuration intact.
 Selecting two setpoints for Heat, Cool or Auto does not enable Room Assist or
 Adaptive Preconditioning for them. Range thermal assistance remains limited to
 Heat/Cool; Planned Return still applies the nominal target at arrival.
+
+## Repairing saved temperatures
+
+If the supported range changes, choose **View in Diagnostics** from Schedules.
+[Schedule issues](diagnostics.md) shows where each saved target comes from
+and the range the thermostat accepts. A successful save can still show a
+count of blocks that need attention elsewhere.
+
+For Default schedules, correct the selected day or group of days. For a
+Profile, correct all affected blocks in that Profile before saving. Shared
+presets must fit every thermostat that uses them. External controllers
+receive a whole week, so the complete week must be valid before publication.
+Velair skips an out-of-range local target instead of sending it at startup.
 
 ## Timeline Editing
 

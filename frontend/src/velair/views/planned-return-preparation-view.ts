@@ -1,4 +1,5 @@
 import { dictionaryLabel, languageFromHass } from "../i18n";
+import { fontSize, fontWeight } from "../styles/typography";
 import { presetActionLabel, renderPresetReference } from "./preset-reference";
 import { presetReferenceStyles } from "../styles/preset-reference-styles";
 import { controlUnitName } from "../domain/control-units";
@@ -37,9 +38,9 @@ export const plannedReturnPreparationStyles = css`
   .room-preparation { margin-top: 20px; border-top: 1px solid var(--divider-color); padding-top: 8px; }
   .preparation-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; width: 100%; min-height: 44px; padding: 8px 0; text-align: start; border-color: transparent; background: transparent; }
   .preparation-toggle:hover { background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent); }
-  .preparation-toggle > strong { font-weight: 600; }
+  .preparation-toggle > strong { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
   .preparation-toggle > ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); margin-inline-start: auto; }
-  .preparation-counts { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--secondary-text-color); font-size: 14px; }
+  .preparation-counts { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .preparation-count { display: inline-flex; align-items: center; gap: 6px; }
   .preparation-count ha-icon { --mdc-icon-size: 18px; }
   .preparation-rooms { padding: 0; margin: 8px 0 0; list-style: none; }
@@ -49,13 +50,13 @@ export const plannedReturnPreparationStyles = css`
   .preparation-room > ha-icon { --mdc-icon-size: 24px; color: var(--secondary-text-color); display: flex; align-items: center; justify-content: center; width: 36px; height: 1.5em; align-self: start; }
   .preparation-room-name, .preparation-room-status { display: flex; flex-direction: column; justify-content: center; gap: 4px; align-self: center; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
   .preparation-room-name { align-self: start; }
-  .preparation-room-name > strong { font-weight: 600; }
-  .preparation-room-name small, .preparation-reason, .preparation-detail { display: block; margin: 0; color: var(--secondary-text-color); font-size: 14px; line-height: 1.5; }
+  .preparation-room-name > strong { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
+  .preparation-room-name small, .preparation-reason, .preparation-detail { display: block; margin: 0; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.5; }
   .preparation-room-status > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
   .preparation-room-status ha-icon { --mdc-icon-size: 18px; flex-shrink: 0; color: var(--secondary-text-color); }
   .preparation-room[data-state="preparing"] .preparation-room-status > span > ha-icon { color: var(--primary-color); }
   .preparation-room[data-state="reached"] .preparation-room-status > span > ha-icon { color: var(--success-color, #2e7d32); }
-  .room-preparation .preparation-help { margin: 8px 0 0; font-size: 14px; }
+  .room-preparation .preparation-help { margin: 8px 0 0; font-size: ${fontSize.secondary}; }
   @container (max-width: 540px) {
     .preparation-toggle > strong { flex: 1; }
     .preparation-counts { flex-basis: 100%; order: 1; }

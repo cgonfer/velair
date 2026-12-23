@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-03 |
+| Referenzversion | 1.9.3-beta.16 |
+| Letzte Synchronisierung | 2026-12-22 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -98,6 +98,8 @@ Wähle für jedes verwaltete Klimagerät ein Verhalten:
 Für eine extern gesteuerte Zone wählen Profile und Modi die wirksame vollständige Woche, die Velair veröffentlicht, statt direkte `climate.*`-Aktionen auszulösen. **Standardzeitplan** veröffentlicht die normale Woche, **Profilzeitplan** die Profilwoche. **Pausieren** ist bei extern verwalteten Zonen nicht verfügbar. Der Profileditor berücksichtigt Reglerfähigkeiten als zusätzliche Validierung. Ein Veröffentlichungsfehler macht die gespeicherte Profil- oder Modusauswahl nicht rückgängig und betrifft keine lokal ausgeführten Zonen. Aktuelle Reglergrenzen und Bedeutung der Veröffentlichung stehen unter [Externe Zeitplanausführung](external-systems.de.md).
 
 **Als Vorlage speichern** speichert aus dem bearbeiteten Profilzeitplan nur eine wiederverwendbare Vorlage über das Backend und lässt den ungespeicherten Profilentwurf unverändert. Für Kopien auf andere Klimageräte wähle sie im Klonbereich **Andere Thermostate** und dann **Kopieren**. Seine Beschriftung folgt der Aufteilung: ein Tag, Montag–Freitag, Samstag–Sonntag oder Alle Tage. Die Bestätigung nennt Ziele, ausgewählte Tage und Standard-/Pausenzonen, die zu **Profilzeitplan** wechseln. Nur entsprechende Wochentage werden ersetzt; andere gemerkte Tage und die Zielaufteilung bleiben erhalten. Die Kopie bleibt Profilentwurf. Tagesweises Klonen ist nur bei **Einzelne Tage** verfügbar. Gruppeneditoren lassen diesen Bereich und den Aufteilungswechsel-Kurzbefehl weg; verwende die normale **Tagesaufteilung**. Standard- und Profileditoren verwenden denselben ausgewählten Gruppenbereich für Kopien auf andere Thermostate. Velair prüft Zieltyp, HVAC-Modus, Grenzen und Temperaturschritt aller Ziele, bevor der Entwurf geändert wird. Nicht unterstützte Optionen werden je Ziel entfernt. Bleibt ein reiner Optionsblock ohne unterstützte Option oder ist Ziel/Modus inkompatibel, bleibt der gesamte Entwurf unverändert. Klone werden erst mit dem Profil dauerhaft gespeichert.
+
+Beim Speichern prüft Velair das gesamte Profil. Wenn ein Thermostat jetzt mindestens 16 Grad verlangt und für Samstag und Sonntag noch 14 Grad eingetragen sind, korrigiere beide Tage in diesem Profil. Du kannst das korrigierte Profil speichern, auch wenn in einem anderen Profil noch 14 Grad eingestellt sind. Wähle **In Diagnose anzeigen**, um die übrigen Blöcke zu finden.
 
 Jeder Profiltag verwendet denselben bearbeitbaren Zeitverlauf wie Standardzeitpläne und Vorlagen, einschließlich Ziehen und Größenänderung zum Anpassen der Blockzeiten. Zeitplanblöcke haben eine Startzeit, aber keine separate Endzeit. Der letzte Block gilt deshalb über Mitternacht und leere Wochentage hinweg, bis ein weiterer beginnt. Der Zeitverlauf zeigt den übernommenen Tagesanteil als unterscheidbares, nicht bearbeitbares Segment und nennt den Wochentag, an dem der Block tatsächlich konfiguriert ist.
 
@@ -192,6 +194,28 @@ Zwei integrierte Werte existieren immer und lassen sich weder umbenennen noch l�
 
 - **Standard** deaktiviert Profile und stellt den Standardzeitplan jeder Zone wieder her.
 - **Manuell** bedeutet, dass kein benutzerdefinierter Modus den aktiven Profilsatz steuert. Eine direkte Profilaktivierung führt normalerweise dorthin. Es wird als aktueller Zustand angezeigt, ist aber keine Aktion in der Velair-Auswahl. Wähle Standard oder einen eigenen Modus, um ihn zu verlassen. Die native Home-Assistant-Entität behält ihre Manual-Option zur Kompatibilität: Ihre Auswahl behält aktive Profile bei, löst sie aber von ihrem benutzerdefinierten Modus.
+
+Der Selektor zeigt `base_mode_id` und `base_mode_name` für den benutzerdefinierten Basismodus auch dann an, wenn eine Zonenausnahme den Zustand **Manuell** auslöst. Verwende die stabile ID in Automationen, etwa `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Ersetze die ID durch den Schlüssel deines Modus. Umbenennen ändert nur den Anzeigenamen. Bei Standard, direkter Profilauswahl oder expliziter Wahl von Manuell fehlen beide Attribute. Drei weitere Attribute sind live verfügbar. Leere Listen und Zuordnungen entfallen.
+
+| Attribut | Bedeutung |
+| --- | --- |
+| `base_profile_ids` | Geordnete Schlüssel der Basisprofile, selbst wenn Ausnahmen alle ihre Zonen ersetzen. |
+| `effective_profile_ids` | Eindeutige Schlüssel der Profile, die nach den Ausnahmen mindestens eine Zone verwalten, auch bei einer Pause oder Nutzung des Standardzeitplans. |
+| `zone_profile_overrides` | Ausnahmen nach Zonen- oder Gruppen-ID. Ein Profilschlüssel wählt dieses Profil, `null` wählt Standard und ein fehlender Eintrag übernimmt die Basis. |
+
+Das Büro nutzt das Urlaubsprofil, das Schlafzimmer ausdrücklich Standard und die übrigen Räume den Winterplan.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Prüfe vor dem Lesen, ob der Schlüssel vorhanden ist, um Standard von einer geerbten Auswahl zu unterscheiden. Prüfe für einzelne Thermostate einschließlich Gruppenmitgliedern `profile_override` am [Sensor für die Zonensteuerung](zone-sensors.de.md#zone-control-attributes).
+
+Recorder schließt diese drei Sammlungen aus. ID und Name des Basismodus bleiben aufzeichenbar. Änderungen der Live-Attribute können auch im Zustand Manuell Verlaufseinträge erzeugen.
 
 Erstelle eigene Werte wie Away, Vacation oder Home und ordne jedem ein oder mehrere gespeicherte Klimaprofile zu. Wähle in **Modi** **Neuer Modus**, trage den in Home Assistant sichtbaren Optionsnamen ein, wähle mindestens ein überschneidungsfreies Profil und speichere. Die Auswahl eines eigenen Werts aktiviert den vollständigen Satz atomar. Profile desselben Modus müssen verschiedene Zonen konfigurieren. Velair lehnt Überlappungen ab, statt einen stillschweigenden Vorrang anzuwenden. Mehrere Modi dürfen weiterhin dasselbe Profil referenzieren. Namen werden von Rand-Leerzeichen bereinigt, auf 255 Zeichen begrenzt und ohne Beachtung der Groß-/Kleinschreibung eindeutig gehalten. Weder integrierte Namen noch die reservierten Home-Assistant-Zustände `unknown` und `unavailable` sind zulässig.
 

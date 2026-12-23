@@ -197,6 +197,11 @@ controls unsupported by each destination climate. If an option-only block has
 no supported controls left, or a target or mode is incompatible, none of the
 draft changes. Cloned days are persisted only when the Profile is saved.
 
+Velair checks the entire Profile when you save it. If a thermostat now requires
+at least 16 degrees, correct both Saturday and Sunday in that Profile if both
+still request 14. You can save the corrected Profile even if another Profile
+still requests 14. Choose **View in Diagnostics** to find the remaining blocks.
+
 Each profile day uses the same editable timeline as default schedules and
 templates, including drag and resize interactions for adjusting block times.
 Schedule blocks have a start time but no separate end time, so the last block
@@ -363,6 +368,44 @@ below are translated; their raw values are `default` and `manual`:
   a custom Mode to leave it. The native Home Assistant entity retains its
   Manual option for compatibility; selecting it keeps the active Profiles but
   detaches them from their custom Mode.
+
+When a zone exception makes the selector show **Manual**, the selector still
+exposes the household Mode in `base_mode_id` and `base_mode_name`. These
+attributes also appear when the custom Mode is active without exceptions.
+Use the stable ID in automations, for example
+`{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`.
+Replace the example ID with your Mode's key. Renaming a Mode changes only
+its display name. Both attributes are absent for Default, direct Profile
+selection and explicit Manual selection.
+
+The Mode selector exposes three additional live attributes for automations.
+Empty lists and maps are omitted.
+
+| Attribute | Meaning |
+| --- | --- |
+| `base_profile_ids` | Ordered keys of Profiles in the base selection, even if exceptions replace all their zones. |
+| `effective_profile_ids` | Unique keys of Profiles that own at least one zone after exceptions, including Profiles that pause a zone or use its Default schedule. |
+| `zone_profile_overrides` | Explicit exceptions keyed by zone or room group ID. A Profile key selects that Profile. A `null` value explicitly selects Default. A missing key inherits the base. |
+
+For example, the office can use a holiday Profile while the bedroom explicitly
+uses Default and the other rooms keep the winter routine.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Test membership before reading a value to distinguish an explicit Default
+from an inherited selection. For a single thermostat, including a member
+of a room group, check `profile_override` on its
+[Zone control sensor](zone-sensors.md#zone-control-attributes).
+
+Recorder excludes these three collections from history. The base Mode ID
+and name remain recordable. Changes to live attributes can still create
+state rows even when the selector continues to show Manual.
 
 Create custom values such as Away, Vacation, or Home and map each one to one or
 more stored Climate Profiles. In **Modes**, choose **New mode**, enter the

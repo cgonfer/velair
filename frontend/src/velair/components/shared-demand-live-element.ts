@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { fontSize, fontWeight } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { VelairApiClient } from "../api/client";
@@ -46,13 +47,13 @@ export class VelairSharedDemandLive extends LitElement {
     :host { display: block; color: var(--primary-text-color); min-width: 0; }
     .live-trigger { display: flex; justify-content: flex-end; margin-bottom: 8px; }
     .live-embedded { container: supply-live / inline-size; min-width: 0; }
-    .live-embedded h2 { font-size: 18px; margin: 0; }
+    .live-embedded h2 { font-size: ${fontSize.heading}; margin: 0; }
     .live-embedded .documentation-dialog-header { grid-template-columns: minmax(0, 1fr); }
     .live-embedded > .live-meta { margin-bottom: 12px; }
     .live-summary.one-fact { grid-template-columns: minmax(0, 1fr); }
     .live-dialog.documentation-dialog { position: fixed; left: var(--live-dialog-center, 50%); right: auto; margin-inline: 0; transform: translateX(-50%); width: min(720px, calc(100vw - 32px), var(--live-dialog-container-width, 720px)); }
     .live-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
-    .live-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--secondary-text-color); font-size: 12px; }
+    .live-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
     .live-meta.is-live { color: var(--success-color, #43a047); }
     .live-dot { height: 8px; width: 8px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
     .live-subtitle { color: var(--secondary-text-color); margin: 4px 0 16px; overflow-wrap: anywhere; }
@@ -61,16 +62,16 @@ export class VelairSharedDemandLive extends LitElement {
     .live-summary-fact + .live-summary-fact { border-inline-start: 1px solid var(--divider-color); padding-inline-start: 16px; }
     .live-summary-fact > ha-icon { grid-column: 1; grid-row: 1 / span 2; align-self: center; color: var(--primary-color); --mdc-icon-size: 24px; }
     .live-summary-fact dt, .live-summary-fact dd { grid-column: 2; overflow-wrap: anywhere; }
-    .live-control { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--secondary-text-color); font-size: 12px; margin: 12px 0; }
+    .live-control { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; margin: 12px 0; }
     .live-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
     .live-room { container: live-room / inline-size; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 12px); padding: 16px; min-width: 0; overflow-wrap: anywhere; }
     .live-room-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 6px; }
     .live-room-header .pill { flex-shrink: 0; }
-    h3 { font-size: 16px; margin: 0; }
+    h3 { font-size: ${fontSize.section}; margin: 0; }
     .live-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0 8px; }
     .live-values div { display: grid; gap: 4px; }
-    dt, .live-source { color: var(--secondary-text-color); font-size: 12px; }
-    dd { margin: 0; font-size: 18px; font-weight: 600; }
+    dt, .live-source { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
+    dd { margin: 0; font-size: ${fontSize.metric}; font-weight: ${fontWeight.semibold}; }
     .heat { --live-demand-color: var(--warning-color, #ff9800); }
     .cool { --live-demand-color: var(--info-color, var(--primary-color)); }
     .live-room.cool.is-requesting .pill.warning { background: color-mix(in srgb, var(--live-demand-color) 22%, transparent); border-color: color-mix(in srgb, var(--live-demand-color) 60%, var(--divider-color)); }
@@ -88,8 +89,8 @@ export class VelairSharedDemandLive extends LitElement {
     .is-requesting .live-marker { background: var(--live-demand-color); }
     .live-boundary.limit-secondary { background: var(--secondary-text-color); }
     .is-requesting .live-boundary.limit-primary { background: var(--live-demand-color); }
-    .live-threshold.limit-secondary strong { color: var(--secondary-text-color); font-weight: 400; }
-    .live-threshold.limit-primary strong { font-weight: 700; }
+    .live-threshold.limit-secondary strong { color: var(--secondary-text-color); font-weight: ${fontWeight.regular}; }
+    .live-threshold.limit-primary strong { font-weight: ${fontWeight.bold}; }
     .is-requesting .live-threshold.limit-primary small, .is-requesting .live-threshold.limit-primary strong { color: var(--live-demand-color); }
     .live-target { position: absolute; top: 50%; height: 30px; border-inline-start: 1px dashed var(--secondary-text-color); transform: translateY(-50%); }
     /* Avoid transformed label stacking contexts: every text mask must paint
@@ -97,17 +98,17 @@ export class VelairSharedDemandLive extends LitElement {
     .live-threshold { display: grid; gap: 3px; position: absolute; top: 28px; width: 88px; margin-inline-start: -44px; text-align: center; line-height: 1.4; }
     .live-threshold.lower { top: 100px; }
     .live-threshold small, .live-threshold strong, .live-distance { position: relative; z-index: 1; background: var(--card-background-color); }
-    .live-threshold small { color: var(--secondary-text-color); font-size: 11px; }
-    .live-threshold strong { font-size: 13px; font-weight: 600; }
+    .live-threshold small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
+    .live-threshold strong { font-size: ${fontSize.body}; font-weight: ${fontWeight.semibold}; }
     .live-threshold::before { content: ""; position: absolute; z-index: 0; width: 1px; background: var(--secondary-text-color); height: 4px; top: -6px; left: 50%; }
     .live-threshold.lower::before { height: 76px; top: -78px; }
     .live-reading { top: -64px; }
     .live-reading.upper { top: -112px; }
-    .live-reading strong { font-size: 15px; }
+    .live-reading strong { font-size: ${fontSize.heading}; }
     .live-reading::before { top: auto; bottom: -22px; height: 18px; }
     .live-reading.upper::before { height: 66px; bottom: -70px; }
     .live-reading.target::before { background: none; border-inline-start: 1px dashed var(--secondary-text-color); }
-    .live-distance { color: var(--secondary-text-color); font-size: 11px; }
+    .live-distance { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
     .activity-axis { height: 26px; }
     .activity-axis.activity-readings-staggered { margin-top: 132px; }
     .activity-axis.activity-range { height: 82px; }
@@ -122,7 +123,7 @@ export class VelairSharedDemandLive extends LitElement {
       margin: 8px 0 0;
       padding-block-start: 9px;
     }
-    .activity-state dd { align-items: center; display: inline-flex; gap: 6px; font-size: 13px; }
+    .activity-state dd { align-items: center; display: inline-flex; gap: 6px; font-size: ${fontSize.body}; }
     .activity-state ha-icon { color: var(--live-demand-color); --mdc-icon-size: 18px; }
     .activity-mark { position: absolute; inset-block-start: 50%; width: 0; height: 0; }
     .activity-mark .live-marker { top: 0; transform: translate(-50%, -50%); }
@@ -149,13 +150,13 @@ export class VelairSharedDemandLive extends LitElement {
     .activity-pulse { opacity: 0; }
     @media (prefers-reduced-motion: reduce) { .activity-pulse { display: none; } }
     .live-help.external-controller-conditions { background: transparent; border: 0; margin: 0; padding: 0; }
-    .live-help.external-controller-conditions > summary { display: inline-grid; grid-template-columns: 16px minmax(0, 1fr) 16px; max-width: 100%; box-sizing: border-box; min-height: 32px; padding: 4px 0; gap: 6px; color: var(--secondary-text-color); font-size: 12px; font-weight: 400; }
+    .live-help.external-controller-conditions > summary { display: inline-grid; grid-template-columns: 16px minmax(0, 1fr) 16px; max-width: 100%; box-sizing: border-box; min-height: 32px; padding: 4px 0; gap: 6px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; font-weight: ${fontWeight.regular}; }
     .live-help > summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px; }
     .live-help > summary > span { min-width: 0; overflow-wrap: anywhere; }
     .live-help > summary > ha-icon { --mdc-icon-size: 16px; flex: 0 0 16px; }
     .live-help .external-controller-expand-icon { margin-inline-start: 0; }
     .live-help .external-controller-conditions-body { padding: 4px 0 12px; }
-    .live-dialog .live-help p { font-size: 13px; margin: 6px 0; }
+    .live-dialog .live-help p { font-size: ${fontSize.secondary}; margin: 6px 0; }
     .live-reference { margin-top: 8px; }
     @container live-room (min-width: 360px) {
       .live-axis.readings-staggered:not(.readings-near):not(.readings-tight) { margin-top: 84px; }
@@ -173,7 +174,7 @@ export class VelairSharedDemandLive extends LitElement {
       .live-axis:not(.limits-tight) .live-threshold.lower { top: 28px; }
       .live-axis:not(.limits-tight) .live-threshold.lower::before { height: 4px; top: -6px; }
     }
-    .live-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--secondary-text-color); font-size: 12px; margin-block: 12px; }
+    .live-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; margin-block: 12px; }
     .live-legend span { display: inline-flex; align-items: center; gap: 6px; }
     .legend-current { width: 9px; height: 9px; border-radius: 50%; background: var(--secondary-text-color); }
     .legend-target { height: 16px; border-inline-start: 1px dashed var(--secondary-text-color); }
@@ -188,7 +189,7 @@ export class VelairSharedDemandLive extends LitElement {
       .live-summary-fact { grid-template-columns: 18px minmax(0, 1fr) max-content; align-items: center; gap: 8px; }
       .live-summary-fact > ha-icon { grid-row: 1; --mdc-icon-size: 18px; }
       .live-summary-fact dt { grid-column: 2; }
-      .live-summary-fact dd { grid-column: 3; font-size: 16px; }
+      .live-summary-fact dd { grid-column: 3; font-size: ${fontSize.heading}; }
       .live-summary-fact + .live-summary-fact { border-inline-start: 0; border-block-start: 1px solid var(--divider-color); padding-inline-start: 0; padding-block-start: 8px; }
     }
     @media (max-width: 560px) {
@@ -200,7 +201,7 @@ export class VelairSharedDemandLive extends LitElement {
       .live-summary-fact { grid-template-columns: 18px minmax(0, 1fr) max-content; align-items: center; gap: 8px; }
       .live-summary-fact > ha-icon { grid-row: 1; --mdc-icon-size: 18px; }
       .live-summary-fact dt { grid-column: 2; }
-      .live-summary-fact dd { grid-column: 3; font-size: 16px; }
+      .live-summary-fact dd { grid-column: 3; font-size: ${fontSize.heading}; }
       .live-summary-fact + .live-summary-fact { border-inline-start: 0; border-block-start: 1px solid var(--divider-color); padding-inline-start: 0; padding-block-start: 8px; }
     }
   `];

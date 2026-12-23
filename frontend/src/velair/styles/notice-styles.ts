@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontWeight } from "./typography";
 import { NOTICE_AUTO_DISMISS_MS } from "../constants";
 
 export const noticeStyles = css`
@@ -109,7 +110,7 @@ export const noticeStyles = css`
     border-radius: 10px;
     color: var(--primary-text-color);
     display: grid;
-    font-weight: 500;
+    font-weight: ${fontWeight.medium};
     grid-template-columns: 24px minmax(0, 1fr) 44px;
     min-height: 58px;
     padding: 6px 6px 9px 14px;

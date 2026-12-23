@@ -265,6 +265,7 @@ because its ownership information is not a temperature value.
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required`, or the defensive fallback `unknown`. |
 | `schedule_source` | `default` for the zone's Default schedule, `profile` for an effective Profile schedule, or `profile_pause` when the effective Profile pauses the zone. |
 | `profile_id` / `profile_name` | Stable ID and display name of the Profile that owns the zone, when one applies. |
+| `profile_override` | True for an explicit zone or room group exception. Absent when the zone inherits the base selection. |
 | `mode_id` / `mode_name` | Stable ID and display name of the selected Mode, when a custom Mode applies. |
 | `preset_key` / `preset_name` | Stable key and display name of the Velair climate preset governing the current local scheduled target, when one applies. These are unrelated to the thermostat's native `preset_mode`. |
 | `manual_source` | Present only in `manual`: `explicit` when Manual adjustment was selected directly, `external_change` when Velair yielded to a detected climate change, or the defensive fallback `other`. |
@@ -274,6 +275,14 @@ because its ownership information is not a temperature value.
 
 Optional attributes are omitted when they do not apply. For example, an
 `automatic` entity has no `manual_source` or `manual_until`.
+
+The `profile_override` flag is recordable and appears on every member of an
+overridden room group. It stays true even if the exception selects the same
+Profile as the base. An explicit Default exception has the flag but no
+`profile_id`. To test for an exception, use
+`{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`.
+The Mode selector exposes the household's base and effective Profile IDs
+and the full exception map for live queries.
 
 Preset attributes are optional per room and block. A block with direct settings
 has no preset attributes, even if its temperature matches a saved preset. During

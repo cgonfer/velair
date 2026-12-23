@@ -1,4 +1,5 @@
 import { css, html, LitElement, type PropertyValues } from "lit";
+import { fontSize, typographyBase } from "../styles/typography";
 import { repeat } from "lit/directives/repeat.js";
 import { overviewLegendLayout } from "../domain/overview-legend-layout";
 import type { OverviewPreparationPoint } from "../domain/overview-preparation-timeline";
@@ -32,7 +33,7 @@ export class OverviewPreparationTimeline extends LitElement {
   episodeKey = "";
   showLegend = true;
   private observer?: ResizeObserver;
-  static styles = [inlineHelpStyles, css`
+  static styles = [typographyBase, inlineHelpStyles, css`
     :host { display: block; min-width: 0; }
     .rail { position: relative; padding-block: 14.5px; }
     .track { position: relative; height: 3px; background: var(--divider-color); }
@@ -43,13 +44,13 @@ export class OverviewPreparationTimeline extends LitElement {
     .dot { display: inline-block; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--primary-text-color); }
     .legend { display: flex; flex-wrap: nowrap; gap: 12px; min-width: 0; }
     .legend.expanded { flex-wrap: wrap; row-gap: 4px; }
-    .entry { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 32px; min-width: 32px; max-width: 160px; font-size: 12px; color: var(--secondary-text-color); }
+    .entry { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 32px; min-width: 32px; max-width: 160px; font-size: ${fontSize.secondary}; color: var(--secondary-text-color); }
     .entry .dot { width: 8px; height: 8px; }
     .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .entry-copy { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .start-time { flex: 0 0 auto; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .start-time { flex: 0 0 auto; font-size: ${fontSize.compact}; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .legend.expanded .entry { max-width: 100%; }
-    .more { position: relative; display: inline-flex; align-items: center; min-height: 32px; min-width: 32px; font-family: inherit; font-size: 12px; color: var(--primary-text-color); white-space: nowrap; max-width: 100%; }
+    .more { position: relative; display: inline-flex; align-items: center; min-height: 32px; min-width: 32px; font-family: inherit; font-size: ${fontSize.secondary}; color: var(--primary-text-color); white-space: nowrap; max-width: 100%; }
     button.more { border: 0; padding: 0; background: transparent; cursor: pointer; }
     button.more:hover { text-decoration: underline; }
     button.more:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px; }

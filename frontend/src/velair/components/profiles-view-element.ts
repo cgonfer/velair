@@ -1,3 +1,4 @@
+import { scheduleSavedMessage } from "../domain/schedule-issues";
 import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/library-order";
 import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
 import { handleLibraryItemClick, revealLibraryEditor } from "../views/library-item-interactions";
@@ -2641,7 +2642,7 @@ export class VelairProfilesView extends LitElement {
         this._cloneClimateTargets = {};
       }
       this._setDirty(editedDuringSave);
-      this._showSuccess(this._t("profileSaved"));
+      this._showSuccess(scheduleSavedMessage(this._t("profileSaved"), data.schedule_issues, this._t.bind(this)));
     } catch (error) {
       this._error = error instanceof Error && error.message === "name"
         ? this._t("profileNameRequired")

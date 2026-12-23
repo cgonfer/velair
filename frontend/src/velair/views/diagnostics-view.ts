@@ -1,3 +1,4 @@
+import { renderScheduleIssues } from "./schedule-issues";
 import { renderPresetReference } from "./preset-reference";
 import { renderPreconditioningOffset } from "./preconditioning-offset";
 import { html, nothing } from "lit";
@@ -58,6 +59,7 @@ export function renderDiagnosticsView(host: VelairViewHost) {
       <span><strong>${host._t("diagnostics")}</strong><small>${host._t("diagnosticsDescription")}</small></span>
       ${renderDocumentationHelp(host, "diagnostics")}
     </header>
+    ${renderScheduleIssues(host)}
     <p class="empty">${host._t("diagnosticsUnavailable")}</p>
 
   </section>`;
@@ -112,6 +114,7 @@ export function renderDiagnosticsView(host: VelairViewHost) {
       </div>
     </section>
     ${diagnostics.overall.issues.length ? html`<div class="diagnostics-issues">${diagnosticIssues(host, diagnostics.overall.issues).map(({ issue, text }) => renderIssue(host, issue, text))}</div>` : nothing}
+    ${renderScheduleIssues(host)}
     ${renderPlannedReturnDiagnostics(host)}
     <div class="diagnostics-master-detail">
       <nav class="diagnostics-unit-list" aria-label=${host._t("diagnosticsUnits")}>

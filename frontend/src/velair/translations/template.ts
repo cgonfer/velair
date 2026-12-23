@@ -2688,6 +2688,17 @@ export const translationTemplate = {
 
   "profileRemovedElsewhere": "",
 
+  "scheduleIssuesTitle": "",
+  "scheduleIssueSingle": "",
+  "scheduleIssueMultiple": "",
+  "scheduleIssuesOpen": "",
+  "scheduleIssueRange": "",
+  "scheduleIssueLow": "",
+  "scheduleIssueHigh": "",
+  "scheduleIssueEdit": "",
+  "scheduleIssuePreset": "",
+  "scheduleIssueTemplate": "",
+  "scheduleIssueShared": "",
   "profileSaved": "",
 
   "profileSave": "",

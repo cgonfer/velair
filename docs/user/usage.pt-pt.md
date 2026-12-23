@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.15 |
-| Última sincronização | 2026-12-21 |
+| Versão de referência | 1.9.3-beta.16 |
+| Última sincronização | 2026-12-22 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -201,15 +201,16 @@ O Velair cria entidades persistentes no Home Assistant que complementam os seus 
 - **Estado do agendador** descreve se o Velair está ocioso, programado, sob uma sobreposição ou pausado. Os seus atributos incluem o modo global e o vencimento da pausa. Detalhes de eventos futuros e substituições temporárias por zona continuam nos seus sensores dedicados para evitar duplicar o histórico do Recorder.
 - **Estado de diagnóstico** é um sensor de diagnóstico enumerado com os estados `ok`, `warning` e `error`. Ele expõe apenas atributos compactos: estado do agendador, contagens de unidades saudáveis/com aviso/com erro, contagens de problemas e códigos de problemas ativos. Assim, a situação atual fica disponível para painéis e automações acionadas por estado sem expor o texto bruto das exceções.
 - **Temperatura-alvo ativa** é criada para cada termóstato gerido. Ela expõe a temperatura-alvo que o Velair gere no momento, incluindo reforços e blocos já iniciados pelo pré-condicionamento adaptativo. A sua unidade acompanha a entidade de climatização. Para um intervalo nativo `heat_cool`, o seu estado numérico único fica indisponível, pois não existe um único valor correto; use os atributos `target_temp_low` e `target_temp_high`.
+- **Programação da zona** segue a programação semanal durante pausas, ajustes manuais e o Reforço. Use [o bloco atual e a próxima alteração](sensors.pt-pt.md#zone-schedule) num painel ou controlador separado.
 - **Condição ambiental** é criada para cada termóstato gerido. Ela expõe estados legíveis como confortável, frio, húmido ou quente e húmido. Mantém a qualidade dos dados e os IDs das entidades de origem como atributos compactos, sem copiar as leituras originais de temperatura ou humidade.
 - **Oportunidade de ventilação** é criada para cada termóstato gerido. Expõe uma avaliação enumerada, conservadora e observacional de se o ar externo pode aproximar a divisão da zona de conforto configurada. Não abre janelas nem controla a climatização.
 - **Qualidade do ar** é criada para cada termóstato gerido e mantém a avaliação independente de CO2: boa, elevada, ruim, indisponível ou não monitorizada.
 - **Ajuste temporário** mostra se o termóstato está sem sobreposição, com um reforço ativo ou com uma pausa de zona ativa.
-- **Controlo** é criado para cada termóstato gerido e expõe se o controlo local é `automatic`, se há um ajuste manual ativo ou se um fornecedor externo de programações é responsável pela execução física. Os seus atributos fornecem o contexto atual do agendador, perfil, modo e ajuste manual.
+- **Controlo** é criado para cada termóstato gerido e expõe se o controlo local é `automatic`, se há um ajuste manual ativo ou se um fornecedor externo de programações é responsável pela execução física. Os seus atributos fornecem o contexto atual do agendador, perfil, modo e ajuste manual. Uma exceção explícita de perfil acrescenta `profile_override: true`.
 - **Diagnóstico de entrega** é criado para cada termóstato gerido como sensor de diagnóstico desativado por predefinição. Ele expõe o resultado mais recente da entrega de comandos de climatização na execução atual e a última temperatura-alvo cuja sequência completa de serviços foi aceita pelo Home Assistant, sem texto bruto de erros nem afirmações sobre o que o aparelho físico fez.
 - **Início do pré-condicionamento** é um sensor de data e hora com o início calculado do próximo bloco antecipado ou do bloco antecipado ativo. Os seus atributos incluem horário-alvo programado, antecedência, direção, origem do modelo, temperatura-alvo e modo HVAC.
 - **Room Assist** expõe o seu estado de execução atual e um contexto compacto da temperatura-alvo, sem duplicar as leituras originais da divisão e do termóstato.
-- **Programação automática** e **Modo** são as entidades de controlo editáveis do Velair. Desativar Programação automática interrompe a programação indefinidamente; ativá-la retoma a programação ativa. Selecionar um modo personalizado ativa os seus perfis associados, enquanto **Predefinição** limpa o conjunto ativo. **Manual** significa que nenhum modo personalizado controla o conjunto de perfis ativos; a ativação direta normalmente leva a esse estado. O Velair o mostra, em vez de oferecê-lo como ação. Use a ação `velair.pause` quando precisar de uma pausa temporária com duração definida.
+- **Programação automática** e **Modo** são as entidades de controlo editáveis do Velair. Desativar Programação automática interrompe a programação indefinidamente; ativá-la retoma a programação ativa. Selecionar um modo personalizado ativa os seus perfis associados, enquanto **Predefinição** limpa o conjunto ativo. **Manual** indica que nenhum modo personalizado descreve todo o conjunto de perfis efetivos. Com exceções de zona, `base_mode_id` e `base_mode_name` mantêm o modo base. Os atributos em tempo real também mostram os IDs dos perfis de base e efetivos e as exceções existentes. O Velair o mostra, em vez de oferecê-lo como ação. Use a ação `velair.pause` quando precisar de uma pausa temporária com duração definida.
 
 Essas entidades reutilizam os dados do backend, recebem atualizações via dispatcher e não consultam o Home Assistant periodicamente. Os eventos são úteis para reagir a transições; as entidades são úteis quando uma automação ou um painel precisa consultar o estado atual. O Room Assist pode ajustar a temperatura-alvo enviada após a aceitação da temperatura de controlo; use o sensor dedicado **Room Assist** para obter o contexto desse ajuste aplicado. Consulte [Referência dos sensores](sensors.pt-pt.md) para a lista completa dos sensores do Velair, seus principais atributos e exemplos. Consulte [Sensores de controlo e entrega da zona](zone-sensors.pt-pt.md) para os detalhes dos contratos de controlo, conforto, ventilação e entrega.
 
@@ -834,6 +835,13 @@ A configuração atual mantém-se até ser possível guardar em conjunto a polí
 
 Selecionar dois valores alvo para Aquecimento, Arrefecimento ou Auto não ativa Room Assist nem Pré-condicionamento adaptativo nesses modos. A assistência térmica de intervalos continua limitada a Aquecimento/Arrefecimento; o Regresso planeado aplica o alvo nominal na chegada.
 
+
+<a id="repairing-saved-temperatures"></a>
+## Correção de temperaturas guardadas
+
+Se o intervalo permitido mudar, selecione **Ver em Diagnóstico** em Programações. [Problemas de programação](diagnostics.pt-pt.md) mostra a origem de cada temperatura-alvo guardada e o intervalo aceite pelo termóstato. Mesmo depois de guardar as alterações com êxito, pode continuar a ver quantos blocos precisam de correção noutros locais.
+
+Na programação de Predefinição, corrija o dia ou grupo de dias selecionado. Num Perfil, corrija todos os blocos afetados desse Perfil antes de guardar. As predefinições partilhadas têm de ser compatíveis com todos os termóstatos que as utilizam. Os controladores externos recebem uma semana inteira, pelo que toda a semana tem de ser válida antes da publicação. No arranque, o Velair ignora as temperaturas-alvo locais fora do intervalo e não as envia.
 
 <a id="timeline-editing"></a>
 ## Edição da linha temporal

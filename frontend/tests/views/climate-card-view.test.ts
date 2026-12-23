@@ -1617,7 +1617,12 @@ describe("climate card view", () => {
     // Inline containment must fill the controls track, or paused reasons collapse to vertical text (#48).
     expect(climateCardStyles.cssText).toMatch(/\.climate-card-control-reason\s*\{[^}]*contain: inline-size;[^}]*justify-self: stretch;[^}]*overflow-wrap: anywhere/);
     expect(climateCardStyles.cssText).toContain("border-radius: 11px 11px 0 0");
-    expect(climateCardStyles.cssText).toContain("font-size: 10px");
+    expect(climateCardStyles.cssText).toMatch(/\.climate-card-target-value small\s*\{[^}]*font-size: 11px; font-weight: 500/);
+    for (const selector of [".climate-card-manual-segmented button", ".climate-card-actions button"]) {
+      const rule = climateCardStyles.cssText.split(selector + " {")[1].split("}")[0];
+      expect(rule).toContain("font-size: 13px");
+      expect(rule).toContain("font-weight: 500");
+    }
     expect(climateCardStyles.cssText).toContain("border-radius: 0 11px 11px 0");
   });
 });

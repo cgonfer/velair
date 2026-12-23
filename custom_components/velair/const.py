@@ -160,6 +160,7 @@ PLATFORMS: tuple[Platform, ...] = (
 
 ZONE_SENSOR_UNIQUE_ID_SUFFIXES = (
     "active_target_temperature",
+    "schedule",
     "environmental_condition",
     "ventilation_opportunity",
     "air_quality",

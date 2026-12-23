@@ -26,6 +26,24 @@ beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(() => { document.body.replaceChildren(); window.history.replaceState(null, "", "/"); vi.restoreAllMocks(); });
 
 describe("panel URL navigation", () => {
+  it("protects a dirty schedule before showing issues and follows full links back to templates", async () => {
+    const panel = await panelAt("/velair/schedules/profiles");
+    state(panel)._activeViewDirty = true;
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const card = () => panel.shadowRoot!.querySelector("velair-panel-card") as VelairCard;
+    card().dispatchEvent(new CustomEvent("velair-open-schedule-issues"));
+    expect(state(panel)._activeView).toBe("schedules");
+    confirm.mockReturnValue(true);
+    card().dispatchEvent(new CustomEvent("velair-open-schedule-issues"));
+    await panel.updateComplete;
+    expect(state(panel)._activeView).toBe("diagnostics");
+    const usage = { source: "profile", entity_id: "climate.room", weekday: "saturday",
+      profile_key: "winter", template_key: "morning", template_link_mode: "full" };
+    card().dispatchEvent(new CustomEvent("velair-open-resource-usage", { detail: usage }));
+    await panel.updateComplete;
+    expect(window.location.pathname).toBe("/velair/templates/templates");
+    expect(card().resourceUsage).toBe(usage);
+  });
   it("restores the editor URL directly with the More dialog closed", async () => {
     const panel = await panelAt("/velair/more/");
     const root = panel.shadowRoot!;

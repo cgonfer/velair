@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const presetLibraryStyles = css`
   :host { display: block; min-width: 0; }
@@ -18,8 +19,8 @@ export const presetLibraryStyles = css`
   .preset-color-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
   .preset-color-controls .command-button { width: auto; }
   .preset-color-heading, .preset-color-preview > span { display: flex; align-items: center; min-height: 32px; }
-  .preset-color-heading { gap: 2px; font-size: 13px; font-weight: 600; }
-  .preset-color-preview { color: var(--secondary-text-color); font-size: 12px; }
+  .preset-color-heading { gap: 2px; font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
+  .preset-color-preview { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .preset-color-preview .overview-timeline-block {
     position: static;
     min-height: 30px;
@@ -43,7 +44,7 @@ export const presetLibraryStyles = css`
     box-sizing: border-box;
     color: var(--primary-text-color);
     font: inherit;
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     min-width: 0;
     padding: 0 8px;
     text-transform: uppercase;
@@ -86,9 +87,9 @@ export const presetLibraryStyles = css`
     height: 10px;
   }
   .preset-automation-id { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; min-width: 0; }
-  .preset-automation-id-value { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--secondary-text-color); }
+  .preset-automation-id-value { display: grid; gap: 4px; min-width: 0; font-size: ${fontSize.secondary}; color: var(--secondary-text-color); }
   .preset-automation-id code { color: var(--primary-text-color); overflow-wrap: anywhere; }
-  .preset-copy-status { grid-column: 1 / -1; font-size: 12px; }
+  .preset-copy-status { grid-column: 1 / -1; font-size: ${fontSize.secondary}; }
   .preset-copy-status:empty { display: none; }
   .preset-copy-status.success { color: var(--success-color, #43a047); }
   .preset-copy-status.error { color: var(--error-color); }
@@ -98,20 +99,20 @@ export const presetLibraryStyles = css`
   .preset-fields.editable-block { grid-template-areas: none; }
   .preset-fields.editable-block > :is(label, details) { grid-area: auto; }
   .preset-fields.editable-block > .full-width { grid-column: 1 / -1; }
-  .preset-fields label, .preset-compatibility label { display: grid; gap: 6px; color: var(--secondary-text-color); font-size: 12px; min-width: 0; }
-  .preset-fields input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); color: var(--primary-text-color); font: inherit; font-size: 14px; }
+  .preset-fields label, .preset-compatibility label { display: grid; gap: 6px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; min-width: 0; }
+  .preset-fields input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); color: var(--primary-text-color); font: inherit; font-size: ${fontSize.body}; }
   .preset-fields input:focus { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .preset-fields .full-width { grid-column: 1 / -1; }
   .preset-editor details { border-top: 1px solid var(--divider-color); padding-top: 12px; }
-  .preset-editor summary { cursor: pointer; color: var(--primary-text-color); font-size: 13px; line-height: 1.5; padding: 4px 0; }
+  .preset-editor summary { cursor: pointer; color: var(--primary-text-color); font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; line-height: 1.5; padding: 4px 0; }
   .preset-editor details[open] summary { margin-bottom: 12px; }
-  .preset-editor p { margin: 0; color: var(--secondary-text-color); font-size: 12px; line-height: 1.5; }
+  .preset-editor p { margin: 0; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.5; }
   .preset-compatibility { display: grid; gap: 12px; }
   .preset-fields .select-wrap, .preset-check-controls .select-wrap { min-width: 0; width: 100%; margin-top: 0; }
-  .preset-fields select, .preset-check-controls select { box-sizing: border-box; min-width: 0; width: 100%; font-size: 14px; }
+  .preset-fields select, .preset-check-controls select { box-sizing: border-box; min-width: 0; width: 100%; font-size: ${fontSize.body}; }
   .preset-check-controls { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 8px; align-items: center; min-width: 0; }
   .preset-check-button { height: 38px; width: 38px; }
-  .preset-compatibility-result { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 8px; border: 1px solid var(--divider-color); border-radius: 8px; padding: 10px; min-width: 0; font-size: 12px; line-height: 1.4; }
+  .preset-compatibility-result { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 8px; border: 1px solid var(--divider-color); border-radius: 8px; padding: 10px; min-width: 0; font-size: ${fontSize.secondary}; line-height: 1.4; }
   .preset-compatibility-result ha-icon { --mdc-icon-size: 20px; }
   .preset-compatibility-result > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
   .preset-compatibility-result.success { color: var(--success-color, #43a047); background: color-mix(in srgb, var(--success-color, #43a047) 8%, var(--card-background-color)); border-color: color-mix(in srgb, var(--success-color, #43a047) 30%, var(--divider-color)); }
@@ -128,7 +129,7 @@ export const presetLibraryStyles = css`
   .preset-delete-control { display: inline-flex; align-items: center; justify-content: center; }
   .preset-delete-control > button:disabled { pointer-events: none; }
   .preset-list .section-heading { min-width: 0; }
-  .preset-list-empty { margin: 0; padding: 8px 2px; color: var(--secondary-text-color); font-size: 12px; line-height: 1.4; }
+  .preset-list-empty { margin: 0; padding: 8px 2px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.4; }
   .preset-list .section-label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
   @media (max-width: 760px) { .preset-library-layout { grid-template-columns: minmax(0, 1fr); } }
   @media (any-pointer: coarse) {

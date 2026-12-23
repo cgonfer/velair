@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](climate-profiles.md) · [Español
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.7 |
-| Ostatnia synchronizacja | 2026-12-03 |
+| Wersja odniesienia | 1.9.3-beta.16 |
+| Ostatnia synchronizacja | 2026-12-22 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -91,6 +91,8 @@ Harmonogram domyślny jawnie obejmuje strefę, także przy walidacji nakładania
 Dla stref obsługiwanych przez system zewnętrzny Profile i Tryby wybierają cały tydzień do opublikowania, zamiast bezpośrednio sterować `climate.*`. Harmonogram domyślny oznacza zwykły tydzień, a harmonogram Profilu — tydzień alternatywny; Pauza nie jest dostępna. Edytor uwzględnia także ograniczenia sterownika zewnętrznego. Błąd publikacji nie cofa wybranego Profilu i nie wpływa na lokalne strefy. Zobacz [systemy zewnętrzne](external-systems.pl.md).
 
 Zapisanie dnia Profilu jako szablonu zapisuje tylko szablon w backendzie, bez zmiany szkicu Profilu. Aby skopiować dzień do innych encji, wybierz docelowe termostaty w oknie klonowania dnia i potwierdź operację. Potwierdzenie podsumowuje wybrane cele i wskazuje strefy, które przejdą z harmonogramu domyślnego lub Pauzy na harmonogram Profilu. Klonowanie do innych termostatów obejmuje wybrane dni: jeden dzień, poniedziałek–piątek, sobotę–niedzielę lub cały tydzień. Potwierdzenie wymienia dni i strefy przechodzące na harmonogram Profilu. Zachowuje inne dni oraz układ celu i pozostaje częścią szkicu. Klonowanie między dniami jest dostępne tylko przy **Poszczególne dni**; edytory grup nie mają tego panelu ani skrótu zmiany układu, więc użyj zwykłego selektora. Harmonogramy domyślne i Profile kopiują ten sam zakres grupy do innych termostatów. Przed zmianą Velair sprawdza typ, tryb HVAC, limity temperatury i krok nastawy wszystkich celów oraz usuwa nieobsługiwane opcje. Jeśli blok utraci wszystkie opcje lub cel bądź tryb okaże się niezgodny, żaden szkic nie zostanie zmieniony. Zmiany trafiają do backendu dopiero po zapisaniu całego Profilu.
+
+Przy zapisie Velair sprawdza cały Profil. Jeśli termostat wymaga teraz co najmniej 16 stopni, a na sobotę i niedzielę w tym Profilu nadal ustawiono 14 stopni, popraw oba dni. Możesz zapisać poprawiony Profil, nawet jeśli w innym Profilu nadal ustawiono 14 stopni. Wybierz **Zobacz w diagnostyce**, aby znaleźć pozostałe bloki.
 
 Oś dnia działa tak samo jak w harmonogramach domyślnych i szablonach: bloki można przeciągać i zmieniać ich rozmiar. Blok ma godzinę rozpoczęcia, ale nie ma osobnej godziny zakończenia. Ostatni blok obowiązuje przez północ i puste dni aż do rozpoczęcia następnego. Odziedziczony fragment jest pokazany oddzielnie, wskazuje dzień źródłowy i nie można go tu edytować. Tymczasowe przełączenie z harmonogramu Profilu na harmonogram domyślny lub Pauzę zachowuje szkic tygodnia; powrót przywraca jego bloki. Zapisanie harmonogramu domyślnego lub Pauzy zachowuje jedynie wybrane zachowanie, bez ukrytego szkicu. Lista termostatów pokazuje przyjazne nazwy, a aktywny edytor także identyfikator encji. Metadane i harmonogramy zapisują się razem, w jednej operacji; przełączenie termostatu nie zapisuje częściowych zmian.
 
@@ -185,6 +187,28 @@ Dwa Tryby są wbudowane. Nie można zmienić ich nazw ani ich usunąć:
 
 - **Domyślny** dezaktywuje Profile i przywraca harmonogram domyślny każdej strefy.
 - **Ręczny** oznacza brak niestandardowego Trybu sterującego aktywnymi Profilami. Bezpośredni Profil zwykle go wybiera. To stan, nie działanie selektora Velair. Aby zakończyć ten stan, wybierz Default lub Tryb niestandardowy. Natywna encja HA zachowuje opcję Manual dla zgodności; wybór zachowuje Profile, odłączając Tryb niestandardowy.
+
+Selektor zachowuje `base_mode_id` i `base_mode_name` dla niestandardowego Trybu bazowego także wtedy, gdy wyjątek strefy powoduje wyświetlenie wartości **Ręczny**. W automatyzacjach używaj stałego identyfikatora, np. `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Zastąp identyfikator kluczem swojego Trybu. Zmiana nazwy dotyczy tylko wyświetlanego tekstu. Oba atrybuty są pomijane przy wyborze Domyślny, bezpośrednim wyborze profili lub jawnym wyborze Ręczny. Trzy dodatkowe atrybuty są dostępne na żywo. Puste listy i mapy są pomijane.
+
+| Atrybut | Znaczenie |
+| --- | --- |
+| `base_profile_ids` | Uporządkowane klucze profili bazowych, nawet gdy wyjątki zastępują wszystkie ich strefy. |
+| `effective_profile_ids` | Unikatowe klucze profili zarządzających po uwzględnieniu wyjątków co najmniej jedną strefą, również tych, które ją wstrzymują lub stosują jej domyślny harmonogram. |
+| `zone_profile_overrides` | Wyjątki według identyfikatora strefy lub grupy. Klucz profilu wybiera dany profil, `null` wybiera Domyślny, a brak wpisu oznacza dziedziczenie wyboru bazowego. |
+
+Gabinet używa profilu urlopowego, sypialnia ma jawnie wybraną opcję Domyślny, a pozostałe pokoje zachowują plan zimowy.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Przed odczytem sprawdź obecność klucza, aby odróżnić jawny wybór Domyślny od dziedziczenia. Dla pojedynczego termostatu, także w grupie, sprawdź `profile_override` w [czujniku sterowania strefą](zone-sensors.pl.md#zone-control-attributes).
+
+Recorder pomija te trzy kolekcje. Identyfikator i nazwa Trybu bazowego mogą być rejestrowane. Zmiany atrybutów na żywo mogą tworzyć wpisy w historii również w stanie Ręczny.
 
 Utwórz np. Away/Vacation/Home z jednym lub kilkoma Profilami. Nowy Tryb wymaga nazwy opcji Home Assistant i niepokrywającego się zestawu Profili. Po zapisaniu wybór aktywuje cały zestaw w jednej operacji. Nakładające się strefy są odrzucane, a nie rozstrzygane ukrytym priorytetem. Kilka Trybów może korzystać z jednego Profilu. Z nazw usuwa się skrajne spacje. Mają do 255 znaków, są unikatowe bez uwzględniania wielkości liter i nie mogą być nazwami wbudowanymi ani `unknown` lub `unavailable`.
 

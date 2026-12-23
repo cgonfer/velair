@@ -42,6 +42,17 @@ test("panel navigation and critical surfaces fit the viewport", action("panel.na
       const card = await openPanel(page, route);
       await assertFitsViewport(card, page);
       await expect(card.locator(".notice.error")).toHaveCount(0);
+      if (route === "/settings") {
+        const title = card.locator(".settings-zone-toolbar .section-label");
+        const name = card.locator(".settings-zone-title strong").first();
+        const summary = card.locator(".settings-zone-summary").first();
+        for (const label of [title, name]) {
+          await expect(label).toHaveCSS("font-size", "14px");
+          await expect(label).toHaveCSS("font-weight", "600");
+        }
+        await expect(summary).toHaveCSS("font-size", "12px");
+        await expect(summary).toHaveCSS("font-weight", "400");
+      }
     }
   });
 });
@@ -61,6 +72,14 @@ for (const [index, kind] of ["heat", "cool", "range"].entries()) {
       const expected = structuredClone((await api.call({ type: "velair/get_schedule" })).zones[entity].schedule.monday);
       expected[0][kind === "range" ? "target_temp_low" : "temperature"] = kind === "range" ? 19.5 : 21.5;
       const card = await test.step("schedule.open", () => openSchedule(page, entity));
+      if (kind === "range") {
+        const labels = card.locator(".editable-block").first().locator(".range-input-label");
+        await expect(labels).toHaveCount(2);
+        for (const label of await labels.all()) {
+          await expect(label).toHaveCSS("font-size", testInfo.project.name === "mobile" ? "8px" : "9px");
+          await expect(label).toHaveCSS("font-weight", "600");
+        }
+      }
       const target = card.locator(".editable-block input.temperature-input").first();
       await test.step("schedule.change-temperature", async () => {
         await useControl(target, testInfo);

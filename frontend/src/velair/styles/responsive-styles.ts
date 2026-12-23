@@ -1,4 +1,19 @@
 import { css } from "lit";
+import { fontSize } from "./typography";
+
+// Keep the meridiem, native picker and decimal range values visible in one row.
+const compactBlockFields = css`
+  .range-input-label { font-size: ${fontSize.rangeLabelNarrow}; }
+  .editable-block input[type="time"],
+  .editable-block .range-temperature-field input,
+  .editable-block select {
+    font-size: ${fontSize.secondary};
+  }
+  .editable-block input[type="time"]::-webkit-calendar-picker-indicator {
+    margin-inline: 0;
+    padding: 0;
+  }
+`;
 
 export const responsiveStyles = css`
   @media (max-width: 900px) {
@@ -146,6 +161,7 @@ export const responsiveStyles = css`
   }
 
   @container (max-width: 600px) {
+    ${compactBlockFields}
     .draft-list {
       background: transparent;
       border: 0;
@@ -176,7 +192,6 @@ export const responsiveStyles = css`
 
     .editable-block input[type="time"] {
       direction: ltr;
-      font-size: 12px;
       min-width: 0;
       padding-inline: 3px;
       width: 100%;
@@ -195,7 +210,6 @@ export const responsiveStyles = css`
     }
 
     .editable-block .range-temperature-field input {
-      font-size: 12px;
       padding-inline: 1px;
     }
 
@@ -206,7 +220,6 @@ export const responsiveStyles = css`
 
     .editable-block .target-action-field input {
       appearance: textfield;
-      font-size: 12px;
       padding-inline: 3px;
     }
 
@@ -214,10 +227,6 @@ export const responsiveStyles = css`
     .editable-block .target-action-field input::-webkit-outer-spin-button {
       appearance: none;
       margin: 0;
-    }
-
-    .range-input-label {
-      font-size: 8px;
     }
 
     .editable-block .icon-button,
@@ -277,6 +286,7 @@ export const responsiveStyles = css`
   }
 
   @media (max-width: 600px) {
+    ${compactBlockFields}
     .diagnostics-export-section,
     .portability-export-card {
       display: none;
@@ -374,7 +384,6 @@ export const responsiveStyles = css`
 
     .editable-block input[type="time"] {
       direction: ltr;
-      font-size: 12px;
       min-width: 0;
       padding-inline: 3px;
       width: 100%;
@@ -393,7 +402,6 @@ export const responsiveStyles = css`
     }
 
     .editable-block .range-temperature-field input {
-      font-size: 12px;
       padding-inline: 1px;
     }
 
@@ -404,7 +412,6 @@ export const responsiveStyles = css`
 
     .editable-block .target-action-field input {
       appearance: textfield;
-      font-size: 12px;
       padding-inline: 3px;
     }
 
@@ -412,10 +419,6 @@ export const responsiveStyles = css`
     .editable-block .target-action-field input::-webkit-outer-spin-button {
       appearance: none;
       margin: 0;
-    }
-
-    .range-input-label {
-      font-size: 8px;
     }
 
     .overview-status-heading {

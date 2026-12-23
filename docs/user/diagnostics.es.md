@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](diagnostics.md) · [Español](diagnostics.es
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.10 |
-| Última sincronización | 2026-11-04 |
+| Versión de referencia | 1.9.3-beta.16 |
+| Última sincronización | 2026-12-22 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -29,6 +29,10 @@ El panel muestra cada dato una sola vez, agrupado en **Estado y entrega**, **Con
 - Modo y Perfiles efectivos, intención calculada durante la ejecución, Refuerzos y pausas;
 - último objetivo de control aceptado por Home Assistant, error de entrega y estado de los reintentos, sujetos a un límite;
 - Room Assist, Preacondicionamiento adaptativo, Confort y sensores asociados explícitamente.
+
+Si un termostato comunica límites que dejan fuera una temperatura guardada, **Incidencias de planificación** muestra la zona, el horario Predeterminado o el Perfil, el día, la hora de inicio, la temperatura objetivo y el intervalo admitido. Los días que coinciden se agrupan en una fila. Un bloque con dos objetivos fuera de rango se cuenta una sola vez. Velair revisa los ajustes guardados, incluidos los Perfiles inactivos, y omite los dispositivos no disponibles y los límites sin confirmar. Las incidencias desaparecen cuando los cambios en los objetivos guardados o en los límites comunicados las resuelven.
+
+Selecciona **Editar planificación** para abrir el día afectado. Si la temperatura proviene de un preset compartido o de una plantilla vinculada por completo, elige **Editar preset** o **Editar plantilla**. Revisa los demás bloques vinculados antes de guardar. Si el enlace solo comparte las horas, modifica los ajustes climáticos en la planificación de destino.
 
 Las llamadas correctas a `velair.set_hvac_mode` aparecen como una orden manual aceptada que cambia únicamente el modo. Incluyen el modo HVAC seleccionado, sin inventar una temperatura.
 Los fallos de validación no sustituyen la evidencia aceptada anterior, y los fallos de entrega física no publican un evento de objetivo aplicado correctamente.

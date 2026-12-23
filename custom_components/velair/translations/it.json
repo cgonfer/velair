@@ -60,6 +60,16 @@
       "zone_active_target_temperature": {
         "name": "Temperatura obiettivo attiva di {zone}"
       },
+      "zone_schedule": {
+        "name": "Programmazione di {zone}",
+        "state": {
+          "set_temperature": "Imposta temperatura",
+          "set_hvac_mode": "Imposta modalità HVAC",
+          "set_climate_options": "Imposta opzioni di climatizzazione",
+          "turn_off": "Spegni",
+          "no_schedule": "Nessuna programmazione"
+        }
+      },
       "zone_environmental_condition": {
         "name": "Condizione ambientale di {zone}",
         "state": {

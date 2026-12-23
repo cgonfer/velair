@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](zone-sensors.md) · [Español](zone-sensors.es.m
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.9 |
-| Laatst gesynchroniseerd | 2026-12-08 |
+| Referentieversie | 1.9.3-beta.16 |
+| Laatst gesynchroniseerd | 2026-12-22 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -208,6 +208,7 @@ De sensor blijft beschikbaar bij een vereiste eenheidsmigratie, omdat besturings
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required` of defensieve terugval `unknown`. |
 | `schedule_source` | `default` voor Standaard, `profile` voor een effectief profielschema of `profile_pause` wanneer het profiel de zone pauzeert. |
 | `profile_id` / `profile_name` | Vaste ID en naam van het besturende profiel, indien van toepassing. |
+| `profile_override` | Waar bij een expliciete uitzondering voor een zone of groep, ook voor Standaard. Ontbreekt als de zone de basis overneemt. |
 | `mode_id` / `mode_name` | Vaste ID en naam van de gekozen eigen modus, indien van toepassing. |
 | `preset_key` / `preset_name` | Vaste sleutel en weergavenaam van de Velair-klimaatpreset die het huidige, lokaal geplande doel bepaalt, indien van toepassing. Deze attributen staan los van de ingebouwde `preset_mode` van de thermostaat. |
 | `manual_source` | Alleen bij `manual`: `explicit` voor rechtstreeks kiezen, `external_change` voor voorrang aan een gedetecteerde apparaatwijziging of defensieve terugval `other`. |
@@ -216,6 +217,8 @@ De sensor blijft beschikbaar bij een vereiste eenheidsmigratie, omdat besturings
 | `manual_policy` | Alleen bij `manual`: `until_next_block`, `for_duration`, `until_resumed` of defensieve terugval `unknown`. |
 
 Niet-toepasselijke optionele attributen ontbreken. Een `automatic`-entiteit heeft bijvoorbeeld geen `manual_source` of `manual_until`.
+
+`profile_override` kan worden vastgelegd en verschijnt bij elk lid van een groep met een uitzondering, ook bij keuze van hetzelfde profiel als de basis. Een expliciete keuze voor Standaard geeft de markering zonder `profile_id`. Controleer dit met `{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`. De moduskeuzelijst toont de ID’s van de basisprofielen en effectieve profielen en alle uitzonderingen live.
 
 Presetattributen zijn optioneel per kamer en blok. Bij rechtstreekse blokinstellingen ontbreken ze, ook als de temperatuur overeenkomt met die van een opgeslagen preset. Tijdens adaptieve voorconditionering verwijzen ze naar het toekomstige blok waarop Velair voorbereidt. Dat geldt ook als het doel vroeg is bereikt en de voorbereidingscontext actief blijft. Aanpassingen door Room Assist veranderen de preset niet. Een preset met de actie `Off` behoudt ook zijn identiteit.
 

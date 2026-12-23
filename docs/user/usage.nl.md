@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.15 |
-| Laatst gesynchroniseerd | 2026-12-21 |
+| Referentieversie | 1.9.3-beta.16 |
+| Laatst gesynchroniseerd | 2026-12-22 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -187,15 +187,16 @@ Velair maakt blijvende Home Assistant-entiteiten die de tijdelijke automatiserin
 - **Plannerstatus** beschrijft of Velair inactief, gepland, tijdelijk aangepast of gepauzeerd is. Attributen bevatten algemene modus en pauze-eindtijd. Komende gebeurtenissen en zoneaanpassingen blijven in hun eigen sensoren, om dubbele Recorder-geschiedenis te vermijden.
 - **Diagnosestatus** is een diagnostische enum-sensor met toestanden `ok`, `warning` en `error`. Compacte attributen bevatten plannerstatus, aantallen gezonde zones en zones met waarschuwingen of fouten, probleemaantallen en actieve probleemcodes. Dashboards en toestandstriggers kunnen de gezondheid zo gebruiken zonder onbewerkte fouttekst.
 - **Actieve doeltemperatuur** bestaat per zone. Ze toont de doeltemperatuur die Velair momenteel beheert, inclusief tijdelijke aanpassingen en vervroegd gestarte blokken. De eenheid volgt de klimaatentiteit. Bij een oorspronkelijk bereik is één sensorwaarde niet beschikbaar, omdat er niet één juiste temperatuur is; gebruik `target_temp_low` en `target_temp_high`.
+- **Zoneschema** volgt het weekschema tijdens pauzes, handmatige wijzigingen en tijdelijke aanpassingen. Gebruik [het huidige blok en de volgende wijziging](sensors.nl.md#zone-schedule) voor een dashboard of een aparte regelaar.
 - **Omgevingsconditie** bestaat per zone en biedt leesbare toestanden zoals comfortabel, koud, vochtig of warm en vochtig. Compacte attributen tonen gegevenskwaliteit en bronentiteiten, zonder de oorspronkelijke temperatuur- en vochtigheidsmetingen te kopiëren.
 - **Ventilatiemogelijkheid** bestaat per zone en beschrijft voorzichtig of buitenlucht de kamer naar de ingestelde comfortzone kan brengen. Ze opent geen ramen en bestuurt het apparaat niet.
 - **Luchtkwaliteit** bestaat per zone en houdt de afzonderlijke CO2-beoordeling bij: goed, verhoogd, slecht, niet beschikbaar of niet bewaakt.
 - **Tijdelijke aanpassing** toont of de zone geen aanpassing, een tijdelijke temperatuurinstelling of een zonepauze heeft.
-- **Bediening** bestaat per zone en toont of lokale regeling `automatic` is, een handmatige aanpassing actief is of een externe schemaprovider de fysieke uitvoering beheert. Attributen bieden de huidige planner-, profiel-, modus- en handmatige context.
+- **Bediening** bestaat per zone en toont of lokale regeling `automatic` is, een handmatige aanpassing actief is of een externe schemaprovider de fysieke uitvoering beheert. Attributen bieden de huidige planner-, profiel-, modus- en handmatige context. Een expliciete profieluitzondering voegt `profile_override: true` toe.
 - **Leveringsdiagnose** bestaat per zone als standaard uitgeschakelde diagnostische sensor. Ze toont de laatste uitvoeringsuitkomst en de laatste doelinstellingen waarvoor Home Assistant de volledige servicereeks heeft geaccepteerd, zonder onbewerkte fouttekst of uitspraak over het fysieke apparaat.
 - **Start voorconditionering** is een tijdstempelsensor met de berekende start van het volgende of actieve vervroegde blok. Attributen bevatten doeltijd, voorsprong, richting, modelbron, doeltemperatuur en HVAC-modus.
 - **Room Assist** toont de actuele uitvoeringstoestand en compacte doelcontext zonder de oorspronkelijke kamer- en apparaatmetingen te herhalen.
-- **Automatische planning** en **Modus** zijn bestuurbare entiteiten. Automatische planning uitschakelen stopt onbeperkt; inschakelen hervat het actieve schema. Een aangepaste modus selecteren activeert de gekoppelde profielen; **Standaard** wist de actieve combinatie. **Handmatig** betekent dat geen aangepaste modus die combinatie bepaalt; rechtstreekse activering komt doorgaans in die toestand. Velair toont deze toestand, maar biedt haar niet als actie. Gebruik `velair.pause` voor een tijdelijke pauze met duur.
+- **Automatische planning** en **Modus** zijn bestuurbare entiteiten. Automatische planning uitschakelen stopt onbeperkt; inschakelen hervat het actieve schema. Een aangepaste modus selecteren activeert de gekoppelde profielen; **Standaard** wist de actieve combinatie. **Handmatig** betekent dat geen aangepaste modus de volledige effectieve profielkeuze beschrijft. Bij zone-uitzonderingen blijft de basismodus beschikbaar in `base_mode_id` en `base_mode_name`. De live-attributen tonen ook de ID’s van de basisprofielen en effectieve profielen en eventuele uitzonderingen. Velair toont deze toestand, maar biedt haar niet als actie. Gebruik `velair.pause` voor een tijdelijke pauze met duur.
 
 Deze entiteiten hergebruiken backendmomentopnamen, ontvangen dispatcherupdates en peilen Home Assistant niet. Gebeurtenissen zijn geschikt om op overgangen te reageren; entiteiten om de huidige toestand te raadplegen. Room Assist kan de verzonden doeltemperatuur na de geaccepteerde regelwaarde aanpassen; gebruik de eigen **Room Assist**-sensor voor die correctiecontext. Zie [Sensorreferentie](sensors.nl.md) voor sensoren, attributen en voorbeelden en [Sensoren voor zonebediening en opdrachtuitvoering](zone-sensors.nl.md) voor diepere afspraken over regeling, comfort, ventilatie en uitvoering.
 
@@ -716,6 +717,13 @@ Er is geen keuze voor correctiebereik. Reparatie van een presetblok maakt een lo
 De configuratie blijft intact totdat beleid en correcties samen kunnen worden opgeslagen. Een gelijktijdige wijziging vereist een nieuwe controle. Opslagfouten laten de oude configuratie staan. Meldt een apparaat een opgeslagen modus niet meer, dan bewaart en meldt Velair die instelling in plaats van stil te wissen. Room Assist eindigt pas na geslaagd opslaan, zonder zijn oude doel te herstellen. Vervolgens past Velair het actuele nominale schemadoel toe; afleverfouten volgen normaal herstel. Een mislukte opslag bewaart de eerdere correctie en configuratie.
 
 Twee instelpunten voor Verwarmen, Koelen of Auto schakelen Room Assist en adaptieve voorconditionering niet in. Thermische bereikondersteuning blijft beperkt tot Verwarmen/koelen; Geplande terugkeer past het nominale doel bij aankomst toe.
+
+<a id="repairing-saved-temperatures"></a>
+## Opgeslagen temperaturen corrigeren
+
+Als het toegestane bereik verandert, kies dan **Bekijken in Diagnostiek** onder **Schema's**. Bij [Problemen met schema's](diagnostics.nl.md) zie je waar elke opgeslagen doeltemperatuur vandaan komt en welk bereik de thermostaat accepteert. Ook na het opslaan kan Velair nog aangeven hoeveel blokken elders aandacht nodig hebben.
+
+Pas bij een standaardschema de geselecteerde dag of groep dagen aan. Corrigeer bij een profiel alle betreffende blokken in dat profiel voordat je het opslaat. Gedeelde presets moeten geschikt zijn voor alle thermostaten die ze gebruiken. Externe regelaars ontvangen steeds een hele week. Daarom moet de volledige week geldig zijn voordat je het schema publiceert. Bij het opstarten slaat Velair lokale doeltemperaturen buiten het toegestane bereik over en stuurt ze niet door.
 
 <a id="timeline-editing"></a>
 ## De tijdlijn bewerken

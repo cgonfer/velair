@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const profileStyles = css`
   :host {
@@ -27,13 +28,13 @@ export const profileStyles = css`
 
   .profile-intro strong {
     color: var(--primary-text-color);
-    font-size: 14px;
+    font-size: ${fontSize.section};
     line-height: 1.25;
   }
 
   .profile-intro small {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     line-height: 1.35;
   }
 
@@ -96,7 +97,7 @@ export const profileStyles = css`
 
   .profile-library-tab-copy small {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     line-height: 1.35;
   }
 
@@ -106,8 +107,8 @@ export const profileStyles = css`
     border-radius: 10px;
     color: var(--secondary-text-color);
     display: inline-flex;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.semibold};
     justify-content: center;
     min-height: 24px;
     min-width: 24px;
@@ -121,7 +122,7 @@ export const profileStyles = css`
   .profile-item-copy span,
   .help {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
   }
 
   .profile-active-context {
@@ -157,13 +158,13 @@ export const profileStyles = css`
   }
 
   .active-setup-heading > span > strong {
-    font-size: 15px;
+    font-size: ${fontSize.section};
   }
 
   .active-setup-heading > span > small,
   .active-setup-group-heading small {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     line-height: 1.35;
   }
 
@@ -211,14 +212,14 @@ export const profileStyles = css`
   .active-setup-summary-copy > small,
   .active-setup-summary-label {
     color: var(--secondary-text-color);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: ${fontSize.compact};
+    font-weight: ${fontWeight.semibold};
     line-height: 1.2;
   }
 
   .active-setup-summary-copy > span {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     overflow-wrap: break-word;
     white-space: normal;
   }
@@ -239,7 +240,7 @@ export const profileStyles = css`
   .active-setup-no-profiles,
   .active-setup-empty {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
   }
 
   .active-setup-menu {
@@ -400,7 +401,7 @@ export const profileStyles = css`
 
   .active-setup-option-copy small {
     color: var(--secondary-text-color);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     line-height: 1.35;
     overflow-wrap: break-word;
     white-space: normal;
@@ -422,7 +423,7 @@ export const profileStyles = css`
     align-items: center;
     color: var(--secondary-text-color);
     display: inline-flex;
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     gap: 4px;
   }
 
@@ -467,7 +468,7 @@ export const profileStyles = css`
   .mode-field small,
   .mode-item small {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     line-height: 1.35;
   }
 
@@ -478,7 +479,7 @@ export const profileStyles = css`
     color: var(--secondary-text-color);
     display: flex;
     flex-wrap: wrap;
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     gap: 6px;
     padding: 9px 10px;
   }
@@ -620,8 +621,8 @@ export const profileStyles = css`
 
   .mode-field > span:first-child,
   .mode-name-field > label {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.semibold};
   }
 
   .mode-field input,
@@ -647,8 +648,8 @@ export const profileStyles = css`
   }
 
   .mode-profile-choices legend {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.semibold};
     margin-bottom: 8px;
     padding: 0;
   }
@@ -682,7 +683,7 @@ export const profileStyles = css`
 
   .mode-profile-choice code {
     color: var(--secondary-text-color);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -734,6 +735,13 @@ export const profileStyles = css`
   }
 
   .profile-item-copy strong,
+  .mode-item-main strong,
+  .active-setup-option-copy strong {
+    font-size: ${fontSize.section};
+    font-weight: ${fontWeight.semibold};
+  }
+
+  .profile-item-copy strong,
   .profile-item-copy code,
   .profile-item-copy span {
     overflow: visible;
@@ -745,7 +753,7 @@ export const profileStyles = css`
   .profile-item-copy code {
     color: var(--secondary-text-color);
     font-family: var(--code-font-family, monospace);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -766,7 +774,7 @@ export const profileStyles = css`
     border-radius: 6px;
     background: color-mix(in srgb, var(--profile-chip-accent) 12%, var(--card-background-color));
     color: var(--primary-text-color);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     line-height: 1.4;
     padding: 2px 6px;
   }
@@ -812,7 +820,7 @@ export const profileStyles = css`
 
   .profile-workspace-zone-copy small {
     color: var(--secondary-text-color);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     line-height: 1.25;
   }
 
@@ -881,8 +889,8 @@ export const profileStyles = css`
   }
 
   .profile-name-input-wrap input {
-    font-size: 18px;
-    font-weight: 600;
+    font-size: ${fontSize.section};
+    font-weight: ${fontWeight.semibold};
     min-width: 0;
   }
 
@@ -891,7 +899,7 @@ export const profileStyles = css`
     color: var(--secondary-text-color);
     display: flex;
     flex-wrap: wrap;
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     gap: 5px;
     padding-left: 28px;
   }
@@ -920,8 +928,8 @@ export const profileStyles = css`
   .profile-field-label,
   .profile-metadata-row > label {
     color: var(--primary-text-color);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.semibold};
   }
 
   .profile-readonly-value {
@@ -956,7 +964,7 @@ export const profileStyles = css`
 
   .profile-character-count {
     color: var(--secondary-text-color);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     justify-self: end;
   }
 
@@ -1096,12 +1104,12 @@ export const profileStyles = css`
   .profile-zone-identity span {
     color: var(--secondary-text-color);
     font-family: var(--code-font-family, monospace);
-    font-size: 10px;
+    font-size: ${fontSize.compact};
   }
 
   .profile-zone-identity .entity-name-context {
     font-family: inherit;
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;
@@ -1129,8 +1137,8 @@ export const profileStyles = css`
   .profile-zone-actions > span:first-child,
   .profile-pause-action > span:first-child {
     color: var(--primary-text-color);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.semibold};
   }
 
   .profile-week {
@@ -1206,7 +1214,7 @@ export const profileStyles = css`
 
   .profile-dialog-warning {
     color: var(--secondary-text-color);
-    font-size: 13px;
+    font-size: ${fontSize.action};
   }
 
   .profile-block-list {
@@ -1370,9 +1378,9 @@ export const profileStyles = css`
   .active-setup-exception-group ha-icon { --mdc-icon-size: 20px; color: var(--profile-accent, var(--secondary-text-color)); }
   .active-setup-no-profiles { display: grid; gap: 3px; min-width: 0; }
   .active-setup-exception-group strong, .active-setup-exception-group span { overflow-wrap: anywhere; white-space: normal; }
-  .active-setup-exception-group small, .active-setup-exception-group span { color: var(--secondary-text-color); font-size: 12px; }
+  .active-setup-exception-group small, .active-setup-exception-group span { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .active-setup-base-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; color: var(--secondary-text-color); }
-  .active-setup-base-meta small { font-size: 11px; font-weight: 600; }
+  .active-setup-base-meta small { font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; }
   .exception-zone-count {
     grid-column: 1 / -1; grid-row: 1; align-self: center;
     display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; background: transparent; border: 0;
@@ -1394,26 +1402,26 @@ export const profileStyles = css`
   .exception-detail-zones {
     max-height: 240px; overflow: auto; overflow-wrap: anywhere;
     margin: 0; padding: 0; list-style: none; color: var(--secondary-text-color);
-    font-size: 12px; line-height: 1.5;
+    font-size: ${fontSize.secondary}; line-height: 1.5;
   }
   .exception-detail-zones li { display: block; padding: 0; }
   @media (prefers-reduced-motion: reduce) {
     .exception-group-zones, .exception-zone-count .exception-count-chevron { transition: none; }
   }
   .active-setup-option { min-height: 44px; }
-  .active-setup-base-coverage { color: var(--secondary-text-color); font-size: 12px; }
+  .active-setup-base-coverage { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .active-setup-exception-list { overflow-anchor: none; }
   .base-coverage-visual { min-width: 0; display: grid; margin-top: 2px; overflow-anchor: none; }
   .base-coverage-bar { display: flex; gap: 1px; background: var(--divider-color); width: 100%; height: 6px; border-radius: 3px; overflow: hidden; }
   .base-coverage-segment { min-width: 0; }
-  .base-coverage-legend { display: grid; gap: 4px; color: var(--secondary-text-color); font-size: 12px; }
+  .base-coverage-legend { display: grid; gap: 4px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .base-coverage-legend-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px; align-items: center; min-width: 0; }
   .distribution-legend-name { overflow-wrap: anywhere; }
   .distribution-legend-count { justify-self: end; font-variant-numeric: tabular-nums; }
   .base-coverage-legend-item ha-icon { --mdc-icon-size: 14px; }
   .active-setup-summary-label { display: inline-flex; align-items: center; gap: 6px; color: var(--secondary-text-color); }
   .active-setup-summary-label ha-icon { --mdc-icon-size: 18px; }
-  .distribution-toggle { display: grid; grid-template-columns: minmax(0, 1fr) 14px; gap: 6px; align-items: center; width: 100%; min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: var(--primary-color); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+  .distribution-toggle { display: grid; grid-template-columns: minmax(0, 1fr) 14px; gap: 6px; align-items: center; width: 100%; min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: var(--primary-color); font: inherit; font-size: ${fontSize.secondary}; text-align: left; cursor: pointer; }
   .distribution-toggle > span { overflow-wrap: anywhere; }
   .distribution-toggle ha-icon { --mdc-icon-size: 14px; transition: transform 160ms ease; }
   .distribution-toggle[aria-expanded="true"] ha-icon { transform: rotate(180deg); }

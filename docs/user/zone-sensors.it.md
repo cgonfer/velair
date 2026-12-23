@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](zone-sensors.md) · [Español](zone-sensors.e
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.9 |
-| Ultima sincronizzazione | 2026-12-08 |
+| Versione di riferimento | 1.9.3-beta.16 |
+| Ultima sincronizzazione | 2026-12-22 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -206,6 +206,7 @@ Il sensore resta disponibile durante una migrazione obbligatoria dell’unità d
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required` o valore alternativo difensivo `unknown`. |
 | `schedule_source` | `default` per la programmazione Default della zona, `profile` per quella effettiva del profilo, oppure `profile_pause` quando il profilo effettivo mette in pausa la zona. |
 | `profile_id` / `profile_name` | ID stabile e nome visualizzato del profilo responsabile della zona, quando applicabile. |
+| `profile_override` | Vero per un’eccezione esplicita di zona o gruppo, incluso Predefinito. Assente se si eredita la base. |
 | `mode_id` / `mode_name` | ID stabile e nome visualizzato della modalità selezionata, quando si applica una modalità personalizzata. |
 | `preset_key` / `preset_name` | Chiave stabile e nome visualizzato del preset climatico Velair che determina l’obiettivo programmato locale corrente, quando si applica un preset. Sono indipendenti dal `preset_mode` nativo del termostato. |
 | `manual_source` | Presente solo in `manual`: `explicit` per una regolazione manuale scelta direttamente, `external_change` quando Velair ha ceduto il controllo a una modifica rilevata, oppure valore alternativo difensivo `other`. |
@@ -214,6 +215,8 @@ Il sensore resta disponibile durante una migrazione obbligatoria dell’unità d
 | `manual_policy` | Presente solo in `manual`: `until_next_block`, `for_duration`, `until_resumed` o valore alternativo difensivo `unknown`. |
 
 Gli attributi facoltativi sono omessi se non applicabili. Per esempio, un’entità `automatic` non ha `manual_source` o `manual_until`.
+
+`profile_override` è registrabile e appare per ogni membro del gruppo con eccezione anche quando si sceglie il profilo di base. La scelta esplicita di Predefinito include il flag senza `profile_id`. Verificalo con `{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`. Il selettore della modalità mostra in tempo reale gli ID dei profili di base ed effettivi e la mappa completa delle eccezioni.
 
 Gli attributi del preset sono facoltativi per stanza e per blocco. Un blocco con impostazioni proprie non ha questi attributi, anche se la sua temperatura coincide con quella di un preset salvato. Durante il precondizionamento adattivo identificano il blocco futuro in preparazione, anche se l’obiettivo viene raggiunto in anticipo e quel contesto di preparazione rimane attivo. Le correzioni di Room Assist non cambiano l’identità del preset. Anche un preset con azione `Off` mantiene la propria identità.
 

@@ -1,4 +1,5 @@
 import { css, html, nothing } from "lit";
+import { fontSize, fontWeight } from "../styles/typography";
 import { repeat } from "lit/directives/repeat.js";
 import type { MoreButtonDisplay, PanelShortcut } from "../domain/panel-navigation";
 import type { TranslationKey } from "../translations";
@@ -76,8 +77,8 @@ export const panelMenuAccessStyles = css`
     display: inline-flex;
     flex: 0 0 auto;
     font: inherit;
-    font-size: var(--ha-font-size-m);
-    font-weight: 600;
+    font-size: var(--ha-font-size-m, ${fontSize.body});
+    font-weight: ${fontWeight.semibold};
     gap: 6px;
     justify-content: center;
     line-height: 1.2;
@@ -161,8 +162,8 @@ export const panelTabBarStyles = css`
     box-sizing: border-box;
     color: var(--secondary-text-color);
     flex: 0 0 auto;
-    font-size: var(--ha-font-size-m);
-    font-weight: 700;
+    font-size: var(--ha-font-size-m, ${fontSize.body});
+    font-weight: ${fontWeight.semibold};
   }
 
   ha-tab-group-tab::part(base) {

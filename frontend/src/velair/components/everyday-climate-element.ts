@@ -963,8 +963,6 @@ export class VelairEverydayClimate extends LitElement {
     const toMinutes = (index: number) => Math.min(max, first + index * step);
     const regular = Math.max(0, Math.min(last - 1, Math.round((draft.sliderMinutes - first) / step)));
     const sliderValue = Math.abs(max - draft.sliderMinutes) <= Math.abs(toMinutes(regular) - draft.sliderMinutes) ? last : regular;
-    const hoursShort = host._t("everydayDurationHoursShort");
-    const minutesShort = host._t("everydayDurationMinutesShort");
     const formatDuration = (total: number) => this.boostDurationLabel(host, total);
     const setDuration = (duration: EverydayQuickBoostDuration) => {
       if (!this.quickBoost || this.boostSession?.sending) return;
@@ -995,16 +993,18 @@ export class VelairEverydayClimate extends LitElement {
         if (this.shadowRoot?.activeElement === input) input.select();
       });
     };
-    const durationInput = (unit: EverydayDurationUnit, label: string, shortLabel: string) => html`<label>
+    const durationInput = (unit: EverydayDurationUnit, label: string) => html`<label>
       <input type="text" inputmode="numeric" name=${`quick-boost-${unit}`}
         enterkeyhint=${unit === "hours" ? "next" : "done"} maxlength=${unit === "hours" ? 3 : 2}
         .value=${live(draft.duration[unit])} aria-label=${label} aria-invalid=${String(showError)}
         aria-describedby=${showError ? "quick-boost-duration-error" : nothing} ?disabled=${c.busy || !max}
         @focus=${selectDurationText} @click=${selectDurationText}
         @input=${(event: Event) => setPart(unit, (event.currentTarget as HTMLInputElement).value)}
-        @blur=${(event: FocusEvent) => { if (!(event.currentTarget as HTMLInputElement).value) setPart(unit, "0"); }}
+        @blur=${(event: FocusEvent) => {
+          const value = (event.currentTarget as HTMLInputElement).value || "0";
+          setPart(unit, unit === "minutes" && /^\d$/.test(value) ? `0${value}` : value);
+        }}
         @keydown=${(event: KeyboardEvent) => durationKeydown(event, unit)}>
-      <span aria-hidden="true">${shortLabel}</span>
     </label>`;
     const pointerDown = (event: PointerEvent) => {
       const session = this.boostSession;
@@ -1024,8 +1024,9 @@ export class VelairEverydayClimate extends LitElement {
         <strong id="quick-boost-title"><ha-icon icon="mdi:lightning-bolt" aria-hidden="true"></ha-icon>${host._t("everydayQuickBoost")}</strong>
         ${draft.indefinite ? html`<span class="quick-boost-indefinite">${host._t("quickBoostIndefinite")}</span>` : html`
         <div class="quick-boost-duration" role="group" aria-label=${host._t("everydayQuickBoostDuration")} ?data-invalid=${showError}>
-          ${durationInput("hours", host._t("everydayDurationHours"), hoursShort)}
-          ${durationInput("minutes", host._t("everydayDurationMinutes"), minutesShort)}
+          ${durationInput("hours", host._t("everydayDurationHours"))}
+          <span aria-hidden="true">:</span>
+          ${durationInput("minutes", host._t("everydayDurationMinutes"))}
         </div>`}
       </div>
       ${this.canHold(c) ? renderQuickBoostSlider(host, {

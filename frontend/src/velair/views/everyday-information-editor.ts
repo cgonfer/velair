@@ -1,3 +1,4 @@
+import { fontSize, fontWeight } from "../styles/typography";
 import { css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { climateCardModeIcon } from "../domain/climate-card";
@@ -258,8 +259,8 @@ export const informationEditorStyles = css`
     border-radius: 10px;
     padding: 4px 9px;
     font: inherit;
-    font-size: 14px;
-    font-weight: 550;
+    font-size: ${fontSize.body};
+    font-weight: ${fontWeight.medium};
     overflow-wrap: anywhere;
     --mdc-icon-size: 17px;
   }
@@ -296,7 +297,7 @@ export const informationEditorStyles = css`
   .information-tile[data-item="override"] {
     --tone: color-mix(in srgb, var(--warning-color, #d29d30) 62%, var(--primary-text-color));
     color: var(--tone);
-    font-size: 13px;
+    font-size: ${fontSize.action};
     padding-inline: 12px;
   }
   .information-tile:is([data-item="room_assist"], [data-item="preconditioning"],
@@ -314,7 +315,7 @@ export const informationEditorStyles = css`
     background: color-mix(in srgb, var(--primary-color) 6%, transparent);
     border-radius: 8px;
   }
-  .information-selection { color: var(--primary-text-color); font-weight: 500; font-size: 13px; }
+  .information-selection { color: var(--primary-text-color); font-weight: ${fontWeight.medium}; font-size: ${fontSize.action}; }
   .information-matrix .icon-button {
     flex: none;
     width: 44px;
@@ -337,12 +338,13 @@ export const informationEditorStyles = css`
     max-width: 100%;
     gap: 5px;
     font: inherit;
-    font-size: 12px;
+    font-size: ${fontSize.action};
+    font-weight: ${fontWeight.medium};
     overflow-wrap: anywhere;
   }
   .information-actions { margin-block: -6px; }
   .information-actions button {
-    font-size: 13px;
+    font-size: ${fontSize.action};
     color: var(--primary-color);
     cursor: pointer;
   }

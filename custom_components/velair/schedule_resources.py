@@ -202,11 +202,12 @@ def resolve_week(data: dict, zone: dict) -> dict:
     return {day: materialize_day(data, zone, day) for day in WEEKDAYS}
 
 
-def resolution_metadata(data: dict, zone: dict, resolved: dict) -> dict:
+def resolution_metadata(data: dict, zone: dict, resolved: dict, *, requested=None) -> dict:
     """Describe origins and destination adaptations without storing derived data."""
-    requested = resolve_week(data, zone)
+    if requested is None:
+        requested = resolve_week(data, zone)
     metadata = {}
-    for day in WEEKDAYS:
+    for day in resolved:
         raw_blocks = materialize_day(data, zone, day, resolve_presets=False)
         link = zone.get("template_links", {}).get(day)
         slots = {}

@@ -97,9 +97,14 @@ jobs:
           visual = os.environ['QUALITY_VISUAL']
           args += ['--visual', visual]
           if os.environ['QUALITY_ARCHIVE'] == 'true':
-              archives = list(source.glob('velair-custom-component-*.zip'))
-              if len(archives) != 1: raise SystemExit('Expected one component ZIP')
-              args += ['--archive', str(archives[0])]
+              # Recovery checks out the original tag, including its HACS manifest.
+              legacy = json.loads(pathlib.Path('hacs.json').read_text()) == {'name': 'Velair'}
+              if legacy:
+                  archive, = source.glob('velair-custom-component-*.zip')
+              else:
+                  archive = source / 'velair.zip'
+                  if not archive.is_file(): raise SystemExit('Missing velair.zip')
+              args += ['--archive', str(archive)]
           else:
               args += ['--component', str(source)]
           if os.environ['QUALITY_IMAGE']: args += ['--image', os.environ['QUALITY_IMAGE']]
@@ -121,8 +126,9 @@ jobs:
                   if subprocess.call(['git', 'merge-base', '--is-ancestor', old, os.environ['QUALITY_TESTED_SHA']]) == 0:
                       previous = candidate; os.environ['QUALITY_BASE_SHA'] = old; break
               if previous:
-                  name = 'velair-custom-component-' + previous['tag_name'][1:] + '.zip'
-                  asset = next((a for a in previous['assets'] if a['name'] == name), None)
+                  assets = {a['name']: a for a in previous['assets']}
+                  previous_name = 'velair-custom-component-' + previous['tag_name'][1:] + '.zip'
+                  asset = assets.get('velair.zip') or assets.get(previous_name)
                   if asset and asset['size'] <= 100_000_000:
                       url = asset['browser_download_url']
                       if not url.startswith(f'https://github.com/{repo}/releases/download/'): raise SystemExit('Invalid baseline asset origin')

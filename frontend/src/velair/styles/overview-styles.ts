@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 import { plannedReturnDepartureStatusStyles } from "../views/planned-return-departure-status";
 
 export const overviewStyles = css`
@@ -14,7 +15,7 @@ ${plannedReturnDepartureStatusStyles}
 .overview-return-open > span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .overview-return-open:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; border-radius: 4px; }
 .overview-return-counts { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; min-width: 0; margin-inline-start: 34px; }
-.overview-return-count { position: relative; display: inline-flex; align-items: center; min-height: 32px; gap: 6px; font-size: 12px; line-height: 18px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--card-background-color) 80%, #000); }
+.overview-return-count { position: relative; display: inline-flex; align-items: center; min-height: 32px; gap: 6px; font-size: ${fontSize.secondary}; line-height: 18px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--card-background-color) 80%, #000); }
 .overview-return-count > span[aria-hidden] { display: inline-flex; align-items: center; height: 32px; }
 .overview-return-count-value { padding: 0; }
 .overview-return-count .inline-help-overlay-wrapper { position: absolute; inset: 0; margin: 0; }
@@ -47,21 +48,21 @@ ${plannedReturnDepartureStatusStyles}
 .overview-return-timeline-help .inline-help-overlay { border-radius: 4px; }
 .overview-return-endpoints > span, .overview-return-modes > span { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; flex: 0 1 auto; }
 .overview-return-endpoints > span:last-child, .overview-return-modes > span:last-child { justify-content: flex-end; text-align: end; }
-.overview-return-endpoints { font-weight: 600; font-size: 14px; }
-.overview-return-modes { font-size: 12px; color: var(--secondary-text-color); }
+.overview-return-endpoints { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.body}; }
+.overview-return-modes { font-size: ${fontSize.secondary}; color: var(--secondary-text-color); }
 .overview-return-timeline ha-icon { flex-shrink: 0; --mdc-icon-size: 18px; }
 .overview-planned-return-summary small { color: var(--secondary-text-color); line-height: 1.5; }
 .overview-planned-return-summary ha-icon { --mdc-icon-size: 20px; color: inherit; }
 .overview-return-open > ha-icon, .overview-planned-return-signal ha-icon { --mdc-icon-size: 20px; color: var(--purple-color, #9c6ade); }
-.overview-planned-return-signal, .overview-planned-return-forecast { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
+.overview-planned-return-signal, .overview-planned-return-forecast { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; font-size: ${fontSize.secondary}; line-height: 1.5; }
 .overview-planned-return-signal { color: var(--primary-text-color); }
 .overview-planned-return-forecast { color: var(--secondary-text-color); }
 .overview-planned-return-forecast ha-icon { --mdc-icon-size: 16px; }
 .overview-zone-return { --overview-return-accent: #65468b; position: relative; box-sizing: border-box; flex: 0 1 auto; max-width: 100%; height: 28px; padding: 0 9px 0 0; border: 1px solid var(--overview-return-accent); border-radius: 8px; background: var(--secondary-background-color); color: var(--primary-text-color); cursor: help; }
 .overview-zone-return-label { display: inline-flex; align-items: center; align-self: stretch; gap: 7px; min-width: 0; max-width: 100%; }
 .overview-zone-return-accent { display: inline-flex; align-items: center; align-self: stretch; gap: 5px; padding: 4px 8px; background: var(--overview-return-accent); color: white; border-radius: 7px 0 0 7px; flex: 0 0 auto; }
-.overview-zone-return-accent small { font-size: 10px; font-weight: 600; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
-.overview-zone-return-value { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-zone-return-accent small { font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
+.overview-zone-return-value { font-size: ${fontSize.secondary}; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overview-zone-return .overview-zone-return-accent ha-icon { --mdc-icon-size: 17px; flex: 0 0 17px; width: 17px; height: 17px; color: inherit; }
 .overview-zone-return .inline-help-tooltip:not(.visible) { display: none; }
 .overview-summary {
@@ -103,7 +104,7 @@ ${plannedReturnDepartureStatusStyles}
 }
 
 .overview-scheduler-state strong {
-  font-size: 18px;
+  font-size: ${fontSize.metric};
   line-height: 1.2;
 }
 
@@ -133,7 +134,7 @@ ${plannedReturnDepartureStatusStyles}
 
 .overview-scheduler-detail {
   color: var(--secondary-text-color);
-  font-size: 13px;
+  font-size: ${fontSize.secondary};
   grid-column: 1 / -1;
   min-width: 0;
   overflow: hidden;
@@ -182,7 +183,7 @@ ${plannedReturnDepartureStatusStyles}
   box-sizing: border-box;
   color: var(--primary-text-color);
   font: inherit;
-  font-size: 14px;
+  font-size: ${fontSize.body};
   height: 100%;
   margin-top: 0;
   min-width: 0;
@@ -199,7 +200,7 @@ ${plannedReturnDepartureStatusStyles}
   align-items: center;
   color: var(--secondary-text-color);
   display: inline-flex;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   justify-content: center;
 }
 
@@ -272,7 +273,7 @@ ${plannedReturnDepartureStatusStyles}
 
 .overview-muted {
   color: var(--secondary-text-color);
-  font-size: 13px;
+  font-size: ${fontSize.secondary};
 }
 
 .overview-empty-state {
@@ -296,8 +297,8 @@ ${plannedReturnDepartureStatusStyles}
 }
 
 .overview-climate-name {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: ${fontSize.section};
+  font-weight: ${fontWeight.semibold};
   line-height: 1.2;
 }
 
@@ -378,7 +379,7 @@ ${plannedReturnDepartureStatusStyles}
 
 .overview-timeline-axis {
   color: var(--secondary-text-color);
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   position: relative;
 }
 
@@ -416,8 +417,8 @@ ${plannedReturnDepartureStatusStyles}
   border: 1px solid color-mix(in srgb, var(--primary-color) 58%, var(--divider-color));
   border-radius: 999px;
   color: var(--primary-text-color);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: ${fontSize.chart};
+  font-weight: ${fontWeight.semibold};
   left: clamp(26px, var(--overview-now-left), calc(100% - 26px));
   line-height: 1;
   padding: 2px 5px;
@@ -486,7 +487,7 @@ ${plannedReturnDepartureStatusStyles}
 }
 
 .overview-climate-identity { display: grid; align-content: center; gap: 2px; min-width: 0; }
-.overview-group-subtitle { color: var(--secondary-text-color); font-size: 12px; font-weight: 400; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-group-subtitle { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; font-weight: ${fontWeight.regular}; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overview-timeline-name .overview-climate-identity { flex: 1; }
 .overview-timeline-name .overview-climate-name { display: block; line-height: 1.2; }
 
@@ -658,11 +659,11 @@ ${plannedReturnDepartureStatusStyles}
 }
 
 .overview-timeline-block-main > span {
-  font-size: 11px;
+  font-size: ${fontSize.compact};
 }
 
 .overview-timeline-block-main > small {
-  font-size: 10px;
+  font-size: ${fontSize.chart};
 }
 
 .overview-timeline-block.compact .overview-timeline-block-main > small,
@@ -676,7 +677,7 @@ ${plannedReturnDepartureStatusStyles}
   flex-wrap: wrap;
   align-content: start;
   height: 1.15em;
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   line-height: 1.15;
 }
 
@@ -766,7 +767,7 @@ ${plannedReturnDepartureStatusStyles}
 
 .overview-timeline-tap-detail span {
   flex: 1 1 auto;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   min-width: 0;
 }
 
@@ -800,7 +801,7 @@ ${plannedReturnDepartureStatusStyles}
   bottom: 0;
   color: var(--secondary-text-color);
   display: flex;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   left: 10px;
   padding: 0 10px;
   position: absolute;
@@ -830,37 +831,37 @@ ${plannedReturnDepartureStatusStyles}
 .overview-zone-profile { align-items: center; background: var(--secondary-background-color); border: 1px solid var(--overview-profile-accent, var(--primary-color)); border-radius: 8px; box-sizing: border-box; display: inline-flex; flex: 0 1 auto; gap: 7px; max-width: 100%; min-height: 28px; min-width: 0; overflow: hidden; padding: 0 9px 0 0; }
 .overview-zone-profile-accent { align-items: center; align-self: stretch; background: var(--overview-profile-accent, var(--primary-color)); color: white; display: inline-flex; flex: 0 0 auto; gap: 5px; justify-content: center; padding: 4px 8px; }
 .overview-zone-profile ha-icon { --mdc-icon-size: 17px; align-items: center; display: inline-flex; justify-content: center; line-height: 1; }
-.overview-zone-profile small { color: inherit; font-size: 10px; font-weight: 600; letter-spacing: .02em; line-height: 1; }
-.overview-zone-profile strong { color: var(--primary-text-color); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-zone-profile small { color: inherit; font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; letter-spacing: .02em; line-height: 1; }
+.overview-zone-profile strong { color: var(--primary-text-color); font-size: ${fontSize.secondary}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overview-zone-card-heading { align-items: start; display: grid; gap: 12px; grid-template-columns: minmax(150px, .75fr) minmax(0, 1.5fr) minmax(160px, 220px); min-width: 0; }
 .overview-zone-card-name { display: grid; gap: 2px; min-width: 0; }
 .overview-zone-card-name strong, .overview-zone-card-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.overview-zone-card-name span { color: var(--secondary-text-color); font-size: 11px; }
-.overview-zone-card-name .entity-name-context { font-size: 12px; overflow: visible; white-space: normal; }
+.overview-zone-card-name span { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
+.overview-zone-card-name .entity-name-context { font-size: ${fontSize.secondary}; overflow: visible; white-space: normal; }
 .overview-zone-activity { align-items: center; align-self: start; box-sizing: border-box; display: grid; gap: 8px; grid-column: 3; grid-template-columns: minmax(0, max-content) 38px; justify-self: end; max-width: 220px; min-width: 0; width: fit-content; }
 .overview-manual-control { align-items: center; display: grid; gap: 4px; grid-column: 2; justify-self: start; min-width: 0; }
 .manual-control-segmented { background: var(--secondary-background-color); border: 1px solid color-mix(in srgb, var(--primary-text-color) 24%, var(--divider-color)); border-radius: 8px; display: grid; grid-template-columns: repeat(2, max-content); max-width: 100%; min-width: 0; overflow: hidden; width: fit-content; }
-.manual-control-segmented button { align-items: center; background: transparent; border: 0; border-radius: 0; box-sizing: border-box; color: var(--secondary-text-color); cursor: pointer; display: inline-flex; font: inherit; font-size: 11px; gap: 4px; justify-content: center; line-height: 1; min-height: 26px; min-width: 0; padding: 3px 7px; transition: background-color 120ms ease, color 120ms ease, filter 120ms ease; white-space: nowrap; }
+.manual-control-segmented button { align-items: center; background: transparent; border: 0; border-radius: 0; box-sizing: border-box; color: var(--secondary-text-color); cursor: pointer; display: inline-flex; font: inherit; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; gap: 4px; justify-content: center; line-height: 1; min-height: 26px; min-width: 0; padding: 3px 7px; transition: background-color 120ms ease, color 120ms ease, filter 120ms ease; white-space: nowrap; }
 .manual-control-segmented button ha-icon { --mdc-icon-size: 13px; color: currentColor; flex: 0 0 auto; width: 13px; height: 13px; }
 .manual-control-segmented button + button { border-inline-start: 1px solid color-mix(in srgb, var(--primary-text-color) 20%, var(--divider-color)); }
 .manual-control-segmented button:not([aria-pressed="true"]):not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--primary-color) 18%, var(--secondary-background-color)); color: var(--primary-text-color); }
-.manual-control-segmented button[aria-pressed="true"] { background: var(--primary-color); color: var(--text-primary-color, var(--card-background-color)); font-weight: 600; }
+.manual-control-segmented button[aria-pressed="true"] { background: var(--primary-color); color: var(--text-primary-color, var(--card-background-color)); font-weight: ${fontWeight.semibold}; }
 .manual-control-segmented button[aria-pressed="true"]:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--primary-color) 88%, var(--primary-text-color)); }
 .manual-control-segmented button:active:not([aria-disabled="true"]) { filter: brightness(.92); }
 .manual-control-segmented button[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
 .manual-control-segmented button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; position: relative; z-index: 1; }
 .manual-control-segmented button[aria-pressed="true"]:focus-visible { outline-color: var(--text-primary-color, var(--card-background-color)); }
-.manual-control-detail, .manual-control-reason { color: var(--secondary-text-color); font-size: 11px; line-height: 1.35; }
+.manual-control-detail, .manual-control-reason { color: var(--secondary-text-color); font-size: ${fontSize.compact}; line-height: 1.35; }
 .overview-zone-activity-copy { display: grid; gap: 1px; min-width: 0; text-align: end; }
 .overview-zone-activity-copy strong, .overview-zone-activity-copy small { overflow-wrap: anywhere; white-space: normal; }
-.overview-zone-activity-summary { display: grid; font-size: 12px; gap: 2px; grid-template-columns: minmax(0, 1fr); line-height: 1.3; min-width: 0; }
+.overview-zone-activity-summary { display: grid; font-size: ${fontSize.secondary}; gap: 2px; grid-template-columns: minmax(0, 1fr); line-height: 1.3; min-width: 0; }
 .overview-zone-activity-summary.stacked { grid-template-columns: minmax(0, 1fr); }
 .overview-zone-activity-separator { display: none; }
 .overview-zone-activity-summary.stacked .overview-zone-activity-context { grid-column: 1 / -1; }
-.overview-zone-activity-summary strong { color: var(--primary-text-color); font-size: 13px; font-weight: 600; line-height: inherit; }
+.overview-zone-activity-summary strong { color: var(--primary-text-color); font-size: ${fontSize.action}; font-weight: ${fontWeight.semibold}; line-height: inherit; }
 .overview-zone-activity-context,
-.overview-zone-activity-separator { color: var(--secondary-text-color); font-size: 12px; line-height: inherit; }
-.overview-zone-activity-detail { color: var(--secondary-text-color); font-size: 11px; line-height: 1.25; }
+.overview-zone-activity-separator { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: inherit; }
+.overview-zone-activity-detail { color: var(--secondary-text-color); font-size: ${fontSize.compact}; line-height: 1.25; }
 .overview-zone-activity-icon { align-items: center; background: color-mix(in srgb, var(--primary-color) 10%, transparent); border-radius: 9px; color: var(--primary-color); display: inline-flex; height: 38px; justify-content: center; width: 38px; }
 .overview-zone-activity-icon ha-icon { --mdc-icon-size: 21px; }
 .overview-zone-activity.state-boost .overview-zone-activity-icon { background: color-mix(in srgb, var(--warning-color, #f9a825) 12%, transparent); color: var(--warning-color, #f9a825); }
@@ -874,12 +875,12 @@ ${plannedReturnDepartureStatusStyles}
 .overview-zone-activity.action-idle .overview-zone-activity-icon,
 .overview-zone-activity.action-off .overview-zone-activity-icon { background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); color: var(--secondary-text-color); }
 .overview-zone-activity[data-equipment-tone] .overview-zone-activity-icon { background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); color: var(--secondary-text-color); }
-.overview-zone-activity-timing { color: var(--primary-text-color); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.overview-zone-activity-timing { color: var(--primary-text-color); font-size: ${fontSize.compact}; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .overview-zone-signal.overview-external-signal { --overview-external-accent: var(--info-color, #039be5); --overview-external-state-color: var(--info-color, #039be5); background: var(--secondary-background-color); border-color: var(--overview-external-accent); box-sizing: border-box; flex: 0 1 auto; gap: 7px; max-width: 100%; min-height: 28px; min-width: 0; overflow: hidden; padding: 0 8px 0 0; }
 .overview-external-signal-accent { align-items: center; align-self: stretch; background: var(--overview-external-accent); color: white; display: inline-flex; flex: 0 1 auto; gap: 5px; justify-content: center; min-width: 0; padding: 4px 8px; }
-.overview-external-signal .overview-external-signal-accent small { align-items: center; align-self: center; color: inherit; display: inline-flex; font-size: 10px; font-weight: 600; height: 20px; letter-spacing: .02em; line-height: 1; overflow: hidden; text-overflow: ellipsis; }
+.overview-external-signal .overview-external-signal-accent small { align-items: center; align-self: center; color: inherit; display: inline-flex; font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; height: 20px; letter-spacing: .02em; line-height: 1; overflow: hidden; text-overflow: ellipsis; }
 .overview-external-signal .overview-external-signal-accent ha-icon { --mdc-icon-size: 17px; color: inherit; flex: 0 0 20px; height: 20px; transform: none; width: 20px; }
-.overview-external-signal > strong { color: var(--primary-text-color); flex: 0 1 auto; font-size: 12px; line-height: 1.3; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.overview-external-signal > strong { color: var(--primary-text-color); flex: 0 1 auto; font-size: ${fontSize.secondary}; line-height: 1.3; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .overview-external-state { align-items: center; background: color-mix(in srgb, var(--overview-external-state-color) 12%, transparent); border: 1px solid color-mix(in srgb, var(--overview-external-state-color) 34%, transparent); border-radius: 50%; box-sizing: border-box; color: var(--overview-external-state-color); display: inline-flex; flex: 0 0 20px; height: 20px; justify-content: center; line-height: 0; width: 20px; }
 .overview-external-state ha-icon { --mdc-icon-size: 13px; color: inherit; flex: 0 0 13px; height: 13px; transform: none; width: 13px; }
 .overview-external-signal .inline-help-wrapper { flex: 0 0 auto; overflow: visible; }
@@ -892,18 +893,18 @@ ${plannedReturnDepartureStatusStyles}
 .overview-zone-metrics { display: flex; flex-wrap: wrap; gap: 6px; }
 .overview-zone-metric { border-right: 1px solid var(--divider-color); display: grid; gap: 2px; min-width: 66px; padding: 1px 12px 1px 2px; }
 .overview-zone-metric:last-child { border-right: 0; padding-right: 2px; }
-.overview-zone-metric small { color: var(--secondary-text-color); font-size: 11px; text-transform: uppercase; }
-.overview-zone-metric strong, .overview-zone-metric .preset-goal { font-size: 18px; }
+.overview-zone-metric small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; text-transform: uppercase; }
+.overview-zone-metric strong, .overview-zone-metric .preset-goal { font-size: ${fontSize.metric}; }
 .overview-assist-flow { align-items: stretch; display: flex; flex-wrap: wrap; gap: 6px; }
 .overview-assist-group { border-right: 1px solid var(--divider-color); display: grid; gap: 5px; padding: 1px 14px 1px 2px; }
-.overview-assist-group > small, .overview-assist-offset small { color: var(--secondary-text-color); font-size: 10px; text-transform: uppercase; }
+.overview-assist-group > small, .overview-assist-offset small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; text-transform: uppercase; }
 .overview-assist-group > div { display: flex; gap: 14px; }
 .overview-assist-metric, .overview-assist-offset { display: grid; gap: 2px; }
 .overview-assist-offset { align-content: end; border-right: 1px solid var(--divider-color); padding: 1px 14px 1px 2px; }
 .overview-assist-flow > :last-child { border-right: 0; padding-right: 2px; }
-.overview-assist-metric small { color: var(--secondary-text-color); font-size: 10px; text-transform: uppercase; }
-.overview-assist-metric strong, .overview-assist-metric .preset-goal { font-size: 15px; }
-.overview-assist-offset strong { font-size: 15px; }
+.overview-assist-metric small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; text-transform: uppercase; }
+.overview-assist-metric strong, .overview-assist-metric .preset-goal { font-size: ${fontSize.heading}; }
+.overview-assist-offset strong { font-size: ${fontSize.heading}; }
 .overview-zone-signals { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; grid-row: 2; min-width: 0; overflow: visible; white-space: normal; }
 .overview-zone-signals:empty { display: none; }
 .overview-zone-signal {
@@ -918,8 +919,8 @@ ${plannedReturnDepartureStatusStyles}
   white-space: nowrap;
 }
 .overview-zone-signal > span { align-items: baseline; display: flex; gap: 3px; line-height: 1.3; min-width: 0; }
-.overview-zone-signal small { color: var(--secondary-text-color); font-size: 12px; line-height: inherit; }
-.overview-zone-signal strong { font-size: 12px; line-height: inherit; overflow: hidden; text-overflow: ellipsis; }
+.overview-zone-signal small { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: inherit; }
+.overview-zone-signal strong { font-size: ${fontSize.secondary}; line-height: inherit; overflow: hidden; text-overflow: ellipsis; }
 .overview-zone-signal ha-icon {
   --mdc-icon-size: 16px;
   align-items: center;
@@ -968,9 +969,9 @@ ${plannedReturnDepartureStatusStyles}
   border-color: color-mix(in srgb, var(--error-color, #d93025) 45%, var(--divider-color));
 }
 .overview-zone-signal.error ha-icon { color: var(--error-color, #d93025); }
-.overview-zone-signals :is(.overview-zone-profile, .overview-zone-return, .overview-zone-signal) { font-family: inherit; font-size: 12px; line-height: 1.2; }
-.overview-zone-signals :is(.overview-zone-profile, .overview-zone-return, .overview-zone-signal) strong { font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; }
-.overview-zone-signals :is(.overview-zone-profile-accent, .overview-zone-return-accent, .overview-zone-signal-accent) small { font-family: inherit; font-size: 10px; font-weight: 600; letter-spacing: .02em; line-height: 1; }
+.overview-zone-signals :is(.overview-zone-profile, .overview-zone-return, .overview-zone-signal) { font-family: inherit; font-size: ${fontSize.secondary}; line-height: 1.2; }
+.overview-zone-signals :is(.overview-zone-profile, .overview-zone-return, .overview-zone-signal) strong { font-family: inherit; font-size: ${fontSize.secondary}; font-weight: ${fontWeight.semibold}; line-height: 1.2; }
+.overview-zone-signals :is(.overview-zone-profile-accent, .overview-zone-return-accent, .overview-zone-signal-accent) small { font-family: inherit; font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; letter-spacing: .02em; line-height: 1; }
 .overview-zone-signals .overview-zone-signal:not(.overview-external-signal) { --overview-signal-accent: color-mix(in srgb, var(--info-color, #039be5) 60%, #000); position: relative; box-sizing: border-box; height: 28px; max-width: 100%; min-width: 0; flex: 0 1 auto; gap: 7px; padding: 0 9px 0 0; border-color: var(--overview-signal-accent); background: var(--secondary-background-color); cursor: help; }
 .overview-zone-signals .overview-zone-signal .inline-help-tooltip:not(.visible) { display: none; }
 .overview-zone-signals .comfort-environment.normal { --overview-signal-accent: color-mix(in srgb, var(--success-color, #43a047) 60%, #000); }
@@ -1071,8 +1072,8 @@ ${plannedReturnDepartureStatusStyles}
   background: var(--secondary-background-color);
   border-top: 0;
   color: var(--secondary-text-color);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: ${fontSize.compact};
+  font-weight: ${fontWeight.semibold};
   min-height: 28px;
   text-transform: uppercase;
 }
@@ -1113,7 +1114,7 @@ ${plannedReturnDepartureStatusStyles}
 
 .overview-zone-cell.name span {
   color: var(--secondary-text-color);
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   max-width: 100%;
 }
 
@@ -1282,7 +1283,7 @@ ${plannedReturnDepartureStatusStyles}
 .effective-event-schedule:hover { color: var(--primary-color); }
 .effective-event-schedule:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px; }
 .next.effective-next .effective-event-identity .overview-climate-name { white-space: normal; overflow-wrap: anywhere; max-width: 320px; }
-.effective-event-origin { justify-self: start; font-size: 12px; color: var(--secondary-text-color); padding: 3px 6px; border-radius: 5px; background: var(--secondary-background-color); }
+.effective-event-origin { justify-self: start; font-size: ${fontSize.secondary}; color: var(--secondary-text-color); padding: 3px 6px; border-radius: 5px; background: var(--secondary-background-color); }
 .next.effective-next .event-time { justify-self: end; min-width: 0; white-space: nowrap; overflow: visible; }
 .next.effective-next .event-time-flow { flex-wrap: nowrap; white-space: nowrap; }
 .next.effective-next .event-time-flow > span { white-space: nowrap; }
@@ -1297,7 +1298,7 @@ ${plannedReturnDepartureStatusStyles}
   min-width: 0;
   max-width: 320px;
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.4;
 }
 .effective-event-master > span:first-child {
@@ -1387,7 +1388,7 @@ ${plannedReturnDepartureStatusStyles}
 
 .event-details strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
   text-align: end;
 }
 
@@ -1428,12 +1429,12 @@ ${plannedReturnDepartureStatusStyles}
 
 .event-time-sequence .target-time {
   color: var(--secondary-text-color);
-  font-weight: 400;
+  font-weight: ${fontWeight.regular};
 }
 
 .event-time-sequence .preconditioning-start {
   color: var(--primary-text-color);
-  font-weight: 700;
+  font-weight: ${fontWeight.semibold};
 }
 
 .event-target {

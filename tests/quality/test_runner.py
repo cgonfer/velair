@@ -54,7 +54,7 @@ class QualityArchiveTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     runner.extract_component(archive, target / "output")
             with zipfile.ZipFile(archive, "w") as package:
-                member = zipfile.ZipInfo("velair/symlink")
+                member = zipfile.ZipInfo("symlink")
                 member.external_attr = (stat.S_IFLNK | 0o777) << 16
                 package.writestr(member, "../../outside")
             with self.assertRaises(ValueError):
@@ -70,6 +70,25 @@ class QualityArchiveTests(unittest.TestCase):
             result = runner.extract_component(archive, root / "unpack")
             self.assertEqual(result.name, "velair")
             self.assertTrue((result / "manifest.json").is_file())
+
+    def test_unified_archive_rejects_wrapped_mixed_and_unsafe_layouts_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "velair.zip"
+            for prefix, extra in (("velair/", ""), ("", "velair/file.py"), ("", "../outside"),
+                                  ("", "frontend/../outside"), ("", "folder\\file"), ("", "/outside")):
+                with self.subTest(prefix=prefix, extra=extra):
+                    with zipfile.ZipFile(archive, "w") as package:
+                        package.writestr(prefix + "manifest.json", "{}")
+                        package.writestr(prefix + "frontend/velair-card.js", "export {}")
+                        if extra:
+                            # ZipInfo normalizes backslashes on Windows during construction.
+                            member = zipfile.ZipInfo()
+                            member.filename = extra
+                            package.writestr(member, "bad")
+                    with self.assertRaises(ValueError):
+                        runner.extract_component(archive, root / "output")
+                    self.assertFalse((root / "output").exists())
 
     def test_failed_first_attempt_is_not_hidden_by_retry(self):
         raw = {"suites": [{"specs": [{"title": "save", "tests": [{"projectName": "mobile", "expectedStatus": "passed", "results": [

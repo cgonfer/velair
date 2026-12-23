@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const formControlStyles = css`
   .select-wrap {
@@ -42,6 +43,8 @@ export const formControlStyles = css`
     box-sizing: border-box;
     color: var(--primary-text-color);
     font: inherit;
+    font-size: ${fontSize.body};
+    font-weight: ${fontWeight.regular};
     height: 38px;
     margin-top: 4px;
     padding: 6px 8px;

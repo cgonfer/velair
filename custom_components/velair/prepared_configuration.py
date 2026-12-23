@@ -2,7 +2,8 @@
 from __future__ import annotations
 from copy import deepcopy
 from .day_layouts import validate_day_layout_references
-from .schedule_resources import resolution_metadata, resource_usages
+from .schedule_issues import TemperatureLimitError, reported_limits, target_issues
+from .schedule_resources import resolution_metadata, resolve_week, resource_usages
 
 
 class PreparedConfiguration:
@@ -16,6 +17,8 @@ class PreparedConfiguration:
         """Build privately and replace one complete publication atomically."""
         data = owner._data
         diagnostics = []
+        issues = []
+        limits = {entity: reported_limits(owner, entity) for entity in data["zones"]}
         try:
             validate_day_layout_references(data)
         except (ValueError, TypeError, KeyError) as err:
@@ -30,8 +33,23 @@ class PreparedConfiguration:
         def resolve(destination, zone):
             entity = destination["entity_id"]
             try:
-                week = owner._resolved_resource_week(data, entity, zone)
-                details = resolution_metadata(data, zone, week)
+                requested = resolve_week(data, zone)
+                try:
+                    week = owner._resolved_resource_week(data, entity, zone)
+                except ValueError as err:
+                    # A linked week can fail before returning any blocks.
+                    # Preserve other failures alongside the precise target
+                    # issues, even when they occur earlier in the week.
+                    if not isinstance(err, TemperatureLimitError):
+                        diagnostics.append({**destination, "code": getattr(err, "code", "incompatible_configuration"), "message": str(err)})
+                    week = None
+                details = resolution_metadata(
+                    data, zone, week if week is not None else requested, requested=requested
+                )
+                if limits[entity] is not None:
+                    issues.extend(target_issues(destination, requested, details, limits[entity]))
+                if week is None:
+                    return None
                 target = metadata["default"] if destination["source"] == "default" else metadata["profiles"].setdefault(destination["profile_key"], {})
                 target[entity] = details
                 return week
@@ -50,6 +68,7 @@ class PreparedConfiguration:
             "resolved_profile_schedules": profiles,
             "resolved_block_metadata": metadata,
             "resource_diagnostics": diagnostics,
+            "schedule_issues": issues,
         }
         self._resources = deepcopy(resources)
         self.generation += 1

@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](diagnostics.md) · [Español](diagnostics.es.md)
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.10 |
-| Laatst gesynchroniseerd | 2026-11-04 |
+| Referentieversie | 1.9.3-beta.16 |
+| Laatst gesynchroniseerd | 2026-12-22 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -18,7 +18,7 @@ Vertalingen: [Engels origineel](diagnostics.md) · [Español](diagnostics.es.md)
 ---
 <!-- velair-docs:end -->
 
-Het onderdeel **Diagnostics** biedt een lokale, alleen-lezenweergave van wat Velair kan controleren, zonder Home Assistant Recorder of externe services nodig te hebben.
+Het onderdeel **Diagnostiek** biedt een lokale, alleen-lezenweergave van wat Velair kan controleren, zonder Home Assistant Recorder of externe services nodig te hebben.
 
 Je ziet de huidige plannerstatus en een compacte horizontale strook met beheerde klimaatapparaten in de ingestelde thermostaatvolgorde. Als je een apparaat selecteert, verschijnt eronder één detailpaneel over de volledige breedte. Dit paneel toont elk gegeven één keer, gegroepeerd onder status en overdracht, actieve configuratie, functies, en apparaat en sensoren. Het bevat:
 
@@ -27,6 +27,10 @@ Je ziet de huidige plannerstatus en een compacte horizontale strook met beheerde
 - de effectieve modus en profielen, berekende actuele besturingsopdracht, tijdelijke aanpassingen en pauzes;
 - het laatste besturingsdoel dat Home Assistant heeft geaccepteerd, overdrachtsfouten en de status van begrensde herhaalpogingen;
 - Room Assist, adaptieve voorconditionering, Comfort en expliciet gekoppelde sensoren.
+
+Als een opgeslagen doeltemperatuur buiten de door de thermostaat gemelde grenzen valt, zie je onder **Problemen met schema's** de zone, het standaardschema of profiel, de dag, de begintijd, de doeltemperatuur en het toegestane bereik. Dagen met dezelfde gegevens staan op één regel. Een blok met twee doeltemperaturen buiten het bereik telt één keer. Velair controleert ook de opgeslagen instellingen van inactieve profielen en slaat niet-beschikbare apparaten en onbevestigde grenzen over. Meldingen verdwijnen zodra de opgeslagen doeltemperaturen weer binnen de gemelde grenzen vallen.
+
+Kies **Schema bewerken** om de betreffende dag te openen. Komt de doeltemperatuur uit een gedeelde preset of een volledig gekoppeld sjabloon, kies dan **Preset bewerken** of **Sjabloon bewerken**. Controleer de andere gekoppelde blokken voordat je opslaat. Als alleen de tijden zijn gekoppeld, wijzig je de klimaatinstellingen in het doelschema.
 
 Geslaagde `velair.set_hvac_mode`-aanroepen verschijnen als geaccepteerde handmatige overdracht van uitsluitend een modus. Ze bevatten de gekozen HVAC-modus, zonder een temperatuur te verzinnen. Validatiefouten vervangen eerder geaccepteerd bewijs niet, en fouten bij de fysieke overdracht publiceren geen geslaagde doelgebeurtenis.
 

@@ -164,10 +164,10 @@ describe("Everyday indefinite Quick Boost", () => {
     expect(get(".quick-boost-limits").textContent?.trim()).toBe("5 min");
     await tap(infinity);
     await tap(infinity);
-    expect(get<HTMLInputElement>(minutes).value).toBe("2");
+    expect(get<HTMLInputElement>(minutes).value).toBe("02");
     input(range, "0");
     await wait();
-    expect(get<HTMLInputElement>(minutes).value).toBe("5");
+    expect(get<HTMLInputElement>(minutes).value).toBe("05");
     await tap(apply);
     expect(service).toHaveBeenCalledExactlyOnceWith("velair", "boost", expect.objectContaining({ duration_minutes: 5 }));
   });

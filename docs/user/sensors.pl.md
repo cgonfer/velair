@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](sensors.md) · [Español](sensors
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.1 |
-| Ostatnia synchronizacja | 2026-11-14 |
+| Wersja odniesienia | 1.9.3-beta.16 |
+| Ostatnia synchronizacja | 2026-12-22 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -31,6 +31,7 @@ Pokazane identyfikatory encji są przykładami. Home Assistant może dodawać do
 | Stan harmonogramu | Integracja | Bezczynność, plan, pauza lub nadpisanie. |
 | Stan diagnostyki | Integracja | Ostrzeżenia stanu działania. |
 | Aktywna temperatura docelowa | Każda encja | Bieżący cel zarządzany przez Velair. |
+| **Harmonogram strefy** | Każda encja | Odczyt bieżącego bloku i następnej zmiany również podczas pauzy. |
 | Warunki otoczenia | Każda encja | Komfort, jakość, wskaźniki pochodne i kontekst zewnętrzny. |
 | Możliwość wentylacji | Każda zarządzana encja klimatu | Wyświetlanie ostrożnych możliwości otwarcia okien lub wykorzystanie ich w automatyzacjach. |
 | Jakość powietrza | Każda encja | CO2 niezależnie od komfortu cieplnego. |
@@ -159,6 +160,39 @@ Atrybuty:
 | `target_when` | Docelowa godzina komfortu, gdy przygotowanie przesunęło czas zastosowania na wcześniej. |
 
 Dla zakresu stan czujnika jest niedostępny, ponieważ nie istnieje jedna poprawna temperatura. Odczytaj obie granice z atrybutów.
+
+<a id="zone-schedule"></a>
+### Harmonogram strefy
+
+`sensor.velair_living_room_schedule` pozwala śledzić plan tygodniowy, nawet gdy urządzeniem steruje inny system. Każdy członek grupy pokazuje plan grupy. Czujnik uwzględnia obowiązujący profil, wyjątki stref, ustawienia wstępne i powiązane szablony. Zachowuje pierwotne godziny podczas pauzy lokalnej i globalnej, Wzmocnienia, regulacji ręcznej, działania Room Assist i wcześniejszego przygotowania. Odczyt nie wysyła poleceń do urządzenia.
+
+Stan oznacza bieżące działanie, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Wyłączona strefa, pusty tydzień lub pauza profilu bez zmiany ustawień urządzenia daje `no_schedule`. Jeśli profil także wyłącza urządzenie, pojawia się `turn_off` bez godziny bloku. Gdy nie można ustalić harmonogramu, czujnik jest niedostępny.
+
+| Atrybuty na żywo | Znaczenie |
+| --- | --- |
+| `scheduled_weekday`, `scheduled_start` | Pierwotny dzień tygodnia i lokalna godzina rozpoczęcia, również dla bloku z poprzednich dni. |
+| `scheduled_hvac_mode` | Jawnie wybrany tryb, w tym `off` przy wyłączeniu. Brak, gdy blok nie określa trybu. |
+| `scheduled_temperature` | Pojedyncza temperatura zadana w jednostce urządzenia. |
+| `scheduled_target_temp_low`, `scheduled_target_temp_high` | Obie granice zakresu zamiast pojedynczej wartości. |
+| `scheduled_temperature_only` | Obecny i prawdziwy tylko wtedy, gdy blok ma ustawić wyłącznie temperaturę. |
+| `scheduled_fan_mode`, `scheduled_swing_mode`, `scheduled_swing_horizontal_mode`, `scheduled_preset_mode`, `scheduled_humidity` | Opcje podane w bloku. |
+| `scheduled_next_change`, `scheduled_next_action` | Lokalna data i godzina ISO z przesunięciem UTC oraz działanie następnej zmiany w ciągu tygodnia. |
+| `scheduled_next_hvac_mode`, `scheduled_next_temperature`, `scheduled_next_target_temp_low`, `scheduled_next_target_temp_high`, `scheduled_next_temperature_only` | Pola mające zastosowanie do tej zmiany. |
+
+Każdy blok aktualizuje bieżące wartości. Następna zmiana pomija powtórzenia i bloki z samymi opcjami. Liczy się zmiana trybu, temperatury zadanej, zakresu, działania lub zasady ustawiania samej temperatury. Po ogrzewaniu do 21 °C o 07:00, zmianie wentylatora o 10:00 i ponownym ustawieniu 21 °C w południe następną zmianą może być 19 °C o 18:00. O godz. 10:00 czujnik pokazuje polecenie wentylatora bez temperatury i nadal wskazuje 18:00. Bez kolejnej zmiany atrybuty `scheduled_next_*` są pomijane.
+
+Odczytuj opcjonalne wartości za pomocą `state_attr`. Przykład wyświetla następną pojedynczą temperaturę zadaną na pulpicie.
+
+```jinja
+{% set zone = 'sensor.velair_living_room_schedule' %}
+{% set at = state_attr(zone, 'scheduled_next_change') %}
+{% set target = state_attr(zone, 'scheduled_next_temperature') %}
+{% if at and target is not none %}
+  {{ target }}° at {{ as_local(as_datetime(at)).strftime('%H:%M') }}
+{% endif %}
+```
+
+Recorder zapisuje działanie oraz bieżący tryb HVAC i temperaturę lub zakres, jeśli są podane. Inne atrybuty są dostępne tylko na żywo. Ich zmiany mogą tworzyć wpisy w historii. W automatyzacjach obserwuj odpowiednie atrybuty, ponieważ działanie może pozostać `set_temperature` w kolejnych blokach.
 
 <a id="zone-environmental-condition"></a>
 ### Warunki otoczenia strefy
@@ -306,6 +340,7 @@ Atrybuty:
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required`. |
 | `schedule_source` | `default`, `profile`, `profile_pause`. |
 | `profile_id` / `profile_name` | Efektywny Profil strefy, jeśli dotyczy. |
+| `profile_override` | Prawda przy jawnym wyjątku strefy lub grupy, również przy wyborze Domyślny. Brak przy dziedziczeniu wyboru bazowego. |
 | `mode_id` / `mode_name` | Wybrany Tryb, jeśli dotyczy. |
 | `manual_source` | `explicit`, `external_change`, `other`, tylko ręczne. |
 | `manual_started_at` | Start regulacji ręcznej. |

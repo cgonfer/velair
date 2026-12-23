@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](climate-profiles.md) · [Español](climate-p
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.7 |
-| Última sincronización | 2026-12-03 |
+| Versión de referencia | 1.9.3-beta.16 |
+| Última sincronización | 2026-12-22 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -93,6 +93,8 @@ Planificación predeterminada controla explícitamente la zona, también para va
 Para una zona delegada a un controlador externo, los Perfiles y Modos seleccionan la semana completa efectiva que publica Velair en lugar de provocar acciones directas `climate.*`. **Planificación predeterminada** publica la semana habitual y **Planificación del Perfil**, la semana del Perfil. El comportamiento **Pausar** no está disponible para una zona gestionada externamente. El editor de Perfiles aplica las capacidades del controlador como validación adicional; un fallo de publicación no revierte la selección guardada de Perfil o Modo ni afecta a las zonas ejecutadas localmente. Consulta [Ejecución externa de horarios](external-systems.es.md) para los límites actuales del controlador y la semántica de publicación.
 
 Desde un día editado de la planificación de un Perfil, **Guardar como plantilla** solo guarda una plantilla reutilizable mediante el backend y deja intacto el borrador sin guardar del Perfil. Para reutilizar la selección en otros equipos gestionados, selecciónalos en el panel de clonado **Otros termostatos** y pulsa **Clonar**. Su etiqueta sigue la distribución seleccionada: un día, lunes–viernes, sábado–domingo o Todos los días. La confirmación resume los equipos seleccionados, identifica las zonas Predeterminado o Pausa que pasarán a **Planificación del Perfil** y enumera los días elegidos. Clonar reemplaza solo esos días de la semana correspondientes, conserva los demás días recordados y la distribución del destino, y sigue formando parte del borrador del Perfil. El clonado de un día a otro solo está disponible con **Días individuales**. Los editores agrupados omiten ese panel y el acceso directo para cambiar de distribución; utiliza el selector habitual **Distribución de días**. Los editores de Predeterminado y Perfil usan el mismo ámbito de grupo seleccionado para copiar a otros termostatos. Velair valida tipo de objetivo, modo HVAC, límites y paso de temperatura para cada equipo seleccionado antes de cambiar el borrador. Retira los controles opcionales que cada destino no admite. Si un bloque solo de opciones se queda sin controles compatibles, o un objetivo o modo es incompatible, no se cambia nada del borrador. Los días clonados solo se guardan al guardar el Perfil.
+
+Velair comprueba todo el Perfil al guardarlo. Si ahora un termostato exige un mínimo de 16 grados y tanto el sábado como el domingo siguen programados a 14, corrige ambos días en ese Perfil. Puedes guardar el Perfil corregido aunque otro Perfil siga solicitando 14 grados. Selecciona **Ver en Diagnóstico** para localizar los bloques pendientes.
 
 Cada día del perfil utiliza la misma línea temporal editable que los horarios predeterminados y las plantillas, con acciones de arrastrar y redimensionar para ajustar las horas de los bloques. Los bloques tienen una hora de inicio, pero no una hora de fin independiente, por lo que el último bloque continúa tras la medianoche y durante los días vacíos hasta que comienza otro. La línea temporal representa la parte heredada del día mediante un segmento diferenciado no editable e identifica el día de la semana donde ese bloque está realmente configurado.
 Mientras un Perfil permanece abierto para editarlo, cambiar temporalmente una zona de **Planificación del Perfil** a **Planificación predeterminada** o **Pausar** conserva su horario semanal en el borrador. Volver a seleccionar **Planificación del Perfil** restaura esos bloques no guardados. Guardar el Perfil con Predeterminado o Pausa sigue almacenando solo ese comportamiento seleccionado; el horario oculto del borrador no se guarda. El selector de termostatos muestra nombres descriptivos y el editor activo también muestra el ID de entidad. Los metadatos y horarios del Perfil siguen guardándose juntos como un único Perfil de forma atómica; cambiar el termostato seleccionado no guarda un borrador parcial.
@@ -189,6 +191,28 @@ Siempre existen dos valores incorporados que no pueden renombrarse ni eliminarse
 
 - **Predeterminado** desactiva los perfiles y restaura el horario predeterminado de cada zona.
 - **Manual** significa que ningún Modo personalizado controla actualmente el conjunto de Perfiles activos. La activación directa de un Perfil suele entrar en este estado. Se muestra como estado actual, pero no es una acción en el selector de Velair. Selecciona **Predeterminado** o un Modo personalizado para salir. La entidad nativa de Home Assistant conserva su opción Manual por compatibilidad; seleccionarla mantiene los Perfiles activos, pero los desvincula de su Modo personalizado.
+
+El selector mantiene `base_mode_id` y `base_mode_name` mientras haya un Modo personalizado de base, aunque una excepción de zona haga que muestre **Manual**. Usa el ID estable en automatizaciones, por ejemplo `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Sustituye el ID por la clave de tu Modo. Al renombrarlo solo cambia el nombre visible. Ambos atributos se omiten con Predeterminado, la selección directa de Perfiles o la selección explícita de Manual. El selector ofrece otros tres atributos en vivo y omite listas y mapas vacíos.
+
+| Atributo | Significado |
+| --- | --- |
+| `base_profile_ids` | Claves ordenadas de los Perfiles de base, aunque las excepciones sustituyan todas sus zonas. |
+| `effective_profile_ids` | Claves únicas de los Perfiles que controlan al menos una zona tras aplicar las excepciones, incluidos los que pausan una zona o usan su horario predeterminado. |
+| `zone_profile_overrides` | Excepciones por ID de zona o grupo. Una clave de Perfil elige ese Perfil, `null` elige Predeterminado y una entrada ausente hereda la base. |
+
+El despacho usa el Perfil de vacaciones, el dormitorio elige Predeterminado y las demás habitaciones mantienen el horario de invierno.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Comprueba si la clave existe antes de leerla para distinguir Predeterminado explícito de la selección heredada. Para cada termostato, incluso dentro de un grupo, consulta `profile_override` en el [sensor de control de zona](zone-sensors.es.md#zone-control-attributes).
+
+Recorder excluye estas tres colecciones del historial. El ID y el nombre del Modo de base se pueden registrar. Un cambio de atributos en vivo puede generar filas aunque el selector siga en Manual.
 
 Crea valores personalizados como Ausente, Vacaciones o En casa y relaciona cada uno con uno o varios Perfiles climáticos guardados. En **Modos**, elige **Nuevo modo**, introduce el nombre de opción que mostrará Home Assistant, selecciona uno o varios Perfiles sin zonas solapadas y guarda. Seleccionar un valor personalizado activa todo el conjunto de forma atómica. Los Perfiles del mismo Modo deben configurar zonas distintas; Velair rechaza los solapamientos en lugar de aplicar una prioridad implícita. Varios Modos sí pueden referenciar el mismo perfil. Se recortan los espacios de los extremos de los nombres, que están limitados a 255 caracteres, deben ser únicos sin distinguir mayúsculas y minúsculas y no pueden utilizar ninguno de los nombres incorporados ni los estados reservados `unknown` y `unavailable` de Home Assistant.
 

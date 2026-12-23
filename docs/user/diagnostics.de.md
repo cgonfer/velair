@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.10 |
-| Letzte Synchronisierung | 2026-11-04 |
+| Referenzversion | 1.9.3-beta.16 |
+| Letzte Synchronisierung | 2026-12-22 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -27,6 +27,10 @@ Er zeigt den aktuellen Zustand des Zeitplaners und eine kompakte horizontale Lei
 - den wirksamen Modus und die Profile, die berechnete Laufzeitabsicht, temporäre Anpassungen und Pausen;
 - das letzte von Home Assistant angenommene Steuerungsziel, Übertragungsfehler und den begrenzten Wiederholungszustand;
 - Room Assist, adaptive Vorkonditionierung, Komfort und ausdrücklich zugeordnete Sensoren.
+
+Liegt ein gespeicherter Sollwert außerhalb der vom Thermostat gemeldeten Grenzen, zeigt **Probleme im Zeitplan** die Zone, den Standardzeitplan oder das Profil, den Tag, die Startzeit, den Sollwert und den zulässigen Bereich an. Tage mit denselben Angaben stehen in einer Zeile. Ein Block mit zwei unzulässigen Sollwerten zählt nur einmal. Velair prüft auch die gespeicherten Einstellungen inaktiver Profile und lässt nicht verfügbare Geräte sowie unbestätigte Grenzen aus. Sobald die gespeicherten Sollwerte wieder zu den gemeldeten Grenzen passen, verschwinden die entsprechenden Einträge.
+
+Wähle **Zeitplan bearbeiten**, um den betroffenen Tag zu öffnen. Stammt der Sollwert aus einem gemeinsamen Preset oder einer vollständig verknüpften Vorlage, wähle **Preset bearbeiten** oder **Vorlage bearbeiten**. Prüfe vor dem Speichern die anderen verknüpften Blöcke. Sind nur die Zeiten verknüpft, ändere die Klimaeinstellungen im Zielzeitplan.
 
 Erfolgreiche Aufrufe von `velair.set_hvac_mode` erscheinen als angenommene manuelle Übertragung, die nur den Modus setzt. Sie enthalten den ausgewählten HVAC-Modus, aber keine erfundene Temperatur. Validierungsfehler ersetzen die zuvor angenommene Übermittlungsinformation nicht; Fehler bei der tatsächlichen Übermittlung erzeugen kein Ereignis über eine erfolgreiche Zielanwendung.
 

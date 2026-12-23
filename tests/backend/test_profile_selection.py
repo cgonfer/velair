@@ -46,6 +46,46 @@ class ProfileSelectionTest(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_clear_profile_overrides(["climate.office"])
         self.assertEqual(self.scheduler.active_mode_id, "winter-mode")
 
+    async def test_published_selection_is_detached_and_reads_without_resolving_zones(self):
+        from .test_modes import select_module
+
+        entry = SimpleNamespace(entry_id="entry", runtime_data=SimpleNamespace(scheduler=self.scheduler))
+        selector = select_module.VelairModeSelect(entry)
+        await self.scheduler.async_set_zone_profile("climate.office", "work")
+        await self.scheduler.async_set_zone_profile("climate.bedroom", None)
+        expected = {
+            "base_mode_id": "winter-mode", "base_mode_name": "Winter",
+            "base_profile_ids": ["winter"], "effective_profile_ids": ["winter", "work"],
+            "zone_profile_overrides": {"climate.office": "work", "climate.bedroom": None},
+        }
+        with patch.object(self.scheduler, "_active_profile_for_zone",
+                          side_effect=AssertionError("unexpected Profile resolution")):
+            attributes = selector.extra_state_attributes
+            self.assertEqual(attributes, expected)
+            for key in ("base_profile_ids", "effective_profile_ids", "zone_profile_overrides"):
+                attributes[key].clear()
+            self.assertEqual(selector.extra_state_attributes, expected)
+        self.assertEqual(self.scheduler.effective_profile_ids, ["winter", "work"])
+        self.assertEqual(self.scheduler.profile_selection["zone_profile_overrides"],
+                         expected["zone_profile_overrides"])
+
+    async def test_control_flag_follows_explicit_selection_without_target_change(self):
+        from .test_sensor_entities import sensor_module
+
+        entry = SimpleNamespace(entry_id="entry", runtime_data=SimpleNamespace(scheduler=self.scheduler))
+        entity = sensor_module.ZoneControlSensor(entry, "climate.salon")
+        self.assertNotIn("profile_override", entity.extra_state_attributes)
+        with patch.object(sensor_module.VelairEntity, "_handle_scheduler_update", create=True):
+            await self.scheduler.async_set_zone_profile("climate.salon", "winter")
+            entity._handle_scheduler_update()
+            self.assertIs(entity.extra_state_attributes["profile_override"], True)
+            self.assertEqual(entity.extra_state_attributes["profile_id"], "winter")
+            await self.scheduler.async_clear_profile_overrides("climate.salon")
+            entity._handle_scheduler_update()
+        self.assertNotIn("profile_override", entity.extra_state_attributes)
+        self.assertEqual(entity.extra_state_attributes["profile_id"], "winter")
+        self.assertEqual(self.manager.calls, [])
+
     async def _group_salon_and_office(self):
         group = {
             "id": "group.living_room", "name": "Living room",

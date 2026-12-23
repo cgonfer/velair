@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const comfortStyles = css`
 .comfort-view {
@@ -28,13 +29,13 @@ export const comfortStyles = css`
 
 .comfort-intro strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
   line-height: 1.25;
 }
 
 .comfort-intro small {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.35;
 }
 
@@ -118,12 +119,12 @@ export const comfortStyles = css`
 
 .comfort-zone-identity strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
 }
 
 .comfort-zone-identity span {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
 }
 
 .comfort-zone-actions {
@@ -153,8 +154,8 @@ export const comfortStyles = css`
   border-radius: 999px;
   border: 1px solid var(--divider-color);
   color: var(--secondary-text-color);
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: ${fontSize.compact};
+  font-weight: ${fontWeight.semibold};
   padding: 4px 8px;
   white-space: nowrap;
 }
@@ -194,8 +195,8 @@ export const comfortStyles = css`
   border: 1px solid var(--divider-color);
   border-radius: 999px;
   color: var(--secondary-text-color);
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: ${fontSize.compact};
+  font-weight: ${fontWeight.semibold};
   padding: 4px 8px;
   white-space: nowrap;
 }
@@ -204,8 +205,8 @@ export const comfortStyles = css`
   border: 1px solid var(--divider-color);
   border-radius: 999px;
   color: var(--secondary-text-color);
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: ${fontSize.compact};
+  font-weight: ${fontWeight.semibold};
   padding: 4px 8px;
   white-space: nowrap;
 }
@@ -323,7 +324,7 @@ export const comfortStyles = css`
   background: var(--card-background-color);
   border: 1px solid var(--divider-color);
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 7px;
   grid-template-columns: 20px minmax(0, 1fr);
   line-height: 1.35;
@@ -338,7 +339,7 @@ export const comfortStyles = css`
 
 .comfort-config-description {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.4;
   margin: -3px 0 11px;
 }
@@ -393,12 +394,12 @@ export const comfortStyles = css`
 
 .comfort-configuration-summary strong {
   color: var(--primary-text-color);
-  font-size: 13px;
+  font-size: ${fontSize.section};
 }
 
 .comfort-configuration-summary small {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.3;
 }
 
@@ -441,7 +442,7 @@ export const comfortStyles = css`
   align-items: center;
   color: var(--secondary-text-color);
   display: flex;
-  font-size: 13px;
+  font-size: ${fontSize.section};
   gap: 6px;
   margin: 0;
 }
@@ -485,7 +486,7 @@ export const comfortStyles = css`
 }
 
 .comfort-outdoor-cell > header strong {
-  font-size: 13px;
+  font-size: ${fontSize.section};
   line-height: 1.25;
 }
 
@@ -513,14 +514,14 @@ export const comfortStyles = css`
 .comfort-outdoor-cell dt,
 .comfort-outdoor-cell p {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.35;
 }
 
 .comfort-outdoor-cell dd {
   color: var(--primary-text-color);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: ${fontSize.action};
+  font-weight: ${fontWeight.semibold};
   margin: 0;
   overflow-wrap: anywhere;
   text-align: right;
@@ -565,7 +566,7 @@ export const comfortStyles = css`
 }
 
 .comfort-outdoor-config-section > header strong {
-  font-size: 13px;
+  font-size: ${fontSize.section};
 }
 
 .comfort-outdoor-config-section > .comfort-config-description {
@@ -590,7 +591,7 @@ export const comfortStyles = css`
   align-items: center;
   color: var(--secondary-text-color);
   display: flex;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 6px;
   margin: 0;
 }
@@ -612,7 +613,7 @@ export const comfortStyles = css`
   align-items: center;
   color: var(--secondary-text-color);
   display: flex;
-  font-size: 0.8rem;
+  font-size: ${fontSize.section};
   gap: 6px;
   margin: 0;
 }
@@ -672,7 +673,7 @@ export const comfortStyles = css`
 
 .comfort-derived-summary-value {
   flex: 0 1 auto;
-  font-size: 1rem;
+  font-size: ${fontSize.heading};
   line-height: 1.2;
   margin-left: auto;
   max-width: 100%;
@@ -682,7 +683,7 @@ export const comfortStyles = css`
 
 .comfort-derived-detail {
   color: var(--secondary-text-color);
-  font-size: 0.78rem;
+  font-size: ${fontSize.secondary};
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -729,18 +730,14 @@ export const comfortStyles = css`
 }
 
 .comfort-derived-title strong {
-  font-size: 0.86rem;
+  font-size: ${fontSize.section};
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .comfort-derived-title .inline-help {
   flex: 0 0 auto;
-}
-
-.comfort-derived-config-section .comfort-derived-title strong {
-  font-size: 0.9rem;
-  line-height: 1.25;
 }
 
 .comfort-derived-body {
@@ -759,12 +756,12 @@ export const comfortStyles = css`
 
 .comfort-derived-reading-value small {
   color: var(--secondary-text-color);
-  font-size: 0.72rem;
+  font-size: ${fontSize.compact};
 }
 
 .comfort-derived-current {
   color: var(--primary-text-color);
-  font-size: 1rem;
+  font-size: ${fontSize.heading};
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -772,7 +769,7 @@ export const comfortStyles = css`
 
 .comfort-derived-current:not(.availability-current) {
   color: var(--secondary-text-color);
-  font-size: 0.86rem;
+  font-size: ${fontSize.secondary};
 }
 
 .comfort-derived-visual {
@@ -785,12 +782,12 @@ export const comfortStyles = css`
 .comfort-derived-visual > small,
 .comfort-derived-endpoint small {
   color: var(--secondary-text-color);
-  font-size: 0.72rem;
+  font-size: ${fontSize.compact};
 }
 
 .comfort-derived-visual > strong,
 .comfort-derived-endpoint strong {
-  font-size: 1rem;
+  font-size: ${fontSize.heading};
   line-height: 1.2;
 }
 
@@ -810,7 +807,7 @@ export const comfortStyles = css`
 
 .comfort-derived-relation {
   color: var(--secondary-text-color);
-  font-size: 0.78rem;
+  font-size: ${fontSize.secondary};
   line-height: 1.35;
 }
 
@@ -851,7 +848,7 @@ export const comfortStyles = css`
 }
 
 .comfort-humidex-delta strong {
-  font-size: 0.74rem;
+  font-size: ${fontSize.compact};
   line-height: 1;
 }
 
@@ -880,7 +877,7 @@ export const comfortStyles = css`
 .comfort-humidex-scale-label {
   align-self: center;
   color: var(--secondary-text-color);
-  font-size: 0.7rem;
+  font-size: ${fontSize.compact};
   white-space: nowrap;
 }
 
@@ -956,7 +953,7 @@ export const comfortStyles = css`
 .comfort-humidex-scale-domain {
   color: var(--secondary-text-color);
   display: grid;
-  font-size: 0.66rem;
+  font-size: ${fontSize.chart};
   gap: 4px;
   grid-area: domain;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -972,7 +969,7 @@ export const comfortStyles = css`
 
 .comfort-humidex-scale-status {
   color: var(--secondary-text-color);
-  font-size: 0.7rem;
+  font-size: ${fontSize.compact};
   grid-area: status;
   line-height: 1.25;
   margin-top: 2px;
@@ -1180,18 +1177,18 @@ export const comfortStyles = css`
 }
 
 .comfort-map-marker-label strong {
-  font-size: 0.78rem;
+  font-size: ${fontSize.secondary};
 }
 
 .comfort-map-marker-label small {
   color: var(--secondary-text-color);
-  font-size: 0.72rem;
+  font-size: ${fontSize.compact};
 }
 
 .comfort-map-axis {
   color: var(--secondary-text-color);
   display: flex;
-  font-size: 0.7rem;
+  font-size: ${fontSize.compact};
   justify-content: space-between;
 }
 
@@ -1213,7 +1210,7 @@ export const comfortStyles = css`
   color: var(--secondary-text-color);
   display: flex;
   flex-wrap: wrap;
-  font-size: 0.7rem;
+  font-size: ${fontSize.compact};
   gap: 5px 14px;
   grid-column: 2;
   grid-row: 3;
@@ -1271,8 +1268,8 @@ export const comfortStyles = css`
 .comfort-range-scale header span,
 .comfort-co2-scale header span {
   color: var(--secondary-text-color);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 .comfort-scale-track,
@@ -1325,7 +1322,7 @@ export const comfortStyles = css`
 .comfort-range-limits,
 .comfort-co2-scale footer {
   color: var(--secondary-text-color);
-  font-size: 0.7rem;
+  font-size: ${fontSize.compact};
 }
 
 .comfort-range-limits {
@@ -1393,7 +1390,7 @@ export const comfortStyles = css`
 .comfort-config-section h3 {
   align-items: center;
   display: flex;
-  font-size: 13px;
+  font-size: ${fontSize.section};
   gap: 6px;
   margin: 0 0 10px;
 }
@@ -1429,7 +1426,7 @@ export const comfortStyles = css`
 .comfort-backup-sensors h4 {
   align-items: center;
   display: flex;
-  font-size: 13px;
+  font-size: ${fontSize.section};
   gap: 6px;
   margin: 0;
 }
@@ -1441,7 +1438,7 @@ export const comfortStyles = css`
 
 .comfort-backup-description {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   margin: 0;
 }
 
@@ -1462,7 +1459,7 @@ export const comfortStyles = css`
 .comfort-backup-toggle {
   align-items: center;
   display: inline-flex;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 6px;
   line-height: 1.4;
   white-space: nowrap;
@@ -1487,22 +1484,22 @@ export const comfortStyles = css`
 
 .comfort-backup-source {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .comfort-backup-active {
   color: var(--primary-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
 }
 
 .comfort-config-label {
   align-items: center;
   color: var(--secondary-text-color);
   display: flex;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
   gap: 5px;
 }
 
@@ -1587,8 +1584,8 @@ export const comfortStyles = css`
 .comfort-number-unit,
 .comfort-number-single-unit {
   color: var(--secondary-text-color);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 .comfort-number-unit,
@@ -1616,7 +1613,7 @@ export const comfortStyles = css`
 
 .comfort-model-row .comfort-select-wrap > small {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.35;
   margin-top: 4px;
 }
@@ -1630,7 +1627,7 @@ export const comfortStyles = css`
   align-self: end;
   color: var(--secondary-text-color);
   display: grid;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 7px;
   grid-column: 1 / -1;
   grid-template-columns: 18px minmax(0, 1fr);
@@ -1663,7 +1660,7 @@ export const comfortStyles = css`
   border-left: 3px solid var(--info-color, var(--primary-color));
   box-sizing: border-box;
   color: var(--primary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.4;
   margin: 16px 0 0;
   min-width: 0;
@@ -1741,8 +1738,8 @@ export const comfortStyles = css`
   align-items: center;
   color: var(--secondary-text-color);
   display: flex;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
   gap: 8px;
   justify-content: space-between;
   line-height: 1.3;
@@ -1752,7 +1749,7 @@ export const comfortStyles = css`
 
 .comfort-temperature-aware-range-heading strong {
   color: var(--primary-text-color);
-  font-size: 13px;
+  font-size: ${fontSize.section};
   white-space: nowrap;
 }
 
@@ -1770,8 +1767,8 @@ export const comfortStyles = css`
 
 .comfort-temperature-aware-field > small {
   color: var(--secondary-text-color);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 .comfort-number-with-unit {
@@ -1789,8 +1786,8 @@ export const comfortStyles = css`
 
 .comfort-number-with-unit > span {
   color: var(--secondary-text-color);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 @media (min-width: 681px) {

@@ -1,4 +1,5 @@
 import { movedLibrarySubsetIds, libraryItemsInOrder, libraryOrderResponseIsCurrent } from "../domain/library-order";
+import { fontSize, fontWeight } from "../styles/typography";
 import { renderLibraryOrderControls, focusLibraryOrderControl } from "../views/library-order-controls";
 import { handleLibraryItemClick, revealLibraryEditor } from "../views/library-item-interactions";
 import { renderDraftActionFooter } from "../views/draft-action-footer";
@@ -60,7 +61,7 @@ export class VelairSharedDemandSettings extends LitElement {
   private _focusAfterRemoval?: string;
 
   static styles = [cardStyles, profileStyles, css`
-    :host { --shared-demand-control-gap: 4px; color: var(--primary-text-color); container-type: inline-size; font-family: var(--ha-font-family-body, inherit); font-weight: 400; }
+    :host { --shared-demand-control-gap: 4px; color: var(--primary-text-color); container-type: inline-size; font-family: var(--ha-font-family-body, inherit); font-weight: ${fontWeight.regular}; }
     .shared-demand-output { overflow-wrap: anywhere; }
     .shared-demand-list { container: supply-list / inline-size; }
     .shared-demand-list-summary, .shared-demand-list-identity, .shared-demand-list-control { display: grid; gap: 3px; min-width: 0; }
@@ -75,7 +76,7 @@ export class VelairSharedDemandSettings extends LitElement {
     .shared-demand-header-editor { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
     .shared-demand-header-editor .template-name-field { display: grid; gap: var(--shared-demand-control-gap); }
     .shared-demand-header-editor > .field-error { grid-column: 1 / -1; }
-    .shared-demand-purpose { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; color: var(--secondary-text-color); font-size: 12px; }
+    .shared-demand-purpose { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
     .shared-demand-purpose ha-icon, .shared-demand-fact-value ha-icon { --mdc-icon-size: 16px; }
     .shared-demand-facts.shared-demand-status { border-top: 1px solid var(--divider-color); display: grid; gap: var(--shared-demand-control-gap) 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding-top: 12px; }
     .shared-demand-fact { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: var(--shared-demand-control-gap); min-width: 0; }
@@ -85,11 +86,11 @@ export class VelairSharedDemandSettings extends LitElement {
     @supports not (grid-template-rows: subgrid) {
       .shared-demand-fact { grid-template-rows: minmax(24px, auto) auto; }
     }
-    .shared-demand-fact-value { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 13px; overflow-wrap: anywhere; }
+    .shared-demand-fact-value { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: ${fontSize.body}; overflow-wrap: anywhere; }
     .shared-demand-fact .pill { white-space: normal; }
     .shared-demand-list-item .template-item-main > span { overflow-wrap: anywhere; }
     .shared-demand-identity { display: grid; gap: 4px; min-width: 0; }
-    .shared-demand-status .pill { font-size: 11px; white-space: normal; }
+    .shared-demand-status .pill { font-size: ${fontSize.compact}; white-space: normal; }
     .shared-demand-enabled { align-items: center; display: flex; gap: 8px; justify-self: end; min-height: 44px; }
     .shared-demand-enabled ha-switch { flex: 0 0 auto; }
     .shared-demand-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); min-width: 0; }
@@ -98,7 +99,7 @@ export class VelairSharedDemandSettings extends LitElement {
     .shared-demand-field .select-wrap { min-width: 0; }
     .shared-demand-number-input { display: block; min-width: 0; position: relative; }
     .shared-demand-number-input input { box-sizing: border-box; padding-inline-end: 4rem; width: 100%; }
-    .shared-demand-input-unit { color: var(--secondary-text-color); font-size: 12px; inset-inline-end: 30px; pointer-events: none; position: absolute; top: 50%; transform: translateY(-50%); }
+    .shared-demand-input-unit { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; inset-inline-end: 30px; pointer-events: none; position: absolute; top: 50%; transform: translateY(-50%); }
     .shared-demand-section input:not([type="checkbox"]), .shared-demand-section .select-wrap { margin-top: 0; }
     .shared-demand-field > .field-error { margin-top: 0; }
     .shared-demand-fact dt .inline-help-wrapper, .shared-demand-field > .settings-policy-heading .inline-help-wrapper { height: 24px; position: relative; width: 32px; }
@@ -114,8 +115,8 @@ export class VelairSharedDemandSettings extends LitElement {
     .shared-demand-zone + .shared-demand-zone { border-top: 1px solid var(--divider-color); }
     .shared-demand-zone .checkbox-label { align-items: center; padding: 0 4px; }
     .shared-demand-zone .checkbox-label input { height: 18px; }
-    .shared-demand-zone-name { font-size: 14px; }
-    .shared-demand-zone-name small { display: block; font-size: 11px; }
+    .shared-demand-zone-name { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
+    .shared-demand-zone-name small { display: block; font-weight: ${fontWeight.regular}; font-size: ${fontSize.compact}; }
     .shared-demand-zone-options { align-items: start; display: grid; gap: var(--shared-demand-control-gap) 8px; grid-column: 2; grid-row: 1 / span 3; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; min-width: 0; }
     .shared-demand-zone-options > .label { align-items: center; display: flex; min-height: 24px; }
     .shared-demand-zone-options > .select-wrap { align-self: center; margin-top: 0; min-width: 0; }
@@ -126,13 +127,13 @@ export class VelairSharedDemandSettings extends LitElement {
     }
     .shared-demand-zone-status { grid-column: 1 / -1; line-height: 1.4; padding: 0 4px; }
     .shared-demand-section select[aria-invalid="true"] { border-color: var(--error-color); }
-    .shared-demand-error { color: var(--error-color); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+    .shared-demand-error { color: var(--error-color); font-size: ${fontSize.secondary}; line-height: 1.5; overflow-wrap: anywhere; }
     .shared-demand-save-error { align-items: center; background: var(--ha-card-background, var(--card-background-color)); border-inline-start: 3px solid var(--error-color); display: flex; gap: 8px; margin: 0; padding: 8px 10px; width: 100%; box-sizing: border-box; }
     .shared-demand-save-error > span { flex: 1; min-width: 0; }
     .shared-demand-supply { min-width: 0; overflow-wrap: anywhere; }
     .shared-demand-output-control { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
     .shared-demand-output-control .select-wrap { margin-top: 0; }
-    .shared-demand-switch-state { align-items: center; color: var(--secondary-text-color); display: flex; gap: 4px; font-size: 12px; line-height: 1.4; }
+    .shared-demand-switch-state { align-items: center; color: var(--secondary-text-color); display: flex; gap: 4px; font-size: ${fontSize.secondary}; line-height: 1.4; }
     .shared-demand-switch-state ha-icon { --mdc-icon-size: 16px; }
     .shared-demand-output-wait { margin-top: 6px; }
     .shared-demand-band-values { align-items: start; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); min-width: 0; }
@@ -152,20 +153,20 @@ export class VelairSharedDemandSettings extends LitElement {
     .shared-demand-fields > .shared-demand-field > .field-error,
     .shared-demand-band-values > .shared-demand-field > .field-error,
     .shared-demand-hysteresis-controls > .shared-demand-field > .field-error { margin-top: 4px; }
-    .shared-demand-warning { color: var(--warning-color, var(--primary-text-color)); font-size: 12px; line-height: 1.5; }
+    .shared-demand-warning { color: var(--warning-color, var(--primary-text-color)); font-size: ${fontSize.secondary}; line-height: 1.5; }
     .shared-demand-preview { display: grid; gap: 8px; margin: 0; min-width: 0; padding: 12px; }
-    .shared-demand-preview figcaption { color: var(--secondary-text-color); display: grid; font-size: 12px; line-height: 1.5; }
+    .shared-demand-preview figcaption { color: var(--secondary-text-color); display: grid; font-size: ${fontSize.secondary}; line-height: 1.5; }
     .shared-demand-preview figcaption::before { content: attr(data-caption-space); grid-area: 1 / 1; visibility: hidden; }
     .shared-demand-preview figcaption > span { grid-area: 1 / 1; }
     .shared-demand-preview.placeholder { color: var(--secondary-text-color); }
     .shared-demand-preview.placeholder .preview-demand, .shared-demand-preview.placeholder .preview-stop { fill: var(--disabled-text-color); }
     .shared-demand-preview.placeholder .preview-connector, .shared-demand-preview.placeholder .preview-target, .shared-demand-preview.placeholder .preview-dimension { stroke: var(--disabled-text-color); }
-    .shared-demand-preview-title { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+    .shared-demand-preview-title { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
     .shared-demand-preview-title ha-icon { --mdc-icon-size: 18px; }
     .shared-demand-preview-plot { height: 248px; min-width: 0; position: relative; }
     .shared-demand-preview svg { display: block; height: 248px; position: absolute; inset: 0; width: 100%; }
     .shared-demand-preview-axis-row { align-items: center; display: flex; gap: 8px; min-width: 0; padding-inline: 2.67%; }
-    .shared-demand-preview-axis-label { color: var(--secondary-text-color); font-size: 11px; overflow-wrap: anywhere; }
+    .shared-demand-preview-axis-label { color: var(--secondary-text-color); font-size: ${fontSize.compact}; overflow-wrap: anywhere; }
     .shared-demand-preview .shared-demand-preview-axis-row svg { flex: 1 0 32px; height: 8px; min-width: 32px; position: static; width: auto; }
     .shared-demand-preview .preview-demand { fill: var(--warning-color, #ff9800); }
     .shared-demand-preview.cool .preview-demand { fill: var(--info-color, var(--primary-color)); }
@@ -177,12 +178,12 @@ export class VelairSharedDemandSettings extends LitElement {
     .shared-demand-preview .preview-connector, .shared-demand-preview .preview-dimension { fill: none; stroke: var(--secondary-text-color); stroke-width: 1; }
     .shared-demand-preview-callout, .shared-demand-preview-target, .shared-demand-preview-distance { position: absolute; text-align: center; transform: translateX(-50%); overflow-wrap: anywhere; }
     .shared-demand-preview-callout { display: grid; gap: 2px; width: 50%; padding: 2px 0; background: var(--ha-card-background, var(--card-background-color)); border-radius: 4px; }
-    .shared-demand-preview-callout small { color: var(--secondary-text-color); font-size: 11px; }
-    .shared-demand-preview-callout strong { font-size: 13px; font-weight: 600; }
+    .shared-demand-preview-callout small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
+    .shared-demand-preview-callout strong { font-size: ${fontSize.body}; font-weight: ${fontWeight.semibold}; }
     .shared-demand-preview-callout[data-preview-start] { top: 136px; }
     .shared-demand-preview-callout[data-preview-stop] { top: 192px; }
-    .shared-demand-preview-target { font-size: 12px; top: 0; width: 66%; }
-    .shared-demand-preview-distance { background: var(--ha-card-background, var(--card-background-color)); color: var(--secondary-text-color); font-size: 11px; max-width: 50%; padding: 0 3px; }
+    .shared-demand-preview-target { font-size: ${fontSize.secondary}; top: 0; width: 66%; }
+    .shared-demand-preview-distance { background: var(--ha-card-background, var(--card-background-color)); color: var(--secondary-text-color); font-size: ${fontSize.compact}; max-width: 50%; padding: 0 3px; }
     fieldset { border: 0; display: grid; gap: 12px; margin: 0; min-width: 0; padding: 0; }
     @container (max-width: 560px) {
       .shared-demand-enabled { justify-self: start; }

@@ -37,7 +37,12 @@ from .climate_delivery import ClimateDeliveryCoordinator, CurrentGuard, Delivery
 from .planned_return import PlannedReturnRuntime
 from .planned_return_targets import target_from_mapping, target_key, target_mode_id
 from .runtime_projection import RuntimeScheduleProjection, capability_state_signature
+from .schedule_projection import ZoneSchedule
 from .prepared_configuration import PreparedConfiguration
+from .schedule_issues import TemperatureLimitError
+from .schedule_validation import (
+    FULL_WEEK, ScheduleScope, application_scope, default_scope, profile_scope, shared_scope,
+)
 from .comfort_projection import ComfortProjection
 from .delivery_guard import (
     DeliverySuperseded, accepted_temperature_target, check_delivery, current_delivery_receipt,
@@ -772,14 +777,33 @@ class VelairScheduler:
         """Keep recurring live responses independent of calendar period count."""
         return self.get_published_configuration(room_sensor_schedule_summary=True)
 
+    def _committed_owner(self, entity_id: str) -> str:
+        """Resolve group membership from the same commit as the prepared week."""
+        data = self._schedule_projection.configuration_data
+        for group_id, group in data.get("room_groups", {}).items():
+            if entity_id in group["members"]:
+                return group_id
+        return entity_id
+
+    def get_zone_schedule(self, entity_id: str, now: datetime) -> ZoneSchedule | None:
+        """Read the nominal program without consulting live overrides or delivery."""
+        projection = self._schedule_projection
+        owner = self._committed_owner(entity_id)
+        zone = projection.configuration_data["zones"].get(owner)
+        if zone is None or self.temperature_migration_blocked:
+            return None
+        if not zone["enabled"]:
+            return ZoneSchedule()
+        prepared = projection.schedules.get(owner)
+        if (prepared is None or not prepared.is_current_horizon(now)
+                or projection.schedule_resolution[owner]["status"] != "ready"):
+            return None
+        return prepared.zone_schedule(now)
+
     def get_room_sensor_schedule_configuration(self, entity_id):
         """Read one detached calendar from committed configuration, including during saves."""
         data = self._schedule_projection.configuration_data
-        owner = entity_id
-        for group_id, group in data.get("room_groups", {}).items():
-            if entity_id in group["members"]:
-                owner = group_id
-                break
+        owner = self._committed_owner(entity_id)
         if owner not in data["zones"]:
             raise ValueError(f"{entity_id} is not managed by Velair")
         schedule = data["zones"][owner].get("preconditioning", {}).get("room_sensor_schedule")
@@ -2214,6 +2238,14 @@ class VelairScheduler:
         return self._selection_from_data(self._data)
 
     @property
+    def published_profile_selection(self) -> dict:
+        """Return detached base, exceptions and effective IDs from one committed revision."""
+        projection = self._schedule_projection
+        selection = self._selection_from_data(projection.configuration_data)
+        selection["effective_profile_ids"] = list(projection.effective_profile_ids)
+        return selection
+
+    @property
     def effective_zone_profiles(self) -> dict[str, str | None]:
         return {entity: (profile["key"] if (profile := self._active_profile_for_zone(entity)) else None)
                 for entity in self._data["zones"]}
@@ -2303,7 +2335,7 @@ class VelairScheduler:
                     if modes and any(block.get("hvac_mode") and block["hvac_mode"] not in modes
                                      for blocks in raw.values() for block in blocks):
                         pending = False
-            if not pending:
+            if not pending and not isinstance(err, TemperatureLimitError):
                 _LOGGER.error("Invalid schedule references for %s: %s", entity_id, err)
             return None, {"status": "waiting_capabilities" if pending else "invalid",
                           "code": getattr(err, "code", "schedule_waiting_for_capabilities" if pending else "schedule_incompatible"),
@@ -2313,7 +2345,7 @@ class VelairScheduler:
         self,
         profiles: list[ClimateProfileData],
         entity_id: str,
-        *, data=None,
+        *, data=None, validate=False,
     ) -> dict[str, list[ScheduleBlock]] | None:
         """Resolve one weekly schedule from an explicit profile selection."""
         snapshot = data if data is not None else self._data
@@ -2324,7 +2356,18 @@ class VelairScheduler:
             source = behavior
         else:
             source = snapshot["zones"][entity_id]
-        return self._resolved_resource_week(snapshot, entity_id, source)
+        return self._resolved_resource_week(snapshot, entity_id, source, validate=validate)
+
+    def _transition_week(self, profiles, entity_id, *, data=None):
+        """Compare previous or unchanged state even when a linked week failed.
+
+        As in the runtime projection an unresolved week had no usable intent.
+        Validation and external publication always use the strict resolver.
+        """
+        try:
+            return self._effective_schedule_from_profiles(profiles, entity_id, data=data)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
 
     def _external_profile_schedule_changes(
         self,
@@ -2336,8 +2379,8 @@ class VelairScheduler:
             entity_id
             for entity_id in self._data["zones"]
             if self._is_external_execution(entity_id)
-            and self._effective_schedule_from_profiles(previous_profiles, entity_id)
-            != self._effective_schedule_from_profiles(next_profiles, entity_id)
+            and self._transition_week(previous_profiles, entity_id)
+            != self._transition_week(next_profiles, entity_id)
         }
 
     def _profile_transition_zone_changes(
@@ -2352,8 +2395,8 @@ class VelairScheduler:
             if (
                 self._profile_effect_from_profiles(previous_profiles, entity_id)
                 != self._profile_effect_from_profiles(next_profiles, entity_id)
-                or self._effective_schedule_from_profiles(previous_profiles, entity_id)
-                != self._effective_schedule_from_profiles(next_profiles, entity_id)
+                or self._transition_week(previous_profiles, entity_id)
+                != self._transition_week(next_profiles, entity_id)
             )
         }
 
@@ -2389,7 +2432,7 @@ class VelairScheduler:
         if self._external_execution is None or not self._is_external_execution(entity_id):
             return
         async def publish() -> None:
-            schedule = self._effective_schedule(entity_id, self._data["zones"][entity_id])
+            schedule = self._effective_schedule_from_profiles(self._active_profiles(), entity_id, validate=True)
             if schedule is None:
                 raise ValueError("Pause profile behavior is unavailable for external execution")
             await self._external_execution.async_schedule_saved(
@@ -2837,25 +2880,29 @@ class VelairScheduler:
         return self._observe("runtime", entity_id, lambda: self._zone_runtime_status(entity_id))
 
     def get_zone_effective_setup(self, entity_id: str) -> dict[str, object]:
-        """Return the effective Mode, Profile owner, and schedule source."""
-        entity_id = self.owner_for_entity(entity_id)
-        profile = self._active_profile_for_zone(entity_id)
-        behavior = self._profile_zone_behavior(entity_id).get("behavior", "normal")
-        mode_id = self._data["global_"].get("active_mode_id")
+        """Return the Mode, Profile owner and schedule source from one committed revision."""
+        entity_id = self._committed_owner(entity_id)
+        projection = self._schedule_projection
+        data = projection.configuration_data
+        state = data["global_"]
+        profile_id = projection.effective_zone_profiles.get(entity_id)
+        profile = next((item for item in data.get("profiles", []) if item["key"] == profile_id), None)
+        behavior = profile["zones"][entity_id].get("behavior", "normal") if profile else "normal"
+        mode_id = state.get("active_mode_id")
         mode = next(
             (
                 item
-                for item in self._data.get("modes", [])
+                for item in data.get("modes", [])
                 if item.get("key") == mode_id
             ),
             None,
         )
         return {
-            "scheduler_mode": self._data["global_"].get("mode"),
+            "scheduler_mode": state.get("mode"),
             "mode_id": mode_id,
             "mode_name": mode.get("name") if mode is not None else None,
-            "profile_ids": list(self.active_profile_ids),
-            "profile_owner_id": profile.get("key") if profile is not None else None,
+            "profile_ids": list(state.get("base_profile_ids", state.get("active_profile_ids", []))),
+            "profile_owner_id": profile_id,
             "profile_owner_name": profile.get("name") if profile is not None else None,
             "profile_behavior": behavior,
             "schedule_source": (
@@ -2869,6 +2916,9 @@ class VelairScheduler:
 
     def get_zone_control_status(self, entity_id: str) -> dict[str, object]:
         """Return the compact, reconstructable control context for one zone."""
+        # A group may be in the process of forming or dissolving. Runtime
+        # and published Profile metadata must each use their own topology.
+        published_owner = self._committed_owner(entity_id)
         entity_id = self.owner_for_entity(entity_id)
         if self._temperature_migration_blocked:
             manual = self._manual_control_status(entity_id, dt_util.now())
@@ -2879,7 +2929,7 @@ class VelairScheduler:
         else:
             runtime = self._zone_runtime_status(entity_id, include_override_transition=False)
             manual = runtime.get("manual_control")
-        setup = self.get_zone_effective_setup(entity_id)
+        setup = self.get_zone_effective_setup(published_owner)
         if self._is_external_execution(entity_id):
             control_mode = "external"
         elif isinstance(manual, dict):
@@ -2909,6 +2959,10 @@ class VelairScheduler:
             "mode_id": setup["mode_id"],
             "mode_name": setup["mode_name"],
         }
+        # An explicit Default exception has a null value but still owns the zone.
+        committed = self._schedule_projection.configuration_data["global_"]
+        if published_owner in committed.get("zone_profile_overrides", {}):
+            status["profile_override"] = True
         for key in ("preset_key", "preset_name"):
             if key in runtime:
                 status[key] = runtime[key]
@@ -3608,7 +3662,7 @@ class VelairScheduler:
         self.ensure_managed_entity(entity_id)
         min_temperature, max_temperature = self._climate_manager.temperature_limits(entity_id)
         if temperature < min_temperature or temperature > max_temperature:
-            raise ValueError(
+            raise TemperatureLimitError(
                 f"Temperature must be between {min_temperature:g} and {max_temperature:g}"
             )
 
@@ -3623,7 +3677,7 @@ class VelairScheduler:
         step = self.get_temperature_step(entity_id, zone_config=zone_config)
         tolerance = step / 2 if step is not None else 0.0
         if not math.isfinite(value) or value < minimum - tolerance or value > maximum + tolerance:
-            raise ValueError(
+            raise TemperatureLimitError(
                 f"Temperature must be between {minimum:g} and {maximum:g}"
             )
         if step is None:
@@ -5183,7 +5237,8 @@ class VelairScheduler:
             await self._async_commit_configuration(candidate, expected_revision, allow_room_assist_stop=True)
         self._async_write_state()
 
-    def _resolved_resource_week(self, data, entity_id, zone, *, validate=False):
+    def _resolved_resource_week(self, data, entity_id, zone, *, validate=False, days=FULL_WEEK):
+        """Resolve a week, or validate selected local days without adapting siblings."""
         schedule = self._raw_resource_week(data, zone, validate=validate)
         references = bool(zone.get("template_links")) or any("preset_key" in block for blocks in zone.get("schedule", {}).values() for block in blocks)
         zero_aligned = data["zones"][entity_id].get("target_temp_step_alignment") == "zero"
@@ -5194,9 +5249,23 @@ class VelairScheduler:
                 *self._climate_manager.temperature_limits(entity_id),
                 self.get_temperature_step(entity_id, zone_config=data["zones"][entity_id]), "zero",
             )
+        strict_week = validate or self._is_external_execution(entity_id)
         validate = validate or references
+        if days != FULL_WEEK and not self._is_external_execution(entity_id):
+            # A partial validation result is for the editor only. Providers take
+            # complete weeks, so their capability checks must include every day.
+            schedule = {day: schedule[day] for day in WEEKDAYS if day in days}
         for day, raw in schedule.items():
-            schedule[day] = self._adapt_resource_blocks(entity_id, raw, validate=validate, zone_config=data["zones"].get(entity_id, {}))
+            try:
+                schedule[day] = self._adapt_resource_blocks(
+                    entity_id, raw, validate=validate, zone_config=data["zones"][entity_id],
+                )
+            except TemperatureLimitError:
+                # A first link elsewhere must not disable an independent day.
+                # Preserve its original timeline. Delivery checks each target.
+                if (strict_week or day in zone.get("template_links", {})
+                        or any("preset_key" in block for block in zone["schedule"][day])):
+                    raise
         if validate and self._is_external_execution(entity_id) and self._external_execution is not None:
             self._external_execution.ensure_schedule_supported(entity_id, schedule)
         return schedule
@@ -5242,7 +5311,8 @@ class VelairScheduler:
         return self._snap_blocks_for_entity(entity_id, blocks, zone_config=zone_config)
 
     @measure_save_phase("validation")
-    def _validate_configuration_resources(self, data):
+    def _validate_configuration_resources(self, data, *, scope: ScheduleScope | None = None):
+        """Keep global integrity checks, limit adaptation to submitted schedules."""
         validate_preconditioning_dependencies(data.get("zones", {}))
         from .schedule_resources import validate_reference_graph
         validate_reference_graph(data)
@@ -5268,10 +5338,30 @@ class VelairScheduler:
         for destination, zone in destinations(data):
             try:
                 self.ensure_managed_entity(destination["entity_id"])
-                if "template_links" in zone:
-                    zone["template_links"] = normalize_links(zone["template_links"])
-                resolved = self._resolved_resource_week(data, destination["entity_id"], zone, validate=True)
-                for day in WEEKDAYS:
+                key = (destination.get("profile_key"), destination["entity_id"])
+                if scope is not None and key not in scope:
+                    continue
+                edit = scope[key] if scope is not None else None
+                days = edit.days if edit else FULL_WEEK
+                entity = destination["entity_id"]
+                if edit and edit.preset_key:
+                    if not self._is_external_execution(entity):
+                        # All references share exactly the same configuration.
+                        # Validate it once per destination, including indirect uses.
+                        config = resolve_binding(data, {"preset_key": edit.preset_key})
+                        self._adapt_resource_blocks(
+                            entity, [{"start": "00:00", **config}], zone_config=data["zones"][entity],
+                        )
+                    else:
+                        self._resolved_resource_week(data, entity, zone, validate=True)
+                    continue
+                links = zone.get("template_links")
+                if links:
+                    links.update(normalize_links({day: links[day] for day in days if day in links}))
+                resolved = self._resolved_resource_week(
+                    data, destination["entity_id"], zone, validate=True, days=days,
+                )
+                for day in days:
                     if day not in zone.get("template_links", {}) and not any("preset_key" in block for block in zone["schedule"][day]):
                         zone["schedule"][day] = resolved[day]
             except (ValueError, KeyError, TypeError, AttributeError) as err:
@@ -5282,13 +5372,34 @@ class VelairScheduler:
             messages = "; ".join(f"{failure['entity_id']}: {failure['message']}" for failure in failures)
             raise ConfigurationResourceError(error_code, f"Configuration is invalid for one or more destinations: {messages}", failures)
 
+    def _validate_carried_targets(self, candidate, scope, affected, before, selected):
+        """An edit can uncover yesterday's target by moving or clearing a block."""
+        now = dt_util.now()
+        for entity in affected:
+            profile_key, behavior = self._profile_effect_from_profiles(selected, entity)
+            uses_profile = behavior["behavior"] == "schedule"
+            edit = scope.get((profile_key if uses_profile else None, entity))
+            if not edit or edit.days == FULL_WEEK or self._is_external_execution(entity):
+                continue
+            week = resolve_week(candidate, behavior if uses_profile else candidate["zones"][entity])
+            active = self._current_schedule_event_for_schedule(entity, week, now)
+            if active is None or active.weekday in edit.days:
+                continue
+            old = self._current_schedule_event_for_schedule(entity, before[entity], now)
+            if old and (old.weekday, old.start) == (active.weekday, active.start):
+                continue
+            block = next(b for b in week[active.weekday] if b["start"] == active.start)
+            self._adapt_resource_blocks(entity, [block], zone_config=candidate["zones"][entity])
+
     async def _async_commit_configuration(self, candidate, expected_revision=None, *, allow_room_assist_stop=False,
-                                          preset_appearance_only=False):
+                                          preset_appearance_only=False, scope: ScheduleScope | None = None):
         state = {"persisted": False}
-        appearance_options = {"preset_appearance_only": True} if preset_appearance_only else {}
+        options = {"preset_appearance_only": True} if preset_appearance_only else {}
+        if scope is not None:
+            options["scope"] = scope
         task = asyncio.create_task(self._async_commit_configuration_owned(
             candidate, expected_revision, commit_state=state, allow_room_assist_stop=allow_room_assist_stop,
-            **appearance_options))
+            **options))
         try:
             await asyncio.shield(task)
         except asyncio.CancelledError:
@@ -5301,7 +5412,8 @@ class VelairScheduler:
             raise
 
     async def _async_commit_configuration_owned(self, candidate, expected_revision=None, *, commit_state,
-                                                allow_room_assist_stop=False, preset_appearance_only=False):
+                                                allow_room_assist_stop=False, preset_appearance_only=False,
+                                                scope: ScheduleScope | None = None):
         if expected_revision is not None and expected_revision != self._data.get("configuration_revision", 0):
             raise ConfigurationResourceError("revision_conflict", "Configuration changed; reload before saving")
         if not preset_appearance_only:
@@ -5337,6 +5449,8 @@ class VelairScheduler:
             fields = ("block_presets", "configuration_revision")
             previous_layouts = {}
             if not preset_appearance_only:
+                if scope:
+                    self._validate_configuration_resources(candidate, scope=scope)
                 validate_day_layout_references(candidate)
                 fields += ("profiles",)
                 for entity, zone in self._data["zones"].items():
@@ -5374,34 +5488,32 @@ class VelairScheduler:
                 raise
             self._async_write_state()
             return
-        self._validate_configuration_resources(candidate)
+        self._validate_configuration_resources(candidate, scope=scope)
         previous = deepcopy(self._data)
-        before = {entity: self._effective_schedule(entity, zone) for entity, zone in self._data["zones"].items()}
-        def effective(data, entity):
-            source = data["zones"][entity]
-            for profile in self._selection_profiles(data=data):
-                if entity not in profile["zones"]:
+        # Compare only the affected destinations. A broken, unrelated linked
+        # week must not prevent a repair, or be normalized by another edit.
+        targets = set(candidate["zones"]) if scope is None else {entity for _, entity in scope}
+        selected = self._selection_profiles(data=candidate)
+        before = {}
+        affected = set()
+        for entity in targets:
+            if scope is not None:
+                owner, behavior = self._profile_effect_from_profiles(selected, entity)
+                key = owner if behavior["behavior"] == "schedule" else None
+                if behavior["behavior"] == "pause" or (key, entity) not in scope:
                     continue
-                behavior = profile["zones"][entity]
-                if behavior["behavior"] == "pause":
-                    return None
-                if behavior["behavior"] == "schedule":
-                    source = behavior
-                break
-            return self._resolved_resource_week(data, entity, source)
-        affected = {entity for entity in self._data["zones"] if before[entity] != effective(candidate, entity)}
+            before[entity] = self._effective_schedule(entity, self._data["zones"][entity])
+            try:
+                next_week = self._effective_schedule_from_profiles(selected, entity, data=candidate)
+            except TemperatureLimitError:
+                # An already unresolved week can be repaired over several edits.
+                # Never turn a working week into an unresolvable one.
+                if scope is None or before[entity] is not None:
+                    raise
+                next_week = None
+            if before[entity] != next_week:
+                affected.add(entity)
         candidate["configuration_revision"] = self._data.get("configuration_revision", 0) + 1
-        def requested_weeks(data):
-            result = {}
-            for destination, source in destinations(data):
-                key = (destination["source"], destination.get("profile_key"), destination["entity_id"])
-                try:
-                    result[key] = resolve_week(data, source)
-                except (ValueError, KeyError, TypeError, AttributeError):
-                    result[key] = None
-            return result
-
-        old_requested, new_requested = requested_weeks(previous), requested_weeks(candidate)
         policy_changed = {entity for entity in candidate["zones"] if candidate["zones"][entity].get("target_range_modes") != self._data["zones"][entity].get("target_range_modes")}
         reference_changed = {entity for entity in candidate["zones"] if candidate["zones"][entity].get("target_range_reference") != self._data["zones"][entity].get("target_range_reference")}
         alignment_changed = {
@@ -5412,9 +5524,7 @@ class VelairScheduler:
         reference_changed.update(alignment_changed)
         policy_changed.update(reference_changed)
         affected.update(policy_changed)
-        lock_targets = set(affected)
-        lock_targets.update(key[2] for key in old_requested.keys() | new_requested.keys()
-                            if old_requested.get(key) != new_requested.get(key))
+        lock_targets = targets if scope is not None else set(affected)
         async with timed_save_lock(self._profile_zone_mutation_scope(lock_targets), "zone_lock_wait"):
             events = {}
             automatic_actions = []
@@ -5426,7 +5536,9 @@ class VelairScheduler:
                     if (_is_boost_override(self._get_active_zone_override(entity, now))
                             or self._manual_control_status(entity, now) is not None):
                         raise ValueError("End Boost or manual adjustment before changing temperature step alignment")
-                self._validate_configuration_resources(candidate)
+                self._validate_configuration_resources(candidate, scope=scope)
+                if scope is not None:
+                    self._validate_carried_targets(candidate, scope, affected, before, selected)
                 automatic_actions = []
                 if policy_changed:
                     from .target_policy_review import temporary_policy_review
@@ -5514,7 +5626,7 @@ class VelairScheduler:
                 if self._is_external_execution(entity) and self._external_execution is not None and after is not None:
                     try:
                         with measure_save_phase("external_publish"):
-                            await self._external_execution.async_schedule_saved(entity, deepcopy(after))
+                            await self._async_publish_effective_external_schedule(entity, zone_locked=True)
                     except Exception:
                         _LOGGER.exception("Failed to publish updated schedule for %s", entity)
 
@@ -5546,7 +5658,10 @@ class VelairScheduler:
             candidate = {"block_presets": presets}
             if not appearance_only:
                 candidate = deepcopy({**self._data, **candidate})
-            await self._async_commit_configuration(candidate, expected_revision, preset_appearance_only=appearance_only)
+            await self._async_commit_configuration(
+                candidate, expected_revision, preset_appearance_only=appearance_only,
+                scope=None if appearance_only else shared_scope(candidate, "presets", key),
+            )
             return key
 
     async def async_update_block_preset(self, key, fields, *, operation="update", clear_fields=()):
@@ -5562,7 +5677,9 @@ class VelairScheduler:
                 return
             candidate = deepcopy(self._data)
             referenced_resource(candidate, "block_presets", key)["config"] = config
-            await self._async_commit_configuration(candidate, self._data.get("configuration_revision", 0))
+            await self._async_commit_configuration(
+                candidate, self._data.get("configuration_revision", 0), scope=shared_scope(candidate, "presets", key),
+            )
 
     async def async_delete_block_preset(self, key, *, expected_revision=None):
         async with self._profile_mutation_lock:
@@ -5575,7 +5692,7 @@ class VelairScheduler:
             candidate["block_presets"] = [item for item in candidate.get("block_presets", []) if item["key"] != key]
             if len(candidate["block_presets"]) == len(self._data.get("block_presets", [])):
                 raise ValueError(f"Unknown climate preset: {key}")
-            await self._async_commit_configuration(candidate, expected_revision)
+            await self._async_commit_configuration(candidate, expected_revision, scope={})
 
     def _schedule_template_update_candidate(self, name, blocks, key=None, *, assignments=None, expected_revision=None):
         if expected_revision is not None and expected_revision != self._data.get("configuration_revision", 0):
@@ -5618,34 +5735,36 @@ class VelairScheduler:
 
         candidate, allocation = allocate_template_update(self._data, template, validate_binding, assignments, blocked_entities=set(provider_errors))
         destination_errors = []
+        resolved_destinations = []
+        pending = {destination_identity(item["destination"]) for item in allocation["pending"]}
         for destination, zone in destinations(candidate):
             affected = [usage for usage in usages if all(usage.get(field) == value for field, value in destination.items())]
             if not affected:
                 continue
             entity = destination["entity_id"]
+            ready = [usage for usage in affected if destination_identity(usage) not in pending]
+            if not ready and entity not in provider_errors:
+                continue
             if entity in provider_errors:
-                destination_errors.extend({"destination": usage, "code": "provider_unavailable", "message": provider_errors[entity]} for usage in affected)
-                continue
-            if any(destination_identity(item["destination"]) == destination_identity(usage) for item in allocation["pending"] for usage in affected):
-                continue
-            try:
-                self._resolved_resource_week(candidate, entity, zone, validate=True)
-            except (ValueError, KeyError, TypeError, AttributeError) as err:
-                destination_errors.extend({"destination": usage, "code": getattr(err, "code", "incompatible_configuration"), "message": str(err)} for usage in affected)
+                error = {"code": "provider_unavailable", "message": provider_errors[entity]}
+            else:
+                try:
+                    week = self._resolved_resource_week(
+                        candidate, entity, zone, validate=True, days={usage["weekday"] for usage in ready},
+                    )
+                    metadata = resolution_metadata(candidate, zone, week)
+                except (ValueError, KeyError, TypeError, AttributeError) as err:
+                    error = {"code": getattr(err, "code", "incompatible_configuration"), "message": str(err)}
+                else:
+                    for usage in ready:
+                        day = usage["weekday"]
+                        resolved_destinations.append({"destination": usage, "blocks": week[day], "metadata": metadata[day]})
+                    continue
+            for usage in affected:
+                failure = {"destination": usage, **error}
+                destination_errors.append(failure)
+                resolved_destinations.append({"destination": usage, "error": failure})
         resolved_template_blocks = [{"start": slot["start"], "slot_id": slot["slot_id"], **resolve_binding(candidate, {field: value for field, value in slot.items() if field not in ("start", "slot_id")})} for slot in normalized]
-        resolved_destinations = []
-        for destination, zone in destinations(candidate):
-            for usage in usages:
-                if not all(usage.get(field) == value for field, value in destination.items()):
-                    continue
-                error = next((item for item in destination_errors if destination_identity(item["destination"]) == destination_identity(usage)), None)
-                if error:
-                    resolved_destinations.append({"destination": usage, "error": error})
-                    continue
-                if any(destination_identity(item["destination"]) == destination_identity(usage) for item in allocation["pending"]):
-                    continue
-                week = self._resolved_resource_week(candidate, destination["entity_id"], zone, validate=True)
-                resolved_destinations.append({"destination": usage, "blocks": week[usage["weekday"]], "metadata": resolution_metadata(candidate, zone, week)[usage["weekday"]]})
         preview = {"template": template, "resolved_template_blocks": resolved_template_blocks, "resolved_destinations": resolved_destinations, "usages": usages, "required_assignments": [{**usage, "slot_ids": sorted(new_ids - old_ids)} for usage in usages if new_ids - old_ids and usage.get("mode", "hours") == "hours"], "added_slot_ids": sorted(new_ids - old_ids), "removed_slot_ids": sorted(old_ids - new_ids), "configuration_revision": self._data.get("configuration_revision", 0), **allocation, "destination_errors": destination_errors}
         return candidate, preview
 
@@ -5666,7 +5785,9 @@ class VelairScheduler:
                 error = ConfigurationResourceError("incomplete_application", "Review all groups before applying the template")
                 error.details = preview
                 raise error
-            await self._async_commit_configuration(candidate, request["expected_revision"])
+            await self._async_commit_configuration(
+                candidate, request["expected_revision"], scope=application_scope(candidate, request),
+            )
 
     def preview_daily_schedule(self, entity_id, weekday, blocks=None, *, template_link=None):
         entity_id = self.owner_for_entity(entity_id)
@@ -5679,7 +5800,7 @@ class VelairScheduler:
         zone["schedule"][weekday] = normalize_schedule_blocks(blocks) if blocks is not None else []
         if template_link is not None:
             zone["template_links"].update(normalize_links({weekday: template_link}))
-        resolved = self._resolved_resource_week(candidate, entity_id, zone, validate=True)
+        resolved = self._resolved_resource_week(candidate, entity_id, zone, validate=True, days={weekday})
         return {"blocks": resolved[weekday], "materialized_blocks": self._materialized_resource_day(candidate, entity_id, zone, weekday, resolved=resolved), "configuration_revision": self._data.get("configuration_revision", 0)}
 
     def _materialized_resource_day(self, data, entity_id, zone, weekday, *, resolved=None):
@@ -5743,7 +5864,9 @@ class VelairScheduler:
                     zone["schedule"][day] = normalize_schedule_blocks(blocks)
             if day_layout_key is not None:
                 zone["day_layout_key"] = day_layout_key
-            await self._async_commit_configuration(candidate, expected_revision)
+            await self._async_commit_configuration(
+                candidate, expected_revision, scope=default_scope([entity_id], days) if days else None,
+            )
 
     async def async_copy_day_schedule(self, entity_id, source_weekday, target_weekdays, *, target_entity_ids=None, expected_revision=None):
         """Clone a saved day atomically, preserving its resource references."""
@@ -5777,7 +5900,10 @@ class VelairScheduler:
                     else:
                         zone.setdefault("template_links", {})[day] = deepcopy(link)
                         zone["schedule"][day] = []
-            await self._async_commit_configuration(candidate, self._data.get("configuration_revision", 0) if expected_revision is None else expected_revision)
+            await self._async_commit_configuration(
+                candidate, self._data.get("configuration_revision", 0) if expected_revision is None else expected_revision,
+                scope=default_scope(targets, target_weekdays),
+            )
 
     async def async_clear_schedule(self, entity_id, weekday=None):
         requested_entity_id = entity_id
@@ -5792,7 +5918,9 @@ class VelairScheduler:
                     raise ValueError("Invalid weekday")
                 zone.setdefault("template_links", {}).pop(day, None)
                 zone["schedule"][day] = []
-            await self._async_commit_configuration(candidate)
+            await self._async_commit_configuration(
+                candidate, scope=default_scope([entity_id], WEEKDAYS if weekday is None else [weekday]),
+            )
 
     async def async_set_schedule_template(self, name, blocks, key=None, *, assignments=None, expected_revision=None):
         async with self._profile_mutation_lock:
@@ -5809,7 +5937,9 @@ class VelairScheduler:
             if preview["destination_errors"]:
                 raise ConfigurationResourceError("incompatible_configuration", "Linked schedules are incompatible", preview["destination_errors"])
             template = preview["template"]
-            await self._async_commit_configuration(candidate, expected_revision)
+            await self._async_commit_configuration(
+                candidate, expected_revision, scope=shared_scope(candidate, "templates", template["key"]),
+            )
             return template["key"]
 
     async def async_reorder_library(self, library: str, ordered_ids: list[str], *, expected_revision: int) -> None:
@@ -6661,7 +6791,7 @@ class VelairScheduler:
             candidate["templates"] = [item for item in candidate.get("templates", []) if item["key"] != key]
             if len(candidate["templates"]) == len(self._data.get("templates", [])):
                 raise ValueError(f"Unknown schedule template: {key}")
-            await self._async_commit_configuration(candidate, expected_revision)
+            await self._async_commit_configuration(candidate, expected_revision, scope={})
 
     async def async_set_velair_mode(self, mode: dict) -> str:
         """Create or replace one user-named mode."""
@@ -6849,6 +6979,7 @@ class VelairScheduler:
                 same_visibility = existing.get("show_in_active_setup", True) == next_profile["show_in_active_setup"]
                 same_layouts = all(zone.get("day_layout_key", "individual") == existing["zones"][entity].get("day_layout_key", "individual") for entity, zone in next_profile["zones"].items())
                 if same_visibility and same_layouts:
+                    self._validate_profile(next_profile)
                     return key
                 metadata_profile = deepcopy(existing)
                 metadata_profile["show_in_active_setup"] = next_profile["show_in_active_setup"]
@@ -6891,7 +7022,10 @@ class VelairScheduler:
             )
         candidate = deepcopy(self._data)
         candidate["profiles"] = candidate_profiles
-        self._validate_configuration_resources(candidate)
+        scope = profile_scope(next_profile)
+        # _validate_profile has already checked and adapted the complete edit.
+        # Recheck shared integrity here, then device limits again after any lock wait.
+        self._validate_configuration_resources(candidate, scope={})
         previous_data = deepcopy(self._data)
         cancelled = False
         if key in self.active_profile_ids or key in self.profile_selection["zone_profile_overrides"].values():
@@ -6902,14 +7036,15 @@ class VelairScheduler:
             self._validate_external_profile_targets(next_active, {entity for entity in transition_targets if self._is_external_execution(entity)})
             async with self._profile_zone_mutation_scope(transition_targets):
                 self._validate_external_profile_targets(next_active, {entity for entity in transition_targets if self._is_external_execution(entity)})
-                self._validate_configuration_resources(candidate)
+                self._validate_configuration_resources(candidate, scope=scope)
+                self._validate_exposed_defaults(old_active, next_active, transition_targets)
                 self._data["configuration_revision"] = previous_data.get("configuration_revision", 0) + 1
                 external_targets = {
                     entity_id
                     for entity_id in transition_targets
                     if self._is_external_execution(entity_id)
-                    and self._effective_schedule_from_profiles(old_active, entity_id)
-                    != self._effective_schedule_from_profiles(next_active, entity_id)
+                    and self._transition_week(old_active, entity_id)
+                    != self._transition_week(next_active, entity_id)
                 }
                 self._data["profiles"] = candidate_profiles
                 cancelled = await self._async_apply_profile_transition(
@@ -6922,7 +7057,9 @@ class VelairScheduler:
                     zone_transitions_locked=True,
                 )
         elif profile_has_resource_references(next_profile) or profile_has_resource_references(existing):
-            await self._async_commit_configuration(candidate, previous_data.get("configuration_revision", 0))
+            await self._async_commit_configuration(
+                candidate, previous_data.get("configuration_revision", 0), scope=scope,
+            )
         else:
             self._data["configuration_revision"] = previous_data.get("configuration_revision", 0) + 1
             self._data["profiles"] = candidate_profiles
@@ -6991,12 +7128,13 @@ class VelairScheduler:
                     entity_id
                     for entity_id in transition_targets
                     if self._is_external_execution(entity_id)
-                    and self._effective_schedule_from_profiles(
+                    and self._transition_week(
                         previous_active_profiles, entity_id
                     )
-                    != self._effective_schedule_from_profiles(next_active, entity_id)
+                    != self._transition_week(next_active, entity_id)
                 }
                 self._validate_external_profile_targets(next_active, external_targets)
+                self._validate_exposed_defaults(previous_active_profiles, next_active, transition_targets)
                 self._data["configuration_revision"] = previous_data.get("configuration_revision", 0) + 1
                 self._data["profiles"] = next_profiles_data
                 self._data["modes"] = next_modes
@@ -7268,6 +7406,7 @@ class VelairScheduler:
                     publication_scope=publication_scope,
                 )
                 self._validate_external_profile_targets(next_profiles, external_targets)
+                self._validate_exposed_defaults(previous_profiles, next_profiles, transition_targets)
                 if source != "planned_return":
                     await self._planned_return.cancel()
                 affected = {
@@ -7345,15 +7484,22 @@ class VelairScheduler:
         if cancelled:
             raise asyncio.CancelledError
 
+    def _validate_exposed_defaults(self, previous, current, entities):
+        """A removal, pause release or exception may hand control back to Default."""
+        for entity in entities:
+            _, old = self._profile_effect_from_profiles(previous, entity)
+            _, new = self._profile_effect_from_profiles(current, entity)
+            if old["behavior"] != "normal" and new["behavior"] == "normal":
+                self._resolved_resource_week(self._data, entity, self._data["zones"][entity], validate=True)
+
     def _validate_external_profile_targets(self, profiles, entities):
         """Reject unsupported effective weeks before changing selection or return authority."""
         if self._external_execution is None:
             return
         for entity in entities:
-            schedule = self._effective_schedule_from_profiles(profiles, entity)
+            schedule = self._effective_schedule_from_profiles(profiles, entity, validate=True)
             if schedule is None:
                 raise ValueError(f"Pause profile behavior is unavailable for external zone {entity}")
-            self._external_execution.ensure_schedule_supported(entity, schedule)
 
     def _validate_profile(self, profile: ClimateProfileData, *, data=None) -> None:
         """Validate and snap every entity-bound schedule in a profile."""
@@ -7428,7 +7574,7 @@ class VelairScheduler:
         pause_action = (
             behavior.get("action") if behavior_kind == "pause" else None
         )
-        schedule = self._effective_schedule_from_profiles(profiles, entity_id, data=data)
+        schedule = self._transition_week(profiles, entity_id, data=data)
         event = self._current_schedule_event_for_schedule(entity_id, schedule, now)
         return owner, behavior_kind, pause_action, event
 
@@ -7483,8 +7629,8 @@ class VelairScheduler:
                 entity for entity in self._data["zones"]
                 if not self._is_external_execution(entity)
                 and not (preserve_overrides and self._is_zone_override_active(entity, now))
-                and self._effective_schedule_from_profiles(previous_profiles, entity, data=rollback_data)
-                != self._effective_schedule_from_profiles(next_profiles, entity)
+                and self._transition_week(previous_profiles, entity, data=rollback_data)
+                != self._transition_week(next_profiles, entity)
             }
             if schedule_changed and self._applied_preconditioning_targets:
                 # Matching nominal blocks can hide an accepted early target.
@@ -7501,7 +7647,7 @@ class VelairScheduler:
                     ):
                         affected.add(entity_id)
             external_affected = (
-                {entity for entity in self._data["zones"] if self._is_external_execution(entity) and self._effective_schedule_from_profiles(previous_profiles, entity, data=rollback_data) != self._effective_schedule_from_profiles(next_profiles, entity)}
+                {entity for entity in self._data["zones"] if self._is_external_execution(entity) and self._transition_week(previous_profiles, entity, data=rollback_data) != self._transition_week(next_profiles, entity)}
                 if external_targets is None
                 else set(external_targets)
             )
@@ -10355,6 +10501,12 @@ class VelairScheduler:
         ) -> Delivery | None:
             if resolved is None or not self._dependency_delivery_allowed(resolved):
                 return None
+            if resolved.action == ACTION_SET_TEMPERATURE:
+                # Device bounds can change after saving. Skip this occurrence
+                # without aborting startup or falling back to an older target.
+                low, high = self._climate_manager.temperature_limits(resolved.entity_id)
+                if any(not low <= value <= high for value in _event_target_mapping(resolved).values()):
+                    return None
             if (source != "preconditioning_offset_retired" and resolved.preconditioning_dependency and self._is_applied_preconditioning_event(resolved)
                 and accepted_intent != _event_control_intent(resolved)):
                 return None

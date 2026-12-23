@@ -839,7 +839,7 @@ test("the introduction repeats the real panel controls and can pause", async ({ 
     const captionStyle = getComputedStyle(element);
     const description = element.closest("section").querySelector("p");
     return parseFloat(captionStyle.fontSize) > parseFloat(getComputedStyle(description).fontSize)
-      && Number(captionStyle.fontWeight) >= 700;
+      && captionStyle.fontSize === "16px" && captionStyle.fontWeight === "600";
   })).toBe(true);
   await expect(tabs).toHaveCount(3);
   await expect(caption).toHaveText("Now");

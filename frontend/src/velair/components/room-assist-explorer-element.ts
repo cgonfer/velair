@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { VelairApiClient } from "../api/client";
 import { controlUnitId, controlUnitName, controlUnitState } from "../domain/control-units";
@@ -87,13 +88,14 @@ export class VelairRoomAssistExplorer extends LitElement {
   private _visibilityChanged = () => { if (document.hidden) this._pause(); };
 
   static styles = css`
-    :host { display:block; min-width:0; color:var(--primary-text-color); font:inherit; }
+    ${typographyBase}
+    :host { display:block; min-width:0; color:var(--primary-text-color); }
     * { box-sizing:border-box; }
     button,input,select { font:inherit; color:inherit; }
     button { cursor:pointer; }
     button:disabled { opacity:.5; cursor:default; }
     button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid var(--primary-color); outline-offset:3px; }
-    .entry { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 12px; border:1px solid var(--divider-color); border-radius:7px; color:var(--primary-color); background:var(--card-background-color); font-size:12px; min-height:44px; }
+    .entry { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 12px; border:1px solid var(--divider-color); border-radius:7px; color:var(--primary-color); background:var(--card-background-color); font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; min-height:44px; }
     ha-icon { --mdc-icon-size:18px; }
     /* Keep fixed-position chip help anchored to the viewport, without a dialog transform. */
     dialog { --ra-explorer-dialog-width:min(980px,calc(100% - 32px),var(--ra-explorer-dialog-container-width,980px)); position:fixed; inset:0; left:calc(var(--ra-explorer-dialog-center,50vw) - var(--ra-explorer-dialog-width) / 2); right:auto; margin:auto 0; height:fit-content; color:var(--primary-text-color); background:var(--card-background-color,#fff); border:1px solid var(--divider-color); border-radius:12px; padding:0; overflow:hidden; width:var(--ra-explorer-dialog-width); max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); }
@@ -102,14 +104,14 @@ export class VelairRoomAssistExplorer extends LitElement {
     header,footer { display:flex; align-items:center; gap:12px; padding:16px 20px; flex-shrink:0; }
     header { border-bottom:1px solid var(--divider-color); }
     header div { flex:1; min-width:0; }
-    h2 { margin:0; font-size:18px; line-height:1.35; }
+    h2 { margin:0; font-size: ${fontSize.dialog}; font-weight: ${fontWeight.semibold}; line-height:1.35; }
     header small { display:block; margin-top:4px; }
     .body { overflow-x:hidden; overflow-y:auto; scrollbar-gutter:stable; min-width:0; min-height:0; padding:16px 20px; display:grid; grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; align-content:start; gap:16px; overscroll-behavior:contain; }
-    p { margin:0; font-size:13px; line-height:1.5; }
-    small,.muted { color:var(--secondary-text-color); font-size:12px; line-height:1.5; }
-    .switcher button,.stages button { border:1px solid var(--divider-color); border-radius:7px; padding:6px 9px; background:transparent; font-size:12px; min-height:34px; }
+    p { margin:0; font-size: ${fontSize.body}; line-height:1.5; }
+    small,.muted { color:var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height:1.5; }
+    .switcher button,.stages button { border:1px solid var(--divider-color); border-radius:7px; padding:6px 9px; background:transparent; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; min-height:34px; }
     .switcher button[aria-pressed=true],.stages button[aria-current=step] { color:var(--primary-color); border-color:var(--primary-color); background:color-mix(in srgb,var(--primary-color) 9%,transparent); }
-    label { display:grid; gap:6px; min-width:0; font-size:13px; }
+    label { display:grid; gap:6px; min-width:0; font-size: ${fontSize.body}; }
     input[type=number],select { width:100%; min-width:0; min-height:38px; border:1px solid var(--divider-color); border-radius:6px; padding:8px; background:var(--secondary-background-color); }
     .select-wrap { display:block; position:relative; min-width:0; }
     .select-wrap select { appearance:none; padding-right:30px; border-radius:8px; text-overflow:ellipsis; }
@@ -123,8 +125,8 @@ export class VelairRoomAssistExplorer extends LitElement {
     .field-control { justify-self:stretch; }
     .field-control ha-switch { float:inline-end; }
     .number { display:flex; align-items:center; gap:8px; }
-    .number span { white-space:nowrap; font-size:12px; }
-    .link { border:0; color:var(--primary-color); background:transparent; padding:3px 0; justify-self:start; font-size:12px; min-height:30px; }
+    .number span { white-space:nowrap; font-size: ${fontSize.secondary}; }
+    .link { border:0; color:var(--primary-color); background:transparent; padding:3px 0; justify-self:start; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; min-height:30px; }
     .preview { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; }
     .preview-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
     .preview-toolbar label { display:flex; align-items:center; gap:10px; }
@@ -136,15 +138,15 @@ export class VelairRoomAssistExplorer extends LitElement {
     .icon-button { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:1px solid var(--divider-color); border-radius:7px; background:transparent; padding:6px; }
     .transport input { min-width:70px; flex:1; accent-color:var(--primary-color); }
     .transport { flex-wrap:nowrap; }
-    .transport .step { white-space:nowrap; font-size:12px; min-width:48px; text-align:end; }
+    .transport .step { white-space:nowrap; font-size: ${fontSize.secondary}; min-width:48px; text-align:end; }
     .feedback { display:flex; align-items:center; gap:10px; min-height:62px; padding:10px 12px; border:1px solid color-mix(in srgb,var(--primary-color) 25%,var(--divider-color)); border-radius:8px; background:color-mix(in srgb,var(--primary-color) 6%,var(--card-background-color)); }
     .feedback > ha-icon { color:var(--primary-color); flex:0 0 18px; }
     .feedback-copy { display:grid; gap:3px; min-width:0; }
-    .feedback-copy small { font-size:11px; font-weight:600; }
-    .feedback-copy p { display:flex; align-items:center; font-size:12px; }
+    .feedback-copy small { font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; }
+    .feedback-copy p { display:flex; align-items:center; font-size: ${fontSize.secondary}; }
     .preview > .feedback .feedback-copy > p { min-height:2lh; }
     .preview > .feedback .room-decision { min-height:1lh; }
-    .effect-navigation { font-size:12px; color:var(--secondary-text-color); }
+    .effect-navigation { font-size: ${fontSize.secondary}; color:var(--secondary-text-color); }
     .preview-support { display:grid; align-items:start; }
     .preview-support > * { grid-area:1/1; }
     .preview-support > [aria-hidden=true] { visibility:hidden; }
@@ -156,13 +158,13 @@ export class VelairRoomAssistExplorer extends LitElement {
     .compact-result dl { grid-template-columns:minmax(0,1fr) minmax(0,1fr); margin:8px 0; }
     .compact-result dd { text-align:start; }
     .compact-result .feedback { min-height:0; margin-top:8px; }
-    .scope { font-size:12px; color:var(--secondary-text-color); }
+    .scope { font-size: ${fontSize.secondary}; color:var(--secondary-text-color); }
     @media(max-width:768px) { .compact-result { display:block; } }
-    .notice { padding:10px 12px; border:1px solid var(--divider-color); border-radius:7px; background:var(--secondary-background-color); font-size:13px; line-height:1.5; }
+    .notice { padding:10px 12px; border:1px solid var(--divider-color); border-radius:7px; background:var(--secondary-background-color); font-size: ${fontSize.body}; line-height:1.5; }
     .error { color:var(--error-color); }
     .stale { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
     details { border:1px solid var(--divider-color); border-radius:8px; padding:10px 12px; }
-    summary { cursor:pointer; font-size:13px; font-weight:600; }
+    summary { cursor:pointer; font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
     .questions { display:grid; gap:8px; }
     .questions h3 { margin:0 0 2px; }
     .question { padding:0; border-radius:6px; }
@@ -175,7 +177,7 @@ export class VelairRoomAssistExplorer extends LitElement {
     .question[open] summary { border-bottom:1px solid var(--divider-color); border-radius:5px 5px 0 0; }
     .question[open] summary .chevron { transform:rotate(180deg); }
     .question-content { padding:12px; display:grid; gap:14px; }
-    .question-content > p { color:var(--secondary-text-color); font-size:12px; }
+    .question-content > p { color:var(--secondary-text-color); font-size: ${fontSize.secondary}; }
     .example-data { display:grid; gap:8px; margin-top:8px; }
     .examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .examples p { grid-column:1/-1; }
@@ -183,16 +185,16 @@ export class VelairRoomAssistExplorer extends LitElement {
     .changes h3 { margin:0; padding:10px 12px; background:var(--secondary-background-color); border-bottom:1px solid var(--divider-color); }
     .change-table { display:grid; }
     .change-head,.change-row { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 18px minmax(0,1fr); align-items:center; column-gap:12px; padding:9px 12px; }
-    .change-head { font-size:11px; color:var(--secondary-text-color); }
+    .change-head { font-size: ${fontSize.compact}; color:var(--secondary-text-color); }
     .change-head > span:not(:first-child) { text-align:center; }
-    .change-row { border-top:1px solid var(--divider-color); font-size:12px; }
+    .change-row { border-top:1px solid var(--divider-color); font-size: ${fontSize.secondary}; }
     .change-label { min-width:0; overflow-wrap:anywhere; }
     .change-value { padding:6px 8px; border:1px solid var(--divider-color); border-radius:6px; text-align:center; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
     .change-value.before { color:var(--secondary-text-color); }
-    .change-value.after { color:var(--primary-text-color); font-weight:600; background:color-mix(in srgb,var(--primary-color) 7%,var(--card-background-color)); border-color:color-mix(in srgb,var(--primary-color) 30%,var(--divider-color)); }
+    .change-value.after { color:var(--primary-text-color); font-weight: ${fontWeight.semibold}; background:color-mix(in srgb,var(--primary-color) 7%,var(--card-background-color)); border-color:color-mix(in srgb,var(--primary-color) 30%,var(--divider-color)); }
     .change-row > ha-icon { color:var(--secondary-text-color); --mdc-icon-size:16px; }
-    h3 { margin:0 0 8px; font-size:13px; }
-    dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 18px; font-size:12px; margin:0; }
+    h3 { margin:0 0 8px; font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
+    dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 18px; font-size: ${fontSize.secondary}; margin:0; }
     dt { color:var(--secondary-text-color); }
     dd { margin:0; text-align:end; overflow-wrap:anywhere; }
     footer { border-top:1px solid var(--divider-color); justify-content:flex-end; background:var(--card-background-color); }
@@ -200,7 +202,7 @@ export class VelairRoomAssistExplorer extends LitElement {
     .primary { color:var(--text-primary-color,#fff); border-color:var(--primary-color); background:var(--primary-color); }
     .delay { display:grid; gap:12px; }
     .delay ul { display:grid; gap:6px; padding:0; margin:0; list-style:none; }
-    .delay li { display:flex; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid var(--divider-color); border-radius:6px; font-size:12px; opacity:.5; }
+    .delay li { display:flex; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid var(--divider-color); border-radius:6px; font-size: ${fontSize.secondary}; opacity:.5; }
     .delay li.elapsed { opacity:1; border-color:color-mix(in srgb,var(--primary-color) 45%,var(--divider-color)); }
     @media(max-width:600px) { dialog { max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); } .layout { max-height:calc(100dvh - 18px); } header,footer { padding:12px; } .body { padding:14px 12px; gap:16px; } .examples.range,.field-row { grid-template-columns:minmax(0,1fr); } .field-control ha-switch { float:none; } .change-head,.change-row { grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr); gap:8px; } .change-head .change-setting { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; } .change-label { grid-column:1/-1; } .feedback { min-height:92px; } }
     @media(max-width:560px) { dialog { --ra-explorer-dialog-width:calc(100% - 16px); } }

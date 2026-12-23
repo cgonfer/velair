@@ -1,15 +1,20 @@
 """Run the reusable workflow's actual Python with bounded Git/API responses."""
 import ast
+from contextlib import chdir
 import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
 from unittest.mock import patch
+import zipfile
+
+from tests.quality.test_reports import example, reports
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCT, WORKFLOW, BASE = "a" * 40, "b" * 40, "c" * 40
@@ -27,6 +32,45 @@ class ReleaseQualityWorkflowTest(unittest.TestCase):
         # GitHub &&/|| uses operand truthiness: numeric zero used to select 1.
         self.assertEqual(str((True and full) or shallow), "0")
         self.assertEqual(str((False and full) or shallow), "1")
+
+    def test_release_evidence_binds_the_actual_install_zip_and_matching_lovelace_files(self):
+        release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        script = textwrap.dedent(release.split("python - <<'PY'\n", 1)[1].split("\n          PY", 1)[0])
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                assets = root / "release-assets"
+                assets.mkdir()
+                component = assets / ("velair-custom-component-1.9.0.zip" if legacy else "velair.zip")
+                card = assets / "velair-lovelace-resource-1.9.0.zip"
+                prefix = "velair/" if legacy else ""
+                with zipfile.ZipFile(component, "w") as integration, zipfile.ZipFile(card, "w") as resource:
+                    integration.writestr(prefix + "manifest.json", '{"domain":"velair","version":"1.9.0"}')
+                    for name in ("velair-card.js", "velair-card.js.map"):
+                        integration.writestr(prefix + "frontend/" + name, name)
+                        resource.writestr(name, name)
+                evidence = root / "release-evidence"
+                result = example()
+                result["artifacts"] = [{"name": component.name, "sha256": reports.digest(component)}]
+                reports.write(result, evidence)
+                env = {"RUNNER_TEMP": temporary, "RELEASE_VERSION": "1.9.0", "RECOVERY": str(legacy).lower(),
+                       "GITHUB_OUTPUT": str(root / "outputs")}
+                (root / "hacs.json").write_bytes(b'{"name":"Velair"}' if legacy else (ROOT / "hacs.json").read_bytes())
+                with chdir(root), patch.dict(os.environ, env), patch.object(sys, "path", sys.path.copy()):
+                    sys.path.insert(0, str(ROOT / "scripts/quality"))
+                    for invalid in ("", "b" * 64):
+                        os.environ["HACS_TESTED_SHA256"] = invalid
+                        with self.assertRaisesRegex(SystemExit, "HACS installation evidence"):
+                            exec(compile(script, "release.yml:test", "exec"), {})
+                    os.environ["HACS_TESTED_SHA256"] = reports.digest(component)
+                    exec(compile(script, "release.yml:test", "exec"), {})
+                    component.write_bytes(b"modified")
+                    with self.assertRaisesRegex(SystemExit, "changed after testing"):
+                        exec(compile(script, "release.yml:test", "exec"), {})
+                self.assertEqual((root / "outputs").exists(), legacy)
+                published = reports.read_json(evidence / "quality-report.json")
+                self.assertEqual(published["artifacts"], result["artifacts"] + [
+                    {"name": card.name, "sha256": reports.digest(card)}])
 
     def run_workflow(self, *, revision_available, compare=True):
         calls = []
@@ -49,7 +93,7 @@ class ReleaseQualityWorkflowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "quality-input"
             source.mkdir()
-            archive = source / "velair-custom-component-1.9.0.zip"
+            archive = source / "velair.zip"
             archive.write_bytes(b"fixture; runner execution is independently covered")
             env = {"RUNNER_TEMP": temporary, "QUALITY_SUITE": "release", "QUALITY_SIZE": "small",
                    "QUALITY_VISUAL": "policy", "QUALITY_ARCHIVE": "true", "QUALITY_IMAGE": "",

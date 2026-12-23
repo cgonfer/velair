@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight, typographyBase } from "./typography";
 import { draftActionFooterStyles } from "./draft-action-footer-styles";
 import { everydayAvailabilityStyles } from "./everyday-availability-styles";
 
@@ -41,14 +42,15 @@ export const cardSurfaceStyles = css`
 `;
 
 export const baseStyles = css`
+  ${typographyBase}
   ${everydayAvailabilityStyles}
   ${draftActionFooterStyles}
   .entity-name-identity { display: grid; gap: 2px; min-width: 0; text-align: inherit; }
   .entity-name-context {
     display: block;
     color: var(--secondary-text-color);
-    font-size: 0.8rem;
-    font-weight: 400;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.regular};
     line-height: 1.3;
     overflow-wrap: anywhere;
     white-space: normal;
@@ -124,9 +126,10 @@ export const baseStyles = css`
   }
 
   .section-label {
+    font-size: ${fontSize.section};
     color: var(--primary-text-color);
     display: block;
-    font-weight: 600;
+    font-weight: ${fontWeight.semibold};
   }
 
   h2,
@@ -136,13 +139,13 @@ export const baseStyles = css`
   }
 
   h2 {
-    font-size: 20px;
-    font-weight: 600;
+    font-size: ${fontSize.page};
+    font-weight: ${fontWeight.semibold};
   }
 
   h3 {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: ${fontSize.heading};
+    font-weight: ${fontWeight.semibold};
   }
 
   .subtle,
@@ -150,7 +153,7 @@ export const baseStyles = css`
   .empty,
   .event span {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
   }
 
   .icon-button,
@@ -258,6 +261,8 @@ export const baseStyles = css`
   }
 
   .command-button.compact {
+    font-size: ${fontSize.action};
+    font-weight: ${fontWeight.medium};
     min-height: ${compactCommandHeight};
     padding: 4px 10px;
   }

@@ -9,8 +9,8 @@ Traductions: [Original en anglais](climate-profiles.md) · [Español](climate-pr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-03 |
+| Version de référence | 1.9.3-beta.16 |
+| Dernière synchronisation | 2026-12-22 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -96,6 +96,8 @@ La planification par défaut inclut explicitement la zone, y compris pour valide
 Pour une zone déléguée à un contrôleur externe, les Profils et les Modes choisissent la semaine complète effective que Velair publie, plutôt que de provoquer des actions directes sur `climate.*`. **Planification par défaut** publie la semaine habituelle et **Planification du Profil** publie la semaine du Profil. Le comportement **Mettre en pause** n’est pas disponible pour une zone gérée en externe. L’éditeur du Profil ajoute les capacités du contrôleur à la validation ; un échec de publication n’annule pas la sélection enregistrée du Profil ou du Mode et n’affecte pas les zones exécutées localement. Consultez [Exécution externe des programmations](external-systems.fr.md) pour les limites actuelles des contrôleurs et le fonctionnement de la publication.
 
 Depuis un jour modifié du Profil, **Enregistrer comme modèle** enregistre uniquement un modèle réutilisable via le backend et laisse le brouillon du Profil inchangé. Pour réutiliser la sélection dans d’autres équipements gérés, sélectionnez-les dans **Autres thermostats**, puis choisissez **Cloner**. Son libellé suit la répartition : un jour, lundi–vendredi, samedi–dimanche ou tous les jours. La confirmation résume les équipements, liste les jours et identifie les zones Par défaut/Pause passant à **Planification du Profil**. Le clonage remplace uniquement les jours correspondants, conserve tous les autres jours et la répartition de destination, et reste dans le brouillon du Profil. Le clonage d’un jour vers un autre est disponible uniquement avec **Jours individuels**. Les éditeurs groupés omettent ce panneau et le raccourci de répartition ; utilisez le sélecteur **Répartition des jours** normal. Les éditeurs Par défaut et Profil utilisent le même groupe sélectionné pour copier vers d’autres thermostats. Velair valide le type de cible, le mode HVAC, les limites et le pas de température de chaque destination avant de changer le brouillon. Les options non prises en charge sont retirées. Si un bloc d’options n’a plus de contrôles compatibles, ou si une cible ou un mode est incompatible, aucune modification du brouillon n’est appliquée. Les jours clonés deviennent persistants uniquement en enregistrant le Profil.
+
+Velair vérifie tout le Profil lors de l’enregistrement. Si un thermostat impose désormais un minimum de 16 degrés et que les consignes du samedi et du dimanche sont encore à 14 degrés, corrigez les deux jours dans ce Profil. Vous pouvez enregistrer le Profil corrigé même si un autre Profil demande encore 14 degrés. Sélectionnez **Voir dans Diagnostic** pour retrouver les blocs restants.
 
 Chaque jour du profil utilise la même chronologie modifiable que les programmations par défaut et les modèles, avec glissement et redimensionnement pour ajuster les horaires. Les blocs ont une heure de début sans heure de fin distincte : le dernier bloc se poursuit au-delà de minuit et pendant les jours vides jusqu’au début d’un autre bloc. La chronologie représente la partie héritée du jour par un segment distinct non modifiable et indique le jour où ce bloc est réellement configuré. Tant qu’un Profil reste ouvert dans l’éditeur, faire passer temporairement une zone de **Planification du Profil** à **Planification par défaut** ou **Mettre en pause** conserve sa programmation hebdomadaire dans le brouillon. Choisir de nouveau **Planification du Profil** restaure ces blocs non enregistrés. Enregistrer le Profil avec Par défaut ou Pause ne conserve toutefois que ce comportement sélectionné ; la programmation masquée du brouillon n’est pas persistée. Le sélecteur de thermostat affiche les noms conviviaux et l’éditeur actif montre aussi l’ID de l’entité. Les métadonnées et programmations du Profil sont toujours enregistrées ensemble, de façon atomique ; changer de thermostat sélectionné n’enregistre pas un brouillon partiel.
 
@@ -188,6 +190,28 @@ Deux valeurs intégrées existent toujours et ne peuvent être ni renommées ni 
 
 - **Par défaut** désactive les profils et rétablit la programmation par défaut de chaque zone.
 - **Manuel** signifie qu’aucun Mode personnalisé ne contrôle actuellement l’ensemble des Profils actifs. Une activation directe de Profil entre normalement dans cet état. Il apparaît comme état actuel, mais pas comme action dans le sélecteur Velair. Sélectionnez **Par défaut** ou un Mode personnalisé pour le quitter. L’entité native Home Assistant conserve son option Manual pour compatibilité ; la sélectionner conserve les Profils actifs, mais les détache de leur Mode personnalisé.
+
+Le sélecteur conserve `base_mode_id` et `base_mode_name` pour le Mode personnalisé de base, même si une exception de zone fait apparaître **Manuel**. Utilisez l’identifiant stable dans les automatisations, par exemple `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Remplacez l’identifiant par la clé de votre Mode. Le renommage ne change que le nom affiché. Ces attributs sont absents avec Par défaut, la sélection directe de Profils ou le choix explicite de Manuel. Trois autres attributs sont disponibles en direct. Les listes et dictionnaires vides sont omis.
+
+| Attribut | Signification |
+| --- | --- |
+| `base_profile_ids` | Clés ordonnées des Profils de base, même si les exceptions remplacent toutes leurs zones. |
+| `effective_profile_ids` | Clés uniques des Profils qui gèrent au moins une zone après les exceptions, y compris ceux qui la mettent en pause ou utilisent son programme par défaut. |
+| `zone_profile_overrides` | Exceptions par identifiant de zone ou de groupe. Une clé de Profil sélectionne ce Profil, `null` sélectionne Par défaut et l’absence de clé conserve la base. |
+
+Le bureau utilise le Profil vacances, la chambre revient explicitement à Par défaut et les autres pièces gardent le programme d’hiver.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Vérifiez la présence de la clé avant de lire sa valeur pour distinguer Par défaut explicite de la sélection héritée. Pour un thermostat, même dans un groupe, consultez `profile_override` sur le [capteur de contrôle de zone](zone-sensors.fr.md#zone-control-attributes).
+
+Recorder exclut ces trois collections. L’identifiant et le nom du Mode de base restent enregistrables. Les changements en direct peuvent créer des lignes d’historique même si le sélecteur reste sur Manuel.
 
 Créez des valeurs personnalisées telles qu’Absence, Vacances ou Présence et associez chacune à un ou plusieurs Profils climatiques enregistrés. Dans **Modes**, choisissez **Nouveau mode**, saisissez le nom d’option que Home Assistant affichera, sélectionnez un ou plusieurs Profils sans zones communes et enregistrez. Sélectionner une valeur personnalisée active l’ensemble complet de façon atomique. Les Profils d’un même Mode doivent configurer des zones différentes : Velair rejette les chevauchements plutôt que d’appliquer une priorité implicite. Plusieurs Modes peuvent toutefois référencer le même profil. Les noms sont débarrassés des espaces en début et fin, limités à 255 caractères, uniques sans distinction de casse et ne peuvent utiliser ni les noms intégrés ni les états réservés `unknown` et `unavailable` de Home Assistant.
 

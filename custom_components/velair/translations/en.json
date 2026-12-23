@@ -60,6 +60,16 @@
       "zone_active_target_temperature": {
         "name": "{zone} active target temperature"
       },
+      "zone_schedule": {
+        "name": "{zone} schedule",
+        "state": {
+          "set_temperature": "Set temperature",
+          "set_hvac_mode": "Set HVAC mode",
+          "set_climate_options": "Set climate options",
+          "turn_off": "Turn off",
+          "no_schedule": "No schedule"
+        }
+      },
       "zone_environmental_condition": {
         "name": "{zone} environmental condition",
         "state": {

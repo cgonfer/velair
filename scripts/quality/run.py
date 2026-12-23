@@ -9,20 +9,19 @@ import os
 import platform
 import re
 import shutil
-import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import uuid
-import zipfile
 from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import report as quality
 import browser as quality_browser
+from ha import extract_component_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "scripts/quality/environment.json"
@@ -93,22 +92,8 @@ def workspace_dirty():
 
 
 def extract_component(archive: Path, destination: Path):
-    """Extract only an integration archive; no links, traversal or zip bombs."""
-    with zipfile.ZipFile(archive) as source:
-        entries = source.infolist()
-        if not entries or len(entries) > 10_000 or sum(item.file_size for item in entries) > 100_000_000:
-            raise ValueError("Invalid integration archive size")
-        for item in entries:
-            path = PurePosixPath(item.filename)
-            if path.is_absolute() or ".." in path.parts or "\\" in item.filename or not path.parts or path.parts[0] != "velair" or ":" in item.filename:
-                raise ValueError("Unsafe integration archive path")
-            mode = item.external_attr >> 16
-            if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR)):
-                raise ValueError("Integration archive contains a special file")
-        source.extractall(destination)
     component = destination / "velair"
-    if not (component / "manifest.json").is_file() or not (component / "frontend/velair-card.js").is_file():
-        raise ValueError("Integration archive is incomplete")
+    extract_component_archive(archive, component)
     return component
 
 

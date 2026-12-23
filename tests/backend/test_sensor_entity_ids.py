@@ -75,13 +75,13 @@ class SensorEntityIdReviewTest(unittest.TestCase):
     def apply(self, preview, ids):
         return registry_module.apply_sensor_entity_ids(self.hass, self.entry, preview["preview_id"], ids)
 
-    def test_preview_is_read_only_and_includes_nine_disabled_custom_rows(self):
+    def test_preview_is_read_only_and_includes_all_disabled_custom_rows(self):
         before = deepcopy(self.registry.entities)
         self.registry.entities["sensor.foreign"] = RegistryEntry("sensor.foreign", "entry_climate_living_room_control", platform="foreign")
         self.registry.entities["sensor.unmanaged"] = RegistryEntry("sensor.unmanaged", "entry_climate_other_control")
         self.registry.entities["sensor.global"] = RegistryEntry("sensor.global", "entry_next_climate_event")
         preview = self.preview()
-        self.assertEqual(9, len(preview["rows"]))
+        self.assertEqual(10, len(preview["rows"]))
         self.assertTrue(all(row["status"] == "ready" for row in preview["rows"]))
         self.assertTrue(all(row["name"] == "My custom name" for row in preview["rows"]))
         self.assertEqual(before, {key: self.registry.entities[key] for key in before})
@@ -233,7 +233,7 @@ class SensorEntityIdReviewTest(unittest.TestCase):
         connection.user.is_admin = True
         with patch.dict("sys.modules", {"custom_components.velair.entity_registry": registry_module}):
             api.ws_preview_sensor_entity_ids(self.hass, connection, {"id": 2})
-        self.assertEqual(9, len(connection.send_result.call_args.args[1]["rows"]))
+        self.assertEqual(10, len(connection.send_result.call_args.args[1]["rows"]))
         self.hass.data.clear()
         api.ws_apply_sensor_entity_ids(self.hass, connection, {"id": 3, "preview_id": "old", "entity_ids": []})
         self.assertEqual("not_loaded", connection.send_error.call_args.args[1])

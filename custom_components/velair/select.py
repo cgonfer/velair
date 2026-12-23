@@ -27,6 +27,9 @@ class VelairModeSelect(VelairEntity, SelectEntity):
     """Native selector with stable built-in values and user-defined mode names."""
 
     _attr_translation_key = "mode"
+    _unrecorded_attributes = frozenset({
+        "base_profile_ids", "effective_profile_ids", "zone_profile_overrides",
+    })
 
     def __init__(self, entry: VelairConfigEntry) -> None:
         """Initialize the select."""
@@ -49,20 +52,40 @@ class VelairModeSelect(VelairEntity, SelectEntity):
     @property
     def current_option(self) -> str:
         """Derive the selector state from the active profile and mode marker."""
-        active_profile_ids = self.scheduler.active_profile_ids
-        selection = getattr(self.scheduler, "profile_selection", {})
+        selection = self.scheduler.published_profile_selection
+        active_profile_ids = selection["base_profile_ids"]
         if selection.get("zone_profile_overrides"):
             return MANUAL_OPTION
         if not active_profile_ids:
             return DEFAULT_OPTION
-        active_mode_id = self.scheduler.active_mode_id
+        name = self._matching_mode_name(selection["base_mode_id"], active_profile_ids)
+        return name or MANUAL_OPTION
+
+    def _matching_mode_name(
+        self, mode_id: str | None, profile_ids: list[str]
+    ) -> str | None:
+        """Only identify a saved Mode that still describes the base Profiles."""
+        if not mode_id or not profile_ids:
+            return None
         for mode in self.scheduler.get_modes():
-            if (
-                mode["key"] == active_mode_id
-                and mode["profile_ids"] == active_profile_ids
-            ):
+            if mode["key"] == mode_id and mode["profile_ids"] == profile_ids:
                 return mode["name"]
-        return MANUAL_OPTION
+        return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        """Expose the household selection, including direct Profiles and Default exceptions."""
+        selection = self.scheduler.published_profile_selection
+        attributes = {
+            key: selection[key]
+            for key in ("base_profile_ids", "effective_profile_ids", "zone_profile_overrides")
+            if selection[key]
+        }
+        mode_id = selection["base_mode_id"]
+        name = self._matching_mode_name(mode_id, selection["base_profile_ids"])
+        if name:
+            attributes.update(base_mode_id=mode_id, base_mode_name=name)
+        return attributes or None
 
     async def async_select_option(self, option: str) -> None:
         """Apply a built-in or custom mode."""

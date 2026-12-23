@@ -60,6 +60,16 @@
       "zone_active_target_temperature": {
         "name": "Aktive Solltemperatur für {zone}"
       },
+      "zone_schedule": {
+        "name": "Zeitplan für {zone}",
+        "state": {
+          "set_temperature": "Temperatur einstellen",
+          "set_hvac_mode": "HVAC-Modus einstellen",
+          "set_climate_options": "Klimaoptionen einstellen",
+          "turn_off": "Ausschalten",
+          "no_schedule": "Kein Zeitplan"
+        }
+      },
       "zone_environmental_condition": {
         "name": "Raumklima in {zone}",
         "state": {

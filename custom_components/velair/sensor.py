@@ -14,9 +14,10 @@ from homeassistant.util import dt as dt_util
 
 from . import VelairConfigEntry
 from .config_helpers import get_configured_climate_entities
-from .const import SIGNAL_COMFORT_UPDATED, SIGNAL_DIAGNOSTICS_UPDATED
+from .const import ACTION_OPTIONS, SIGNAL_COMFORT_UPDATED, SIGNAL_DIAGNOSTICS_UPDATED
 from .entity import VelairEntity
 from .entity_registry import zone_sensor_object_id
+from .zone_schedule import UNRECORDED_SCHEDULE_ATTRIBUTES, ZoneScheduleClock, schedule_attributes
 
 
 async def async_setup_entry(
@@ -26,6 +27,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up Velair sensors."""
     climate_entities = get_configured_climate_entities(entry)
+    schedule_clock = ZoneScheduleClock(hass)
     entities: list[SensorEntity] = [
         NextClimateEventSensor(entry),
         CurrentScheduleStateSensor(entry),
@@ -40,6 +42,9 @@ async def async_setup_entry(
                 entity_id,
                 temperature_unit=_climate_temperature_unit(hass, entity_id),
                 zone_name=_climate_name(hass, entity_id),
+            ),
+            ZoneScheduleSensor(
+                entry, entity_id, clock=schedule_clock, zone_name=_climate_name(hass, entity_id),
             ),
             ZoneEnvironmentalConditionSensor(
                 entry,
@@ -280,6 +285,58 @@ class ZoneActiveTargetTemperatureSensor(_ZoneSensor):
             return None
 
         return _serialize_event(event)
+
+
+class ZoneScheduleSensor(_ZoneSensor):
+    """Expose the nominal weekly program while temporary controls are active."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = [*ACTION_OPTIONS, "no_schedule"]
+    _attr_translation_key = "zone_schedule"
+    _unrecorded_attributes = UNRECORDED_SCHEDULE_ATTRIBUTES
+
+    def __init__(self, entry, climate_entity_id, *, clock: ZoneScheduleClock, zone_name=None):
+        super().__init__(entry, climate_entity_id, "schedule", zone_name=zone_name)
+        self._clock = clock
+        self._view = None
+
+    @property
+    def available(self) -> bool:
+        return self._view is not None
+
+    @property
+    def native_value(self) -> str | None:
+        return self._view.action if self._view is not None else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        if self._view is None:
+            return None
+        return schedule_attributes(self._view) or None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(lambda: self._clock.track(self._refresh, None))
+        self._refresh(dt_util.now(), initial=True)
+
+    @callback
+    def _handle_scheduler_update(self) -> None:
+        self._refresh(dt_util.now())
+
+    @callback
+    def _refresh(self, now, *, initial=False) -> None:
+        view = self.scheduler.get_zone_schedule(self._climate_entity_id, now)
+        self._clock.track(self._refresh, view.next_boundary if view else None)
+        previous, self._view = self._view, view
+        if initial or previous is view:
+            return
+        if (previous is None or view is None or previous.action != view.action
+                or schedule_attributes(previous) != schedule_attributes(view)):
+            try:
+                self.async_write_ha_state()
+            except Exception:
+                self._view = previous
+                raise
 
 
 class _ComfortSensor(_ZoneSensor):
@@ -614,6 +671,7 @@ class ZoneControlSensor(_ZoneSensor):
                     "schedule_source",
                     "profile_id",
                     "profile_name",
+                    "profile_override",
                     "mode_id",
                     "mode_name",
                     "preset_key",

@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](zone-sensors.md) · [Español](zo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.9 |
-| Ostatnia synchronizacja | 2026-12-08 |
+| Wersja odniesienia | 1.9.3-beta.16 |
+| Ostatnia synchronizacja | 2026-12-22 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -206,6 +206,7 @@ Czujnik pozostaje dostępny podczas migracji jednostki, ponieważ odpowiedzialno
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required`, zastępcze `unknown`. |
 | `schedule_source` | `default` dla domyślnego harmonogramu strefy, `profile` dla obowiązującego harmonogramu Profilu lub `profile_pause`, gdy obowiązujący Profil wstrzymuje strefę. |
 | `profile_id` / `profile_name` | Stały identyfikator i wyświetlana nazwa Profilu odpowiadającego za strefę, jeśli ma zastosowanie. |
+| `profile_override` | Prawda przy jawnym wyjątku strefy lub grupy, również przy wyborze Domyślny. Brak przy dziedziczeniu wyboru bazowego. |
 | `mode_id` / `mode_name` | Stały identyfikator i wyświetlana nazwa wybranego Trybu, jeśli zastosowano Tryb niestandardowy. |
 | `preset_key` / `preset_name` | Stały klucz i wyświetlana nazwa presetu klimatycznego Velair, który określa bieżący cel lokalnego harmonogramu, jeśli taki preset ma zastosowanie. Są niezależne od natywnego `preset_mode` termostatu. |
 | `manual_source` | Tylko w stanie `manual`: `explicit`, gdy regulację ręczną wybrano bezpośrednio; `external_change`, gdy Velair ustąpił po wykryciu zmiany ustawień urządzenia; lub wartość zastępcza `other`. |
@@ -214,6 +215,8 @@ Czujnik pozostaje dostępny podczas migracji jednostki, ponieważ odpowiedzialno
 | `manual_policy` | Tylko w stanie `manual`: `until_next_block`, `for_duration`, `until_resumed` lub wartość zastępcza `unknown`. |
 
 Opcjonalne atrybuty są pomijane, gdy nie mają zastosowania. Na przykład stan `automatic` nie zawiera `manual_source` ani `manual_until`.
+
+`profile_override` można zapisać w historii. Pojawia się dla każdego członka grupy z wyjątkiem, nawet gdy wybrano ten sam profil co w bazie. Jawny wybór Domyślny daje tę flagę bez `profile_id`. Sprawdź ją za pomocą `{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`. Selektor Trybu pokazuje na żywo identyfikatory profili bazowych i obowiązujących oraz pełną mapę wyjątków.
 
 Atrybuty presetu są opcjonalne dla każdego pomieszczenia i bloku. Blok z ustawieniami wpisanymi bezpośrednio nie zawiera atrybutów presetu, nawet gdy jego temperatura odpowiada zapisanemu presetowi. Podczas adaptacyjnego przygotowania temperatury wskazują przygotowywany przyszły blok. Dotyczy to również sytuacji, w której cel osiągnięto wcześniej, a kontekst przygotowania pozostaje aktywny. Korekty Room Assist nie zmieniają przypisanego presetu. Preset z działaniem `Off` zachowuje swoją tożsamość.
 

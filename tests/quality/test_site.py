@@ -123,6 +123,16 @@ class QualitySiteTests(unittest.TestCase):
         comparison_html = site.comparison_charts(package, package)
         self.assertNotIn("p95 needs", comparison_html)
 
+    def test_hacs_zip_uses_package_evidence_and_keeps_source_results_separate(self):
+        package = dashboard_report()
+        package["artifacts"] = [{"name": "velair.zip", "sha256": "a" * 64}]
+        source = dashboard_report()
+        source["artifactRole"] = "committed-integration"
+        rendered = self.render(site.quality.aggregate([package, source], "1.9.3"))
+        self.assertIn("Release package (HACS and manual)", rendered)
+        self.assertIn("<summary>Source installation", rendered)
+        self.assertNotIn("HACS installation", rendered)
+
     def test_noncomparable_and_invalid_comparisons_never_create_bars(self):
         for comparison in ({"status": "not-comparable", "reason": "<script>unsafe</script>", "metrics": []}, {"status": "comparable", "candidateCommit": "b" * 40}, {"status": "comparable", "candidateCommit": "a" * 40, "metrics": [{"metric": "interaction_ms", "scenario": "load/combined_activity", "baseline": {"median": True, "count": 1}, "candidate": {"median": 20, "count": 1}}]}):
             report = dashboard_report()

@@ -1,4 +1,5 @@
 import { controlUnitIds, controlUnitLabel } from "../domain/control-units";
+import { fontSize, fontWeight } from "../styles/typography";
 import { entityName } from "../domain/entity-name";
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -96,15 +97,15 @@ export class PlannedReturnElement extends LitElement {
   public static styles = [baseStyles, settingsStyles, plannedReturnPreparationStyles, plannedReturnPreparationStatusStyles, inlineHelpStyles, plannedReturnDepartureStatusStyles, css`
     :host { container-type: inline-size; display: block; min-width: 0; color: var(--primary-text-color); }
     section { padding: 20px; border: 1px solid var(--divider-color); border-radius: 12px; background: var(--card-background-color); margin-block: 12px; }
-    h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    h3 { margin: 0 0 12px; font-size: ${fontSize.section}; }
     p { color: var(--secondary-text-color); line-height: 1.5; margin: 8px 0; }
     .planned-return-settings { border: 0; padding: 0; background: transparent; margin: 0; }
     .planned-return-status { padding: 0; border: 0; border-radius: 0; background: transparent; }
     .settings-zone-order { margin: 12px 0; }
     .section-heading { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 14px; }
     .section-heading > ha-icon { --mdc-icon-size: 24px; justify-self: center; }
-    .section-heading p { margin: 4px 0 0; }
-    .field-label { color: var(--primary-text-color); font-weight: 600; line-height: 1.4; }
+    .section-heading p { font-size: ${fontSize.secondary}; margin: 4px 0 0; }
+    .field-label { color: var(--primary-text-color); font-weight: ${fontWeight.semibold}; line-height: 1.4; }
     .select-wrap { display: block; position: relative; min-width: 0; }
     .select-wrap select { appearance: none; width: 100%; margin: 0; padding-right: 30px; padding-left: 40px; text-overflow: ellipsis; }
     .select-wrap > ha-icon { position: absolute; pointer-events: none; left: 12px; top: 50%; transform: translateY(-50%); --mdc-icon-size: 18px; color: var(--secondary-text-color); }
@@ -114,20 +115,20 @@ export class PlannedReturnElement extends LitElement {
     .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; }
     label { display: flex; flex-direction: column; gap: 6px; }
     input, select, button { box-sizing: border-box; min-height: 44px; font: inherit; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 12px; max-width: 100%; }
-    input, select { height: 38px; min-height: 38px; padding: 9px; font-size: 13px; line-height: 18px; background: var(--card-background-color); }
+    input, select { height: 38px; min-height: 38px; padding: 9px; font-size: ${fontSize.body}; line-height: 18px; background: var(--card-background-color); }
     input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     .status-bar { display: grid; gap: 12px; }
     .status-item.routine-status { display: block; border: 1px solid var(--divider-color); border-radius: 8px; }
     .routine-header, .quick-return-heading { display: flex; align-items: center; gap: 12px; }
     .routine-header > ha-icon, .quick-return-heading > ha-icon { --mdc-icon-size: 24px; color: var(--secondary-text-color); flex: 0 0 auto; }
-    .routine-header .status-copy, .quick-return-heading .status-copy { font-weight: 600; }
+    .routine-header .status-copy, .quick-return-heading .status-copy { font-weight: ${fontWeight.semibold}; }
     .routine-status .routine-toggle-help { margin: 10px 0 0; }
     .routine-status.is-enabled .routine-header > ha-icon { color: var(--success-color, #2e7d32); }
     .routine-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 20px; }
     .routine-step { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; overflow-wrap: anywhere; }
     .routine-step > ha-icon { --mdc-icon-size: 24px; color: var(--primary-color); }
-    .routine-step strong { font-weight: 600; overflow-wrap: anywhere; }
-    .routine-step small, .flow-delay { font-size: 12px; color: var(--secondary-text-color); }
+    .routine-step strong { font-weight: ${fontWeight.semibold}; overflow-wrap: anywhere; }
+    .routine-step small, .flow-delay { font-size: ${fontSize.secondary}; color: var(--secondary-text-color); }
     .flow-delay { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; }
     .flow-delay ha-icon { --mdc-icon-size: 16px; }
     .flow-arrow { --mdc-icon-size: 20px; color: var(--secondary-text-color); }
@@ -147,8 +148,8 @@ export class PlannedReturnElement extends LitElement {
     .absence-confirmation { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px 12px; align-items: center; margin-top: 18px; padding-block: 4px; }
     .absence-confirmation > ha-icon { --mdc-icon-size: 24px; color: var(--primary-color); }
     .absence-confirmation-summary { min-width: 0; }
-    .absence-confirmation-heading { font-weight: 600; line-height: 22px; }
-    .absence-confirmation-deadline { color: var(--primary-text-color); font-weight: 600; line-height: 22px; }
+    .absence-confirmation-heading { font-weight: ${fontWeight.semibold}; line-height: 22px; }
+    .absence-confirmation-deadline { color: var(--primary-text-color); font-weight: ${fontWeight.semibold}; line-height: 22px; }
     .absence-confirmation .help { grid-column: 2 / -1; margin: 0; line-height: 20px; }
     .episode-layout { display: grid; gap: 14px; min-width: 0; }
     .arrival-editor { min-width: 0; }
@@ -168,7 +169,7 @@ export class PlannedReturnElement extends LitElement {
     .episode-actions .arrival-fields { flex: 1 1 280px; }
     .episode-buttons { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; min-width: 0; }
     .episode-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
-    .episode-action { display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-height: 44px; padding: 8px 10px; font-size: 14px; }
+    .episode-action { display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-height: 44px; padding: 8px 10px; font-size: ${fontSize.body}; }
     .episode-action ha-icon { --mdc-icon-size: 18px; flex: 0 0 auto; }
     button.episode-action.primary { --episode-action-color: var(--primary-color); }
     button.episode-action.danger { --episode-action-color: var(--error-color, #c62828); }
@@ -185,9 +186,9 @@ export class PlannedReturnElement extends LitElement {
     .arrival-unsaved { color: var(--warning-color, #c99500); }
     .actions.manual-departure { align-items: end; }
     .manual-departure .arrival-fields { flex: 0 1 360px; }
-    .manual-departure > label { display: block; font-weight: 600; }
+    .manual-departure > label { display: block; font-weight: ${fontWeight.semibold}; }
     .manual-departure > input { flex: 0 1 auto; }
-    .manual-departure .start-return { margin-inline-start: auto; flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+    .manual-departure .start-return { margin-inline-start: auto; flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: ${fontSize.body}; }
     .manual-departure-options { flex: 1 1 100%; min-width: 0; }
     .apply-away-now { flex-direction: row; align-items: center; min-height: 44px; margin-top: 8px; cursor: pointer; }
     .apply-away-now input { flex: 0 0 20px; width: 20px; height: 20px; min-height: 20px; margin: 0 4px 0 0; accent-color: var(--primary-color); }
@@ -200,7 +201,7 @@ export class PlannedReturnElement extends LitElement {
     .status-item { display: flex; align-items: center; gap: 12px; flex: 1 1 220px; min-width: 0; padding: 12px; border-radius: 10px; background: var(--secondary-background-color); }
     .status-item > ha-icon { --mdc-icon-size: 24px; flex: 0 0 auto; color: var(--secondary-text-color); }
     .status-copy { min-width: 0; flex: 1; } .status-copy small { display: block; color: var(--secondary-text-color); margin-bottom: 4px; }
-    .status-copy strong { font-weight: 600; overflow-wrap: anywhere; }
+    .status-copy strong { font-weight: ${fontWeight.semibold}; overflow-wrap: anywhere; }
     .status-item.is-enabled, .status-item.is-home { background: color-mix(in srgb, var(--success-color, #2e7d32) 8%, var(--secondary-background-color)); }
     .status-item.is-enabled > ha-icon, .status-item.is-home > ha-icon { color: var(--success-color, #2e7d32); }
     .status-item.is-preparing { background: color-mix(in srgb, var(--primary-color) 7%, var(--secondary-background-color)); }
@@ -212,7 +213,7 @@ export class PlannedReturnElement extends LitElement {
     @container (max-width: 420px) { .days { grid-template-columns: minmax(0, 1fr); } }
     @container (min-width: 650px) { .days { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @container (min-width: 1000px) { .days { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
-    .help { font-size: 12px; margin: 8px 0 16px; }
+    .help { font-size: ${fontSize.secondary}; margin: 8px 0 16px; }
     input { min-width: 0; } .day input[type=time] { width: 100%; }
     .day { display: flex; gap: 8px; align-items: center; } .day label { flex: 1; min-width: 0; }
     .source-add { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; gap: 8px; } .source-add label { min-width: 0; }
@@ -297,39 +298,39 @@ export class PlannedReturnElement extends LitElement {
     .return-title-line .status-copy { min-width: 0; overflow-wrap: anywhere; }
     .compact-return-indicators { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; }
     .compact-return-indicators ha-icon { --mdc-icon-size: 18px; }
-    .compact-return-delay { display: inline-flex; align-items: center; gap: 4px; color: var(--secondary-text-color); font-size: 13px; white-space: nowrap; }
+    .compact-return-delay { display: inline-flex; align-items: center; gap: 4px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; white-space: nowrap; }
     .return-timeline { margin: 0; min-width: 0; }
     .panel-return-timeline .panel-return-times, .panel-return-modes { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-width: 0; }
     .panel-return-times > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
     .panel-return-times ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; color: var(--secondary-text-color); flex: 0 0 auto; }
-    .panel-return-times .return-time-value, .panel-return-times button.arrival-edit-trigger { font-family: inherit; font-size: 14px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+    .panel-return-times .return-time-value, .panel-return-times button.arrival-edit-trigger { font-family: inherit; font-size: ${fontSize.body}; font-weight: ${fontWeight.semibold}; line-height: 22px; overflow-wrap: anywhere; }
     .panel-return-times .panel-arrival-input .arrival-trigger-value { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 8px; border: 1px solid var(--divider-color); border-radius: 6px; background: color-mix(in srgb, var(--secondary-background-color) 80%, #000); text-decoration: none; }
     .panel-arrival-input:focus-visible .arrival-trigger-value { outline: 2px solid var(--primary-color); outline-offset: 1px; }
     .panel-return-times > span:last-child { justify-content: flex-end; text-align: end; }
     .return-endpoint-help, .compact-return-indicators > span, .return-context-status { position: relative; cursor: help; }
     .panel-return-times .arrival-icon.return-endpoint-help { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
     .return-endpoint-help .inline-help-tooltip:not(.visible), .compact-return-indicators .inline-help-tooltip:not(.visible), .return-context-status .inline-help-tooltip:not(.visible) { display: none; }
-    .panel-return-modes { font-size: 12px; color: var(--secondary-text-color); }
+    .panel-return-modes { font-size: ${fontSize.secondary}; color: var(--secondary-text-color); }
     .panel-return-modes .return-mode-chip { position: relative; min-width: 0; max-width: 50%; cursor: help; }
     .panel-return-modes .inline-help-tooltip:not(.visible) { display: none; }
-    .return-mode-chip { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-width: 0; max-width: 100%; padding: 0; border: 0; font-size: 12px; line-height: 18px; color: var(--secondary-text-color); background: transparent; }
+    .return-mode-chip { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-width: 0; max-width: 100%; padding: 0; border: 0; font-size: ${fontSize.secondary}; line-height: 18px; color: var(--secondary-text-color); background: transparent; }
     .return-mode-chip.arrival-mode { justify-self: end; }
     .return-mode-chip span { overflow-wrap: anywhere; }
     .return-mode-chip ha-icon { --mdc-icon-size: 16px; }
-    .return-time-value { display: flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+    .return-time-value { display: flex; align-items: center; min-height: 44px; font-size: ${fontSize.heading}; font-weight: ${fontWeight.semibold}; line-height: 22px; overflow-wrap: anywhere; }
     @container (max-width: 420px) { .compact-return-indicators { justify-content: flex-end; gap: 8px; }  }
-    .return-context-status { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; color: var(--secondary-text-color); font-size: 12px; line-height: 18px; }
+    .return-context-status { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 18px; }
     .return-context-status.state-preparing { color: color-mix(in srgb, var(--primary-color) 45%, var(--primary-text-color)); }
     .return-context-status.state-error { color: color-mix(in srgb, var(--error-color, #c62828) 45%, var(--primary-text-color)); }
     .saved-return-arrival { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-inline-start: 36px; min-width: 0; color: var(--secondary-text-color); }
     .saved-return-arrival .arrival-value-controls { min-width: 0; max-width: 100%; }
     .saved-return-arrival .arrival-context { position: relative; }
     .saved-return-arrival .arrival-icon { position: absolute; inset-inline-start: -36px; top: 50%; transform: translateY(-50%); }
-    .arrival-context { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 20px; }
+    .arrival-context { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: ${fontSize.secondary}; line-height: 20px; }
     .arrival-label { white-space: nowrap; }
-    button.arrival-edit-trigger { display: inline-flex; align-items: center; gap: 6px; padding: 3px 0; border: 0; background: transparent; color: var(--primary-text-color); font-size: 16px; font-weight: 600; line-height: 22px; min-height: 44px; text-align: inherit; max-width: 100%; }
+    button.arrival-edit-trigger { display: inline-flex; align-items: center; gap: 6px; padding: 3px 0; border: 0; background: transparent; color: var(--primary-text-color); font-size: ${fontSize.heading}; font-weight: ${fontWeight.semibold}; line-height: 22px; min-height: 44px; text-align: inherit; max-width: 100%; }
     .arrival-edit-trigger .arrival-trigger-value { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
-    button.arrival-edit-trigger.pending-arrival-chip { font-size: 14px; font-weight: 500; line-height: 20px; padding: 0; }
+    button.arrival-edit-trigger.pending-arrival-chip { font-size: ${fontSize.body}; font-weight: ${fontWeight.medium}; line-height: 20px; padding: 0; }
     .pending-arrival-chip .pending-arrival-surface { padding: 5px 10px; border: 1px solid var(--divider-color); border-radius: 8px; background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
     .pending-arrival-chip .arrival-trigger-value { text-decoration: none; }
     button.pending-arrival-chip:hover:not(:disabled), button.pending-arrival-chip:focus-visible { background: transparent; }
@@ -342,14 +343,14 @@ export class PlannedReturnElement extends LitElement {
     .preparation-info button.inline-help { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: flex-start; border: 0; background: transparent; color: var(--secondary-text-color); }
     .preparation-info button.inline-help:hover, .preparation-info button.inline-help:focus-visible { background: color-mix(in srgb, var(--primary-color) 7%, transparent); }
     button.episode-action.cancel-return { min-height: 44px; padding: 0; border: 0; background: transparent; }
-    .cancel-return-surface { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 10px; box-sizing: border-box; border-radius: 8px; background: color-mix(in srgb, var(--error-color, #c62828) 70%, #000); color: #fff; font-size: 13px; line-height: 20px; }
+    .cancel-return-surface { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 10px; box-sizing: border-box; border-radius: 8px; background: color-mix(in srgb, var(--error-color, #c62828) 70%, #000); color: #fff; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; line-height: 20px; }
     button.episode-action.cancel-return:hover:not(:disabled), button.episode-action.cancel-return:focus-visible:not(:disabled) { background: transparent; }
     .cancel-return:hover:not(:disabled) .cancel-return-surface, .cancel-return:focus-visible:not(:disabled) .cancel-return-surface { background: color-mix(in srgb, var(--error-color, #c62828) 60%, #000); }
     button.episode-action.cancel-return:focus-visible { outline: 2px solid var(--error-color, #c62828); outline-offset: 2px; }
     .quick-return-panel button.cancel-return:disabled { background: transparent; border: 0; }
     .cancel-return:disabled .cancel-return-surface { background: color-mix(in srgb, var(--disabled-text-color, var(--secondary-text-color)) 12%, var(--secondary-background-color)); color: var(--disabled-text-color, var(--secondary-text-color)); }
     button.compact-editor-action { min-height: 44px; padding: 0; border: 0; background: transparent; }
-    .editor-action-surface { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 10px; box-sizing: border-box; border-radius: 8px; background: color-mix(in srgb, var(--episode-action-color) 70%, #000); color: #fff; font-size: 13px; line-height: 20px; }
+    .editor-action-surface { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 10px; box-sizing: border-box; border-radius: 8px; background: color-mix(in srgb, var(--episode-action-color) 70%, #000); color: #fff; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; line-height: 20px; }
     button.compact-editor-action:hover:not(:disabled), button.compact-editor-action:focus-visible:not(:disabled) { background: transparent; }
     .compact-editor-action:hover:not(:disabled) .editor-action-surface, .compact-editor-action:focus-visible:not(:disabled) .editor-action-surface { background: color-mix(in srgb, var(--episode-action-color) 60%, #000); }
     .quick-return-panel button.compact-editor-action:disabled { background: transparent; border: 0; }

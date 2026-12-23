@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.15 |
-| Letzte Synchronisierung | 2026-12-21 |
+| Referenzversion | 1.9.3-beta.16 |
+| Letzte Synchronisierung | 2026-12-22 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -183,15 +183,16 @@ Velair erstellt dauerhafte Home-Assistant-Entitäten als Ergänzung zu seinen ku
 - **Zeitplanstatus** beschreibt Leerlauf, Zeitplanbetrieb, Übersteuerung oder Pause. Die Attribute enthalten den globalen Modus und das Ende der Pause. Anstehende Ereignisse und zonenbezogene Übersteuerungen bleiben in ihren eigenen Sensoren, um den Recorder-Verlauf nicht zu duplizieren.
 - **Diagnosestatus** ist ein diagnostischer Enum-Sensor mit den Zuständen `ok`, `warning` und `error`. Er enthält nur kompakte Attribute: Zeitplanerzustand, Anzahl unauffälliger Einheiten beziehungsweise Einheiten mit Warnungen oder Fehlern, Problemzahlen und aktive Problemcodes. Dashboards und zustandsbasierte Automatisierungen erhalten damit den aktuellen Zustand ohne unverarbeitete Ausnahmetexte.
 - **Aktive Solltemperatur** wird je verwalteter Klimaentität erstellt und zeigt den von Velair aktuell verwalteten Sollwert, einschließlich temporärer Anpassungen und durch Vorkonditionierung bereits gestarteter Blöcke. Die Einheit folgt der Klimaentität. Bei einem nativen Bereich ist der einzelne Sensorwert nicht verfügbar, da kein einzelner Wert korrekt wäre. Verwende stattdessen `target_temp_low` und `target_temp_high`.
+- **Zonenzeitplan** folgt dem Wochenplan auch bei Pausen, manuellen Änderungen und temporären Anpassungen. Nutze [den aktuellen Block und die nächste Änderung](sensors.de.md#zone-schedule) für ein Dashboard oder eine externe Steuerung.
 - **Raumklima** wird je verwalteter Klimaentität erstellt und zeigt verständliche Zustände wie angenehm, kalt, feucht oder heiß und feucht. Datenqualität und Quellentitäts-IDs sind kompakte Attribute; die ursprünglichen Temperatur- und Luftfeuchtigkeitsmesswerte werden nicht kopiert.
 - **Lüftungsmöglichkeit** wird je verwalteter Klimaentität erstellt. Die vorsichtige beobachtende Einstufung beschreibt, ob Außenluft den Raum in Richtung seines konfigurierten Komfortbereichs bewegen könnte. Sie öffnet keine Fenster und steuert keine Klimaentität.
 - **Luftqualität** wird je verwalteter Klimaentität erstellt und führt die unabhängige CO2-Bewertung: gut, erhöht, schlecht, nicht verfügbar oder nicht überwacht.
 - **Übersteuerung** zeigt, ob die Klimaentität keine Übersteuerung, eine aktive temporäre Anpassung oder eine aktive Zonenpause besitzt.
-- **Steuerung** wird je verwalteter Klimaentität erstellt und zeigt die lokale Steuerung `automatic`, eine aktive manuelle Anpassung oder die Ausführung durch einen externen Zeitplananbieter. Seine Attribute liefern den aktuellen Kontext zu Zeitplaner, Profil, Modus und manueller Anpassung.
+- **Steuerung** wird je verwalteter Klimaentität erstellt und zeigt die lokale Steuerung `automatic`, eine aktive manuelle Anpassung oder die Ausführung durch einen externen Zeitplananbieter. Seine Attribute liefern den aktuellen Kontext zu Zeitplaner, Profil, Modus und manueller Anpassung. Eine explizite Profilausnahme ergänzt `profile_override: true`.
 - **Lieferdiagnose** ist ein je verwalteter Klimaentität erstellter, standardmäßig deaktivierter Diagnosesensor. Er zeigt das letzte nur zur Laufzeit vorhandene Ergebnis einer Klimabefehlsübertragung und den letzten Sollwert, dessen vollständige Dienstaufruffolge Home Assistant angenommen hat. Unverarbeitete Fehlertexte und Aussagen über die tatsächliche Gerätewirkung werden nicht ausgegeben.
 - **Start der Vorkonditionierung** ist ein Zeitstempelsensor für den berechneten Start des nächsten oder aktuell vorzeitig gestarteten Blocks. Attribute enthalten geplante Zielzeit, Vorlauf, Richtung, Modellquelle, Solltemperatur und HVAC-Modus.
 - **Room Assist** zeigt den aktuellen Laufzeitzustand und kompakten Sollwertkontext, ohne die ursprünglichen Raum- und Klimamesswerte zu duplizieren.
-- **Automatische Zeitplanung** und **Modus** sind die beschreibbaren Steuerentitäten. Ausschalten der automatischen Zeitplanung stoppt den Zeitplaner unbefristet, Einschalten setzt den aktiven Zeitplan fort. Ein benutzerdefinierter Modus aktiviert seine zugeordneten Profile; **Standard** leert die aktive Auswahl. **Manuell** bedeutet, dass kein benutzerdefinierter Modus die aktiven Profile bestimmt. Direkte Aktivierung führt normalerweise in diesen Zustand. Velair zeigt ihn als Zustand statt als auswählbare Aktion. Für eine befristete Pause verwende `velair.pause`.
+- **Automatische Zeitplanung** und **Modus** sind die beschreibbaren Steuerentitäten. Ausschalten der automatischen Zeitplanung stoppt den Zeitplaner unbefristet, Einschalten setzt den aktiven Zeitplan fort. Ein benutzerdefinierter Modus aktiviert seine zugeordneten Profile; **Standard** leert die aktive Auswahl. **Manuell** bedeutet, dass kein benutzerdefinierter Modus die gesamte wirksame Profilauswahl beschreibt. Bei Zonenausnahmen bleibt der Basismodus in `base_mode_id` und `base_mode_name` erhalten. Die Live-Attribute zeigen auch die IDs der Basisprofile und der wirksamen Profile sowie vorhandene Ausnahmen. Velair zeigt ihn als Zustand statt als auswählbare Aktion. Für eine befristete Pause verwende `velair.pause`.
 
 Diese Entitäten verwenden Backend-Momentaufnahmen und Dispatcher-Aktualisierungen; sie fragen Home Assistant nicht regelmäßig ab. Ereignisse eignen sich für Reaktionen auf Übergänge, Entitäten für Abfragen des aktuellen Zustands in Automatisierungen oder Dashboards. Room Assist kann den gesendeten Sollwert nach Annahme des Steuerungssollwerts noch anpassen. Der eigene **Room Assist**-Sensor liefert den Kontext dieser angewandten Anpassung. [Sensorreferenz](sensors.de.md) enthält alle Velair-Sensoren mit Hauptattributen und Beispielen. [Sensoren für Zonensteuerung und Übertragungsdiagnose](zone-sensors.de.md) erläutert genauer Steuerungsverantwortung, Komfort, Lüftung und Übertragung.
 
@@ -716,6 +717,13 @@ Es gibt keine Auswahl eines Korrekturumfangs. Die Reparatur eines Preset-Blocks 
 Die aktuelle Konfiguration bleibt erhalten, bis Richtlinie und Korrekturen gemeinsam gespeichert werden können. Gleichzeitige Änderungen verlangen eine neue Prüfung; Speicherfehler lassen die bisherige Konfiguration bestehen. Nicht mehr gemeldete gespeicherte Modi bleiben erhalten und werden gemeldet, statt stillschweigend gelöscht. Room Assist endet erst nach erfolgreichem Speichern und ohne Wiederherstellen seines alten Ziels. Danach wendet Velair das aktuelle nominelle Zeitplanziel an; Fehler nutzen die normale Wiederherstellung. Ein fehlgeschlagenes Speichern bewahrt bisherige Korrektur und Konfiguration.
 
 Zwei Sollwerte für Heizen, Kühlen oder Auto aktivieren weder Room Assist noch adaptive Vorkonditionierung. Thermische Bereichsunterstützung bleibt auf Heizen/Kühlen begrenzt; Geplante Rückkehr wendet das nominelle Ziel bei Ankunft an.
+
+<a id="repairing-saved-temperatures"></a>
+## Gespeicherte Temperaturen korrigieren
+
+Wenn sich der zulässige Bereich ändert, wähle unter **Zeitpläne** die Option **In Diagnose anzeigen**. Unter [Probleme im Zeitplan](diagnostics.de.md) siehst du, woher der jeweilige Sollwert stammt und welchen Bereich der Thermostat zulässt. Auch nach erfolgreichem Speichern kann Velair anzeigen, wie viele Blöcke an anderer Stelle noch korrigiert werden müssen.
+
+Korrigiere im Standardzeitplan den ausgewählten Tag oder die ausgewählte Tagesgruppe. Korrigiere bei einem Profil vor dem Speichern alle betroffenen Blöcke dieses Profils. Gemeinsame Presets müssen mit allen Thermostaten kompatibel sein, die sie verwenden. Externe Steuerungen erhalten jeweils eine ganze Woche. Daher muss vor der Veröffentlichung die gesamte Woche gültig sein. Beim Start überspringt Velair lokale Sollwerte außerhalb des zulässigen Bereichs und sendet sie nicht.
 
 <a id="timeline-editing"></a>
 ## Zeitleiste bearbeiten

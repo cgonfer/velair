@@ -8,8 +8,8 @@ Traduções: [Original em inglês](zone-sensors.md) · [Español](zone-sensors.e
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.9 |
-| Última sincronização | 2026-12-08 |
+| Versão de referência | 1.9.3-beta.16 |
+| Última sincronização | 2026-12-22 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -206,6 +206,7 @@ O sensor permanece disponível durante uma migração necessária de unidade por
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required` ou alternativa defensiva `unknown`. |
 | `schedule_source` | `default` para Predefinição, `profile` para programação efetiva de Perfil ou `profile_pause` quando o Perfil pausa a zona. |
 | `profile_id` / `profile_name` | ID estável e nome do Perfil responsável, quando aplicável. |
+| `profile_override` | Verdadeiro para uma exceção explícita de zona ou grupo, incluindo Predefinição. Ausente quando a zona herda a seleção de base. |
 | `mode_id` / `mode_name` | ID estável e nome do Modo selecionado, quando personalizado. |
 | `preset_key` / `preset_name` | Chave estável e nome apresentado da predefinição climática do Velair que determina o objetivo programado local atual, quando aplicável. São independentes do `preset_mode` nativo do termóstato. |
 | `manual_source` | Só em `manual`: `explicit` para seleção direta, `external_change` para mudança externa detetada no dispositivo ou alternativa defensiva `other`. |
@@ -214,6 +215,8 @@ O sensor permanece disponível durante uma migração necessária de unidade por
 | `manual_policy` | Só em `manual`: `until_next_block`, `for_duration`, `until_resumed` ou alternativa defensiva `unknown`. |
 
 Atributos opcionais são omitidos quando não se aplicam. Por exemplo, uma entidade `automatic` não tem `manual_source` ou `manual_until`.
+
+`profile_override` pode ser registado e aparece em cada membro do grupo com exceção, mesmo que o perfil escolhido seja o mesmo da base. A seleção explícita de Predefinição inclui o indicador sem `profile_id`. Verifique com `{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`. O seletor de modo mostra em tempo real os IDs dos perfis de base e efetivos e o mapa completo de exceções.
 
 Os atributos da predefinição são opcionais por divisão e por bloco. Um bloco
 com definições diretas não tem estes atributos, mesmo que a sua temperatura

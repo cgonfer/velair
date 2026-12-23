@@ -71,7 +71,7 @@ export function everydayQuickBoostMinutes({ hours, minutes }: EverydayQuickBoost
 }
 
 export function everydayQuickBoostDuration(minutes: number): EverydayQuickBoostDuration {
-  return { hours: String(Math.floor(minutes / 60)), minutes: String(minutes % 60) };
+  return { hours: String(Math.floor(minutes / 60)), minutes: String(minutes % 60).padStart(2, "0") };
 }
 
 // "show" predates control levels. It locks mode changes and Boost but can still allow direct steps.

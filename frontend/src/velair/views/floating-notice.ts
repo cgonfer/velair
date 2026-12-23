@@ -4,12 +4,13 @@ import { asNoticeHost, dismissNotice, showSuccess, type SuccessNoticeCountdown }
 import { NoticeTransitions } from "../controllers/notice-transitions";
 import { translate } from "../i18n";
 import { noticeStyles } from "../styles/notice-styles";
+import { typographyBase } from "../styles/typography";
 import type { SupportedLanguage } from "../translations";
 import { renderNoticeStack } from "./notice-view";
 
 /** Mount outside the catalog and editors so notices survive panel navigation. */
 export class VelairFloatingNotice extends LitElement {
-  static styles = noticeStyles;
+  static styles = [typographyBase, noticeStyles];
 
   @property({ attribute: false }) public language: SupportedLanguage = "en";
   @state() private _saveMessage?: string;

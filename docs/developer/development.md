@@ -32,6 +32,47 @@ Backend tests are split by responsibility under `tests/backend/`:
 
 When deeper Home Assistant coverage is needed, prefer Home Assistant-style tests that interact through public integration boundaries: config entry setup, service calls, entity states, registries, and events. Avoid asserting against private implementation details unless the test is deliberately documenting a narrow internal contract.
 
+## Frontend typography
+
+Use the shared Lit values in [typography.ts](../../frontend/src/velair/styles/typography.ts)
+for the panel, dashboard cards and editors. Choose by role so a change to one
+role leaves other text at the same size intact.
+
+| Role | Size | Weight |
+| --- | --- | --- |
+| Page title | `page` 20 px | `semibold` 600 |
+| Dialog or standalone card title | `dialog` 18 px | `semibold` 600 |
+| Prominent heading | `heading` 16 px | `semibold` 600 |
+| Section title or item name | `section` 14 px | `semibold` 600 |
+| Body and standard controls | `body` 14 px | `regular` 400 |
+| Compact action | `action` 13 px | `medium` 500 |
+| Help, description or summary | `secondary` 12 px | `regular` 400 |
+| Compact label | `compact` 11 px | `medium` 500 |
+| Repeated minimum and maximum labels inside schedule inputs | `rangeLabel` 9 px or `rangeLabelNarrow` 8 px at widths up to 600 px | `semibold` 600 |
+
+Include `typographyBase` in an independent shadow root. Components using
+`baseStyles` or `cardStyles` already receive it. It keeps the Home Assistant
+typeface and sets consistent defaults for native controls, strong and small text.
+
+```ts
+import { css } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
+
+const styles = [typographyBase, css`
+  .zone-name {
+    font-size: ${fontSize.section};
+    font-weight: ${fontWeight.semibold};
+  }
+`];
+```
+
+Use `metric` for prominent readings, `touch` for larger touch inputs and
+`chart` only for dense graph or timeline annotations. Keep customizable
+Everyday values and responsive setpoints intact. Check narrow layouts with
+long names, decimal ranges and both 12-hour and 24-hour time controls.
+When the scale changes, review the [visual references](quality.md) and run
+the typography tests alongside the full frontend suite.
+
 ## Frontend Checks
 
 Run from `frontend`:
@@ -151,7 +192,7 @@ See [manual-testing.md](manual-testing.md) for the full checklist.
 10. Create and push a matching release tag, such as `v<version>`.
 11. Confirm the GitHub Release workflow publishes the versioned release notes
     and attaches:
-    - `velair-custom-component-<version>.zip`
+    - `velair.zip` for HACS and manual installation
     - `velair-lovelace-resource-<version>.zip`
 12. Confirm the `Validate` workflow passes HACS validation without ignored checks.
 13. Confirm the `Validate` workflow passes Hassfest.
@@ -192,6 +233,17 @@ site uses relative asset paths. Capture tooling and website tests remain outside
 the public directory.
 
 ## HACS Default Repository
+
+HACS and manual installations use the same `velair.zip`. Extract its contents
+directly into `custom_components/velair/`. The archive must contain
+`manifest.json` at its root. The default branch is hidden in HACS because
+it has no release ZIP.
+
+Prefer pushing a tag or saving a draft so the ZIP is available when the
+release becomes visible. A public release without its ZIP can fail to install.
+Older versioned integration ZIPs include the enclosing `velair/` folder.
+Extract those into `custom_components/` or copy `custom_components/velair/`
+from the corresponding tag.
 
 Velair is listed in the default HACS integration registry as
 [`cgonfer/velair`](https://github.com/hacs/default/blob/master/integration).

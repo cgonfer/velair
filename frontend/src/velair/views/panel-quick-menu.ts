@@ -1,4 +1,5 @@
 import { css, html, LitElement } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property } from "lit/decorators.js";
 import { orderedMoreShortcuts, panelMoreGroups, type PanelNavigationPreferences, type PanelShortcut } from "../domain/panel-navigation";
 import type { PanelDestination } from "../domain/panel-routes";
@@ -109,6 +110,7 @@ export class VelairPanelQuickMenu extends LitElement {
   }
 
   static styles = css`
+    ${typographyBase}
     dialog {
       display: none;
       position: fixed;
@@ -137,8 +139,8 @@ export class VelairPanelQuickMenu extends LitElement {
       border-block-start: 1px solid var(--divider-color);
       background: color-mix(in srgb, var(--primary-text-color) 3%, transparent);
     }
-    h2 { margin: 0; font-size: 1.125rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
-    h3 { margin: 0; padding: 5px 8px 0; color: var(--secondary-text-color); font-size: .85em; overflow-wrap: anywhere; }
+    h2 { margin: 0; font-size: ${fontSize.dialog}; font-weight: ${fontWeight.semibold}; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+    h3 { margin: 0; padding: 5px 8px 0; color: var(--secondary-text-color); font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; overflow-wrap: anywhere; }
     p { margin: 0; padding: 6px 8px 12px; color: var(--secondary-text-color); overflow-wrap: anywhere; }
     .shortcuts { overflow: auto; overscroll-behavior: contain; min-height: 0; padding: 0 6px 4px; }
     section + section { margin-block-start: 4px; padding-block-start: 4px; border-block-start: 1px solid var(--divider-color); }
@@ -156,7 +158,7 @@ export class VelairPanelQuickMenu extends LitElement {
     .shortcut, .edit { inline-size: 100%; padding-inline: 8px; text-align: start; }
     .shortcut span, .edit span { min-width: 0; overflow-wrap: anywhere; }
     .shortcut ha-icon { color: var(--primary-color); flex: none; --mdc-icon-size: 19px; }
-    .edit { color: var(--secondary-text-color); font-weight: 600; }
+    .edit { color: var(--secondary-text-color); font-weight: ${fontWeight.semibold}; }
     .edit ha-icon { flex: 0 0 19px; --mdc-icon-size: 16px; }
     footer[data-empty] .edit {
       color: var(--primary-text-color);

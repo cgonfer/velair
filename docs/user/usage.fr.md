@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.15 |
-| Dernière synchronisation | 2026-12-21 |
+| Version de référence | 1.9.3-beta.16 |
+| Dernière synchronisation | 2026-12-22 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -342,6 +342,7 @@ d’automatisation transitoires :
   climatique. Pour une plage native, son état scalaire est indisponible car il
   n’existe pas de valeur unique correcte ; utilisez plutôt les attributs
   `target_temp_low` et `target_temp_high`.
+- **Programmation de zone** suit le programme hebdomadaire pendant les pauses, les réglages manuels et le Forçage. Utilisez [le bloc en cours et le prochain changement](sensors.fr.md#zone-schedule) pour un tableau de bord ou un contrôleur distinct.
 - **Condition environnementale** est créé une fois par appareil géré. Il expose
   des états lisibles tels que confortable, froid, humide ou chaud et humide. Il
   conserve la qualité des données et les identifiants des entités sources dans
@@ -360,7 +361,7 @@ d’automatisation transitoires :
   contrôle local est `automatic`, si un réglage manuel est actif ou si un
   fournisseur de programmation externe possède l’exécution sur l’appareil. Ses
   attributs donnent le contexte actuel du planificateur, Profil, Mode et
-  réglage manuel.
+  réglage manuel. Une exception explicite de Profil ajoute `profile_override: true`.
 - **Diagnostic de transmission de zone** est créé une fois par appareil géré sous
   la forme d’un capteur de diagnostic désactivé par défaut. Il expose le dernier
   résultat de transmission des commandes climatiques de l’exécution actuelle et la dernière cible
@@ -376,9 +377,7 @@ d’automatisation transitoires :
   modifiables de Velair. Désactiver Programmation automatique arrête la
   programmation indéfiniment ; l’activer reprend la programmation active.
   Sélectionner un Mode personnalisé active ses Profils associés, tandis que
-  **Par défaut** efface l’ensemble actif. **Manuel** signifie qu’aucun Mode
-  personnalisé ne contrôle l’ensemble des Profils actifs ; une activation
-  directe mène normalement à cet état. Velair l’affiche plutôt que de le
+  **Par défaut** efface l’ensemble actif. **Manuel** indique qu’aucun Mode personnalisé ne décrit toute la sélection effective. En cas d’exception, `base_mode_id` et `base_mode_name` conservent le Mode de base. Les attributs en direct indiquent aussi les identifiants des Profils de base et effectifs et les éventuelles exceptions par zone. Velair l’affiche plutôt que de le
   proposer comme action. Utilisez l’action `velair.pause` lorsqu’une pause
   temporaire avec une durée est nécessaire.
 
@@ -1257,6 +1256,13 @@ Il n’y a pas de sélecteur de portée de correction. Corriger un bloc utilisan
 La vérification conserve la configuration actuelle jusqu’à pouvoir enregistrer ensemble la politique et les corrections. Une modification concurrente exige une nouvelle vérification. Un échec de stockage laisse la configuration précédente en place. Si un équipement n’annonce plus un mode enregistré, Velair conserve le réglage et le signale sans le supprimer silencieusement. Room Assist est terminé seulement après un enregistrement réussi, sans restaurer son ancienne cible. Velair applique alors la cible nominale programmée actuelle ; un échec de transmission suit la récupération habituelle. Un échec d’enregistrement conserve la correction et la configuration précédentes.
 
 Sélectionner deux consignes pour Chauffage, Refroidissement ou Auto n’active pas Room Assist ni le préconditionnement adaptatif pour ces modes. L’assistance thermique des plages reste limitée à Chauffage/Refroidissement ; Retour prévu applique toujours la cible nominale à l’arrivée.
+
+<a id="repairing-saved-temperatures"></a>
+## Correction des températures enregistrées
+
+Si la plage acceptée change, sélectionnez **Voir dans Diagnostic** dans Programmes. [Problèmes de programmation](diagnostics.fr.md) indique l’origine de chaque consigne enregistrée et la plage acceptée par le thermostat. Même après un enregistrement réussi, le nombre de blocs à corriger ailleurs peut encore s’afficher.
+
+Pour le programme Par défaut, corrigez le jour ou le groupe de jours sélectionné. Pour un Profil, corrigez tous les blocs concernés de ce Profil avant d’enregistrer. Les préréglages partagés doivent convenir à tous les thermostats qui les utilisent. Les contrôleurs externes reçoivent une semaine entière. Toute la semaine doit donc être valide avant sa publication. Au démarrage, Velair ignore les consignes locales hors plage et ne les envoie pas.
 
 <a id="timeline-editing"></a>
 ## Modification de la chronologie

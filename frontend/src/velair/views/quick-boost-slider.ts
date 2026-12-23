@@ -1,3 +1,4 @@
+import { fontSize, fontWeight } from "../styles/typography";
 import { css, html } from "lit";
 import { live } from "lit/directives/live.js";
 import type { VelairViewHost } from "../host-types";
@@ -119,7 +120,7 @@ export const quickBoostSliderStyles = css`
     transform: translateX(-50%);
   }
   .quick-boost-continuous .quick-boost-limits span + span:dir(rtl) { transform: translateX(50%); }
-  .quick-boost-continuous .quick-boost-limits [data-selected] { color: var(--gold); font-weight: 650; }
+  .quick-boost-continuous .quick-boost-limits [data-selected] { color: var(--gold); font-weight: ${fontWeight.semibold}; }
   .quick-boost-line {
     height: 5px;
     position: absolute;
@@ -187,7 +188,7 @@ export const quickBoostSliderStyles = css`
     border-radius: 8px;
     background: color-mix(in srgb, var(--gold) 9%, var(--surface));
     color: var(--gold);
-    font-size: .85rem;
-    font-weight: 650;
+    font-size: ${fontSize.action};
+    font-weight: ${fontWeight.semibold};
   }
 `;

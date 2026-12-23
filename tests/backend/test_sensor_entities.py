@@ -202,7 +202,7 @@ class SensorEntitiesTest(unittest.IsolatedAsyncioTestCase):
             diagnostics.suggested_object_id,
         )
 
-    async def test_setup_creates_three_global_and_nine_sensors_per_climate(
+    async def test_setup_creates_three_global_and_ten_sensors_per_climate(
         self,
     ) -> None:
         scheduler = SimpleNamespace(
@@ -249,7 +249,7 @@ class SensorEntitiesTest(unittest.IsolatedAsyncioTestCase):
 
         await sensor_module.async_setup_entry(hass, entry, entities.extend)
 
-        self.assertEqual(len(entities), 21)
+        self.assertEqual(len(entities), 23)
         target_sensors = [
             entity
             for entity in entities
@@ -1032,8 +1032,14 @@ class SensorTranslationTest(unittest.TestCase):
         for language, translation in translations.items():
             with self.subTest(language=language):
                 sensors = translation["entity"]["sensor"]
+                if language == "en" or "zone_schedule" in sensors:
+                    self.assertEqual(
+                        set(sensors["zone_schedule"]["state"]),
+                        set(sensor_module.ZoneScheduleSensor._attr_options),
+                    )
+                    self.assertIn("{zone}", sensors["zone_schedule"]["name"])
                 self.assertEqual(
-                    set(sensors),
+                    set(sensors) - {"zone_schedule"},
                     {
                         "next_climate_event",
                         "diagnostics_status",
@@ -1147,10 +1153,10 @@ class SensorTranslationTest(unittest.TestCase):
             # the entity-specific contracts above remain required here.
             with self.subTest(language=language, contract="present_entries"):
                 entries = flatten(translation)
-                self.assertEqual(
-                    set(flatten(translation["entity"])),
-                    set(flatten(translations["en"]["entity"])),
-                )
+                required = set(flatten(translations["en"]["entity"]))
+                if language != "en" and "zone_schedule" not in translation["entity"]["sensor"]:
+                    required = {key for key in required if not key.startswith("sensor.zone_schedule.")}
+                self.assertEqual(set(flatten(translation["entity"])), required)
                 self.assertLessEqual(set(entries), set(source_entries))
                 for key, value in entries.items():
                     source_value = source_entries[key]

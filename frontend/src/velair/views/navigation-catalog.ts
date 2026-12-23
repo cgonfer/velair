@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -614,7 +615,7 @@ export class VelairNavigationCatalog extends LitElement {
     menu.style.top = `${aboveAnchor ? bounds.top - gap - menu.offsetHeight : bounds.bottom + gap}px`;
   };
 
-  static styles = [libraryOrderStyles, formControlStyles, css`
+  static styles = [typographyBase, libraryOrderStyles, formControlStyles, css`
     :host {
       display: block;
       min-width: 0;
@@ -628,10 +629,11 @@ export class VelairNavigationCatalog extends LitElement {
       --catalog-divider: color-mix(in srgb, var(--divider-color) 72%, transparent);
     }
     :host([hidden]) { display: none; }
-    h2 { margin: 0; font-size: 1.4rem; font-weight: 650; line-height: 1.25; }
+    h2 { margin: 0; font-size: ${fontSize.dialog}; font-weight: ${fontWeight.semibold}; line-height: 1.25; }
     .catalog-header { margin-block-end: 14px; }
+    .catalog-header h2 { font-size: ${fontSize.page}; }
     .catalog-description,
-    .catalog-hint { margin: 5px 0 0; color: var(--secondary-text-color); line-height: 1.45; }
+    .catalog-hint { margin: 5px 0 0; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.45; }
     .catalog, .category-column { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; gap: var(--catalog-gap); }
     .catalog { --row-inset: 12px; }
     .category {
@@ -647,8 +649,8 @@ export class VelairNavigationCatalog extends LitElement {
       border-start-start-radius: inherit;
       border-start-end-radius: inherit;
       background: var(--catalog-inset);
-      font-size: 1rem;
-      font-weight: 650;
+      font-size: ${fontSize.section};
+      font-weight: ${fontWeight.semibold};
       line-height: 1.3;
       overflow-wrap: anywhere;
     }
@@ -667,8 +669,8 @@ export class VelairNavigationCatalog extends LitElement {
     .destination { box-sizing: border-box; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 6px; min-height: 44px; text-align: start; border-radius: 8px; }
     .destination-copy { min-width: 0; overflow-wrap: anywhere; }
     .destination strong, .destination small { display: block; }
-    .destination strong { font-weight: 650; line-height: 1.3; }
-    .destination small { margin-block-start: 3px; color: var(--secondary-text-color); font-size: .875em; line-height: 1.4; }
+    .destination strong { font-weight: ${fontWeight.semibold}; line-height: 1.3; }
+    .destination small { margin-block-start: 3px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.4; }
     ha-icon { flex: 0 0 auto; --mdc-icon-size: 18px; }
     .feature-icon {
       flex: 0 0 auto;
@@ -737,7 +739,7 @@ export class VelairNavigationCatalog extends LitElement {
       border-block-start: 1px solid var(--catalog-divider);
       color: var(--secondary-text-color);
     }
-    .group-default-field > span:first-child { min-width: 0; overflow-wrap: anywhere; font-size: .875em; }
+    .group-default-field > span:first-child { min-width: 0; overflow-wrap: anywhere; font-size: ${fontSize.secondary}; }
     .group-default-field .select-wrap { flex: 1 1 14rem; }
     @media (any-hover: hover) {
       button.destination:hover, .action:hover:not(:disabled, .more-action, .cancel-reset, .confirm-reset), .choices button:hover {
@@ -765,9 +767,9 @@ export class VelairNavigationCatalog extends LitElement {
       border-block-start: 1px solid var(--catalog-divider);
     }
     .order-settings-copy { display: grid; gap: 3px; overflow-wrap: anywhere; }
-    .order-settings-copy h3 { margin: 0; font-size: 1em; font-weight: 650; }
-    .order-settings-copy p { margin: 0; color: var(--secondary-text-color); font-size: .875em; line-height: 1.4; }
-    .order-trigger { padding-inline: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .order-settings-copy h3 { margin: 0; font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
+    .order-settings-copy p { margin: 0; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.4; }
+    .order-trigger { padding-inline: 14px; font-weight: ${fontWeight.semibold}; overflow-wrap: anywhere; }
     .order-name ha-icon { color: var(--primary-color); }
     #navigation-order-dialog {
       position: fixed; left: var(--navigation-order-center, 50%); right: auto; margin-inline: 0;
@@ -795,7 +797,7 @@ export class VelairNavigationCatalog extends LitElement {
     .reset-summary p { margin: 0 0 10px; line-height: 1.4; }
     .reset-preview {
       display: flex; flex-wrap: wrap; gap: 5px 10px; list-style: none; margin: 0 0 6px;
-      padding: 8px 10px; background: var(--catalog-inset); border-radius: 8px; font-weight: 600;
+      padding: 8px 10px; background: var(--catalog-inset); border-radius: 8px; font-weight: ${fontWeight.semibold};
     }
     .reset-preview li { min-width: 0; overflow-wrap: anywhere; }
     .order-list { list-style: none; margin: 0; padding: 0 8px; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--catalog-inset); border-radius: 9px; }
@@ -812,7 +814,7 @@ export class VelairNavigationCatalog extends LitElement {
     .order-list .library-order-button ha-icon { color: inherit; }
     .order-name { display: flex; align-items: center; min-width: 0; gap: 8px; }
     .tab-display-field { display: grid; gap: 3px; min-width: 0; }
-    .tab-display-field > span:first-child { color: var(--secondary-text-color); font-size: .875em; }
+    .tab-display-field > span:first-child { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
     :is(.tab-display-field, .group-default-field) .select-wrap { min-width: 0; margin-top: 0; }
     :is(.tab-display-field, .group-default-field) select:enabled { cursor: pointer; }
     :is(.tab-display-field, .group-default-field) select:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
@@ -835,7 +837,6 @@ export class VelairNavigationCatalog extends LitElement {
       .order-list .library-order-controls { grid-column: 2; grid-row: 1 / span 2; }
     }
     @container (max-width: 370px) {
-      .catalog-header h2 { font-size: 1.2rem; }
       .feature-row { column-gap: 4px; }
       .feature-row .destination { gap: 6px; padding-inline-end: 0; }
     }

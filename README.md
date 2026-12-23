@@ -3,7 +3,7 @@ Climate automation that adapts to your life.
 
 [Explore Velair on the project website](https://cgonfer.github.io/velair/)
 
-[![Version](https://img.shields.io/badge/version-1.9.3--beta.15-blue?style=for-the-badge)](https://github.com/cgonfer/velair/releases)
+[![Version](https://img.shields.io/badge/version-1.9.3--beta.16-blue?style=for-the-badge)](https://github.com/cgonfer/velair/releases)
 [![Last commit](https://img.shields.io/github/last-commit/cgonfer/velair?style=for-the-badge)](https://github.com/cgonfer/velair/commits/main/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Community%20Forum-blue?logo=home-assistant&style=for-the-badge)](https://community.home-assistant.io/t/velair-local-first-climate-scheduling-for-home-assistant-climates/1015394)
 [![HACS](https://img.shields.io/badge/HACS-default-41BDF5?style=for-the-badge)](https://www.hacs.xyz/docs/use/repositories/dashboard/)
@@ -65,13 +65,16 @@ Velair is available in the default HACS store and can also be installed manually
   <summary>Manual installation</summary>
 
   <br>
-  Download `velair-custom-component-<version>.zip` from the latest GitHub release and extract it so Home Assistant has:
+  Download `velair.zip` from the [GitHub release](https://github.com/cgonfer/velair/releases).
+  Create `custom_components/velair/` in your Home Assistant configuration directory
+  if needed. Extract the ZIP contents directly into that folder. Check that the
+  manifest is at this path:
 
   ```text
-  <home_assistant_config>/custom_components/velair
+  <home_assistant_config>/custom_components/velair/manifest.json
   ```
 
-  Restart Home Assistant and add Velair from **Settings > Devices & services**.
+  Restart Home Assistant. For a new installation, add Velair from **Settings > Devices & services**.
 
   See the [installation guide](docs/user/installation.md) for repository-checkout and development-build instructions.
 </details>

@@ -401,6 +401,32 @@ export class VelairCard extends LitElement {
     };
   }
 
+  private async _applyResourceUsage(usage: import("../types").ResourceUsage): Promise<void> {
+    if (!("code" in usage) || usage.code !== "temperature_out_of_range") return this._openResourceUsage(usage);
+    const issue = usage as import("../types").ScheduleIssue;
+    let root = this.renderRoot;
+    if (issue.template_link_mode === "full" && issue.template_key) {
+      if (this._effectiveView() !== "templates" || !this._scheduleTemplates().some(t => t.key === issue.template_key)) return;
+      this._selectTemplate(issue.template_key);
+      await this.updateComplete;
+      if (this._selectedTemplateKey !== issue.template_key) return;
+    } else {
+      await this._openResourceUsage(usage);
+      await this.updateComplete;
+      if (usage.source === "profile") {
+        const profile = this.renderRoot.querySelector<import("./profiles-view-element").VelairProfilesView>("velair-profiles-view");
+        if (!profile) return;
+        await profile.updateComplete;
+        root = profile.renderRoot;
+      }
+    }
+    const row = Array.from(root.querySelectorAll<HTMLElement>(".editable-block")).find(el => el.dataset.blockStart === usage.start);
+    const field = Array.from(row?.querySelectorAll<HTMLInputElement>("input[data-target-field]") ?? [])
+      .find(el => el.dataset.targetField === issue.field);
+    field?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: "center", inline: "nearest" });
+  }
+
   private async _openResourceUsage(usage: import("../types").ResourceUsage): Promise<void> {
     if (!controlUnitIds(this._data).includes(usage.entity_id) || !WEEKDAYS.includes(usage.weekday)) return;
     if (usage.source === "profile" && this._data?.profiles?.find(profile => profile.key === usage.profile_key)?.zones[usage.entity_id]?.behavior !== "schedule") return;
@@ -1049,7 +1075,10 @@ export class VelairCard extends LitElement {
     this._applyLearningDiagnosticEntity();
     if (changedProperties.has("resourceUsage")) this._resourceUsageApplied = false;
     if (this.presetKey && this._data && !this._presetKeyApplied) { this._presetKeyApplied = true; void this._editPreset(this.presetKey); }
-    if (this.resourceUsage && this._data && !this._resourceUsageApplied) { this._resourceUsageApplied = true; void this._openResourceUsage(this.resourceUsage); }
+    if (this.resourceUsage && this._data && !this._resourceUsageApplied) {
+      this._resourceUsageApplied = true;
+      void this._applyResourceUsage(this.resourceUsage);
+    }
     if (!this.scheduleSession && changedProperties.has("hass") && this.hass && !this._data && !this._loading) {
       void this._loadSchedule();
     }

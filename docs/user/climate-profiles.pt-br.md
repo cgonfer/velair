@@ -8,8 +8,8 @@ Traduções: [Original em inglês](climate-profiles.md) · [Español](climate-pr
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-03 |
+| Versão de referência | 1.9.3-beta.16 |
+| Última sincronização | 2026-12-22 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -89,6 +89,8 @@ Programação padrão inclui explicitamente a zona, inclusive para validar sobre
 Para uma zona delegada a um controlador externo, Perfis e Modos selecionam a semana completa efetiva que o Velair publica, em vez de gerar ações diretas `climate.*`. **Programação padrão** publica a semana habitual, e **Cronograma de perfil** publica a semana do Perfil. **Pausa** não está disponível para zonas gerenciadas externamente. O editor aplica as capacidades do controlador como validação adicional; uma falha de publicação não desfaz a seleção salva de Perfil ou Modo nem afeta zonas com execução local. Consulte [Execução externa da programação](external-systems.pt-br.md) para os limites atuais e a semântica de publicação.
 
 Em um dia editado da programação do Perfil, **Salvar como modelo** armazena apenas um modelo reutilizável pelo backend e preserva o rascunho não salvo do Perfil. Para reutilizar a seleção em outros equipamentos gerenciados, selecione-os no painel de clonagem **Outros termostatos** e escolha **Clonar**. O rótulo acompanha a organização selecionada: um dia, segunda–sexta, sábado–domingo ou Todos os dias. A confirmação resume os equipamentos selecionados, identifica zonas Padrão ou Pausa que passarão a **Cronograma de perfil** e lista os dias selecionados. Clonar substitui apenas esses mesmos dias da semana, preserva todos os outros dias lembrados e a organização dos dias do destino, e continua fazendo parte do rascunho do Perfil. A clonagem entre dias só está disponível em **Dias individuais**. Editores agrupados omitem esse painel e o atalho de mudança de organização; use o seletor normal **Organização dos dias**. Editores de Padrão e Perfil usam o mesmo escopo do grupo selecionado para cópias a outros termostatos. O Velair valida tipo de alvo, modo HVAC, limites e passo de temperatura em cada equipamento antes de mudar o rascunho. Remove controles opcionais incompatíveis com cada destino. Se um bloco apenas de opções ficar sem controles compatíveis ou se um alvo ou modo for incompatível, nada do rascunho muda. Dias clonados só são persistidos ao salvar o Perfil.
+
+O Velair verifica todo o Perfil ao salvá-lo. Se um termostato agora exige pelo menos 16 graus e tanto o sábado quanto o domingo ainda estão programados para 14, corrija os dois dias nesse Perfil. É possível salvar o Perfil corrigido mesmo que outro Perfil ainda solicite 14 graus. Selecione **Ver em Diagnóstico** para localizar os blocos restantes.
 
 Cada dia do perfil usa a mesma linha do tempo editável de programações padrão e modelos, incluindo arrastar e redimensionar horários. Blocos têm início, mas não um fim separado: o último continua após a meia-noite e em dias vazios até começar outro bloco. A linha do tempo representa a parte herdada com um segmento distinto e não editável, identificando o dia em que o bloco realmente está configurado. Enquanto o Perfil permanece aberto, mudar temporariamente uma zona de **Cronograma de perfil** para **Programação padrão** ou **Pausa** preserva seu rascunho semanal. Selecionar **Cronograma de perfil** novamente restaura esses blocos não salvos. Salvar com Padrão ou Pausa ainda armazena apenas o comportamento selecionado; o rascunho oculto da programação não é persistido. O seletor mostra nomes amigáveis, e o editor ativo também mostra o ID da entidade. Metadados e programações continuam sendo salvos juntos como um único Perfil atômico; trocar o termostato selecionado não salva um rascunho parcial.
 
@@ -181,6 +183,28 @@ Dois valores integrados sempre existem e não podem ser renomeados ou excluídos
 
 - **Padrão** desativa perfis e restaura a programação padrão de cada zona.
 - **Manual** significa que nenhum Modo personalizado controla atualmente o conjunto de Perfis ativos. A ativação direta costuma entrar nesse estado. Ele aparece como estado atual, mas não como ação no seletor do Velair. Selecione **Padrão** ou um Modo personalizado para sair dele. A entidade nativa do Home Assistant mantém a opção Manual por compatibilidade; selecioná-la mantém os Perfis ativos, mas os desvincula de seu Modo personalizado.
+
+O seletor mantém `base_mode_id` e `base_mode_name` para o modo personalizado de base mesmo quando uma exceção de zona faz aparecer **Manual**. Use o ID estável nas automações, por exemplo `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Substitua o ID pela chave do seu modo. Renomear altera apenas o nome exibido. Ambos os atributos ficam ausentes com Padrão, seleção direta de perfis ou seleção explícita de Manual. Há três outros atributos em tempo real. Listas e mapas vazios são omitidos.
+
+| Atributo | Significado |
+| --- | --- |
+| `base_profile_ids` | Chaves ordenadas dos perfis de base, mesmo que as exceções substituam todas as suas zonas. |
+| `effective_profile_ids` | Chaves únicas dos perfis que controlam pelo menos uma zona após as exceções, incluindo os que pausam a zona ou usam a programação padrão dela. |
+| `zone_profile_overrides` | Exceções por ID de zona ou grupo. Uma chave de perfil seleciona esse perfil, `null` seleciona Padrão e a ausência da chave indica que a zona herda a base. |
+
+O escritório usa o perfil de férias, o quarto seleciona Padrão explicitamente e os demais cômodos mantêm a programação de inverno.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Verifique se a chave existe antes de ler o valor para distinguir a seleção explícita de Padrão da seleção herdada. Para cada termostato, mesmo em um grupo, consulte `profile_override` no [sensor de controle da zona](zone-sensors.pt-br.md#zone-control-attributes).
+
+O Recorder exclui essas três coleções do histórico. O ID e o nome do modo base podem ser registrados. Mudanças em tempo real podem gerar entradas mesmo que o seletor continue em Manual.
 
 Crie valores personalizados como Ausente, Férias ou Em casa e associe cada um a um ou mais Perfis climáticos salvos. Em **Modos**, escolha **Novo modo**, informe o nome da opção que o Home Assistant mostrará, selecione Perfis sem sobreposição e salve. Selecionar um valor personalizado ativa todo o conjunto atomicamente. Perfis do mesmo Modo precisam configurar zonas diferentes; o Velair rejeita sobreposições em vez de aplicar uma prioridade implícita. Vários Modos podem fazer referência ao mesmo perfil. Nomes têm espaços nas extremidades removidos, limite de 255 caracteres e precisam ser únicos sem distinguir maiúsculas e minúsculas. Não podem usar nomes integrados nem os estados reservados `unknown` e `unavailable` do Home Assistant.
 

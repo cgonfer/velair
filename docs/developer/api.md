@@ -332,6 +332,16 @@ data: {}
 
 ## Schedule Response
 
+The configuration snapshot includes `schedule_issues`, an array of saved
+targets outside confirmed thermostat limits. Each entry has `code`
+(`temperature_out_of_range`), `source` (`default` or `profile`), `entity_id`,
+`weekday`, `start`, `field`, `value`, `minimum`, `maximum` and `unit`. When
+applicable it includes `profile_key`, `hvac_mode`, `template_key`,
+`template_link_mode`, `slot_id` and `preset_key`. The two endpoints of a
+range can produce separate entries. Count distinct blocks by source, Profile
+key, entity, weekday and start. Replace the previous list on each full
+response, including when it is empty. Drafts and delivery history are excluded.
+
 The response also includes backend-owned `planned_return` configuration and a
 derived `planned_return_status` with `state`, `occupancy`, `sources`, `origin`,
 `can_start`, `episode_active`, `can_cancel`, `return_at`, `departure_at`, `away_target`, `destination_target`,
@@ -657,7 +667,7 @@ its absence when using an older backend.
     "portable_model": 31,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.15"
+    "integration": "1.9.3-beta.16"
   }
 }
 ```

@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
@@ -173,7 +174,7 @@ export class VelairNavigationMoreSettings extends LitElement {
       </dialog>`;
   }
 
-  static styles = [libraryOrderStyles, panelMenuAccessStyles, panelTabBarStyles, css`
+  static styles = [typographyBase, libraryOrderStyles, panelMenuAccessStyles, panelTabBarStyles, css`
     dialog {
       box-sizing: border-box;
       position: fixed;
@@ -203,8 +204,8 @@ export class VelairNavigationMoreSettings extends LitElement {
       box-shadow: none;
     }
     h2, h3, p { margin: 0; overflow-wrap: anywhere; }
-    h2 { font-size: 1.25rem; font-weight: 650; }
-    h3 { font-size: 1em; font-weight: 650; }
+    h2 { font-size: ${fontSize.dialog}; font-weight: ${fontWeight.semibold}; }
+    h3 { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
     button { box-sizing: border-box; color: inherit; font: inherit; cursor: pointer; }
     button:disabled, button[aria-disabled="true"] { cursor: default; }
     button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
@@ -228,12 +229,12 @@ export class VelairNavigationMoreSettings extends LitElement {
     }
     .segments button {
       min-height: 44px; padding: 4px; border: 1px solid transparent;
-      border-radius: 6px; background: transparent; overflow-wrap: anywhere; font-size: .94em;
+      border-radius: 6px; background: transparent; overflow-wrap: anywhere; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium};
     }
     .segments button[aria-pressed="true"] {
-      border-color: var(--primary-color); background: var(--catalog-accent-surface); font-weight: 650;
+      border-color: var(--primary-color); background: var(--catalog-accent-surface); font-weight: ${fontWeight.semibold};
     }
-    .order-hint { color: var(--secondary-text-color); font-size: .875em; }
+    .order-hint { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
     .shortcut-order {
       list-style: none; padding: 0 4px 0 9px; margin: 0; border: 1px solid var(--catalog-divider);
       border-radius: 8px; background: var(--catalog-inset);
@@ -254,7 +255,7 @@ export class VelairNavigationMoreSettings extends LitElement {
       --indicator-color: var(--primary-color);
     }
     .preview-toolbar { display: flex; align-items: center; gap: 10px; min-height: 54px; padding-inline: 8px; }
-    .preview-toolbar > span { flex: 1; font-size: 1.125rem; }
+    .preview-toolbar > span { flex: 1; font-size: ${fontSize.page}; font-weight: ${fontWeight.semibold}; }
     .preview-toolbar .navigation-more { min-height: 44px; max-inline-size: 55%; }
     .header-preview .panel-tabs { border-block-start: 1px solid var(--catalog-divider); background: var(--catalog-surface); }
     @media (max-width: 345px) {

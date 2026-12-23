@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const sensorsStyles = css`
 .sensors-view {
@@ -36,13 +37,13 @@ export const sensorsStyles = css`
 
 .sensors-intro strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
   line-height: 1.25;
 }
 
 .sensors-intro small {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.35;
 }
 
@@ -122,12 +123,12 @@ export const sensorsStyles = css`
 
 .sensor-zone-identity strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
 }
 
 .sensor-zone-identity span {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
 }
 
 .sensor-zone-actions {
@@ -175,8 +176,8 @@ export const sensorsStyles = css`
   border-bottom: 1px solid var(--divider-color);
   color: var(--primary-text-color);
   display: flex;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: ${fontSize.section};
+  font-weight: ${fontWeight.semibold};
   gap: 8px;
   justify-content: space-between;
   letter-spacing: 0;
@@ -264,8 +265,8 @@ export const sensorsStyles = css`
 }
 
 .sensor-assist-settings h4 {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: ${fontSize.action};
+  font-weight: ${fontWeight.medium};
   margin: 0 0 16px;
 }
 
@@ -285,8 +286,8 @@ export const sensorsStyles = css`
   display: block;
   margin-top: 4px;
   color: var(--secondary-text-color);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.regular};
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -319,7 +320,7 @@ export const sensorsStyles = css`
   grid-column: 1 / -1;
   align-self: start;
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.45;
 }
 
@@ -372,7 +373,7 @@ export const sensorsStyles = css`
 .sensor-braking-summary {
   color: var(--secondary-text-color);
   display: grid;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 4px;
   line-height: 1.45;
   min-width: 0;
@@ -426,7 +427,7 @@ export const sensorsStyles = css`
 
 .sensor-number-input > span {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   white-space: nowrap;
 }
 
@@ -467,7 +468,7 @@ export const sensorsStyles = css`
 
 .sensor-inactive-section p {
   color: var(--secondary-text-color);
-  font-size: 13px;
+  font-size: ${fontSize.secondary};
   line-height: 1.4;
   margin: 0;
   padding: 12px;
@@ -486,8 +487,8 @@ export const sensorsStyles = css`
   border-radius: 999px;
   color: var(--primary-text-color);
   display: inline-flex;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
   line-height: 1;
   padding: 5px 9px;
   white-space: nowrap;
@@ -517,7 +518,7 @@ export const sensorsStyles = css`
   border-radius: 8px;
   color: var(--secondary-text-color);
   display: grid;
-  font-size: 13px;
+  font-size: ${fontSize.secondary};
   gap: 8px;
   grid-template-columns: 20px minmax(0, 1fr);
   line-height: 1.35;
@@ -532,7 +533,7 @@ export const sensorsStyles = css`
 .sensor-selected-entity {
   color: var(--secondary-text-color);
   display: block;
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize } from "./typography";
 
 export const scheduleSourceStyles = css`
   .schedule-source-selector {
@@ -71,7 +72,7 @@ export const scheduleSourceStyles = css`
   .schedule-source-selector > button small,
   .schedule-source-option > button small {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     line-height: 1.35;
   }
 

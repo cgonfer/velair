@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const portabilityStyles = css`
   .settings-portability {
@@ -15,7 +16,7 @@ export const portabilityStyles = css`
 
   .settings-portability p {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     margin: 4px 0 0;
   }
 
@@ -67,15 +68,15 @@ export const portabilityStyles = css`
 
   .portable-option span {
     color: inherit;
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     margin: 0;
     white-space: nowrap;
   }
 
   .portable-option strong {
     color: var(--primary-text-color);
-    font-size: 12px;
-    font-weight: 700;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.semibold};
     margin: 0;
   }
 
@@ -84,6 +85,8 @@ export const portabilityStyles = css`
     display: grid;
     gap: 6px;
   }
+
+  .portable-file-field > .label { font-size: ${fontSize.body}; }
 
   .portable-file-control {
     align-items: center;
@@ -110,8 +113,8 @@ export const portabilityStyles = css`
     color: var(--text-primary-color);
     display: inline-flex;
     flex: 0 0 auto;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: ${fontSize.action};
+    font-weight: ${fontWeight.medium};
     padding: 0 12px;
     white-space: nowrap;
   }
@@ -119,7 +122,7 @@ export const portabilityStyles = css`
   .portable-file-name {
     color: var(--secondary-text-color);
     flex: 1 1 auto;
-    font-size: 13px;
+    font-size: ${fontSize.action};
     min-width: 0;
     overflow: hidden;
     padding: 0 10px;
@@ -134,7 +137,7 @@ export const portabilityStyles = css`
     border-radius: 8px;
     color: var(--primary-text-color);
     display: grid;
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     gap: 8px;
     grid-template-columns: 18px minmax(0, 1fr);
     padding: 8px;

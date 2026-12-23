@@ -1,3 +1,4 @@
+import { fontSize, fontWeight } from "./typography";
 import { css } from "lit";
 
 export const everydayAvailabilityStyles = css`
@@ -14,8 +15,8 @@ export const everydayAvailabilityStyles = css`
     line-height: 1.4;
     color: var(--primary-text-color);
   }
-  .everyday-status strong { font-size: 1.15rem; font-weight: 600; }
-  .everyday-status > span { margin-top: 6px; color: var(--secondary-text-color); font-size: .9rem; }
+  .everyday-status strong { font-size: ${fontSize.heading}; font-weight: ${fontWeight.semibold}; }
+  .everyday-status > span { margin-top: 6px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .everyday-status img { margin-bottom: 10px; }
   .everyday-status > ha-icon {
     display: grid;
@@ -29,7 +30,7 @@ export const everydayAvailabilityStyles = css`
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
   .everyday-connection { min-block-size: var(--everyday-min-height); }
-  .everyday-connection[data-loading] strong { font-size: 1.55rem; }
+  .everyday-connection[data-loading] strong { font-size: ${fontSize.page}; }
   .everyday-connection:not([data-loading]) img { filter: grayscale(1); opacity: .73; }
   .everyday-connection button {
     display: inline-flex;
@@ -42,7 +43,7 @@ export const everydayAvailabilityStyles = css`
     border: 0;
     border-radius: 24px;
     font: inherit;
-    font-weight: 600;
+    font-weight: ${fontWeight.semibold};
     color: color-mix(in srgb, var(--primary-color) 72%, var(--primary-text-color));
     background: color-mix(in srgb, var(--primary-color) 13%, transparent);
     cursor: pointer;

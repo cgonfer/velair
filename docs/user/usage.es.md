@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](usage.md) · [Español](usage.es.md) · [Fra
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.15 |
-| Última sincronización | 2026-12-21 |
+| Versión de referencia | 1.9.3-beta.16 |
+| Última sincronización | 2026-12-22 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -189,15 +189,16 @@ Velair crea entidades persistentes de Home Assistant que complementan sus evento
 - **Estado del planificador** describe si Velair está inactivo, programado, bajo una anulación o pausado. Sus atributos incluyen el modo global y el vencimiento de la pausa. Los detalles de próximos eventos y anulaciones por zona permanecen en sus sensores específicos para evitar duplicar el historial de Recorder.
 - **Estado de diagnóstico** es un sensor de enumeración diagnóstica con estados `ok`, `warning` y `error`. Solo expone atributos compactos: estado del planificador, recuentos de equipos sin problemas, con advertencias o con errores, recuentos de problemas y códigos de problemas activos. Así, el estado actual está disponible para paneles y automatizaciones activadas por cambios de estado sin exponer texto de excepciones.
 - **Temperatura objetivo activa** se crea una vez por climatizador gestionado. Expone el objetivo que Velair gestiona actualmente, incluidos los Refuerzos y los bloques ya iniciados por Anticipación adaptativa. Su unidad sigue la de esa entidad de climatización. Para un rango nativo, su estado escalar no está disponible porque no existe un único valor correcto; utiliza los atributos `target_temp_low` y `target_temp_high`.
+- **Programación de zona** sigue el horario semanal durante las pausas, los ajustes manuales y el Refuerzo. Puedes usar [el bloque actual y el siguiente cambio](sensors.es.md#zone-schedule) en un panel o un controlador independiente.
 - **Estado ambiental** se crea una vez por climatizador gestionado. Expone estados legibles como confortable, frío, húmedo o caluroso y húmedo. Mantiene la calidad de los datos y los ID de las entidades de origen como atributos compactos sin copiar las lecturas originales de temperatura o humedad.
 - **Oportunidad de ventilación** se crea una vez por climatizador gestionado. Expone una enumeración conservadora y observacional que describe si el aire exterior puede acercar la habitación a su zona de Confort configurada. No abre ventanas ni controla el climatizador.
 - **Calidad del aire** se crea una vez por climatizador gestionado y conserva la evaluación independiente de CO2: buena, elevada, mala, no disponible o no supervisada.
 - **Anulación de zona** muestra si ese climatizador no tiene actualmente ninguna anulación, tiene un Refuerzo activo o una pausa de zona activa.
-- **Control de zona** se crea una vez por climatizador gestionado y expone si el control local es `automatic`, hay un Ajuste manual activo o un proveedor de horarios externo controla la ejecución física. Sus atributos proporcionan el contexto actual del planificador, Perfil, Modo y ajuste manual.
+- **Control de zona** se crea una vez por climatizador gestionado y expone si el control local es `automatic`, hay un Ajuste manual activo o un proveedor de horarios externo controla la ejecución física. Sus atributos proporcionan el contexto actual del planificador, Perfil, Modo y ajuste manual. Una excepción de Perfil explícita añade `profile_override: true`.
 - **Diagnóstico de entrega de zona** se crea una vez por climatizador gestionado como sensor diagnóstico desactivado por defecto. Expone el último resultado de entrega climática, que solo existe durante la ejecución, y el último objetivo cuya secuencia completa de servicios aceptó Home Assistant, sin texto de errores ni afirmaciones sobre lo que hizo el dispositivo físico.
 - **Inicio de preparación** es un sensor de fecha y hora que contiene el inicio calculado del próximo bloque adelantado o del que está activo. Sus atributos incluyen la hora objetivo programada, el adelanto, la dirección, el origen del modelo, la temperatura objetivo y el modo HVAC.
 - **Room Assist** expone el estado actual de ejecución de Room Assist y un contexto compacto del objetivo, sin duplicar las lecturas originales de la habitación y del climatizador.
-- **Planificación automática** y **Modo** son las entidades que permiten modificar el control de Velair. Desactivar Planificación automática detiene indefinidamente la programación; activarla reanuda el horario activo. Seleccionar un Modo personalizado activa sus Perfiles asignados, mientras que **Predeterminado** vacía el conjunto activo. **Manual** significa que ningún Modo personalizado controla el conjunto de Perfiles activo; la activación directa normalmente entra en ese estado. Velair lo muestra en lugar de ofrecerlo como acción. Utiliza la acción `velair.pause` cuando necesites una pausa temporal con duración.
+- **Planificación automática** y **Modo** son las entidades que permiten modificar el control de Velair. Desactivar Planificación automática detiene indefinidamente la programación; activarla reanuda el horario activo. Seleccionar un Modo personalizado activa sus Perfiles asignados, mientras que **Predeterminado** vacía el conjunto activo. **Manual** indica que ningún Modo personalizado describe toda la selección efectiva. Si hay excepciones de zona, `base_mode_id` y `base_mode_name` conservan el Modo de base. Los atributos en vivo muestran también los ID de los Perfiles de base y efectivos y las excepciones que haya. Velair lo muestra en lugar de ofrecerlo como acción. Utiliza la acción `velair.pause` cuando necesites una pausa temporal con duración.
 
 Estas entidades reutilizan instantáneas del backend, reciben actualizaciones del dispatcher y no consultan periódicamente Home Assistant. Los eventos sirven para reaccionar a transiciones; las entidades son útiles cuando una automatización o un panel necesita consultar el estado actual. Room Assist puede ajustar el objetivo enviado después del objetivo de control aceptado; utiliza el sensor específico **Room Assist** para el contexto de ese ajuste aplicado. Consulta [Referencia de sensores](sensors.es.md) para ver la lista completa de sensores de Velair con sus atributos principales y ejemplos. Consulta [Sensores de control y entrega de zona](zone-sensors.es.md) para conocer con más detalle los contratos de control, Confort, ventilación y entrega.
 
@@ -703,6 +704,13 @@ No hay selector del alcance de corrección. Corregir un bloque que utiliza un Pr
 La revisión mantiene la configuración actual intacta hasta poder guardar juntos la política y las correcciones. Una modificación concurrente exige revisar de nuevo. Un fallo de almacenamiento mantiene la configuración anterior. Si un equipo deja de declarar un modo guardado, Velair lo conserva y avisa, en lugar de borrarlo silenciosamente. Room Assist solo termina después de guardar correctamente, sin restaurar su consigna anterior. Velair aplica entonces el objetivo nominal programado actual; si falla la entrega usa la recuperación habitual. Un guardado fallido conserva la corrección y configuración anteriores.
 
 Seleccionar dos consignas para Calor, Frío o Auto no habilita Room Assist ni el Preacondicionamiento adaptativo para ellos. La asistencia térmica de intervalos sigue limitada a Calor/Frío; Regreso a casa aplica el objetivo nominal a la llegada.
+
+<a id="repairing-saved-temperatures"></a>
+## Corrección de temperaturas guardadas
+
+Si cambia el intervalo admitido, selecciona **Ver en Diagnóstico** en Planificación. [Incidencias de planificación](diagnostics.es.md) indica de dónde procede cada objetivo guardado y qué intervalo acepta el termostato. Aunque se guarden los cambios correctamente, puede aparecer un recuento de bloques pendientes de corregir en otros horarios.
+
+En Predeterminado, corrige el día o grupo de días seleccionado. En un Perfil, corrige todos los bloques afectados de ese Perfil antes de guardar. Los presets compartidos deben ser compatibles con todos los termostatos que los utilizan. Los controladores externos reciben una semana completa, por lo que toda la semana debe ser válida antes de publicarla. Al arrancar, Velair omite los objetivos locales fuera de rango y no los envía.
 
 <a id="timeline-editing"></a>
 

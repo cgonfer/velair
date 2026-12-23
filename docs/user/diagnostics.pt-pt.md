@@ -8,8 +8,8 @@ Traduções: [Original em inglês](diagnostics.md) · [Español](diagnostics.es.
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.10 |
-| Última sincronização | 2026-11-04 |
+| Versão de referência | 1.9.3-beta.16 |
+| Última sincronização | 2026-12-22 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -27,6 +27,10 @@ Mostra o estado atual do programador e uma faixa horizontal compacta dos equipam
 - Modo e Perfis efetivos, intenção de controlo calculada durante a execução, Reforços e pausas;
 - último alvo de controlo aceite pelo Home Assistant, erro de envio e estado das tentativas limitadas;
 - Room Assist, Pré-condicionamento adaptativo, Conforto e sensores associados explicitamente.
+
+Quando uma temperatura-alvo guardada fica fora dos limites indicados por um termóstato, **Problemas de programação** apresenta a zona, a programação de Predefinição ou o Perfil, o dia, a hora de início, a temperatura-alvo e o intervalo permitido. Os dias com dados iguais ficam na mesma linha. Um bloco com duas temperaturas-alvo fora do intervalo conta apenas uma vez. O Velair verifica as definições guardadas, incluindo os Perfis inativos, e ignora os dispositivos indisponíveis e os limites não confirmados. Os problemas desaparecem à medida que as alterações às temperaturas guardadas ou aos limites indicados os resolvem.
+
+Selecione **Editar programação** para abrir o dia afetado. Se a temperatura vier de uma predefinição partilhada ou de um modelo totalmente associado, selecione **Editar predefinição** ou **Editar modelo**. Reveja os outros blocos associados antes de guardar. Se a ligação partilhar apenas os horários, altere as definições de climatização na programação de destino.
 
 As chamadas bem-sucedidas de `velair.set_hvac_mode` aparecem como envios manuais aceites apenas de modo. Incluem o modo HVAC selecionado, sem inventar uma temperatura. As falhas de validação não substituem as evidências anteriormente aceites, e as falhas de envio não publicam um evento de temperatura-alvo aplicado com sucesso.
 

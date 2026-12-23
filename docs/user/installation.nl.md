@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](installation.md) · [Español](installation.es.m
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.6 |
-| Laatst gesynchroniseerd | 2026-10-28 |
+| Referentieversie | 1.9.3-beta.16 |
+| Laatst gesynchroniseerd | 2026-12-22 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -40,11 +40,13 @@ Bij een upgrade vanaf een uitgebrachte Velair-versie die alleen Celsius onderste
 
 Handmatige installatie is doorgaans alleen nodig als je geen HACS gebruikt of een build van GitHub Actions of GitHub Release wilt testen.
 
-Releasebestanden bevatten `velair-custom-component-<version>.zip`. Pak het bestand zo uit dat deze map bestaat:
+Download `velair.zip` van de [releasepagina op GitHub](https://github.com/cgonfer/velair/releases). Maak in de configuratiemap van Home Assistant de map `custom_components/velair/` aan als die nog niet bestaat. Pak de inhoud van het ZIP-bestand rechtstreeks in deze map uit en controleer of `manifest.json` op de volgende locatie staat:
 
 ```text
-<home_assistant_config>/custom_components/velair
+<home_assistant_config>/custom_components/velair/manifest.json
 ```
+
+Als het ZIP-bestand van een oudere versie al een map `velair/` bevat, pak die map dan uit in `custom_components/`.
 
 Bij een lokale kopie van de repository kopieer je:
 

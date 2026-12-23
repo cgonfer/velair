@@ -1,10 +1,12 @@
 import { css } from "lit";
+import { fontSize, fontWeight, typographyBase } from "./typography";
 import { compactCommandHeight, touchCommandHeight } from "./base-styles";
 import { quickBoostDurationStyles } from "../views/quick-boost-duration";
 import { quickBoostSliderStyles } from "../views/quick-boost-slider";
 import { everydayAvailabilityStyles } from "./everyday-availability-styles";
 
 export const everydayClimateStyles = css`
+  ${typographyBase}
   ${everydayAvailabilityStyles}
   :host {
     display: block;
@@ -89,8 +91,8 @@ export const everydayClimateStyles = css`
     overflow-wrap: anywhere;
     color: var(--primary-text-color);
     background: var(--soft-surface);
-    font-size: var(--velair-everyday-name-size, .83rem);
-    font-weight: var(--velair-everyday-name-weight, 600);
+    font-size: var(--velair-everyday-name-size, ${fontSize.section});
+    font-weight: var(--velair-everyday-name-weight, ${fontWeight.semibold});
     border: 1px solid transparent;
     border-radius: 9px;
   }
@@ -190,14 +192,14 @@ export const everydayClimateStyles = css`
   .identity h2 {
     margin: 0;
     overflow-wrap: anywhere;
-    font-size: var(--velair-everyday-name-size, 1.18rem);
-    font-weight: var(--velair-everyday-name-weight, 650);
+    font-size: var(--velair-everyday-name-size, ${fontSize.heading});
+    font-weight: var(--velair-everyday-name-weight, ${fontWeight.semibold});
     line-height: 1.2;
   }
 
   .thermostat-viewport { position: relative; }
   .identity:not([hidden]) + .thermostat-viewport { margin-top: clamp(14px, 3cqi, 18px); }
-  .thermostat { --reading-size: var(--velair-everyday-reading-size, max(15px, 1rem)); }
+  .thermostat { --reading-size: var(--velair-everyday-reading-size, max(${fontSize.heading}, 1rem)); }
   .thermostat:has(> .quick-boost) { position: relative; }
   .thermostat-preview {
     --halo: transparent;
@@ -265,7 +267,7 @@ export const everydayClimateStyles = css`
   .setpoint strong {
     display: block;
     font-size: var(--velair-everyday-target-size, clamp(31px, 11cqi, 50px));
-    font-weight: var(--velair-everyday-target-weight, 650);
+    font-weight: var(--velair-everyday-target-weight, ${fontWeight.semibold});
     color: var(--velair-everyday-target-color, inherit);
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
@@ -273,7 +275,7 @@ export const everydayClimateStyles = css`
     letter-spacing: -.055em;
   }
   .setpoint small { color: var(--secondary-text-color); }
-  .setpoint strong span { font-size: .43em; font-weight: var(--velair-everyday-target-weight, 600); letter-spacing: -.025em; margin-inline-start: .17em; }
+  .setpoint strong span { font-size: .43em; font-weight: var(--velair-everyday-target-weight, ${fontWeight.semibold}); letter-spacing: -.025em; margin-inline-start: .17em; }
   .target-surface[data-quick-boost] .setpoint strong { color: var(--boost-color); }
   button.setpoint {
     position: relative;
@@ -323,7 +325,7 @@ export const everydayClimateStyles = css`
   }
   .quick-boost-header, .quick-boost-footer { justify-content: space-between; }
   .quick-boost-header { flex-wrap: wrap; }
-  .quick-boost-header strong { min-width: 0; font-size: .85rem; overflow-wrap: anywhere; }
+  .quick-boost-header strong { min-width: 0; font-weight: ${fontWeight.semibold}; font-size: ${fontSize.section}; overflow-wrap: anywhere; }
   .quick-boost-header ha-icon {
     --mdc-icon-size: 17px;
     flex: none;
@@ -360,7 +362,7 @@ export const everydayClimateStyles = css`
   }
   .quick-boost-range::-moz-range-thumb { width: 15px; height: 15px; border: 2px solid color-mix(in srgb, var(--gold) 70%, white); border-radius: 50%; background: var(--gold); }
   .quick-boost-limits { display: flex; justify-content: space-between; }
-  .quick-boost-limits, .quick-boost-end, .quick-boost .field-error { font-size: .72rem; }
+  .quick-boost-limits, .quick-boost-end, .quick-boost .field-error { font-size: ${fontSize.secondary}; }
   .quick-boost-limits, .quick-boost-end { color: var(--secondary-text-color); }
   ${quickBoostSliderStyles}
   .quick-boost-footer, .quick-boost-actions { flex-wrap: wrap; }
@@ -370,8 +372,8 @@ export const everydayClimateStyles = css`
     align-items: center;
     gap: 4px;
     min-height: var(--compact-button-height);
-    font-size: .77rem;
-    font-weight: 600;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.semibold};
     color: var(--green);
     --mdc-icon-size: 15px;
   }
@@ -389,7 +391,8 @@ export const everydayClimateStyles = css`
     justify-content: center;
   }
   @container everyday (max-width: 310px) {
-    .quick-boost-actions[data-countdown] button { padding: 1px 5px; }
+    /* Two lines of translated text still fit the 34px desktop action. */
+    .quick-boost-actions[data-countdown] button { padding: 1px 4px; line-height: 1.15; }
     .quick-boost-actions[data-countdown] .quick-boost-apply { gap: 4px; }
   }
   .quick-boost-progress {
@@ -402,7 +405,7 @@ export const everydayClimateStyles = css`
     border-radius: 99px;
     background: conic-gradient(var(--gold) var(--sweep, 100%), var(--line) 0);
     font-variant-numeric: tabular-nums;
-    font-size: 10px;
+    font-size: ${fontSize.compact};
   }
   .quick-boost-progress span {
     min-width: 14px;
@@ -423,12 +426,12 @@ export const everydayClimateStyles = css`
     padding: 4px 10px;
     border-radius: 8px;
     line-height: 1.25;
-    font-weight: 600;
+    font-weight: ${fontWeight.medium};
   }
   .quick-boost-actions button {
     border: 1px solid var(--line);
     background: var(--soft-surface);
-    font-size: .77rem;
+    font-size: ${fontSize.action};
   }
   .quick-boost-actions button.quick-boost-apply {
     border-color: color-mix(in srgb, var(--accent) 41%, var(--surface));
@@ -502,7 +505,7 @@ export const everydayClimateStyles = css`
   @media (pointer: coarse) {
     .comfort-help { min-height: 44px; }
   }
-  .measurement strong { font-weight: 550; font-variant-numeric: tabular-nums; }
+  .measurement strong { font-weight: ${fontWeight.medium}; font-variant-numeric: tabular-nums; }
   :is(.measurement, .indicator-button, .override, .next-caption, .next-target) ha-icon:not(.chevron) {
     --mdc-icon-size: 1em;
     width: var(--mdc-icon-size);
@@ -542,7 +545,7 @@ export const everydayClimateStyles = css`
     min-width: 44px;
     padding-inline: 7px;
     gap: 5px;
-    font-weight: 600;
+    font-weight: ${fontWeight.semibold};
     font-variant-numeric: tabular-nums;
   }
   [data-window-indicator] .indicator-button span { color: var(--secondary-text-color); }
@@ -568,7 +571,7 @@ export const everydayClimateStyles = css`
   .indicator-button[data-tone="preparing"] { --tone: var(--violet); }
   .indicator-button[data-tone="heat"] { --tone: var(--warm); }
   .indicator-button[data-tone="cool"] { --tone: var(--cool); }
-  .override { gap: 5px; padding: 0 9px; font-size: .76rem; }
+  .override { gap: 5px; padding: 0 9px; font-size: ${fontSize.compact}; }
   .override::before { inset-inline: 0; inset-block: 7px; }
   :is(.override, .override-chip):is([data-kind="pending"], [data-kind="boost"]) { --tone: var(--boost-color); }
   .everyday[data-boost-cooling] :is(.override, .override-chip)[data-kind="boost"] { --tone: var(--velair-everyday-boost-color, var(--cool)); }
@@ -688,8 +691,8 @@ export const everydayClimateStyles = css`
     min-width: 0;
     min-height: var(--compact-button-height);
     color: var(--secondary-text-color);
-    font-size: .84rem;
-    font-weight: 550;
+    font-size: ${fontSize.action};
+    font-weight: ${fontWeight.medium};
   }
   .mode[data-tone="heat"] { --mode-icon-color: var(--warm); }
   .mode[data-tone="cool"] { --mode-icon-color: var(--cool); }
@@ -697,7 +700,7 @@ export const everydayClimateStyles = css`
   .mode .indicator-button {
     width: auto;
     padding: 0;
-    font-size: 16px;
+    font-size: ${fontSize.heading};
   }
   .mode .indicator-button::before { display: none; }
   .mode small { flex-basis: 100%; overflow-wrap: anywhere; }
@@ -728,8 +731,8 @@ export const everydayClimateStyles = css`
     border-radius: 999px;
     background: transparent;
     color: var(--primary-text-color);
-    font-size: .84rem;
-    font-weight: 550;
+    font-size: ${fontSize.action};
+    font-weight: ${fontWeight.medium};
   }
   .thermostat-controls .choice-trigger-icon { --mdc-icon-size: 17px; color: var(--secondary-text-color); flex: none; }
   .mode .choice-trigger-icon { --mdc-icon-size: 16px; color: var(--mode-icon-color, var(--secondary-text-color)); }
@@ -773,7 +776,7 @@ export const everydayClimateStyles = css`
     padding: 3px 8px;
     border-block-end: 1px solid var(--line);
     color: var(--secondary-text-color);
-    font-size: .73rem;
+    font-size: ${fontSize.compact};
     text-align: start;
   }
   .choice-picker[data-opens-up] .choice-options { inset-block: auto calc(100% + 4px); }
@@ -800,7 +803,7 @@ export const everydayClimateStyles = css`
   .choice-options[popover]:not(:popover-open) { display: none; }
   .choice-picker[data-picker="commands"] .choice-options {
     inline-size: max-content;
-    font-size: .84rem;
+    font-size: ${fontSize.body};
   }
   .selection-row {
     box-sizing: border-box;
@@ -928,7 +931,7 @@ export const everydayClimateStyles = css`
   .timeline .overview-timeline-tap-detail.align-center { left: 50%; transform: translateX(-50%); }
   .timeline .overview-timeline-tap-detail.align-end { right: 0; }
   .timeline .overview-timeline-tap-detail span { white-space: pre-line; text-align: start; overflow-wrap: anywhere; }
-  .timeline .overview-timeline-tap-detail span::first-line { font-weight: 600; }
+  .timeline .overview-timeline-tap-detail span::first-line { font-weight: ${fontWeight.semibold}; }
   .timeline [data-collision="always"] { visibility: hidden; }
   @container everyday (max-width: 700px) {
     .timeline [data-collision="regular"] { visibility: hidden; }
@@ -949,14 +952,14 @@ export const everydayClimateStyles = css`
     gap: 6px 14px;
     margin-top: 13px;
     color: var(--secondary-text-color);
-    font-size: .88rem;
+    font-size: ${fontSize.secondary};
     text-align: start;
   }
   .next-caption, .next-body, .next-target { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
   .next-body { flex-wrap: wrap; margin-inline-start: auto; }
   .next-caption ha-icon { color: var(--tone); }
   .next-body time { font-variant-numeric: tabular-nums; }
-  .next-body strong { color: var(--primary-text-color); font-weight: 600; }
+  .next-body strong { color: var(--primary-text-color); font-weight: ${fontWeight.semibold}; }
   .next-target[data-mode="heat"] ha-icon { color: var(--warm); }
   .next-target[data-mode="cool"] ha-icon { color: var(--cool); }
   .velair-watermark {
@@ -1000,7 +1003,7 @@ export const everydayClimateStyles = css`
     --dialog-tone: var(--accent);
     --dialog-tint: color-mix(in srgb, var(--dialog-tone) 15%, var(--surface));
     --dialog-gutter: clamp(12px, 4vw, 16px);
-    --dialog-secondary-size: max(13px, .84rem);
+    --dialog-secondary-size: max(${fontSize.secondary}, .84rem);
     --dialog-close-size: var(--choice-height);
     --dialog-width: 352px;
     --dialog-viewport-width: 100vw;
@@ -1020,7 +1023,7 @@ export const everydayClimateStyles = css`
     overflow: hidden;
     box-sizing: border-box;
     text-align: start;
-    font-size: max(14px, .9rem);
+    font-size: max(${fontSize.body}, .9rem);
     line-height: 1.45;
     overflow-wrap: anywhere;
     color: var(--primary-text-color);
@@ -1066,7 +1069,7 @@ export const everydayClimateStyles = css`
   .dialog-symbol ha-icon { --mdc-icon-size: 18px; }
   .dialog-heading p, .dialog-heading h3 { margin: 0; overflow-wrap: anywhere; }
   .dialog-heading p { color: var(--secondary-text-color); font-size: var(--dialog-secondary-size); margin-bottom: 2px; }
-  .dialog-heading h3 { font-size: 1em; font-weight: 600; line-height: 1.25; outline: none; }
+  .dialog-heading h3 { font-size: ${fontSize.dialog}; font-weight: ${fontWeight.semibold}; line-height: 1.25; outline: none; }
   .dialog-close {
     display: grid;
     place-items: center;
@@ -1092,7 +1095,7 @@ export const everydayClimateStyles = css`
   }
   .field { display: grid; grid-template-columns: minmax(84px, 27%) minmax(0, 1fr); align-items: center; gap: 5px 9px; }
   .field-label { color: var(--secondary-text-color); font-size: var(--dialog-secondary-size); }
-  .boost-mode { display: flex; align-items: center; gap: 6px; min-height: 26px; padding-inline: 8px; font-weight: 600; }
+  .boost-mode { display: flex; align-items: center; gap: 6px; min-height: 26px; padding-inline: 8px; font-weight: ${fontWeight.semibold}; }
   .boost-mode .choice-icon { flex: none; }
   .duration > input, .boost-offset {
     display: block;
@@ -1126,11 +1129,11 @@ export const everydayClimateStyles = css`
     border-radius: 8px;
     color: var(--dialog-tone);
     background: var(--surface);
-    font-size: 18px;
+    font-size: ${fontSize.metric};
   }
   .boost-value { display: grid; justify-items: center; }
   .boost-value small { color: var(--secondary-text-color); font-size: var(--dialog-secondary-size); }
-  .boost-value label { display: flex; min-width: 0; align-items: baseline; justify-content: center; gap: 2px; font-weight: 650; }
+  .boost-value label { display: flex; min-width: 0; align-items: baseline; justify-content: center; gap: 2px; font-weight: ${fontWeight.semibold}; }
   .boost-value input {
     min-width: 0;
     width: 4.7ch;
@@ -1142,7 +1145,7 @@ export const everydayClimateStyles = css`
     border-radius: 3px;
     background: transparent;
     text-align: center;
-    font-size: 1.18rem;
+    font-size: ${fontSize.touch};
     font-weight: inherit;
     font-variant-numeric: tabular-nums;
   }
@@ -1156,7 +1159,7 @@ export const everydayClimateStyles = css`
   }
   :is(.boost-offset, .boost-temperature) input:focus-visible { outline: none; }
   .boost-offset span, .field-help { color: var(--secondary-text-color); }
-  .field-help { grid-column: 1 / -1; font-size: 1em; }
+  .field-help { grid-column: 1 / -1; font-size: ${fontSize.secondary}; }
   .indefinite { display: flex; align-items: center; gap: 4px; min-height: 23px; }
   .indefinite input { accent-color: var(--primary-color); }
   .form-summary, .end-preview, .field-error { margin: 0; }
@@ -1172,7 +1175,7 @@ export const everydayClimateStyles = css`
     color: var(--secondary-text-color);
   }
   .end-preview ha-icon { --mdc-icon-size: 15px; color: var(--dialog-tone); }
-  .field-error { grid-column: 1 / -1; color: var(--red); font-size: 1em; }
+  .field-error { grid-column: 1 / -1; color: var(--red); font-size: ${fontSize.secondary}; }
   .form-actions {
     flex: none;
     display: flex;

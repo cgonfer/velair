@@ -1,4 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 import { PANEL_VIEWS } from "../constants";
@@ -273,12 +274,19 @@ export class VelairPanel extends LitElement {
         @velair-open-learning-diagnostics=${(event: CustomEvent<string>) => { if (this._selectView("diagnostics")) this._pendingLearningDiagnosticEntity = event.detail; }}
         .resourceUsage=${this._pendingResourceUsage}
         .presetKey=${this._pendingPresetKey}
+        @velair-open-schedule-issues=${() => this._selectView("diagnostics")}
         view=${this._activeView}
         @velair-dirty-changed=${(event: CustomEvent<{ dirty: boolean }>) => {
           this._usesScopedDirtyEvents = true;
           this._activeViewDirty = Boolean(event.detail?.dirty);
         }}
-        @velair-open-resource-usage=${(event: CustomEvent<import("../types").ResourceUsage>) => { if (this._selectView("schedules", undefined, event.detail.source === "default" ? "default" : "profiles")) this._pendingResourceUsage = event.detail; }}
+        @velair-open-resource-usage=${(event: CustomEvent<import("../types").ResourceUsage>) => {
+          const usage = event.detail;
+          const accepted = "template_link_mode" in usage && usage.template_link_mode === "full"
+            ? this._selectView("templates", undefined, "templates")
+            : this._selectView("schedules", undefined, usage.source === "default" ? "default" : "profiles");
+          if (accepted) this._pendingResourceUsage = usage;
+        }}
         @velair-open-planned-return=${() => this._selectView("planned-return")}
         @velair-open-preset=${(event: CustomEvent<string>) => { if (this._selectView("templates", undefined, "presets")) this._pendingPresetKey = event.detail; }}
         @profile-dirty-changed=${(event: CustomEvent<boolean>) => {
@@ -537,6 +545,7 @@ export class VelairPanel extends LitElement {
   }
 
   static styles = css`
+    ${typographyBase}
     ${cardSurfaceStyles}
 
     :host {
@@ -588,8 +597,8 @@ export class VelairPanel extends LitElement {
     .main-title {
       color: inherit;
       flex: 1 1 auto;
-      font-size: 22px;
-      font-weight: 400;
+      font-size: ${fontSize.page};
+      font-weight: ${fontWeight.semibold};
       letter-spacing: 0;
       line-height: 56px;
       margin-inline-start: 16px;
@@ -617,7 +626,7 @@ export class VelairPanel extends LitElement {
       display: inline-flex;
       flex: 0 1 auto;
       font: inherit;
-      font-weight: 600;
+      font-weight: ${fontWeight.semibold};
       gap: 6px;
       line-height: 1.2;
       min-height: 44px;
@@ -682,8 +691,8 @@ export class VelairPanel extends LitElement {
 
     .panel-empty h2 {
       color: var(--primary-text-color);
-      font-size: 18px;
-      font-weight: 600;
+      font-size: ${fontSize.heading};
+      font-weight: ${fontWeight.semibold};
       letter-spacing: 0;
       margin: 0;
     }
@@ -691,11 +700,6 @@ export class VelairPanel extends LitElement {
     @media (max-width: 870px) {
       .header {
         min-height: 104px;
-      }
-
-      .main-title {
-        font-size: 22px;
-        line-height: 56px;
       }
 
       .panel-content {

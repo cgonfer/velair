@@ -60,6 +60,16 @@
       "zone_active_target_temperature": {
         "name": "Actieve doeltemperatuur {zone}"
       },
+      "zone_schedule": {
+        "name": "Schema voor {zone}",
+        "state": {
+          "set_temperature": "Temperatuur instellen",
+          "set_hvac_mode": "HVAC-modus instellen",
+          "set_climate_options": "Klimaatopties instellen",
+          "turn_off": "Uitschakelen",
+          "no_schedule": "Geen schema"
+        }
+      },
       "zone_environmental_condition": {
         "name": "Omgevingsconditie {zone}",
         "state": {

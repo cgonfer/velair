@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.9 |
-| Letzte Synchronisierung | 2026-12-08 |
+| Referenzversion | 1.9.3-beta.16 |
+| Letzte Synchronisierung | 2026-12-22 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -207,6 +207,7 @@ Der Sensor bleibt während einer erforderlichen Migration der Temperatureinheit 
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required` oder der vorsorgliche Fallback `unknown`. |
 | `schedule_source` | `default` für den Standardzeitplan der Zone, `profile` für einen wirksamen Profilzeitplan oder `profile_pause`, wenn das wirksame Profil die Zone pausiert. |
 | `profile_id` / `profile_name` | Stabile ID und Anzeigename des Profils, das die Zone steuert, sofern eines gilt. |
+| `profile_override` | Wahr bei expliziter Zonen- oder Gruppenausnahme, einschließlich Standard. Fehlt bei geerbter Basisauswahl. |
 | `mode_id` / `mode_name` | Stabile ID und Anzeigename des ausgewählten Modus, sofern ein benutzerdefinierter Modus gilt. |
 | `preset_key` / `preset_name` | Stabiler Schlüssel und Anzeigename des Velair-Klima-Presets, das den aktuell lokal geplanten Zielwert vorgibt, sofern ein Preset gilt. Diese Attribute sind unabhängig vom geräteeigenen `preset_mode`. |
 | `manual_source` | Nur bei `manual` vorhanden: `explicit` bei direkt gewählter manueller Anpassung, `external_change` bei Abgabe der Steuerung nach einer erkannten Änderung an der Klimaentität oder der vorsorgliche Fallback `other`. |
@@ -215,6 +216,8 @@ Der Sensor bleibt während einer erforderlichen Migration der Temperatureinheit 
 | `manual_policy` | Nur bei `manual` vorhanden: `until_next_block`, `for_duration`, `until_resumed` oder der vorsorgliche Fallback `unknown`. |
 
 Optionale Attribute entfallen, wenn sie nicht zutreffen. Eine Entität mit `automatic` besitzt beispielsweise weder `manual_source` noch `manual_until`.
+
+`profile_override` lässt sich aufzeichnen und erscheint bei jedem Mitglied einer Gruppe mit Ausnahme, auch bei Wahl desselben Profils wie in der Basis. Eine explizite Wahl von Standard setzt das Kennzeichen ohne `profile_id`. Prüfe es mit `{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`. Der Modusselektor liefert die IDs der Basisprofile und der wirksamen Profile sowie alle Ausnahmen live.
 
 Preset-Attribute sind je Raum und Block optional. Bei direkten Blockeinstellungen fehlen sie auch dann, wenn die Temperatur einem gespeicherten Preset entspricht. Während der adaptiven Vorkonditionierung kennzeichnen sie den künftigen Block, auf den Velair vorbereitet. Das gilt auch, wenn der Zielwert vorzeitig erreicht wird und die Vorbereitung weiter gilt. Anpassungen durch Room Assist ändern diese Zuordnung nicht. Ein Preset mit der Aktion `Off` behält seine Kennung.
 
