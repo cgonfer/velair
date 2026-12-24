@@ -2,6 +2,7 @@ import { movedLibraryIds, libraryOrderResponseIsCurrent } from "../domain/librar
 import { focusLibraryOrderControl } from "../views/library-order-controls";
 import { climateCardBoostTemperatureError, climateCardBoostTargetPayload, type ClimateCardBoostDraft } from "../domain/climate-card-boost";
 import { controlUnitId, controlUnitIds, controlUnitState, controlUnitZone } from "../domain/control-units";
+import { currentArrivalPreparation, preparationRoom } from "../domain/planned-return-preparation";
 import { everydayControlLevel, everydayRunningMode } from "../domain/everyday-climate";
 import { targetFormatsForEntity } from "../domain/target-format-policy";
 import { activeClimateProfileZoneEffect } from "../domain/climate-profiles";
@@ -443,6 +444,14 @@ export class VelairCard extends LitElement {
   private async _openNextEventSchedule(entityId: string, weekday?: string, target?: string | import("../types").PlannedReturnTarget): Promise<void> {
     const owner = controlUnitId(this._data, entityId);
     if (!controlUnitIds(this._data).includes(owner)) return;
+    if (typeof target === "object" && target.kind === "previous") {
+      const status = this._data?.planned_return_status;
+      if (status?.destination_target?.kind !== "previous") return;
+      const room = preparationRoom(currentArrivalPreparation(status), owner)?.source;
+      if (room?.schedule_source === "profile" && room.profile_id) target = { kind: "profile", id: room.profile_id };
+      else if (room?.schedule_source === "default") target = { kind: "default" };
+      else return;
+    }
     const day = weekday && WEEKDAYS.includes(weekday) ? weekday
       : WEEKDAYS.includes(this._selectedWeekday) ? this._selectedWeekday : weekdayForDate(new Date());
     const modeId = typeof target === "string" ? target : target?.kind === "mode" ? target.id : undefined;

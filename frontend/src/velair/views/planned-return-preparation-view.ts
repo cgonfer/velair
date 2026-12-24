@@ -15,6 +15,7 @@ export const plannedReturnPreparationReasons: Record<string, TranslationKey> = {
   profile_paused: "plannedReturnPreparationReasonProfilePaused",
   preconditioning_disabled: "plannedReturnPreparationReasonDisabled",
   missing_target: "plannedReturnPreparationReasonTarget",
+  previous_selection_unavailable: "plannedReturnPreviousUnavailable",
   missing_temperature: "plannedReturnPreparationReasonTemperature",
   unsupported_mode: "plannedReturnPreparationReasonMode",
   unsupported_range_mode: "unsupportedRangeThermalMode",
@@ -88,7 +89,10 @@ export function renderPlannedReturnPreparation(options: {
     <ul id="planned-return-preparation-rooms" class="preparation-rooms" ?hidden=${!expanded}>
       ${preparation.zones.map((zone) => {
         const profile = data?.profiles?.find((candidate) => candidate.key === zone.profile_id);
-        const schedule = zone.schedule_source === "default" ? t("modeDefault") : zone.schedule_source === "paused" ? t("plannedReturnPreparationSchedulePaused") : profile?.name ?? t("plannedReturnPreparationProfile");
+        const schedule = zone.schedule_source === "unavailable" ? t("unavailable")
+          : zone.schedule_source === "default" ? t("modeDefault")
+          : zone.schedule_source === "paused" ? t("plannedReturnPreparationSchedulePaused")
+          : profile?.name ?? t("plannedReturnPreparationProfile");
         const target = zone.target;
         const temperature = target?.temperature != null ? `${target.temperature}` : target?.target_temp_low != null && target?.target_temp_high != null ? `${target.target_temp_low}–${target.target_temp_high}` : null;
         const action = presetActionLabel(t, zone.target_action, target?.hvac_mode, (mode) => dictionaryLabel(languageFromHass(hass), "hvacModes", mode));

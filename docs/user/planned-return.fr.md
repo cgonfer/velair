@@ -9,8 +9,8 @@ Traductions: [Original en anglais](planned-return.md) · [Español](planned-retu
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.10 |
-| Dernière synchronisation | 2026-12-12 |
+| Version de référence | 1.9.3-beta.19 |
+| Dernière synchronisation | 2026-12-24 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -19,7 +19,7 @@ Traductions: [Original en anglais](planned-return.md) · [Español](planned-retu
 ---
 <!-- velair-docs:end -->
 
-La configuration précédente enregistrée par Retour prévu inclut la base Mode/Profils et toutes les exceptions par zone. Un départ confirmé sélectionne la base Absence et efface les exceptions ; une arrivée terminée sélectionne la base de destination. Annuler un épisode confirmé via l’action Annuler de Retour prévu rétablit toute la sélection enregistrée, exceptions comprises, si les références restent valides. Une sélection externe de Profil/Mode annule plutôt le retour en attente et applique la sélection demandée sans rétablir la précédente. Consultez [base et exceptions de zone](climate-profiles.fr.md#a-base-with-independent-zone-exceptions).
+Choisissez la configuration que Velair applique en votre absence et celle qu’il prépare pour votre retour. Pour retrouver le Mode, les Profils et les exceptions par pièce utilisés avant votre départ, choisissez **Rétablir la configuration précédente** pour le retour. Si vous préférez que chaque pièce suive sa programmation par défaut, choisissez **Par défaut**. Les routines existantes conservent leurs réglages.
 
 Le retour prévu prépare le logement pour une heure d’arrivée régulière ou ponctuelle après
 que les signaux d’occupation sélectionnés confirment que tout le logement est vide, ou après un
@@ -39,13 +39,20 @@ Sans source d’occupation, démarrer un retour ponctuel applique immédiatement
 
 Les blocs de destination **Température uniquement** gardent le mode HVAC sous contrôle externe. Retour prévu n’allume pas un équipement éteint pour préparer ce bloc ; son confort à l’arrivée ne peut pas être promis tant qu’il reste éteint. Utilisez un bloc de destination **Chauffage** ou **Refroidissement** explicite si la préparation doit démarrer l’équipement. La sélection de destination à l’arrivée respecte toujours cette politique.
 
-Les deux sélecteurs **Absence et retour** proposent **Par défaut**, les **Modes** et les **Profils** enregistrés. Ils sont indépendants : utilisez par exemple un Profil d’absence et un Mode de retour, ou deux Profils sans créer de Modes. Le type reste affiché avec le nom pour distinguer un Mode et un Profil portant le même nom.
+Les deux sélecteurs d’**Absence et retour** proposent **Par défaut** ainsi que les **Modes** et les **Profils** enregistrés. Seul le sélecteur **Préparer cette configuration pour votre retour** propose aussi **Rétablir la configuration précédente**.
 
-Un Profil sélectionné directement devient la base complète. Il efface les exceptions de Profil par pièce ; les pièces non couvertes suivent leurs programmes Par défaut. Un Mode sélectionne ses Profils associés comme auparavant. Ce sont des références actives : renommer conserve la sélection et les modifications de programme sont utilisées sans copier les blocs. Pour supprimer un Mode ou Profil référencé, choisissez d’abord une autre configuration ici et enregistrez. Annuler un départ confirmé restaure la base et les exceptions enregistrées, même lorsqu’une extrémité utilise directement un Profil.
+| Sélection | Configuration appliquée par Velair |
+|---|---|
+| **Rétablir la configuration précédente** | Le Mode ou la combinaison de Profils enregistrés, y compris les [exceptions par pièce](climate-profiles.fr.md#a-base-with-independent-zone-exceptions). Velair enregistre une sélection propre à chaque départ. |
+| **Par défaut** | Désactive les Profils actifs et efface les exceptions par pièce. Les Profils enregistrés restent disponibles. Une pièce dont la programmation hebdomadaire par défaut est vide n’a pas de consigne programmée. |
+| **Mode** | Les Profils associés à ce Mode, sans exception par pièce. |
+| **Profil** | Ce Profil uniquement, sans exception par pièce. Les autres pièces suivent leur programmation par défaut. |
+
+Vous pouvez choisir un Profil pour l’absence et un Mode pour le retour, ou l’inverse. Le sélecteur affiche le type à côté du nom. Pour supprimer un Mode ou un Profil sélectionné directement dans la routine, choisissez d’abord une autre configuration et enregistrez-la.
 
 1. Créez les Profils à utiliser pendant l’absence et après le retour, ou utilisez des Modes existants combinant des Profils. Chaque sélecteur propose aussi Par défaut. Les Profils d’absence peuvent éteindre les appareils ou réduire la demande hebdomadaire.
 2. Ouvrez l’onglet **Retour prévu** et ajoutez les sources d’occupation pour les départs surveillés ou hebdomadaires : capteurs binaires, input booleans, groupes ou zone Home Assistant `zone.home`. Incluez toute personne pouvant rester, y compris les invités. Home Assistant reste responsable des personnes et positions ; un helper peut combiner les règles complexes.
-3. Dans **Absence et retour**, choisissez le temps d’absence continue, la configuration d’absence et la configuration de destination. Le délai par défaut est de dix minutes ; le contrôle accepte minutes ou heures. L’arrivée est reconnue immédiatement. L’aide de la configuration de destination explique la préparation adaptative et l’action à l’arrivée sans estimation valide.
+3. Dans **Absence et retour**, choisissez combien de temps le logement doit rester vide, la configuration à activer pendant l’absence et celle à appliquer au retour. Le délai par défaut est de dix minutes. Vous pouvez le saisir en minutes ou en heures. L’arrivée est prise en compte immédiatement. Si vous choisissez **Par défaut** pour le retour, un avertissement marqué d’un trait ambré indique les pièces dont la programmation par défaut est vide. Sélectionnez le nom d’une pièce pour ouvrir sa programmation par défaut sans changer les Profils actifs. Utilisez le bouton de retour pour revenir à **Absence et retour**. Les modifications de cette section restent à l’état de brouillon jusqu’à ce que vous choisissiez **Enregistrer**.
 4. Dans **Heures d’arrivée**, saisissez l’heure habituelle pour chaque jour concerné. Les arrivées hebdomadaires s’appliquent au jour où le logement devient vide. Un jour sans heure applique Absence après confirmation et rétablit la destination à la présence détectée, sans préparation anticipée. Velair prépare chaque zone avec l’horaire de destination à l’arrivée.
 5. Activez le préconditionnement adaptatif pour les zones devant démarrer tôt. Les réglages et l’apprentissage local chauffage/refroidissement existants sont réutilisés.
 6. Activez **Routine hebdomadaire** dans la barre d’état, puis Enregistrer. Cela active confirmation automatique d’absence, sélection de la configuration d’absence et **Heures d’arrivée** hebdomadaires. Saisir des heures ne suffit pas à activer la routine. Un retour ponctuel reste possible interrupteur éteint. L’interrupteur modifie le brouillon ; Annuler rétablit la valeur enregistrée. Arrêtez toute automatisation Présence/Absence sélectionnant des Modes ou des Profils pour ce foyer afin d’éviter des contrôleurs concurrents.
@@ -91,6 +98,30 @@ programmé. Le panneau montre le résultat combiné et chaque source.
 
 Sélectionnez des signaux représentant l’occupation : un capteur de mouvement éteint ne signifie
 pas nécessairement que personne n’est à la maison.
+
+<a id="restore-previous-setup"></a>
+
+## Rétablir la configuration précédente
+
+Supposons que vous utilisiez le Profil **Vacances**. Choisissez le Mode **Absent** pendant l’absence et **Rétablir la configuration précédente** pour un retour à 21 h.
+
+1. À votre départ, Velair applique **Absent**. La consigne du séjour était de 18 °C avant votre départ, mais **Vacances** prévoit 21 °C à 21 h.
+2. Si le préconditionnement adaptatif est activé et que Velair estime qu’il faut 45 minutes pour chauffer le séjour, le chauffage démarrera à 20 h 15. Dans une pièce qui nécessite 20 minutes de refroidissement, la climatisation démarrera à 20 h 40. Chaque pièce a sa propre consigne et sa propre estimation.
+3. À 21 h, Velair réactive **Vacances** et les exceptions enregistrées pour chaque pièce. Si une pièce avait son propre Profil ou si vous aviez explicitement choisi **Par défaut** pour cette pièce, Velair a également utilisé ce choix pour déterminer la consigne de préparation.
+
+Velair mémorise les programmations à utiliser et consulte les blocs en vigueur pour l’heure d’arrivée. Modifier une consigne ou l’heure d’arrivée peut donc changer le déroulement de la préparation. Si vous utilisiez **Par défaut** avant de partir, vous retrouverez **Par défaut**. La section [Limites de restauration](#restoration-limits) précise quand la sélection est enregistrée et ce qui se passe si un Profil devient indisponible.
+
+<a id="timed-pauses-and-boosts"></a>
+
+### Pauses et forçages temporaires
+
+Quelle que soit la configuration de retour choisie, une pause ou un **Forçage** conserve son heure de fin pendant votre absence. Ce réglage reste prioritaire dans la pièce concernée sans retarder la préparation des autres pièces. Un forçage peut donc maintenir le chauffage ou la climatisation après votre départ.
+
+- Si le réglage prend fin en votre absence, la pièce peut suivre la programmation d’absence ou commencer la préparation du retour si le moment est venu. Les autres motifs de pause restent valables.
+- Si le réglage est encore actif à votre arrivée, Velair applique la configuration de retour à l’heure prévue. La pause ou le forçage reste en vigueur dans cette pièce jusqu’à son échéance.
+- Le rétablissement de la configuration précédente ne réactive jamais un réglage arrivé à échéance. Par exemple, une pause de 10 h à 14 h prend fin à 14 h même si vous partez à 11 h et revenez à 21 h.
+
+Si un forçage prend fin sans qu’aucune consigne programmée ne s’applique, Velair peut [rétablir l’état du thermostat enregistré avant le forçage](usage.fr.md#boost). Cette opération est indépendante de la sélection de Profils enregistrée. Une pause générale du programmateur a un effet différent d’une pause dans une pièce. Pour que Retour prévu fonctionne, le programmateur doit être en marche en mode Automatique.
 
 <a id="room-preparation"></a>
 ## Préparation des pièces
@@ -454,14 +485,9 @@ Pour un retour ponctuel, Velair enregistre la sélection lorsque vous choisissez
 retour**. Pour la routine hebdomadaire, il l’enregistre lorsque l’absence est confirmée, juste
 avant d’appliquer la configuration d’absence.
 
-La sélection précédente survit aux modifications d’arrivée et aux redémarrages Home Assistant.
-Cela restaure la sélection de profils, pas les températures historiques ni les états des appareils ;
-les profils restaurés utilisent leurs programmations actuelles et priorités de dérogations existantes.
-Si le mode précédent a été supprimé ou modifié, les profils d’origine peuvent être restaurés comme
-sélection manuelle. Si un profil enregistré manque, est invalide ou entre en conflit avec un autre,
-l’annulation réussit quand même mais conserve la sélection actuelle et indique que la restauration
-était indisponible. Les épisodes créés avant l’existence de ces métadonnées gardent la sélection
-actuelle, car Velair ne peut pas déduire leur sélection précédente.
+La sélection est conservée si vous modifiez l’heure d’arrivée ou si Home Assistant redémarre. Velair l’utilise à votre arrivée si vous avez choisi **Rétablir la configuration précédente**. Il l’utilise aussi si vous choisissez **Annuler** après confirmation du départ, quelle que soit la destination configurée. Fermer l’avis d’un retour terminé ne modifie pas la sélection.
+
+Si le Mode a été supprimé ou s’il est désormais associé à d’autres Profils, Velair peut rétablir les Profils d’origine sous forme de sélection manuelle s’ils sont toujours valides. Si un Profil ou une exception par pièce nécessaire manque, n’est plus valide ou entre en conflit avec une autre sélection, Velair ne peut ni préparer ni rétablir cette configuration. Il signale le problème et conserve la sélection en cours sans lui substituer automatiquement **Par défaut**. Choisissez un Mode ou un Profil valide pour reprendre la main. Vous pouvez toujours annuler le retour. Pour les anciens épisodes sans sélection enregistrée, aucun rétablissement n’est possible.
 
 Au redémarrage, les annonces ponctuelles en attente et absences confirmées sont récupérées plutôt
 que redémarrées. Une absence non confirmée recommence son délai de confirmation. Un capteur qui
@@ -480,8 +506,7 @@ Home Assistant était hors ligne. Une application manuelle immédiate d’Absenc
 - Les transitions affectant des zones dont les programmations sont exécutées par un système externe sont rejetées avant changement
   de configuration active ; Velair ne reprend pas le contrôle local à leur contrôleur.
 - Le blueprint générique Présence/Absence existant reste inchangé et utile à d’autres installations et actions.
-- Les sauvegardes portables comprennent la configuration de routine, pas les épisodes d’occupation
-  ni temporisateurs. Les routines importées restent désactivées jusqu’à activation explicite.
+- Les sauvegardes portables incluent la configuration de la routine. Celles qui contiennent **Rétablir la configuration précédente** nécessitent le modèle portable 36. Elles excluent la sélection enregistrée, l’épisode d’occupation et les temporisateurs. Les routines importées restent désactivées tant que vous ne les activez pas explicitement.
 
 Consultez [Profils climatiques](climate-profiles.fr.md),
 [Préconditionnement adaptatif](adaptive-preconditioning.fr.md) et

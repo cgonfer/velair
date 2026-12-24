@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.16 |
-| Letzte Synchronisierung | 2026-12-22 |
+| Referenzversion | 1.9.3-beta.19 |
+| Letzte Synchronisierung | 2026-12-24 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -739,6 +739,8 @@ Die Zeitleiste stellt den ausgewählten Tag über 24 Stunden dar.
 
 Für anwesenheitsabhängige Abwesenheit mit vorkonfigurierten wöchentlichen oder einmaligen Ankünften siehe [Geplante Rückkehr](planned-return.de.md). Konfiguriere die Routine im entsprechenden Unterbereich der Vorkonditionierung. Dessen Live-Status zeigt einzelne Quellenzustände und erlaubt einmalige Ankunftsänderungen, ohne die gespeicherte Woche zu bearbeiten. **Rückkehr planen** kann auch bei deaktivierter Wochenroutine mit einmaliger Ankunftszeit auf bestätigte Abwesenheit warten. Ohne gespeicherte Anwesenheitsquellen aktiviert der ausdrückliche Start den Abwesenheitsmodus sofort; normale Vorbereitung und gespeicherte Ankunft werden weiterhin ausgeführt.
 
+Wähle für die Rückkehr [Vorherige Konfiguration wiederherstellen](planned-return.de.md#restore-previous-setup), damit Velair die vor der Abreise aktiven Zeitpläne einschließlich der Raumausnahmen vorbereitet. **Standard** hebt die Auswahl aktiver Profile auf und verwendet den Standardzeitplan jedes Raums. Zeitlich begrenzte Raumpausen und temporäre Anpassungen enden in beiden Fällen zur ursprünglich vorgesehenen Zeit.
+
 Vorkonditionierung lässt Velair einen geplanten Komfortsollwert für eine verwaltete Klimaentität vor der sichtbaren Blockzeit starten.
 
 Ist sie im Vorkonditionierungs-Tab aktiviert, bezeichnet die Blockzeit den gewünschten Komfortzeitpunkt. Velair kann den Sollwert mit seiner adaptiven Vorhersage früher anwenden und zeigt die ursprüngliche Zielzeit weiterhin bei anstehenden Ereignissen.
@@ -984,7 +986,7 @@ Die Einstellungen können eine versionierte JSON-Datei exportieren und importier
 
 Exporte erhalten beide Vorlagenverknüpfungen, Presetreferenzen, Vorkonditionierungs-Masterbeziehungen, Zielformat- und Referenzrichtlinien sowie Raumgruppenzuständigkeit und gemeinsame Konfiguration. Zoneneinstellungen erhalten auch optionale Room-Assist-Sensorzeitpläne, die gewählte Bremsstufe, die zonenspezifische Schrittzahl für Stark sowie separate Mindestanforderungs- und Mindestrücknahmeabstände und die optionale Zeitplanzielbegrenzung, unabhängig von Temperaturzeitplänen und Profilen. Akzeptierte Master-Ausführungsanker bleiben lokal. Zeitplan- oder Profilexporte enthalten benötigte Vorlagen und Presets als zusätzliche Auswahl. Sind Gruppen beteiligt, werden erforderliche Raumgruppen, Zeitpläne und Profile ebenfalls eingeschlossen, auch bei einem Lernexport. Importe prüfen die Gesamtkonfiguration einschließlich bestehender Nutzer ersetzter gemeinsamer Ressourcen. Presets werden nach stabilem Schlüssel zusammengeführt: passende ersetzt, nicht enthaltene lokale erhalten. Zoneneinstellungen erhalten auch Geräteabschaltung samt Mindestlauf-/Mindeststillstandszeit unabhängig von Temperaturzeitplänen und Profilen.
 
-Exporte mit einer Zone, deren Temperaturschritte bei **Null** beginnen, verwenden Modell 35 und erfordern einen Importer, der den Ausgangspunkt der Temperaturschritte unterstützt. Für ältere Zonensicherungen gilt **Geräteminimum**. Ansonsten verwenden Exporte Modell 34, wenn sie eine eingestellte Bedarfsquelle für eine gemeinsame Versorgung oder ein Thermostat enthalten. Diese Dateien erfordern Velair 1.9.3-beta.11 oder eine kompatible neuere Version. Exporte ohne diese beiden Einstellungen verwenden Modell 33. Dieses Modell lässt sich ab Velair 1.9.3-beta.9 und mit kompatiblen neueren Versionen importieren. Ältere unterstützte Importe verwenden Hysterese, wenn keine Bedarfsquelle eingestellt ist. Fehlen die Einstellungen für die Geräteabschaltung, bleibt sie deaktiviert und beide Mindestzeiten stehen auf null. Bewahre für ein Downgrade einen Export deiner vorherigen Version auf. Siehe das [Sicherungsbeispiel](linked-schedule-examples.de.md#back-up-the-whole-setup).
+Exporte mit der Rückkehroption **Vorherige Konfiguration wiederherstellen** verwenden Modell 36 und erfordern einen Importer, der diese Option unterstützt. Andere Exporte mit einer Zone, deren Temperaturschritte bei **Null** beginnen, verwenden Modell 35 und erfordern einen Importer, der den Ausgangspunkt der Temperaturschritte unterstützt. Für ältere Zonensicherungen gilt **Geräteminimum**. Ansonsten verwenden Exporte Modell 34, wenn sie eine eingestellte Bedarfsquelle für eine gemeinsame Versorgung oder ein Thermostat enthalten. Diese Dateien erfordern Velair 1.9.3-beta.11 oder eine kompatible neuere Version. Exporte ohne eine dieser Einstellungen verwenden Modell 33. Dieses Modell lässt sich ab Velair 1.9.3-beta.9 und mit kompatiblen neueren Versionen importieren. Ältere unterstützte Importe verwenden Hysterese, wenn keine Bedarfsquelle eingestellt ist. Fehlen die Einstellungen für die Geräteabschaltung, bleibt sie deaktiviert und beide Mindestzeiten stehen auf null. Bewahre für ein Downgrade einen Export deiner vorherigen Version auf. Siehe das [Sicherungsbeispiel](linked-schedule-examples.de.md#back-up-the-whole-setup).
 
 Beim Import wählst du die zu überschreibenden Bereiche. Ausgewählte Daten werden ersetzt; exportiere vorher, wenn ein Wiederherstellungspunkt nötig ist. Profil- und Modusdefinitionen sind portabel, ihre aktive Auswahl nicht. Velair behält aktive Profil-IDs, die noch existieren, und kehrt nur dann zu Standardzeitplänen zurück, wenn keine übrig bleiben.
 

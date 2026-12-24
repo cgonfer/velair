@@ -8,8 +8,8 @@ Traducciones: [Original en inglés](shared-climate-supply.md) · [Español](shar
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.15 |
-| Última sincronización | 2026-12-21 |
+| Versión de referencia | 1.9.3-beta.19 |
+| Última sincronización | 2026-12-24 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -161,7 +161,7 @@ Un apagado manual más reciente tiene prioridad frente a un guardado o reanudaci
 
 Un interruptor no disponible o una orden fallida aparecen en el suministro. Los intentos de entrega están limitados y no se repiten con cada actualización de sensor. Que Home Assistant acepte una orden no demuestra que el equipo físico haya funcionado.
 
-Los suministros importados quedan deshabilitados y suspendidos. Revisa la salida, las habitaciones y las fuentes de demanda, habilita el suministro, guarda y reanuda expresamente el control automático cuando corresponda. Las copias que incluyen fuentes de demanda configuradas usan el modelo portátil 34 o el modelo 35 si también incluyen una zona con la alineación del paso de temperatura en **Cero**.
+Los suministros importados quedan deshabilitados y suspendidos. Revisa la salida, las habitaciones y las fuentes de demanda, habilita el suministro, guarda y reanuda expresamente el control automático cuando corresponda. Las copias que incluyen fuentes de demanda configuradas requieren como mínimo el modelo portátil 34. La alineación del paso de temperatura en **Cero** requiere el modelo 35 y el destino **Restaurar configuración anterior** requiere el modelo 36. Las [secciones exportadas](usage.es.md#portability) determinan qué modelo utiliza Velair.
 
 <a id="supply-correction-notices"></a>
 ## Avisos de corrección del suministro

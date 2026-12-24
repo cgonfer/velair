@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](planned-return.md) · [Español](planned-ret
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.10 |
-| Última sincronización | 2026-12-12 |
+| Versión de referencia | 1.9.3-beta.19 |
+| Última sincronización | 2026-12-24 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -19,7 +19,7 @@ Traducciones: [Original en inglés](planned-return.md) · [Español](planned-ret
 ---
 <!-- velair-docs:end -->
 
-La configuración anterior registrada por Regreso a casa incluye la selección base de Modo/Perfiles y todas las excepciones de Perfil por zona. Una salida confirmada selecciona la base de ausencia y elimina las excepciones; una llegada completada selecciona la base de destino. Cancelar un episodio confirmado mediante Cancelar de Regreso a casa restaura toda la selección registrada, incluidas sus excepciones, cuando sus referencias siguen siendo válidas. En cambio, una selección externa de Perfil/Modo cancela el regreso pendiente y aplica la selección solicitada. No restaura la configuración anterior. Consulta [base y excepciones por zona](climate-profiles.es.md#a-base-with-independent-zone-exceptions).
+Elige qué configuración aplicará Velair mientras estés fuera y cuál preparará para tu regreso. Para recuperar el Modo, los Perfiles y las excepciones por habitación que tenías antes de salir, selecciona **Restaurar configuración anterior** para el regreso. Si prefieres que cada habitación siga su horario predeterminado, elige **Predeterminado**. Las rutinas existentes conservan sus ajustes.
 
 Regreso a casa prepara el hogar para una hora de llegada habitual o puntual después de que las señales de ocupación seleccionadas confirmen que toda la casa está vacía, o tras un inicio puntual explícito sin fuentes de ocupación o con **Aplicar configuración de ausencia ahora** seleccionado. Configúralo en Velair; no requiere blueprints adicionales ni acciones diarias para una rutina semanal estable.
 La rutina automática está desactivada por defecto y se ejecuta localmente en Home Assistant. Los regresos puntuales necesitan configuraciones de ausencia/retorno guardadas y el programador en modo Automático y en funcionamiento; las fuentes de ocupación son opcionales para inicios explícitos. La rutina semanal requiere al menos una fuente de ocupación.
@@ -34,13 +34,20 @@ Sin fuentes de ocupación, iniciar un regreso puntual aplica la configuración d
 
 Los bloques de destino **Solo temperatura** conservan el control externo del modo HVAC. Regreso a casa no enciende un equipo apagado para preparar ese bloque; no puede garantizarse que esa estancia esté lista a la llegada mientras siga apagado. Utiliza un bloque de destino explícito **Calor** o **Frío** cuando la preparación del regreso deba poner en marcha el equipo. Seleccionar el destino a la llegada sigue respetando la política del bloque.
 
-Ambos selectores de **Ausencia y regreso** ofrecen **Predeterminado**, **Modos** y **Perfiles** guardados. Son independientes: puedes usar un Perfil de ausencia y un Modo de regreso, o dos Perfiles sin crear Modos. El tipo se muestra junto al nombre para distinguir un Modo y un Perfil que se llamen igual.
+Ambos selectores de **Ausencia y regreso** ofrecen **Predeterminado**, **Modos** y **Perfiles** guardados. Solo **Tener esta configuración lista al regresar** ofrece también **Restaurar configuración anterior**.
 
-Un Perfil seleccionado directamente se convierte en la base completa. Borra las excepciones de Perfil por habitación; las habitaciones que no cubre usan sus horarios Predeterminados. Un Modo selecciona sus Perfiles asociados como antes. Son referencias vivas: renombrar conserva la selección y los cambios de horario se usan sin copiar bloques. Para eliminar un Modo o Perfil referenciado, elige antes otra configuración aquí y guarda. Cancelar una salida confirmada restaura la base y las excepciones registradas, también cuando cualquiera de los extremos usa directamente un Perfil.
+| Selección | Qué aplica Velair |
+|---|---|
+| **Restaurar configuración anterior** | El Modo o la combinación de Perfiles registrados, incluidas las [excepciones por habitación](climate-profiles.es.md#a-base-with-independent-zone-exceptions). Velair registra una selección para cada salida. |
+| **Predeterminado** | Desactiva los Perfiles activos y elimina las excepciones por habitación. Los Perfiles guardados siguen disponibles. Si el horario semanal predeterminado de una habitación está vacío, esa habitación se queda sin consigna programada. |
+| **Modo** | Los Perfiles asignados a ese Modo, sin excepciones por habitación. |
+| **Perfil** | Solo ese Perfil, sin excepciones por habitación. Las demás habitaciones siguen sus horarios predeterminados. |
+
+Puedes combinar un Perfil para la ausencia con un Modo para el regreso o viceversa. El selector muestra el tipo junto al nombre. Para eliminar un Modo o Perfil seleccionado directamente en la rutina, elige antes otra configuración y guarda los cambios.
 
 1. Crea los Perfiles que quieras usar durante la ausencia y al regresar, o usa Modos existentes que combinen Perfiles. Ambos selectores también ofrecen Predeterminado. Los Perfiles de ausencia pueden apagar equipos o usar horarios semanales de menor demanda.
 2. Abre la pestaña **Regreso a casa** y añade señales de ocupación para salidas supervisadas o semanales. Utiliza sensores binarios, ayudantes booleanos, grupos o la zona de hogar de Home Assistant (`zone.home`). Incluye señales de cualquiera que pueda permanecer en casa, también invitados. Home Assistant sigue siendo responsable del seguimiento de personas y ubicaciones; las reglas complejas pueden combinarse en un ayudante.
-3. En **Ausencia y regreso**, elige cuánto debe permanecer vacía la casa, qué configuración de ausencia activar y qué configuración de destino usar al regresar. El tiempo predeterminado es diez minutos; el control compacto acepta minutos u horas. La llegada se reconoce inmediatamente. La ayuda de la configuración de destino explica la preparación adaptativa y el funcionamiento a la llegada sin una estimación válida.
+3. En **Ausencia y regreso**, elige cuánto tiempo debe permanecer vacía la casa, qué configuración activar durante la ausencia y cuál usar al regresar. El tiempo predeterminado es de diez minutos. Puedes introducir minutos u horas. La llegada se reconoce de inmediato. Si eliges **Predeterminado** para el regreso, un aviso con una línea ámbar indica qué habitaciones tienen el horario predeterminado vacío. Pulsa el nombre de una habitación para abrir su horario predeterminado sin cambiar los Perfiles activos. Pulsa el botón de regreso para volver a **Ausencia y regreso**. Los cambios de esa sección permanecen en el borrador hasta que pulses **Guardar**.
 4. En **Horas de llegada**, introduce la hora habitual de cada día aplicable. Las llegadas semanales corresponden al día en que la casa queda vacía. Los días sin hora utilizan Ausente tras confirmar la ausencia y restauran el destino al detectar ocupación, sin preparación anticipada. Velair utiliza el horario del destino a la llegada para preparar cada zona.
 5. Activa el Preacondicionamiento adaptativo para las zonas que deban comenzar antes. Se reutilizan los ajustes existentes y el aprendizaje local de calefacción/refrigeración.
 6. Activa **Rutina semanal** con el interruptor de la barra de estado y después Guarda. Esto activa la confirmación automática de ausencia, la selección de la configuración de ausencia y las **Horas de llegada** semanales. Introducir horas de llegada por sí solo no activa la rutina. Se pueden iniciar regresos puntuales con el interruptor desactivado. El interruptor modifica el borrador; Cancelar restaura el ajuste guardado. Detén las automatizaciones En casa/Ausente que seleccionen Modos o Perfiles para ese mismo hogar; dos controladores competirían entre sí.
@@ -55,6 +62,30 @@ El formulario agrupa las fuentes de ocupación, el tiempo de ausencia y las conf
 Los estados ocupados reconocidos son `on` y `home`; los vacíos son `off` y `not_home`. Para la zona de hogar, cero personas significa vacío y un recuento positivo significa ocupado. Cualquier señal ocupada hace que el hogar esté ocupado; el hogar solo se considera vacío cuando todas las señales indican ausencia. Si ninguna indica presencia y una es desconocida o no está disponible, la ocupación es desconocida: no pueden comenzar ausencias automáticas. Una solicitud explícita de **Aplicar configuración de ausencia ahora** aún puede activar Ausencia, pero no confirmar la salida mientras la ocupación sea desconocida. Un retorno aceptado permanece programado. El panel muestra el resultado combinado y cada fuente.
 
 Selecciona señales que representen ocupación: que un sensor de movimiento esté apagado no significa necesariamente que no haya nadie en casa.
+
+<a id="restore-previous-setup"></a>
+
+## Restaurar configuración anterior
+
+Imagina que usas el Perfil **Vacances**. Elige el Modo **Absent** durante la ausencia y **Restaurar configuración anterior** para regresar a las 21:00.
+
+1. Al salir, Velair aplica **Absent**. Antes de salir, la consigna del salón era de 18 °C, pero **Vacances** establece 21 °C para las 21:00.
+2. Con el preacondicionamiento adaptativo activado, si el salón necesita 45 minutos de calefacción, empezará a las 20:15. Si otra habitación necesita 20 minutos de refrigeración, empezará a las 20:40. Cada habitación tiene su propia consigna y estimación.
+3. A las 21:00, Velair reactiva **Vacances** y las excepciones registradas por habitación. Si una habitación tenía su propio Perfil o se había elegido expresamente **Predeterminado**, Velair también habrá usado esa selección para calcular la consigna de preparación.
+
+Velair recuerda qué horarios utilizar y consulta los bloques vigentes para la hora de llegada. Cambiar una consigna o la hora de llegada puede modificar la preparación. Si antes de salir usabas **Predeterminado**, volverás a **Predeterminado**. En [Límites de restauración](#restoration-limits) se explica cuándo se registra la selección y qué ocurre si un Perfil deja de estar disponible.
+
+<a id="timed-pauses-and-boosts"></a>
+
+### Pausas y refuerzos temporales
+
+Las pausas y los refuerzos de una habitación mantienen su hora de finalización mientras estás fuera, sea cual sea la configuración de regreso. Tienen prioridad en esa habitación sin retrasar la preparación de las demás. Por tanto, un **Refuerzo** puede seguir calentando o enfriando después de que salgas.
+
+- Si el ajuste termina durante la ausencia, la habitación puede seguir el horario de ausencia o empezar a prepararse para el regreso si ya corresponde. Se siguen respetando los demás motivos de pausa activos.
+- Si el ajuste sigue activo al llegar, Velair aplica la configuración de regreso a la hora prevista. La pausa o el refuerzo de esa habitación continúa hasta que termine el ajuste.
+- Al restaurar la configuración anterior, los ajustes que ya terminaron no se reactivan. Por ejemplo, una pausa de 10:00 a 14:00 termina a las 14:00 aunque salgas a las 11:00 y regreses a las 21:00.
+
+Cuando termina un refuerzo y no hay una consigna programada aplicable, Velair puede [restaurar el estado del termostato registrado antes del refuerzo](usage.es.md#boost). Esto es independiente de la selección de Perfiles registrada. Una pausa global del programador tiene un efecto distinto al de una pausa por habitación. Regreso a casa requiere que el programador esté en funcionamiento en modo Automático.
 
 <a id="room-preparation"></a>
 
@@ -248,7 +279,9 @@ La acción `velair.cancel_planned_return` cancela un retorno pendiente o activo 
 
 Para un regreso puntual, Velair registra la selección cuando eliges **Programar regreso**. Para la rutina semanal, la registra cuando se confirma la ausencia, justo antes de aplicar la configuración de ausencia.
 
-La selección anterior sobrevive a los cambios de llegada y reinicios de Home Assistant. Restaura la selección de Perfiles, no temperaturas históricas ni estados de dispositivos; los Perfiles restaurados utilizan sus horarios actuales y las prioridades existentes. Si el Modo anterior se eliminó o cambió, los Perfiles originales pueden restaurarse como una selección manual. Si falta un Perfil guardado, es inválido o entra en conflicto con otro, la cancelación sigue completándose, pero conserva la selección actual e informa de que la restauración no estaba disponible. Los episodios creados antes de existir estos metadatos conservan la selección actual porque Velair no puede deducir la anterior.
+La selección se conserva al cambiar la hora de llegada o reiniciar Home Assistant. Velair la usa al llegar si eliges **Restaurar configuración anterior**. También la usa si pulsas **Cancelar** después de confirmar la salida, sea cual sea el destino configurado. Cerrar el aviso de un regreso completado no cambia la selección.
+
+Si se eliminó el Modo o ahora tiene asignados otros Perfiles, Velair puede recuperar los Perfiles originales como selección manual si siguen siendo válidos. Si falta un Perfil o una excepción por habitación que se necesita para el regreso, o si alguna de esas referencias ya no es válida o entra en conflicto con otra selección, Velair no puede preparar ni restaurar esa configuración. Avisa del problema y conserva la selección actual sin sustituirla automáticamente por **Predeterminado**. Puedes elegir un Modo o Perfil válido para retomar el control. También puedes cancelar el regreso. En episodios antiguos sin una selección registrada, no es posible restaurarla.
 
 Al reiniciar, las solicitudes puntuales pendientes y las ausencias confirmadas se recuperan en lugar de comenzar otra vez. Una ausencia sin confirmar reinicia su tiempo de confirmación. Un sensor que indique ocupación permite actualizar el estado de la ausencia anterior aunque la llegada haya ocurrido mientras Home Assistant estaba desconectado. Ausencia manual inmediata conserva su bloqueo de regreso por presencia tras reiniciar: una confirmación incompleta comienza otra vez con el tiempo completo y la presencia inicial no cuenta como regreso. Una confirmación completada se mantiene completada. La llegada programada sigue siendo la referencia en ambos casos.
 
@@ -261,7 +294,7 @@ Al reiniciar, las solicitudes puntuales pendientes y las ausencias confirmadas s
 - Sin preacondicionamiento activado, lectura de temperatura u objetivo térmico, el destino cambia igualmente a la llegada, pero esa zona no se prepara antes.
 - Las transiciones que afectan a zonas de ejecución externa se rechazan antes de cambiar la configuración activa; Velair no toma el control local de su controlador.
 - El blueprint genérico existente En casa/Ausente no cambia y sigue siendo útil para otras instalaciones y acciones.
-- Las copias portátiles incluyen la configuración de la rutina, no los episodios de ocupación ni temporizadores. Las rutinas importadas permanecen desactivadas hasta activarlas explícitamente.
+- Las copias portátiles incluyen la configuración de la rutina. Si contienen **Restaurar configuración anterior**, requieren el modelo portátil 36. No incluyen la selección registrada, el episodio de ocupación ni los temporizadores. Las rutinas importadas permanecen desactivadas hasta que las actives expresamente.
 
 Consulta [Perfiles climáticos](climate-profiles.es.md), [Preacondicionamiento adaptativo](adaptive-preconditioning.es.md) y [Ajuste manual](manual-control.es.md) para conocer los controles subyacentes.
 

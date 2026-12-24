@@ -114,7 +114,7 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 35
+EXPORT_MODEL_VERSION = 36
 DEFAULT_EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
@@ -2953,6 +2953,8 @@ def _build_export_payload(
             break
     if any("target_temp_step_alignment" in zone for zone in exported_sections.get("zones", {}).values()):
         model_version = 35
+    if exported_sections.get("planned_return", {}).get("destination_target") == {"kind": "previous"}:
+        model_version = 36
     return {
         "format": EXPORT_FORMAT,
         "model_version": model_version,
@@ -3186,6 +3188,8 @@ def _build_import_data(
             import_data.get("modes", storage.data.get("modes", [])),
             import_data.get("profiles", storage.data.get("profiles", [])),
         )
+        if payload["model_version"] < 36 and import_data["planned_return"]["destination_target"]["kind"] == "previous":
+            raise ValueError("Restoring the previous setup requires portable model 36")
         # Portability must never authorize a presence automation on another home.
         import_data["planned_return"]["enabled"] = False
 

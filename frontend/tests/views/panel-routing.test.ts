@@ -26,6 +26,41 @@ beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(() => { document.body.replaceChildren(); window.history.replaceState(null, "", "/"); vi.restoreAllMocks(); });
 
 describe("panel URL navigation", () => {
+  it("keeps the Planned Return editor through a Default visit and protects both drafts", async () => {
+    const panel = await panelAt("/velair/planned-return");
+    const card = () => panel.shadowRoot!.querySelector("velair-panel-card") as VelairCard;
+    const original = card();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    state(panel)._activeViewDirty = true;
+    original.dispatchEvent(new CustomEvent("velair-open-return-schedule", { detail: "climate.office" }));
+    await panel.updateComplete;
+    expect(confirm).not.toHaveBeenCalled();
+    expect(card()).not.toBe(original);
+    expect(card().resourceUsage).toMatchObject({ source: "default", entity_id: "climate.office" });
+    expect(state(panel)._activeViewDirty).toBe(false);
+    state(panel)._selectView("overview");
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(state(panel)._activeView).toBe("schedules");
+    state(panel)._activeViewDirty = true;
+    state(panel)._selectView("planned-return");
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(state(panel)._activeView).toBe("schedules");
+    state(panel)._activeViewDirty = false;
+    browserTo("/velair/planned-return", 0);
+    await panel.updateComplete;
+    expect(card()).toBe(original);
+    expect(state(panel)._activeViewDirty).toBe(true);
+    expect(panel.shadowRoot!.querySelector(".return-to-planning")).toBeNull();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockReturnValue(true);
+    state(panel)._selectView("overview");
+    await panel.updateComplete;
+    state(panel)._selectView("planned-return");
+    await panel.updateComplete;
+    expect(card()).not.toBe(original);
+    expect(state(panel)._activeViewDirty).toBe(false);
+  });
+
   it("protects a dirty schedule before showing issues and follows full links back to templates", async () => {
     const panel = await panelAt("/velair/schedules/profiles");
     state(panel)._activeViewDirty = true;

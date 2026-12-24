@@ -66,6 +66,18 @@ for (const dark of [false, true]) {
       await assertFitsViewport(away, page);
       await assertFitsViewport(destination, page);
       await element.screenshot({ path: testInfo.outputPath("planned-return-targets.png"), animations: "disabled" });
+
+      await expect(away.locator('option[value="previous"]')).toHaveCount(0);
+      await destination.selectOption("previous");
+      await element.locator('.footer-actions button[type="submit"]').click();
+      await expect.poll(async () => (await api.call({ type: "velair/get_schedule" })).planned_return.destination_target)
+        .toEqual({ kind: "previous" });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(destination).toHaveValue("previous");
+      await expect(away).toHaveValue("default");
+      await expect(element.locator("#destination-help")).toBeVisible();
+      await assertFitsViewport(destination, page);
+      expect((await api.call({ type: "velair/get_schedule" })).profile_selection).toEqual(before.profile_selection);
     } finally {
       const cleanupErrors = [];
       const operations = [

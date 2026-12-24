@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.16 |
-| Dernière synchronisation | 2026-12-22 |
+| Version de référence | 1.9.3-beta.19 |
+| Dernière synchronisation | 2026-12-24 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -1289,6 +1289,8 @@ Sans sources de présence enregistrées, le démarrage explicite applique au
 contraire Absence immédiatement ; la préparation normale et l’arrivée
 enregistrée continuent à fonctionner.
 
+Choisissez [Rétablir la configuration précédente](planned-return.fr.md#restore-previous-setup) comme destination pour préparer votre retour selon les programmations utilisées avant le départ, y compris les exceptions par pièce. **Par défaut** désactive les Profils actifs et applique la programmation par défaut de chaque pièce. Dans les deux cas, les pauses et les forçages temporaires conservent leur heure de fin initiale.
+
 Le préconditionnement permet à Velair de démarrer une consigne de confort
 programmée avant l’heure visible du bloc pour un appareil géré.
 
@@ -1849,7 +1851,7 @@ Le fichier peut contenir :
 
 Les exports conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les réglages de zone conservent aussi l’Arrêt de l’équipement et ses durées minimales de marche/d’arrêt, indépendamment des programmations thermiques et Profils.
 
-Les exports qui incluent une zone avec l’alignement **Zéro** utilisent le modèle 35 et nécessitent un outil d’import qui prend en charge l’alignement du pas de température. Les sauvegardes de zones antérieures utilisent **Minimum de l’appareil**. Dans les autres cas, les exports utilisent le modèle 34 lorsqu’ils incluent une source de demande configurée pour une alimentation partagée ou un thermostat. Ces fichiers nécessitent Velair 1.9.3-beta.11 ou une version ultérieure compatible. Les exports sans aucun de ces deux réglages utilisent le modèle 33, que Velair 1.9.3-beta.9 et les versions ultérieures compatibles peuvent importer. Les imports anciens compatibles utilisent l’hystérésis lorsqu’aucune source de demande n’est configurée. En l’absence des réglages d’Arrêt de l’équipement, cette fonction reste désactivée et les deux durées minimales valent zéro. Conservez un export de votre version précédente si vous envisagez d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
+Les exports qui incluent Retour prévu avec **Rétablir la configuration précédente** utilisent le modèle 36 et nécessitent un outil d’import compatible avec cette destination. Sinon, les exports qui incluent une zone avec l’alignement **Zéro** utilisent le modèle 35 et nécessitent un outil d’import qui prend en charge l’alignement du pas de température. Les sauvegardes de zones antérieures utilisent **Minimum de l’appareil**. Dans les autres cas, les exports utilisent le modèle 34 lorsqu’ils incluent une source de demande configurée pour une alimentation partagée ou un thermostat. Ces fichiers nécessitent Velair 1.9.3-beta.11 ou une version ultérieure compatible. Les exports sans aucun de ces réglages utilisent le modèle 33, que Velair 1.9.3-beta.9 et les versions ultérieures compatibles peuvent importer. Les imports anciens compatibles utilisent l’hystérésis lorsqu’aucune source de demande n’est configurée. En l’absence des réglages d’Arrêt de l’équipement, cette fonction reste désactivée et les deux durées minimales valent zéro. Conservez un export de votre version précédente si vous envisagez d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
 
 À l’import, Velair permet de choisir les sections à écraser. L’import
 remplace les données sélectionnées : exportez d’abord si vous avez besoin

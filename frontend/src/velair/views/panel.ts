@@ -1,4 +1,6 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { cache } from "lit/directives/cache.js";
+import { weekdayForDate } from "../domain/schedule-events";
 import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
@@ -34,6 +36,7 @@ export class VelairPanel extends LitElement {
   @state() private _activeViewDirty = false;
   @state() private _pendingLearningDiagnosticEntity?: string;
   @state() private _pendingResourceUsage?: import("../types").ResourceUsage;
+  private _returnVisit?: { dirty: boolean; entity: string; position: number };
   @state() private _pendingPresetKey?: string;
   @state() private _navigation?: PanelNavigationPreferences;
   @state() private _navigationSaving = false;
@@ -171,11 +174,16 @@ export class VelairPanel extends LitElement {
   }
 
   private _selectDestination(destination: PanelDestination): boolean {
+    const visit = this._returnVisit;
     const activeCard = this.renderRoot.querySelector<VelairCard>("velair-panel-card");
     if ((destination.view !== this._activeView || destination.subsection !== this._activeSubsection) && activeCard?.canNavigatePanel && !activeCard.canNavigatePanel()) return false;
     if (destination.view !== this._activeView) {
-      if (this._activeViewDirty && !window.confirm(this._t("discardUnsavedChanges"))) return false;
-      this._activeViewDirty = false;
+      const openingSchedule = visit && this._activeView === "planned-return" && destination.view === "schedules";
+      const returning = visit && destination.view === "planned-return";
+      const discardsDraft = this._activeViewDirty || (visit?.dirty && !returning);
+      if (!openingSchedule && discardsDraft && !window.confirm(this._t("discardUnsavedChanges"))) return false;
+      this._activeViewDirty = returning ? visit.dirty : false;
+      if (!openingSchedule) this._returnVisit = undefined;
       this._usesScopedDirtyEvents = false;
       this._pendingLearningDiagnosticEntity = undefined;
       this._pendingResourceUsage = undefined;
@@ -189,6 +197,7 @@ export class VelairPanel extends LitElement {
     }
     this._activeView = destination.view;
     this._activeSubsection = destination.subsection;
+    if (visit && destination.view === "planned-return") void this._focusReturnField(visit.entity);
     return true;
   }
 
@@ -219,7 +228,12 @@ export class VelairPanel extends LitElement {
           })}
         </div>
         <section class="view panel-content" ?hidden=${this._catalogOpen}>
-          ${this._renderActiveView()}
+          ${this._returnVisit ? html`<button class="return-to-planning" type="button" @click=${this._returnToPlanning}>
+            <ha-icon icon="mdi:arrow-left" aria-hidden="true"></ha-icon>${this._t("plannedReturnBack")}
+          </button>` : nothing}
+          ${this._activeView === "planned-return" || this._returnVisit
+            ? cache(this._returnVisit ? nothing : this._renderActiveView()) : nothing}
+          ${this._activeView !== "planned-return" ? keyed(this._activeView, this._renderActiveView()) : nothing}
         </section>
         <section id="velair-more" class="view panel-content" ?hidden=${!this._catalogOpen}>
           ${this._catalogOpen ? html`
@@ -256,10 +270,40 @@ export class VelairPanel extends LitElement {
     `;
   }
 
+  private async _openReturnSchedule(event: CustomEvent<string>): Promise<void> {
+    if (this._activeView !== "planned-return") return;
+    // Keep the actual editor in Lit's cache for this detour, including incomplete inputs.
+    this._returnVisit = { dirty: this._activeViewDirty, entity: event.detail, position: this._historyPosition };
+    if (!this._selectView("schedules", undefined, "default")) {
+      this._returnVisit = undefined;
+      return;
+    }
+    this._pendingResourceUsage = { source: "default", entity_id: event.detail, weekday: weekdayForDate(new Date()) };
+    await this.updateComplete;
+    const back = this.renderRoot.querySelector<HTMLButtonElement>(".return-to-planning");
+    back?.focus({ preventScroll: true });
+    back?.scrollIntoView?.({ block: "start" });
+  }
+
+  private _returnToPlanning(): void {
+    if (this._returnVisit && this._historyPosition === this._returnVisit.position + 1) window.history.back();
+    else this._selectView("planned-return");
+  }
+
+  private async _focusReturnField(entity: string): Promise<void> {
+    await this.updateComplete;
+    // Let history traversal finish and the refreshed week remove any newly scheduled room.
+    if (window.requestAnimationFrame) await new Promise<void>(resolve => window.requestAnimationFrame(() => resolve()));
+    const root = this.renderRoot.querySelector("velair-panel-card")?.shadowRoot?.querySelector("velair-planned-return")?.shadowRoot;
+    if (!root || this._catalogOpen) return;
+    const field = Array.from(root.querySelectorAll<HTMLElement>(".default-schedule-warning button"))
+      .find(button => button.dataset.entity === entity) ?? root.querySelector<HTMLElement>('[data-field="destination_target"]');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView?.({ block: "center" });
+  }
+
   private _renderActiveView() {
-    return keyed(
-      this._activeView,
-      html`<velair-panel-card
+    return html`<velair-panel-card
         .scheduleSession=${this._scheduleSession}
         .hass=${this.hass}
         .view=${this._activeView}
@@ -288,13 +332,13 @@ export class VelairPanel extends LitElement {
           if (accepted) this._pendingResourceUsage = usage;
         }}
         @velair-open-planned-return=${() => this._selectView("planned-return")}
+        @velair-open-return-schedule=${this._openReturnSchedule}
         @velair-open-preset=${(event: CustomEvent<string>) => { if (this._selectView("templates", undefined, "presets")) this._pendingPresetKey = event.detail; }}
         @profile-dirty-changed=${(event: CustomEvent<boolean>) => {
           // Compatibility for an already-rendered 1.5/early-1.6 Profile view.
           if (!this._usesScopedDirtyEvents || event.detail) this._activeViewDirty = Boolean(event.detail);
         }}
-      ></velair-panel-card>`,
-    );
+      ></velair-panel-card>`;
   }
 
   private _handleTabClick(destination: PanelDestination, legacy: boolean | undefined, event: Event): void {
@@ -667,6 +711,21 @@ export class VelairPanel extends LitElement {
       min-width: 0;
       padding: 16px 24px 24px;
       width: 100%;
+    }
+
+    .return-to-planning {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      margin-bottom: 8px;
+      scroll-margin-top: calc(112px + var(--velair-header-extra-height, 0px));
+      border: 0;
+      background: none;
+      color: color-mix(in srgb, var(--primary-color) 70%, var(--primary-text-color));
+      font: inherit;
+      font-weight: ${fontWeight.semibold};
+      cursor: pointer;
     }
 
     velair-panel-card {

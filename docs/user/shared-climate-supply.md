@@ -387,8 +387,10 @@ accepting a command does not prove that the physical equipment operated.
 
 Imported supplies are disabled and suspended. Review the output, rooms and demand
 sources, enable the supply, save it, and explicitly resume automatic control when
-appropriate. Backups that include configured demand sources use portable model 34
-or model 35 if they also include a zone with **Zero** temperature step alignment.
+appropriate. Backups that include configured demand sources require at least
+portable model 34. **Zero** temperature step alignment requires model 35 and
+the **Restore previous setup** return destination requires model 36. The
+[exported sections](usage.md#portability) determine which model Velair uses.
 
 ## Supply correction notices
 

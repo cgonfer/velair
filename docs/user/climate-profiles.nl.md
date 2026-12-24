@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](climate-profiles.md) · [Español](climate-profi
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.16 |
-| Laatst gesynchroniseerd | 2026-12-22 |
+| Referentieversie | 1.9.3-beta.19 |
+| Laatst gesynchroniseerd | 2026-12-24 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -329,7 +329,9 @@ Blokken met **Alleen temperatuur** behouden hun beleid in profielen, presets, sj
 <a id="planned-return"></a>
 ## Geplande terugkeer
 
-In **Geplande terugkeer > Afwezigheid en terugkeer** accepteren beide kiezers Standaard, een opgeslagen Modus of een opgeslagen Profiel. Je kunt Profielen rechtstreeks gebruiken zonder Modi te maken, en een Profiel aan de ene kant met een Modus aan de andere combineren. Een hier gekozen Profiel vervangt de basis en wist kameruitzonderingen; kamers erbuiten volgen hun Standaardschema. Terugkeervoorbereiding gebruikt het bestemmingsschema op de opgeslagen aankomsttijd. Annuleren herstelt de volledige vorige selectie. Profielen waarnaar wordt verwezen kunnen pas worden verwijderd nadat de routine een andere configuratie kiest. Zie [Geplande terugkeer](planned-return.nl.md) voor aanwezigheid en voorbereiding.
+In **Geplande terugkeer > Afwezigheid en terugkeer** bieden beide kiezers Standaard, een opgeslagen Modus of een opgeslagen Profiel. Je kunt rechtstreeks Profielen gebruiken zonder Modi te maken, of een Profiel in de ene kiezer combineren met een Modus in de andere. Een hier gekozen Profiel vervangt de basis en wist kameruitzonderingen. Kamers erbuiten volgen hun Standaardschema. Je kunt een rechtstreeks gekozen Profiel pas verwijderen nadat je in de routine een andere configuratie hebt gekozen.
+
+Alleen voor de terugkeer kun je ook [Vorige configuratie herstellen](planned-return.nl.md#restore-previous-setup) kiezen. Velair gebruikt de actuele schema’s van de oorspronkelijke Profielen om de kamers voor te bereiden op de aankomsttijd en herstelt bij terugkeer de volledige selectie, inclusief kameruitzonderingen. **Standaard** heft de selectie van actieve Profielen en de uitzonderingen op. Annuleer je tijdens een bevestigde afwezigheid, dan herstelt Velair in beide gevallen de vorige selectie.
 
 <a id="restart-and-portability"></a>
 ## Herstarten en overdraagbaarheid

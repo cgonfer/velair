@@ -6,14 +6,11 @@ Translations: [English original](planned-return.md) · [Español](planned-return
 ---
 <!-- velair-docs:end -->
 
-The previous setup recorded by Return home includes the base Mode/Profile
-selection and all per-zone Profile exceptions. Confirmed departure selects the
-Away base and clears exceptions; a completed arrival selects the destination
-base. Cancelling a confirmed episode through Return home's Cancel action restores
-the complete recorded selection, including its exceptions, when its references
-remain valid. An external Profile/Mode selection instead cancels the pending
-return and applies the requested selection. It does not restore the previous
-setup. See [base and zone exceptions](climate-profiles.md#a-base-with-independent-zone-exceptions).
+Choose what Velair applies while you are away and what it should prepare for
+your return. To resume the Mode, Profiles and room exceptions you were using
+before leaving, choose **Restore previous setup** for the return. Choose
+**Default** if you want each room to follow its Default schedule instead.
+Existing routines keep their saved choices.
 
 Planned Return prepares the home for a regular or one-off arrival time after
 the selected occupancy signals confirm that the whole home is empty, or after
@@ -47,17 +44,19 @@ start the equipment. Selecting the destination at arrival still respects the
 block's policy.
 
 Both **Away and return** selectors offer **Default**, saved **Modes** and saved
-**Profiles**. Each selector is independent: for example, use an Away Profile and
-a Home Mode, or two Profiles without creating any Modes. The type remains visible
-with the selected name so a Mode and a Profile can share a name.
+**Profiles**. Only **Have this setup ready when you return** also offers
+**Restore previous setup**.
 
-A directly selected Profile becomes the complete base selection. It clears
-per-room Profile exceptions and rooms outside that Profile use their Default
-schedules. A Mode selects its mapped Profiles as before. These are live references:
-renaming keeps the selection and schedule edits are used without copying blocks.
-To delete a referenced Mode or Profile, first choose another setup here and save.
-Cancelling a confirmed departure restores the recorded base and room exceptions,
-including when either endpoint uses a Profile directly.
+| Selection | What Velair applies |
+|---|---|
+| **Restore previous setup** | The recorded Mode or combination of Profiles, including any [room exceptions](climate-profiles.md#a-base-with-independent-zone-exceptions). Each trip uses its own recorded selection. |
+| **Default** | Clears active Profiles and room exceptions. Saved Profiles remain available. A room with an empty Default week has no scheduled target. |
+| **Mode** | The Profiles assigned to that Mode, with no room exceptions. |
+| **Profile** | Just that Profile, with no room exceptions. Other rooms use their Default schedules. |
+
+You can mix a Profile at one end with a Mode at the other. The selector shows
+the type alongside the name. To delete a Mode or Profile selected directly in
+the routine, first choose another setup and save.
 
 1. Create the Profiles you want to use while away and after returning, or use
    existing Modes that combine Profiles. Either selector also offers Default.
@@ -69,9 +68,12 @@ including when either endpoint uses a Profile directly.
    tracking people and locations; complex rules can still be combined in a helper.
 3. In **Away and return**, choose how long the home must remain empty, which
    Away setup to activate and which destination setup to use when you return.
-   The default delay is ten minutes; the compact control accepts minutes or
-   hours. Arrival is acknowledged immediately. The destination setup's help
-   explains adaptive preparation and operation at arrival without a valid estimate.
+   The default delay is ten minutes. You can enter minutes or hours. Arrival
+   is acknowledged immediately. If you choose **Default** for your return,
+   a warning with an amber line lists rooms with empty Default schedules.
+   Select a room name to open its Default schedule without changing the
+   active Profiles. Use the return button to go back to **Away and return**.
+   Your changes there stay in the draft until you select **Save**.
 4. In **Arrival times**, enter the usual time for each applicable weekday.
    Weekly arrivals apply to the day the home becomes empty. Days without a time
    use Away after absence confirmation and restore the destination when occupancy
@@ -136,6 +138,47 @@ return remains scheduled. The panel shows the combined result and each source.
 
 Select signals that represent occupancy: a motion sensor being off does not
 necessarily mean nobody is home.
+
+## Restore previous setup
+
+For example, you use the **Vacances** Profile. Choose the **Absent** Mode
+during absence and **Restore previous setup** for a 21:00 return.
+
+1. When you leave, Velair applies **Absent**. The living room was set to 18 °C
+   before you left, but **Vacances** calls for 21 °C at 21:00.
+2. With Adaptive Preconditioning enabled, a 45-minute heating estimate would
+   start the living room at 20:15. A room that needs 20 minutes of cooling
+   would start at 20:40. Each room uses its own target and estimate.
+3. At 21:00 Velair reactivates **Vacances** and any recorded room exceptions.
+   If a room had its own Profile or explicitly used Default, that choice also
+   determined its preparation target.
+
+Velair remembers which schedules to use. It reads their current blocks for
+the arrival time, so editing a target or changing the arrival can change the
+preparation plan. If you started from Default, restoring that selection
+returns you to Default. See [Restoration limits](#restoration-limits) for
+when the selection is recorded and what happens if a Profile becomes unavailable.
+
+### Timed pauses and Boosts
+
+A room's **Pause** or **Boost** keeps its original deadline while you are
+away, whichever return setup you choose. It takes priority in that room
+without delaying the other rooms. A Boost can therefore keep heating or
+cooling after you leave.
+
+- If it ends while you are away, the room can follow the Away schedule or
+  start return preparation if it is due. Other active pause reasons still apply.
+- If it is active at arrival, Velair selects the return setup on time. The
+  room remains paused or boosted until the adjustment ends.
+- An expired adjustment never restarts when the previous setup is restored.
+  For example, a pause from 10:00 to 14:00 still ends at 14:00 if you leave
+  at 11:00 and return at 21:00.
+
+When a Boost ends without an applicable scheduled target, Velair can
+[restore the thermostat state captured before the Boost](usage.md#boost).
+That is independent of the recorded Profile selection. A global scheduler
+pause is different from a room pause. Planned Return requires Automatic
+scheduling to run.
 
 ## Room Preparation
 
@@ -558,15 +601,19 @@ For a one-off return, Velair records the selection when you select **Plan
 return**. For the weekly routine, it records the selection when absence is
 confirmed, immediately before applying the Away setup.
 
-The previous selection survives arrival edits and Home Assistant restarts. This
-restores Profile selection, not historical temperatures or device states; the
-restored Profiles use their current schedules and existing override priorities.
-If the previous Mode was removed or changed, the original Profiles can be
-restored as a manual selection. If a saved Profile is missing, invalid or
-conflicts with another saved Profile, cancellation still succeeds but retains
-the current selection and reports that restoration was unavailable. Episodes
-created before this restoration metadata existed retain the current selection,
-because Velair cannot infer their previous one.
+The same record survives arrival edits and Home Assistant restarts. Velair
+uses it for **Restore previous setup** at arrival and for **Cancel** after a
+confirmed departure, regardless of the configured destination. Closing a
+completed return notice does not change the selection.
+
+If the Mode was removed or now maps to different Profiles, Velair can still
+restore the original valid Profiles as a manual selection. If a required
+Profile or room exception is missing, invalid or conflicts with another
+selection, Velair cannot prepare or restore that setup. It reports the problem
+and keeps the current selection. It never silently substitutes Default.
+Choose a valid Mode or Profile to take control. Cancellation can still
+withdraw the return. Older episodes without a recorded selection cannot
+restore one.
 
 On restart, pending one-off notices and confirmed absences are recovered instead of starting again. An
 unconfirmed absence starts its confirmation delay again. A sensor that reports
@@ -588,8 +635,10 @@ completed. The scheduled arrival remains authoritative in either case.
   the active setup; Velair does not take local control from their controller.
 - The existing generic Home/Away blueprint is unchanged and remains useful for
   other installations and actions.
-- Portable backups include the routine's configuration, not occupancy episodes
-  or timers. Imported routines stay disabled until explicitly enabled.
+- Portable backups include the routine's configuration. A backup containing
+  **Restore previous setup** requires portable model 36. It excludes the
+  recorded selection, occupancy episode and timers. Imported routines stay
+  disabled until explicitly enabled.
 
 See [Climate Profiles](climate-profiles.md), [Adaptive Preconditioning](adaptive-preconditioning.md),
 and [Manual adjustment](manual-control.md) for the underlying controls.

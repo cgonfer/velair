@@ -9,8 +9,8 @@ Traductions: [Original en anglais](climate-profiles.md) · [Español](climate-pr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.16 |
-| Dernière synchronisation | 2026-12-22 |
+| Version de référence | 1.9.3-beta.19 |
+| Dernière synchronisation | 2026-12-24 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -315,7 +315,9 @@ Le [blueprint de sélection climatique saisonnière](blueprints/seasonal-climate
 <a id="planned-return"></a>
 ## Retour prévu
 
-Dans **Retour prévu > Absence et retour**, les deux sélecteurs acceptent Par défaut, un Mode enregistré ou un Profil enregistré. Vous pouvez utiliser directement des Profils sans créer de Modes et combiner un Profil à une extrémité avec un Mode à l’autre. Un Profil sélectionné ici remplace la base et efface les exceptions de pièce ; les pièces non couvertes suivent leurs programmes Par défaut. La préparation utilise le programme de la destination à l’heure d’arrivée enregistrée. L’annulation restaure la sélection complète précédente. Un Profil référencé ne peut être supprimé avant de choisir une autre configuration dans la routine. Consultez [Retour prévu](planned-return.fr.md) pour la présence et la préparation.
+Dans **Retour prévu > Absence et retour**, les deux sélecteurs acceptent Par défaut, un Mode enregistré ou un Profil enregistré. Vous pouvez utiliser directement des Profils sans créer de Modes et combiner un Profil à une extrémité avec un Mode à l’autre. Un Profil sélectionné ici remplace la base et efface les exceptions de pièce ; les pièces non couvertes suivent leurs programmes Par défaut. Pour supprimer un Profil sélectionné directement dans la routine, choisissez d’abord une autre configuration.
+
+Seul le sélecteur de retour propose [Rétablir la configuration précédente](planned-return.fr.md#restore-previous-setup). Velair prépare les pièces pour l’heure d’arrivée selon les programmations en vigueur des Profils d’origine, puis rétablit toute la sélection à votre retour, y compris les exceptions par pièce. **Par défaut** désactive les Profils actifs et efface les exceptions. Dans les deux cas, l’annulation pendant une absence confirmée rétablit la sélection précédente.
 
 <a id="restart-and-portability"></a>
 ## Redémarrage et portabilité

@@ -622,10 +622,14 @@ In **Planned return > Away and return**, both selectors accept Default, a saved
 Mode, or a saved Profile. You can use Profiles directly without creating Modes,
 and mix a Profile at one endpoint with a Mode at the other. A Profile selected
 here replaces the base and clears room exceptions; rooms outside it follow their
-Default schedules. Return preparation uses the destination's schedule at the
-saved arrival time. Cancellation restores the previous complete selection.
-Referenced Profiles cannot be deleted until the routine selects another setup.
-See [Planned Return](planned-return.md) for presence and preparation behavior.
+Default schedules. Directly referenced Profiles cannot be deleted until the
+routine selects another setup.
+
+Only the return selector also offers [Restore previous setup](planned-return.md#restore-previous-setup).
+It prepares the original Profiles' current schedules for the arrival time and
+restores the full selection, including room exceptions, when you return.
+Choosing **Default** clears active Profiles and exceptions. Cancelling during
+a confirmed absence restores the previous selection for either choice.
 
 ## Restart And Portability
 

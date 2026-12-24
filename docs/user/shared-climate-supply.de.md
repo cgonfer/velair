@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.15 |
-| Letzte Synchronisierung | 2026-12-21 |
+| Referenzversion | 1.9.3-beta.19 |
+| Letzte Synchronisierung | 2026-12-24 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -161,7 +161,7 @@ Ein neueres manuelles Ausschalten hat Vorrang vor bereits laufendem Speichern od
 
 Nicht verfügbare Schalter oder fehlgeschlagene Befehle werden in der Versorgung angezeigt. Übermittlungsversuche sind begrenzt und werden nicht bei jedem Sensorupdate wiederholt. Die Annahme eines Befehls durch Home Assistant beweist keinen tatsächlichen Anlagenbetrieb.
 
-Importierte Versorgungen sind deaktiviert und ausgesetzt. Prüfe Ausgang, Räume und Bedarfsquellen, aktiviere die Versorgung, speichere und setze die automatische Steuerung bei Bedarf ausdrücklich fort. Sicherungen mit eingestellten Bedarfsquellen verwenden das portable Modell 34. Enthalten sie auch eine Zone mit dem Ausgangspunkt **Null** für Temperaturschritte, verwenden sie Modell 35.
+Importierte Versorgungen sind deaktiviert und ausgesetzt. Prüfe Ausgang, Räume und Bedarfsquellen, aktiviere die Versorgung, speichere und setze die automatische Steuerung bei Bedarf ausdrücklich fort. Sicherungen mit eingestellten Bedarfsquellen erfordern mindestens das portable Modell 34. Der Ausgangspunkt **Null** für Temperaturschritte erfordert Modell 35 und die Rückkehroption **Vorherige Konfiguration wiederherstellen** Modell 36. Die [exportierten Bereiche](usage.de.md#portability) bestimmen, welches Modell Velair verwendet.
 
 <a id="supply-correction-notices"></a>
 ## Hinweise auf Versorgungskorrekturen

@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.10 |
-| Letzte Synchronisierung | 2026-12-12 |
+| Referenzversion | 1.9.3-beta.19 |
+| Letzte Synchronisierung | 2026-12-24 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -18,9 +18,9 @@
 ---
 <!-- velair-docs:end -->
 
-Geplante Rückkehr bereitet das Zuhause auf eine regelmäßige oder einmalige Ankunft vor, sobald ausgewählte Anwesenheitssignale bestätigen, dass das ganze Zuhause leer ist, oder nach einem ausdrücklichen einmaligen Start ohne Anwesenheitsquellen oder mit ausgewähltem **Abwesenheitskonfiguration jetzt anwenden**. Konfiguriere die Funktion in Velair; eine stabile Wochenroutine benötigt weder zusätzlichen Blueprint noch tägliche Aktion. Die automatische Routine ist standardmäßig deaktiviert und läuft lokal in Home Assistant. Einmalige Rückkehrpläne benötigen gespeicherte Abwesenheits-/Rückkehrkonfigurationen und eine betriebsbereite automatische Zeitplanung. Anwesenheitsquellen sind für ausdrückliche Starts optional; die Wochenroutine benötigt mindestens eine.
+Wähle, welche Konfiguration Velair während deiner Abwesenheit anwenden und welche es für deine Rückkehr vorbereiten soll. Mit **Vorherige Konfiguration wiederherstellen** verwendest du nach der Rückkehr wieder den Modus, die Profile und die Raumausnahmen von vor der Abreise. Wähle **Standard**, wenn jeder Raum seinem Standardzeitplan folgen soll. Bestehende Routinen behalten ihre gespeicherte Auswahl.
 
-Die vorherige von Rückkehr nach Hause gespeicherte Konfiguration umfasst Basis-Modus-/Profilauswahl und sämtliche Zonenausnahmen. Bestätigte Abreise wählt die Abwesenheitsbasis und löscht Ausnahmen; abgeschlossene Ankunft wählt die Zielbasis. **Abbrechen** einer bestätigten Episode stellt die vollständige frühere Auswahl einschließlich gültiger Ausnahmen wieder her. Eine externe Profil-/Modusauswahl bricht dagegen die ausstehende Rückkehr ab und wendet die angeforderte Auswahl an, ohne die vorherige Konfiguration wiederherzustellen. Siehe [Basis und Zonenausnahmen](climate-profiles.de.md#a-base-with-independent-zone-exceptions).
+Geplante Rückkehr bereitet das Zuhause auf eine regelmäßige oder einmalige Ankunft vor, sobald ausgewählte Anwesenheitssignale bestätigen, dass das ganze Zuhause leer ist, oder nach einem ausdrücklichen einmaligen Start ohne Anwesenheitsquellen oder mit ausgewähltem **Abwesenheitskonfiguration jetzt anwenden**. Konfiguriere die Funktion in Velair; eine stabile Wochenroutine benötigt weder zusätzlichen Blueprint noch tägliche Aktion. Die automatische Routine ist standardmäßig deaktiviert und läuft lokal in Home Assistant. Einmalige Rückkehrpläne benötigen gespeicherte Abwesenheits-/Rückkehrkonfigurationen und eine betriebsbereite automatische Zeitplanung. Anwesenheitsquellen sind für ausdrückliche Starts optional; die Wochenroutine benötigt mindestens eine.
 
 <a id="setup"></a>
 ## Einrichtung
@@ -31,13 +31,20 @@ Ohne Anwesenheitsquellen wendet der Start einer einmaligen Rückkehr die Abwesen
 
 Zielblöcke mit **Nur Temperatur** behalten die externe HVAC-Modussteuerung bei. Geplante Rückkehr schaltet ein ausgeschaltetes Gerät für solche Blöcke nicht ein; Bereitschaft bei Ankunft ist bei ausgeschaltetem Gerät nicht versprochen. Verwende einen expliziten **Heizen**-/ **Kühlen**-Zielblock, wenn Vorbereitung das Gerät starten soll. Auch die Zielauswahl bei Ankunft respektiert die Blockrichtlinie.
 
-Beide Auswahlen unter **Abwesenheit und Rückkehr** bieten **Standard**, gespeicherte **Modi** und gespeicherte **Profile**. Jede Auswahl ist unabhängig: Nutze beispielsweise ein Abwesenheitsprofil und einen Zuhause-Modus oder zwei Profile ohne eigene Modi. Der Typ bleibt neben dem Namen sichtbar, sodass ein Modus und ein Profil denselben Namen haben können.
+Beide Auswahlfelder unter **Abwesenheit und Rückkehr** bieten **Standard**, gespeicherte **Modi** und gespeicherte **Profile**. Nur unter **Diese Konfiguration für die Rückkehr vorbereiten** gibt es zusätzlich die Option **Vorherige Konfiguration wiederherstellen**.
 
-Ein direkt gewähltes Profil wird zur vollständigen Basisauswahl. Es löscht Profilausnahmen je Raum; Räume außerhalb folgen ihren Standardzeitplänen. Ein Modus wählt wie bisher seine zugeordneten Profile. Dies sind aktuelle Referenzen: Umbenennen erhält die Auswahl, Zeitplanänderungen wirken ohne kopierte Blöcke. Um einen referenzierten Modus oder ein Profil zu löschen, wähle hier zuerst eine andere Konfiguration und speichere. Ein Abbruch nach bestätigter Abreise stellt die gespeicherte Basis samt Raumausnahmen wieder her, auch wenn eine der beiden Konfigurationen direkt ein Profil verwendet.
+| Auswahl | Was Velair anwendet |
+|---|---|
+| **Vorherige Konfiguration wiederherstellen** | Den gespeicherten Modus oder die Kombination von Profilen einschließlich aller [Raumausnahmen](climate-profiles.de.md#a-base-with-independent-zone-exceptions). Velair merkt sich die Auswahl für jede Reise einzeln. |
+| **Standard** | Hebt die Auswahl aktiver Profile und Raumausnahmen auf. Gespeicherte Profile bleiben verfügbar. Ein Raum mit leerem Standardwochenplan hat keinen geplanten Sollwert. |
+| **Modus** | Die dem Modus zugeordneten Profile ohne Raumausnahmen. |
+| **Profil** | Nur dieses Profil ohne Raumausnahmen. Andere Räume folgen ihren Standardzeitplänen. |
+
+Du kannst für die Abwesenheit ein Profil und für die Rückkehr einen Modus wählen oder umgekehrt. Der Typ steht neben dem Namen. Um einen in der Routine direkt ausgewählten Modus oder ein Profil zu löschen, wähle zuerst eine andere Konfiguration und speichere sie.
 
 1. Erstelle die gewünschten Profile für Abwesenheit und Rückkehr oder nutze bestehende Modi, die Profile kombinieren. Beide Auswahlen bieten auch Standard. Abwesenheitsprofile können Geräte ausschalten oder Wochenzeitpläne mit geringerem Bedarf verwenden.
 2. Öffne den Tab **Geplante Rückkehr** und füge Anwesenheitssignale für überwachte oder wöchentliche Abreisen hinzu. Verwende Binärsensoren, Eingabeschalter, Gruppen oder die Home-Assistant-Zuhausezone `zone.home`. Berücksichtige alle Personen, die im Zuhause bleiben können, einschließlich Gästen. Home Assistant bleibt für Personen- und Standortverfolgung zuständig; komplexe Regeln lassen sich weiterhin in einem Helfer zusammenfassen.
-3. Wähle in **Abwesenheit und Rückkehr** Bestätigungsdauer, Abwesenheitskonfiguration und Zielkonfiguration. Standard sind zehn Minuten; Minuten und Stunden sind möglich. Anwesenheit bei Rückkehr wird sofort berücksichtigt. Die Hilfe zur Zielkonfiguration erklärt adaptive Vorbereitung und Verhalten ohne gültige Schätzung.
+3. Lege unter **Abwesenheit und Rückkehr** fest, wie lange das Haus leer bleiben muss und welche Konfigurationen für Abwesenheit und Rückkehr gelten. Die Verzögerung beträgt standardmäßig zehn Minuten. Du kannst Minuten oder Stunden eingeben. Die Ankunft wird sofort erkannt. Wenn du für die Rückkehr **Standard** wählst, listet ein Warnhinweis mit einer orangefarbenen Linie alle Räume mit leerem Standardzeitplan auf. Wähle einen Raumnamen, um den Standardzeitplan zu öffnen, ohne die aktiven Profile zu ändern. Mit der Zurück-Schaltfläche gelangst du wieder zu **Abwesenheit und Rückkehr**. Änderungen bleiben dort im Entwurf, bis du **Speichern** wählst.
 4. Trage unter **Ankunftszeiten** die übliche Zeit je Wochentag ein. Wochenankünfte gelten für den Tag, an dem das Zuhause leer wird. Tage ohne Zeit verwenden nach Bestätigung Abwesenheit und stellen bei erkannter Anwesenheit das Ziel ohne Frühvorbereitung wieder her. Der Ankunftszeitplan des Ziels bestimmt die Vorbereitung.
 5. Aktiviere adaptive Vorkonditionierung für frühzeitig vorzubereitende Zonen. Bestehende Einstellungen und lokale Heiz-/Kühllerndaten werden wiederverwendet.
 6. Aktiviere **Wochenroutine** in der Statusleiste und speichere. Dies aktiviert automatische Abwesenheitsbestätigung, Abwesenheitskonfiguration und wöchentliche **Ankunftszeiten**. Uhrzeiten allein aktivieren die Routine nicht. Einmalige Rückkehr bleibt bei ausgeschaltetem Schalter möglich. Der Schalter ändert den Entwurf; Abbrechen stellt den gespeicherten Wert wieder her. Beende konkurrierende Zuhause-/Abwesenheitsautomationen, die Modi oder Profile für denselben Haushalt auswählen.
@@ -51,6 +58,28 @@ Das Formular gruppiert Anwesenheitsquellen, Bestätigungsdauer und beide Konfigu
 Erkannte Anwesenheitszustände sind `on` und `home`, Abwesenheitszustände `off` und `not_home`. Bei der Zuhausezone bedeutet null Personen leer und eine positive Anzahl anwesend. Jedes Anwesenheitssignal macht das Zuhause belegt; nur Abwesenheit aller Signale macht es leer. Ohne Anwesenheit und mit einer unbekannten oder nicht verfügbaren Quelle ist der Gesamtzustand unbekannt: Automatische Abwesenheiten beginnen nicht. Eine ausdrückliche Anfrage **Abwesenheitskonfiguration jetzt anwenden** kann Abwesenheit dennoch aktivieren, aber keine Abreise bei unbekannter Belegung bestätigen. Ein angenommener Rückkehrplan bleibt bestehen. Das Panel zeigt Gesamtergebnis und jede Quelle.
 
 Wähle Signale, die tatsächliche Anwesenheit repräsentieren: Ein ausgeschalteter Bewegungssensor bedeutet nicht unbedingt, dass niemand zuhause ist.
+
+<a id="restore-previous-setup"></a>
+## Vorherige Konfiguration wiederherstellen
+
+Du nutzt zum Beispiel das Profil **Vacances**. Wähle für die Abwesenheit den Modus **Absent** und für die Rückkehr um 21:00 Uhr **Vorherige Konfiguration wiederherstellen**.
+
+1. Bei der Abreise aktiviert Velair **Absent**. Vor der Abreise waren im Wohnzimmer 18 °C eingestellt. Für 21:00 Uhr sieht **Vacances** dort 21 °C vor.
+2. Bei aktivierter adaptiver Vorkonditionierung und einer geschätzten Aufheizzeit von 45 Minuten beginnt die Heizung im Wohnzimmer um 20:15 Uhr. In einem Raum, der 20 Minuten zum Abkühlen braucht, beginnt die Kühlung um 20:40 Uhr. Für jeden Raum gelten ein eigener Sollwert und eine eigene Schätzung.
+3. Um 21:00 Uhr aktiviert Velair **Vacances** und die gespeicherten Raumausnahmen wieder. Hatte ein Raum ein eigenes Profil oder war ausdrücklich **Standard** ausgewählt, bestimmte diese Auswahl auch den Sollwert für die Vorbereitung.
+
+Velair merkt sich, welche Zeitpläne gelten, und liest deren aktuelle Blöcke für die Ankunftszeit. Änderungen am Sollwert oder an der Ankunftszeit können daher die Vorbereitung verändern. War vor der Abreise **Standard** aktiv, kehrst du zu **Standard** zurück. Unter [Wiederherstellungsgrenzen](#restoration-limits) erfährst du, wann Velair die Auswahl speichert und was passiert, wenn ein Profil nicht mehr verfügbar ist.
+
+<a id="timed-pauses-and-boosts"></a>
+### Zeitlich begrenzte Pausen und temporäre Anpassungen
+
+Eine **Pause** oder **temporäre Anpassung** in einem Raum endet auch während deiner Abwesenheit zur ursprünglich vorgesehenen Zeit, unabhängig von der Rückkehrkonfiguration. Sie hat in diesem Raum Vorrang, ohne andere Räume zu verzögern. Eine temporäre Anpassung kann also nach der Abreise weiter heizen oder kühlen.
+
+- Endet sie während deiner Abwesenheit, kann der Raum dem Abwesenheitszeitplan folgen oder mit der Vorbereitung beginnen, wenn es dafür Zeit ist. Andere aktive Pausengründe gelten weiterhin.
+- Ist sie bei der Ankunft noch aktiv, wählt Velair die Rückkehrkonfiguration pünktlich aus. Im betroffenen Raum gilt die Pause oder Anpassung weiter, bis sie endet.
+- Eine abgelaufene Anpassung beginnt beim Wiederherstellen der vorherigen Konfiguration nicht erneut. Eine Pause von 10:00 bis 14:00 Uhr endet auch dann um 14:00 Uhr, wenn du um 11:00 Uhr gehst und um 21:00 Uhr zurückkommst.
+
+Gilt am Ende einer temporären Anpassung kein geplanter Sollwert, kann Velair [den vor der Anpassung erfassten Thermostatzustand wiederherstellen](usage.de.md#boost). Das ist unabhängig von der gespeicherten Profilauswahl. Eine globale Pause der Zeitplanung unterscheidet sich von einer Raumpause. Für die geplante Rückkehr muss die automatische Zeitplanung laufen.
 
 <a id="room-preparation"></a>
 ## Raumvorbereitung
@@ -235,7 +264,9 @@ Die ausdrückliche Auswahl beendet auch laufende Vorbereitung, selbst bei bereit
 
 Für einmalige Rückkehr vermerkt Velair die Auswahl beim Wählen von **Rückkehr planen**, für Wochenroutine bei bestätigter Abwesenheit unmittelbar vor Anwendung der Abwesenheitskonfiguration.
 
-Die vorherige Auswahl übersteht Ankunftsänderungen und Neustarts. Wiederhergestellt wird Profilauswahl, nicht frühere Temperatur oder Gerätezustand; Profile verwenden aktuelle Zeitpläne und bestehende Vorrangregeln. Wurde der vorherige Modus gelöscht/geändert, können ursprüngliche Profile manuell wiederhergestellt werden. Fehlt ein gespeichertes Profil, ist es ungültig oder kollidiert es mit einem anderen, gelingt Abbrechen trotzdem, behält aber die aktuelle Auswahl und meldet fehlende Wiederherstellung. Episoden vor Einführung dieser Metadaten behalten aktuelle Auswahl, da Velair die frühere nicht ableiten kann.
+Die gespeicherte Auswahl bleibt bei Änderungen der Ankunftszeit und Neustarts von Home Assistant erhalten. Velair nutzt sie bei der Ankunft für **Vorherige Konfiguration wiederherstellen** und nach bestätigter Abreise für **Abbrechen**, unabhängig vom gewählten Ziel. Das Schließen der Meldung über die abgeschlossene Rückkehr ändert die Auswahl nicht.
+
+Wurde der Modus gelöscht oder sind ihm inzwischen andere Profile zugeordnet, kann Velair die ursprünglichen gültigen Profile als manuelle Auswahl wiederherstellen. Fehlt ein benötigtes Profil oder eine Raumausnahme, ist ein Eintrag ungültig oder steht er im Konflikt mit einer anderen Auswahl, kann Velair diese Konfiguration weder vorbereiten noch wiederherstellen. Velair meldet das Problem und behält die aktuelle Auswahl bei. Es wechselt nie stillschweigend zu **Standard**. Wähle einen gültigen Modus oder ein Profil, um die Steuerung zu übernehmen. Du kannst die Rückkehr weiterhin abbrechen. Bei älteren Vorgängen ohne gespeicherte Auswahl ist keine Wiederherstellung möglich.
 
 Nach Neustart werden ausstehende einmalige Meldungen und bestätigte Abwesenheiten wiederhergestellt statt neu gestartet. Unbestätigte Abwesenheit startet Bestätigungsdauer neu. Meldet ein Sensor Anwesenheit, wird die vorherige Abwesenheit abgeglichen, auch wenn die Ankunft während des Home-Assistant-Ausfalls lag. Sofortige manuelle Abwesenheit behält die Freigabesperre für Rückkehr durch Anwesenheit nach Neustart: Eine unvollständige Bestätigung beginnt erneut mit der gesamten Dauer, anfängliche Anwesenheit kann nicht als Rückkehr gelten. Eine abgeschlossene Bestätigung bleibt abgeschlossen. Die geplante Ankunft bleibt in beiden Fällen maßgeblich.
 
@@ -247,7 +278,7 @@ Nach Neustart werden ausstehende einmalige Meldungen und bestätigte Abwesenheit
 - Ohne aktivierte Vorkonditionierung, Messwert oder Temperaturziel wechselt das Ziel weiterhin bei Ankunft, aber der Raum startet nicht frühzeitig.
 - Übergänge mit extern ausgeführten Zonen werden vor einer Änderung der aktiven Konfiguration abgelehnt; Velair übernimmt nicht deren lokale Steuerung.
 - Der allgemeine Zuhause-/Abwesend-Blueprint bleibt unverändert und für andere Installationen/Aktionen hilfreich.
-- Portable Sicherungen enthalten Routinenkonfiguration, keine Anwesenheitsepisoden oder Timer. Importierte Routinen bleiben bis ausdrücklicher Aktivierung deaktiviert.
+- Portable Sicherungen enthalten die Konfiguration der Routine. Eine Sicherung mit **Vorherige Konfiguration wiederherstellen** erfordert das portable Modell 36. Die für die Reise gespeicherte Auswahl, der Anwesenheitsverlauf des laufenden Vorgangs und Timer sind ausgeschlossen. Importierte Routinen bleiben deaktiviert, bis du sie ausdrücklich aktivierst.
 
 Grundlegende Bedienelemente erklären [Klimaprofile](climate-profiles.de.md), [Adaptive Vorkonditionierung](adaptive-preconditioning.de.md) und [Manuelle Anpassung](manual-control.de.md).
 

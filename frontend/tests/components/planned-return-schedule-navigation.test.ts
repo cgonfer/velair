@@ -11,6 +11,32 @@ type NavigationCard = {
 };
 
 describe("Planned Return destination schedule navigation", () => {
+  it("opens the projected previous room schedule and never assumes Default when unavailable", async () => {
+    const view = document.createElement("velair-card") as unknown as NavigationCard;
+    const target = { kind: "previous" } as const;
+    const return_at = new Date(Date.now() + 3600000).toISOString();
+    view._data = {
+      configured_entities: ["climate.office"],
+      profiles: [{ key: "prior", name: "Home", zones: { "climate.office": { behavior: "schedule", schedule: {} } } }],
+      planned_return_status: {
+        state: "away", episode_active: true, return_at, destination_target: target,
+        preparation: { context: "arrival", return_at, target, zones: [
+          { entity_id: "climate.office", schedule_source: "profile", profile_id: "prior", preparation: "arrival_only", state: "pending" },
+        ] },
+      },
+    } as ScheduleResponse;
+    view._openResourceUsage = vi.fn().mockResolvedValue(undefined);
+    await view._openNextEventSchedule("climate.office", "monday", target);
+    expect(view._openResourceUsage).toHaveBeenLastCalledWith({ source: "profile", entity_id: "climate.office", weekday: "monday", profile_key: "prior" });
+    const room = view._data.planned_return_status!.preparation!.zones[0];
+    room.schedule_source = "unavailable";
+    await view._openNextEventSchedule("climate.office", "monday", target);
+    expect(view._openResourceUsage).toHaveBeenCalledOnce();
+    room.schedule_source = "default";
+    await view._openNextEventSchedule("climate.office", "monday", target);
+    expect(view._openResourceUsage).toHaveBeenLastCalledWith({ source: "default", entity_id: "climate.office", weekday: "monday" });
+  });
+
   it("opens a direct Profile schedule instead of the currently active Mode or Default", async () => {
     const card = document.createElement("velair-card") as VelairCard;
     const view = card as unknown as NavigationCard;

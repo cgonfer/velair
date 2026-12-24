@@ -30,7 +30,7 @@ export function portableSectionsWithDependencies(
     const routine = source.planned_return as PlannedReturnConfig | undefined;
     for (const target of [plannedReturnTarget(routine?.away_target, routine?.away_mode_id), plannedReturnTarget(routine?.destination_target, routine?.destination_mode_id)]) {
       if (target?.kind === "mode" && Array.isArray(source.modes)) result.add("modes");
-      if (target && target.kind !== "default" && Array.isArray(source.profiles)) result.add("profiles");
+      if ((target?.kind === "mode" || target?.kind === "profile") && Array.isArray(source.profiles)) result.add("profiles");
     }
   }
   if (result.has("room_groups") || source.room_groups && typeof source.room_groups === "object" && Object.keys(source.room_groups).length

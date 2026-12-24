@@ -19,8 +19,8 @@ def validate_return_target(raw: Any, modes: Any = None, profiles: Any = None) ->
     if not isinstance(raw, dict):
         raise ValueError("Planned return target is not valid")
     kind = raw.get("kind")
-    if kind == "default" and set(raw) == {"kind"}:
-        return {"kind": "default"}
+    if kind in ("default", "previous") and set(raw) == {"kind"}:
+        return {"kind": kind}
     if kind not in ("mode", "profile") or set(raw) != {"kind", "id"}:
         raise ValueError("Planned return target is not valid")
     key = raw["id"]
@@ -45,6 +45,8 @@ def target_from_mapping(mapping: Mapping[str, Any], endpoint: str) -> dict[str, 
     legacy = f"{endpoint}_mode_id"
     if field in mapping:
         target = validate_return_target(mapping[field])
+        if target["kind"] == "previous" and endpoint != "destination":
+            raise ValueError("The previous setup is only available as a return destination")
         if legacy in mapping and mapping[legacy] != target_mode_id(target):
             raise ValueError("Planned return target conflicts with its legacy mode")
         return target

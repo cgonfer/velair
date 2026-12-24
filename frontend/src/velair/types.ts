@@ -1299,7 +1299,7 @@ export type DiagnosticsSnapshot = {
   history: DiagnosticHistoryItem[];
 };
 
-export type PlannedReturnTarget = { kind: "default" } | { kind: "mode" | "profile"; id: string };
+export type PlannedReturnTarget = { kind: "default" } | { kind: "previous" } | { kind: "mode" | "profile"; id: string };
 export type PlannedReturnConfig = {
   enabled: boolean;
   occupancy_entity_ids: string[];
@@ -1317,7 +1317,7 @@ export type PlannedReturnPreparationZone = {
   preconditioning_dependency?: PreconditioningDependency | null;
   entity_id: string;
   profile_id: string | null;
-  schedule_source: "profile" | "default" | "paused";
+  schedule_source: "profile" | "default" | "paused" | "unavailable";
   preparation: "adaptive" | "arrival_only" | "none";
   state: "configured" | "pending" | "preparing" | "reached" | "suspended" | "unavailable";
   reason: string | null;

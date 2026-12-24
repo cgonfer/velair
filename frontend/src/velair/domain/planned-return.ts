@@ -15,7 +15,7 @@ export function plannedReturnTarget(target?: PlannedReturnTarget | null, modeId?
 /** Diagnostic event fields are untyped and may come from an older backend. */
 export function plannedReturnTargetValue(value: unknown): PlannedReturnTarget | undefined {
   if (!value || typeof value !== "object" || !("kind" in value)) return undefined;
-  if (value.kind === "default") return { kind: "default" };
+  if (value.kind === "default" || value.kind === "previous") return { kind: value.kind };
   if ((value.kind === "mode" || value.kind === "profile") && "id" in value && typeof value.id === "string" && value.id) {
     return { kind: value.kind, id: value.id };
   }
@@ -23,11 +23,12 @@ export function plannedReturnTargetValue(value: unknown): PlannedReturnTarget | 
 }
 
 export function plannedReturnTargetKey(target?: PlannedReturnTarget): string {
-  return target ? target.kind === "default" ? "default" : `${target.kind}:${target.id}` : "";
+  if (!target) return "";
+  return "id" in target ? `${target.kind}:${target.id}` : target.kind;
 }
 
 export function plannedReturnTargetFromKey(value: string): PlannedReturnTarget {
-  if (value === "default") return { kind: "default" };
+  if (value === "default" || value === "previous") return { kind: value };
   const separator = value.indexOf(":");
   const kind = value.slice(0, separator);
   if ((kind !== "mode" && kind !== "profile") || !value.slice(separator + 1)) throw new Error("Invalid return selection");
@@ -41,6 +42,7 @@ export function plannedReturnTargetPresentation(
 ): { label: string; icon: string } {
   if (!target) return { label: "", icon: "mdi:calendar-clock-outline" };
   if (target.kind === "default") return { label: t("modeDefault"), icon: "mdi:calendar-clock-outline" };
+  if (target.kind === "previous") return { label: t("plannedReturnPreviousSetup"), icon: "mdi:history" };
   const item = target.kind === "mode" ? data?.modes?.find(mode => mode.key === target.id)
     : data?.profiles?.find(profile => profile.key === target.id);
   return {

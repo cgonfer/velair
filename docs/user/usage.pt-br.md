@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.16 |
-| Última sincronização | 2026-12-22 |
+| Versão de referência | 1.9.3-beta.19 |
+| Última sincronização | 2026-12-24 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -850,6 +850,8 @@ A linha do tempo é uma representação visual de 24 horas do dia selecionado.
 
 Para ausências detectadas por ocupação com chegadas semanais ou pontuais pré-configuradas, consulte [Retorno planejado](planned-return.pt-br.md). Configure a rotina na aba Retorno planejado e use seu estado em tempo real para consultar fontes individuais e alterar chegadas pontuais sem editar a semana salva. **Planejar retorno** pode aguardar a saída confirmada com um horário pontual mesmo quando a rotina semanal automática está desativada. Sem fontes de ocupação salvas, o início explícito aplica imediatamente a configuração de ausência; a preparação normal e a chegada salva continuam funcionando.
 
+Escolha [Restaurar configuração anterior](planned-return.pt-br.md#restore-previous-setup) como destino do retorno para preparar os cômodos com base nas programações em uso antes da saída, incluindo as exceções por cômodo. A opção **Padrão** desativa os Perfis ativos e usa a programação padrão de cada cômodo. Nos dois casos, as pausas e os reforços temporizados nos cômodos mantêm os horários de término originais.
+
 O pré-condicionamento permite que o Velair comece a aplicar uma temperatura de conforto programada antes do horário visível do bloco para um termostato gerenciado.
 
 Quando ativado para um termostato na aba Pré-condicionamento, o horário do bloco representa o momento em que se deseja atingir o conforto. O Velair pode aplicar a temperatura-alvo antes, usando sua previsão adaptativa, mantendo o horário-alvo original visível nos próximos eventos.
@@ -1098,9 +1100,9 @@ O arquivo pode conter:
 
 As exportações portáteis preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração compartilhada dos grupos de cômodo. As configurações de zona também preservam programações opcionais de sensores do Room Assist, o nível de frenagem selecionado, a quantidade de passos da frenagem Alta por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como seções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizado. Importações validam a configuração combinada, incluindo consumidores existentes de recursos compartilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do arquivo permanecem. Os ajustes de zona também preservam o Desligamento do equipamento e seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis.
 
-As exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte de demanda configurada
+As exportações que incluem o Retorno planejado com **Restaurar configuração anterior** usam o modelo 36 e exigem um importador compatível com esse destino. As demais exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte de demanda configurada
 para um fornecimento compartilhado ou termostato. Esses arquivos exigem o Velair
-1.9.3-beta.11 ou uma versão posterior compatível. As exportações sem nenhuma dessas duas configurações usam o modelo 33, que o Velair 1.9.3-beta.9 e versões posteriores
+1.9.3-beta.11 ou uma versão posterior compatível. As exportações sem nenhuma dessas configurações usam o modelo 33, que o Velair 1.9.3-beta.9 e versões posteriores
 compatíveis podem importar. Importações antigas compatíveis usam histerese quando
 nenhuma fonte de demanda está configurada. Quando faltam os ajustes de
 **Desligamento do equipamento**, a opção permanece desabilitada e os dois tempos

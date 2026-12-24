@@ -8,8 +8,8 @@ Traductions: [Original en anglais](shared-climate-supply.md) · [Español](share
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.15 |
-| Dernière synchronisation | 2026-12-21 |
+| Version de référence | 1.9.3-beta.19 |
+| Dernière synchronisation | 2026-12-24 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -161,7 +161,7 @@ Un arrêt manuel plus récent prime sur un enregistrement ou une reprise déjà 
 
 Un interrupteur indisponible ou une commande échouée apparaît dans l’alimentation. Les tentatives de transmission sont limitées et ne se répètent pas à chaque mise à jour d’un capteur. L’acceptation d’une commande par Home Assistant ne prouve pas le fonctionnement physique de l’équipement.
 
-Les alimentations importées sont désactivées et suspendues. Vérifiez la sortie, les pièces et les sources de demande, activez l’alimentation, enregistrez puis reprenez explicitement la commande automatique lorsque cela convient. Les sauvegardes qui incluent des sources de demande configurées utilisent le modèle portable 34 ou le modèle 35 si elles incluent aussi une zone dont le pas de température est aligné sur **Zéro**.
+Les alimentations importées sont désactivées et suspendues. Vérifiez la sortie, les pièces et les sources de demande, activez l’alimentation, enregistrez puis reprenez explicitement la commande automatique lorsque cela convient. Les sauvegardes qui incluent des sources de demande configurées nécessitent au minimum le modèle portable 34. L’alignement du pas de température sur **Zéro** nécessite le modèle 35 et la destination **Rétablir la configuration précédente** nécessite le modèle 36. Les [sections exportées](usage.fr.md#portability) déterminent le modèle utilisé par Velair.
 
 <a id="supply-correction-notices"></a>
 ## Avis de correction de l’alimentation

@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](planned-return.md) · [Español](planned-return.
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.10 |
-| Laatst gesynchroniseerd | 2026-12-12 |
+| Referentieversie | 1.9.3-beta.19 |
+| Laatst gesynchroniseerd | 2026-12-24 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -18,9 +18,9 @@ Vertalingen: [Engels origineel](planned-return.md) · [Español](planned-return.
 ---
 <!-- velair-docs:end -->
 
-Geplande terugkeer bereidt je huis voor op een vaste of eenmalige aankomsttijd nadat de gekozen bezettingssignalen bevestigen dat het hele huis leeg is, of nadat je expliciet een eenmalige terugkeer start zonder bezettingsbronnen of met **Afwezigheidsconfiguratie nu toepassen** geselecteerd. Je stelt dit in Velair in; voor een vaste wekelijkse routine is geen extra blueprint of dagelijkse actie nodig. De automatische routine is standaard uitgeschakeld en werkt lokaal in Home Assistant. Eenmalige terugkeer vereist opgeslagen afwezigheids- en terugkeerconfiguraties en werkende automatische planning; bezettingsbronnen zijn optioneel voor expliciete starts. De wekelijkse routine vereist minimaal één bezettingsbron.
+Kies welke configuratie Velair tijdens je afwezigheid toepast en welke het voor je terugkeer voorbereidt. Kies **Vorige configuratie herstellen** om bij terugkeer weer de Modus, Profielen en kameruitzonderingen van vóór vertrek te gebruiken. Kies **Standaard** als je wilt dat elke kamer haar Standaardschema volgt. Bestaande routines behouden hun opgeslagen keuzes.
 
-De door Terugkeer naar huis vastgelegde vorige configuratie bevat de basisselectie van modus/profielen en alle zone-uitzonderingen. Bevestigd vertrek selecteert de afwezigheidsbasis en wist uitzonderingen; voltooide aankomst selecteert de bestemmingsbasis. **Annuleren** van een bevestigde periode herstelt de volledige vastgelegde selectie, inclusief uitzonderingen als de verwijzingen geldig blijven. Een externe profiel-/modusselectie annuleert daarentegen de geplande terugkeer en past de gevraagde selectie toe zonder de eerdere configuratie te herstellen. Zie [basis en zone-uitzonderingen](climate-profiles.nl.md#a-base-with-independent-zone-exceptions).
+Geplande terugkeer bereidt je huis voor op een vaste of eenmalige aankomsttijd nadat de gekozen bezettingssignalen bevestigen dat het hele huis leeg is, of nadat je expliciet een eenmalige terugkeer start zonder bezettingsbronnen of met **Afwezigheidsconfiguratie nu toepassen** geselecteerd. Je stelt dit in Velair in; voor een vaste wekelijkse routine is geen extra blueprint of dagelijkse actie nodig. De automatische routine is standaard uitgeschakeld en werkt lokaal in Home Assistant. Eenmalige terugkeer vereist opgeslagen afwezigheids- en terugkeerconfiguraties en werkende automatische planning; bezettingsbronnen zijn optioneel voor expliciete starts. De wekelijkse routine vereist minimaal één bezettingsbron.
 
 <a id="setup"></a>
 ## Instellen
@@ -31,13 +31,20 @@ Zonder aanwezigheidsbronnen past starten van een eenmalige terugkeer de afwezigh
 
 Bestemmingsblokken met **Alleen temperatuur** behouden externe controle over de HVAC-modus. Geplande terugkeer schakelt een uitgeschakeld klimaatapparaat niet in om zo’n blok voor te bereiden; gereedheid bij aankomst kan niet worden beloofd zolang het uitstaat. Kies expliciet **Verwarmen** of **Koelen** als de voorbereiding de apparatuur moet starten. Ook de bestemming bij aankomst selecteren respecteert het blokbeleid.
 
-Beide kiezers onder **Afwezigheid en terugkeer** bieden **Standaard**, opgeslagen **Modi** en opgeslagen **Profielen**. Elke keuze is onafhankelijk: gebruik bijvoorbeeld een Afwezig-profiel en een Thuis-modus, of twee Profielen zonder Modi te maken. Het type blijft naast de gekozen naam zichtbaar, zodat een Modus en een Profiel dezelfde naam kunnen hebben.
+Beide kiezers onder **Afwezigheid en terugkeer** bieden **Standaard**, opgeslagen **Modi** en opgeslagen **Profielen**. Alleen **Deze configuratie gereed hebben bij terugkeer** biedt ook **Vorige configuratie herstellen**.
 
-Een rechtstreeks gekozen Profiel wordt de volledige basisselectie. Het wist Profieluitzonderingen per kamer; kamers buiten dat Profiel gebruiken hun Standaardschema. Een Modus selecteert zoals voorheen zijn gekoppelde Profielen. Het zijn actuele verwijzingen: hernoemen behoudt de selectie en schemawijzigingen worden zonder blokkopieën gebruikt. Kies hier eerst een andere configuratie en sla op voordat je een genoemd Profiel of een genoemde Modus verwijdert. Annuleren van bevestigd vertrek herstelt de vastgelegde basis en kameruitzonderingen, ook als een van beide configuraties rechtstreeks een Profiel gebruikt.
+| Keuze | Wat Velair toepast |
+|---|---|
+| **Vorige configuratie herstellen** | De vastgelegde Modus of combinatie van Profielen, inclusief eventuele [kameruitzonderingen](climate-profiles.nl.md#a-base-with-independent-zone-exceptions). Velair legt de selectie voor elke reis afzonderlijk vast. |
+| **Standaard** | Heft de selectie van actieve Profielen en de kameruitzonderingen op. Opgeslagen Profielen blijven beschikbaar. Een kamer met een leeg Standaardweekschema heeft geen geplande doeltemperatuur. |
+| **Modus** | De Profielen die aan die Modus zijn gekoppeld, zonder kameruitzonderingen. |
+| **Profiel** | Alleen dat Profiel, zonder kameruitzonderingen. Andere kamers volgen hun Standaardschema. |
+
+Je kunt een Profiel voor je afwezigheid combineren met een Modus voor je terugkeer of andersom. Naast de naam staat het type. Wil je een Modus of Profiel verwijderen dat je rechtstreeks in de routine hebt gekozen, kies dan eerst een andere configuratie en sla die op.
 
 1. Maak de Profielen voor afwezigheid en terugkeer, of gebruik bestaande Modi die Profielen combineren. Beide kiezers bieden ook Standaard. Afwezigheidsprofielen kunnen klimaatapparaten uitschakelen of minder veeleisende weekschema’s gebruiken.
 2. Open het tabblad **Geplande terugkeer** en voeg bezettingssignalen toe voor bewaakte of wekelijkse vertrekmomenten. Gebruik binaire sensoren, invoerbooleans, groepen of de thuiszone van Home Assistant (`zone.home`). Neem signalen op voor iedereen die thuis kan blijven, ook gasten. Home Assistant blijft verantwoordelijk voor het volgen van personen en locaties; complexe regels kun je in een helper combineren.
-3. Kies in **Afwezigheid en terugkeer** de bevestigingstijd, afwezigheidsconfiguratie en bestemmingsconfiguratie. De standaard is tien minuten; minuten en uren zijn mogelijk. Aankomst wordt direct herkend. De bestemmingshulp legt adaptieve voorbereiding en werking zonder geldige schatting uit.
+3. Kies onder **Afwezigheid en terugkeer** hoe lang het huis leeg moet blijven en welke configuraties je wilt gebruiken voor je afwezigheid en terugkeer. De vertraging is standaard tien minuten. Je kunt minuten of uren invoeren. Velair herkent je aankomst meteen. Kies je **Standaard** voor je terugkeer, dan toont een waarschuwing met een oranje lijn de kamers met een leeg Standaardschema. Kies de naam van een kamer om het Standaardschema te openen zonder de actieve Profielen te wijzigen. Met de terugknop ga je terug naar **Afwezigheid en terugkeer**. Je wijzigingen daar blijven een concept tot je **Opslaan** kiest.
 4. Vul bij **Aankomsttijden** de gebruikelijke tijd per weekdag in. Wekelijkse aankomsten gelden voor de dag waarop het huis leeg wordt. Dagen zonder tijd gebruiken Afwezig na bevestiging en herstellen de bestemming zodra aanwezigheid wordt gedetecteerd, zonder voorbereiding vooraf. Het bestemmingsschema bij aankomst bepaalt de voorbereiding.
 5. Schakel adaptieve voorconditionering in voor zones die eerder moeten starten. Bestaande instellingen en lokale leergegevens voor verwarmen/koelen worden hergebruikt.
 6. Schakel **Wekelijkse routine** in via de statusbalk en sla op. Dit activeert automatische afwezigheidsbevestiging, de afwezigheidsconfiguratie en wekelijkse **Aankomsttijden**. Alleen tijden invullen schakelt de routine niet in. Eenmalige terugkeer blijft mogelijk met de schakelaar uit. De schakelaar bewerkt het concept; Annuleren herstelt de opgeslagen waarde. Stop concurrerende Thuis/Afwezig-automatiseringen die Modi of Profielen voor hetzelfde huishouden kiezen.
@@ -55,6 +62,28 @@ De ingestelde bronnenlijst begint ingeklapt. De samenvatting toont het totaal en
 Herkende bezette statussen zijn `on` en `home`; lege statussen zijn `off` en `not_home`. Bij de thuiszone betekent nul personen leeg en een positief aantal bezet. Eén bezet signaal maakt het huis bezet; het huis is pas leeg als alle signalen afwezigheid melden. Als geen signaal aanwezigheid meldt en één onbekend of niet beschikbaar is, is de bezetting onbekend: automatische afwezigheden kunnen niet starten. Een expliciete aanvraag **Afwezigheidsconfiguratie nu toepassen** kan Afwezig wel activeren, maar kan geen vertrek bevestigen zolang de bezetting onbekend is. Een geaccepteerde terugkeer blijft gepland. Het paneel toont het gecombineerde resultaat en elke bron.
 
 Kies signalen die werkelijk bezetting vertegenwoordigen: een uitgeschakelde bewegingssensor betekent niet noodzakelijk dat niemand thuis is.
+
+<a id="restore-previous-setup"></a>
+## Vorige configuratie herstellen
+
+Stel dat je het Profiel **Vacances** gebruikt. Kies voor je afwezigheid de Modus **Absent** en voor je terugkeer om 21:00 uur **Vorige configuratie herstellen**.
+
+1. Bij vertrek activeert Velair **Absent**. Vóór vertrek stond de woonkamer op 18 °C. Om 21:00 uur vraagt **Vacances** daar om 21 °C.
+2. Staat adaptieve voorconditionering aan en is de geschatte opwarmtijd 45 minuten, dan begint de verwarming in de woonkamer om 20:15 uur. Een kamer die 20 minuten nodig heeft om af te koelen, begint om 20:40 uur met koelen. Elke kamer heeft een eigen doeltemperatuur en schatting.
+3. Om 21:00 uur activeert Velair **Vacances** en alle vastgelegde kameruitzonderingen opnieuw. Had een kamer een eigen Profiel of was voor die kamer uitdrukkelijk **Standaard** gekozen, dan bepaalde die keuze ook de doeltemperatuur voor de voorbereiding.
+
+Velair onthoudt welke schema’s van toepassing zijn en leest de actuele blokken voor het tijdstip van aankomst. Een andere doeltemperatuur of aankomsttijd kan de voorbereiding dus veranderen. Was **Standaard** actief bij vertrek, dan keer je terug naar **Standaard**. Onder [herstelbeperkingen](#restoration-limits) lees je wanneer Velair de selectie vastlegt en wat er gebeurt als een Profiel niet meer beschikbaar is.
+
+<a id="timed-pauses-and-boosts"></a>
+### Pauzes en tijdelijke aanpassingen met een eindtijd
+
+Een **pauze** of **tijdelijke aanpassing** voor een kamer behoudt tijdens je afwezigheid de oorspronkelijke eindtijd, ongeacht de gekozen terugkeerconfiguratie. Ze heeft voorrang in die kamer zonder andere kamers te vertragen. Een tijdelijke aanpassing kan na je vertrek dus blijven verwarmen of koelen.
+
+- Eindigt ze terwijl je weg bent, dan kan de kamer het afwezigheidsschema volgen of de voorbereiding starten als het daar tijd voor is. Andere actieve redenen voor een pauze blijven gelden.
+- Is ze bij aankomst nog actief, dan selecteert Velair de terugkeerconfiguratie op tijd. De pauze of aanpassing in die kamer blijft gelden tot de eindtijd.
+- Een verlopen aanpassing begint niet opnieuw wanneer Velair de vorige configuratie herstelt. Een pauze van 10:00 tot 14:00 uur eindigt nog steeds om 14:00 uur als je om 11:00 uur vertrekt en om 21:00 uur terugkeert.
+
+Geldt er bij het einde van een tijdelijke aanpassing geen geplande doeltemperatuur, dan kan Velair [de thermostaatstatus van vóór de aanpassing herstellen](usage.nl.md#boost). Dit staat los van de vastgelegde Profielselectie. De hele planner pauzeren heeft een ander effect dan één kamer pauzeren. Geplande terugkeer werkt alleen als de automatische planning actief is.
 
 <a id="room-preparation"></a>
 ## Kamervoorbereiding
@@ -247,7 +276,9 @@ De actie `velair.cancel_planned_return` annuleert een wachtende of actieve beves
 
 Bij een eenmalige terugkeer legt Velair de selectie vast wanneer je **Terugkeer plannen** kiest. Bij de wekelijkse routine gebeurt dit bij afwezigheidsbevestiging, direct vóór het toepassen van de afwezigheidsconfiguratie.
 
-De eerdere selectie blijft behouden bij aankomstwijzigingen en Home Assistant-herstarts. Het herstel betreft profielkeuze, geen historische temperaturen of apparaatstatussen; de herstelde profielen gebruiken hun actuele schema's en bestaande voorrangsregels voor tijdelijke aanpassingen. Als de vorige modus is verwijderd of gewijzigd, kunnen de oorspronkelijke profielen als handmatige selectie worden hersteld. Als een opgeslagen profiel ontbreekt, ongeldig is of botst met een ander opgeslagen profiel, slaagt annuleren nog steeds maar blijft de huidige selectie behouden en wordt gemeld dat herstel niet beschikbaar was. Perioden van vóór deze herstelmetadata behouden de huidige selectie, omdat Velair hun eerdere selectie niet kan afleiden.
+De vastgelegde selectie blijft behouden als je de aankomsttijd wijzigt of Home Assistant opnieuw start. Velair gebruikt die selectie bij aankomst voor **Vorige configuratie herstellen** en na bevestigd vertrek voor **Annuleren**, ongeacht de gekozen bestemming. De melding van een voltooide terugkeer sluiten verandert de selectie niet.
+
+Is de Modus verwijderd of zijn er nu andere Profielen aan gekoppeld, dan kan Velair de oorspronkelijke geldige Profielen nog als handmatige selectie herstellen. Als een vereist Profiel of een kameruitzondering ontbreekt, ongeldig is of botst met een andere selectie, kan Velair de configuratie niet voorbereiden of herstellen. Velair meldt het probleem en behoudt de huidige selectie. Het schakelt nooit stilzwijgend over op **Standaard**. Kies een geldige Modus of een geldig Profiel om de regeling over te nemen. Je kunt de terugkeer nog steeds annuleren. Voor oudere perioden zonder vastgelegde selectie is herstel niet mogelijk.
 
 Bij herstart worden wachtende eenmalige aankondigingen en bevestigde afwezigheden hersteld in plaats van opnieuw gestart. Onbevestigde afwezigheid begint de bevestigingsvertraging opnieuw. Een sensor die bezetting meldt, handelt de vorige afwezigheid af, ook als aankomst plaatsvond terwijl Home Assistant offline was. Direct handmatig Afwezig behoudt bij herstart de blokkering voor terugkeer door aanwezigheid: een onafgeronde bevestiging begint opnieuw met de volledige wachttijd en aanvankelijke aanwezigheid telt niet als terugkeer. Een voltooide bevestiging blijft voltooid. De geplande aankomst blijft in beide gevallen leidend.
 
@@ -259,7 +290,7 @@ Bij herstart worden wachtende eenmalige aankondigingen en bevestigde afwezighede
 - Zonder ingeschakelde voorconditionering, temperatuurmeting of temperatuurdoel verandert de bestemming nog steeds bij aankomst, maar die zone bereidt niet eerder voor.
 - Overgangen die extern uitgevoerde zones raken, worden vóór wijziging van de actieve configuratie geweigerd; Velair neemt hun lokale besturing niet van de regelaar over.
 - De bestaande algemene thuis-/afwezigheidsblueprint verandert niet en blijft nuttig voor andere installaties en acties.
-- Overdraagbare back-ups bevatten de routineconfiguratie, geen bezettingsperioden of timers. Geïmporteerde routines blijven uitgeschakeld totdat je ze expliciet inschakelt.
+- Overdraagbare back-ups bevatten de configuratie van de routine. Een back-up met **Vorige configuratie herstellen** vereist overdraagbaar model 36. De voor de reis vastgelegde selectie, de bezettingsperiode en de timers worden niet meegenomen. Geïmporteerde routines blijven uitgeschakeld tot je ze uitdrukkelijk inschakelt.
 
 Zie [Klimaatprofielen](climate-profiles.nl.md), [Adaptieve voorconditionering](adaptive-preconditioning.nl.md) en [Handmatige aanpassing](manual-control.nl.md) voor de onderliggende bediening.
 

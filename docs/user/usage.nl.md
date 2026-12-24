@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.16 |
-| Laatst gesynchroniseerd | 2026-12-22 |
+| Referentieversie | 1.9.3-beta.19 |
+| Laatst gesynchroniseerd | 2026-12-24 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -739,6 +739,8 @@ De tijdlijn toont de gekozen dag over 24 uur.
 
 Zie [Geplande terugkeer](planned-return.nl.md) voor aanwezigheidsgestuurde afwezigheid met wekelijkse of eenmalige aankomst. Stel de routine in op het tabblad Geplande terugkeer; gebruik actuele status voor bronnen en eenmalige aankomstwijzigingen zonder de week aan te passen. **Terugkeer plannen** kan met een eenmalige tijd op bevestigd vertrek wachten terwijl de wekelijkse routine uitstaat. Zonder opgeslagen bronnen activeert expliciet starten Afwezig meteen; normale voorbereiding en aankomst blijven werken.
 
+Kies [Vorige configuratie herstellen](planned-return.nl.md#restore-previous-setup) voor je terugkeer om de schema’s van vóór vertrek voor te bereiden, inclusief kameruitzonderingen. **Standaard** heft de selectie van actieve Profielen op en gebruikt het Standaardschema van elke kamer. Kamerpauzes en tijdelijke aanpassingen met een eindtijd behouden in beide gevallen hun oorspronkelijke eindtijd.
+
 Voorconditionering laat Velair een gepland comfortdoel voor één zone vóór de zichtbare bloktijd starten. Met deze functie ingeschakeld betekent de bloktijd het gewenste comforttijdstip. Velair kan eerder starten met een adaptieve voorspelling en houdt de oorspronkelijke tijd zichtbaar bij komende gebeurtenissen. Herberekent het terwijl het al binnen de voorbereidingsperiode zit, dan wordt het doel onmiddellijk toegepast als verwarmen of koelen nog nodig is.
 
 Voorconditionering toont zones in de volgorde uit Instellingen. Per zone kun je:
@@ -920,7 +922,7 @@ Instellingen kan een JSON-bestand met versie exporteren en importeren. Het kan t
 
 Exports behouden beide sjabloonkoppelingen, presetverwijzingen, voorconditioneringsmasterrelaties, doel- en referentiebeleid, kamergroepeigenaarschap en gedeelde configuratie. Zone-instellingen behouden ook optionele Room Assist-sensorschema’s en het gekozen afremniveau, het aantal afremstappen voor Hoog per zone en afzonderlijke minimale aanvraag-/terugnamemarges en de optionele schemadoelbegrenzing, onafhankelijk van temperatuurschema’s en profielen. Geaccepteerde masteruitvoeringsankers blijven lokaal. Schema- en profielexports nemen benodigde sjablonen en presets automatisch op als extra geselecteerde onderdelen. Bij groepsgegevens worden vereiste kamergroepen, schema's en profielen ook opgenomen, zelfs vanuit een leerexport. Imports valideren de gecombineerde configuratie inclusief bestaande gebruikers van vervangen gedeelde bronnen. Presets worden op stabiele sleutel samengevoegd: overeenkomsten vervangen, ontbrekende lokale behouden. Zone-instellingen bewaren ook Apparaat uitschakelen en de minimale aan-/uitduur, onafhankelijk van temperatuurschema’s en profielen.
 
-Exports met een zone met **Nul** als beginpunt van de temperatuurstappen gebruiken model 35. De importfunctie moet dit beginpunt ondersteunen. Oudere back-ups van zones gebruiken **Apparaatminimum**. Anders gebruiken exports model 34 als ze een ingestelde vraagbron voor een gedeelde toevoer of thermostaat bevatten. Voor die bestanden is Velair 1.9.3-beta.11 of een compatibele latere versie nodig. Exports zonder deze beide instellingen gebruiken model 33, dat Velair 1.9.3-beta.9 en compatibele latere versies kunnen importeren. Oudere ondersteunde imports gebruiken hysterese als geen vraagbron is ingesteld. Als de instellingen voor Apparaat uitschakelen ontbreken, blijft die functie uit en staan beide minimumtijden op nul. Bewaar bij een mogelijke downgrade een export van je vorige versie. Zie [het back-upvoorbeeld](linked-schedule-examples.nl.md#back-up-the-whole-setup).
+Exports met **Vorige configuratie herstellen** voor Geplande terugkeer gebruiken model 36 en vereisen een importfunctie die deze bestemming ondersteunt. Andere exports met een zone met **Nul** als beginpunt van de temperatuurstappen gebruiken model 35. De importfunctie moet dit beginpunt ondersteunen. Oudere back-ups van zones gebruiken **Apparaatminimum**. Anders gebruiken exports model 34 als ze een ingestelde vraagbron voor een gedeelde toevoer of thermostaat bevatten. Voor die bestanden is Velair 1.9.3-beta.11 of een compatibele latere versie nodig. Exports zonder een van deze instellingen gebruiken model 33, dat Velair 1.9.3-beta.9 en compatibele latere versies kunnen importeren. Oudere ondersteunde imports gebruiken hysterese als geen vraagbron is ingesteld. Als de instellingen voor Apparaat uitschakelen ontbreken, blijft die functie uit en staan beide minimumtijden op nul. Bewaar bij een mogelijke downgrade een export van je vorige versie. Zie [het back-upvoorbeeld](linked-schedule-examples.nl.md#back-up-the-whole-setup).
 
 Bij import kies je te overschrijven secties. Import vervangt gekozen gegevens; exporteer eerst voor een herstelpunt. Profiel- en modusdefinities zijn overdraagbaar, de actieve selectie niet. Velair behoudt actieve profiel-ID's die nog bestaan en keert pas naar standaard terug als geen meer overblijven.
 

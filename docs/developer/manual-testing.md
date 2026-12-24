@@ -1978,6 +1978,24 @@ Desktop retains full state labels and its original summary width.
     repeated wall times choose the earliest future occurrence consistently in
     panel and service. Verify preparation crossing the clock change measures lead
     in elapsed minutes for heating, cooling and ranges, preserving overrides.
+16. Choose **Restore previous setup** for arrival. Confirm Away never offers
+    it and rejects `{ kind: "previous" }` via the API. Check the help for
+    **Default**, including an enabled local room with an empty Default week.
+    Existing Default, Mode and Profile destinations must keep their behavior.
+17. Start from a Mode combining two Profiles. Assign a room another Profile
+    and explicitly set a second room to Default. Use different blocks at
+    departure and arrival. Test both a one-off trip without sensors and a
+    weekly trip. During absence, change the arrival and restart. Confirm
+    preparation uses the edited arrival's heating and cooling targets and
+    arrival restores the original Mode, Profiles and both room exceptions.
+18. Repeat with a timed room pause and a Boost. Let each expire during one
+    trip and after arrival on another. Verify the original deadlines, room
+    priority and that expired overrides stay expired. Remove a required
+    Profile while away and check for a visible error without a Default switch.
+19. Export this routine and round-trip portable model v36. Check the imported
+    routine is disabled, with the destination choice but no previous trip or
+    saved selection. Exclude the routine or select another destination and
+    verify the applicable model stays at 33, 34 or 35.
 
 Prefer a non-critical test climate. Do not use real heating or cooling hardware when an unexpected target change would waste energy or create discomfort.
 

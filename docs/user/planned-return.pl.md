@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](planned-return.md) · [Español](
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.10 |
-| Ostatnia synchronizacja | 2026-12-12 |
+| Wersja odniesienia | 1.9.3-beta.19 |
+| Ostatnia synchronizacja | 2026-12-24 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -18,9 +18,9 @@ Tłumaczenia: [Oryginał w języku angielskim](planned-return.md) · [Español](
 ---
 <!-- velair-docs:end -->
 
-Planowany powrót przygotowuje dom na regularną lub jednorazową godzinę przyjazdu po potwierdzeniu pustego domu przez wybrane źródła obecności albo po jawnym jednorazowym uruchomieniu bez źródeł obecności lub z zaznaczonym **Zastosuj konfigurację nieobecności teraz**. Konfigurujesz go w Velair; stabilna cotygodniowa rutyna nie wymaga dodatkowego blueprintu ani codziennego działania. Automatyczna rutyna jest domyślnie wyłączona i działa lokalnie w Home Assistant. Jednorazowe powroty wymagają zapisanych konfiguracji nieobecności/powrotu i sprawnego automatycznego harmonogramu; źródła obecności są opcjonalne przy jawnym rozpoczęciu. Rutyna cotygodniowa wymaga co najmniej jednego źródła.
+Wybierz, jaką konfigurację Velair ma stosować podczas nieobecności i jaką przygotować na powrót. Aby po powrocie korzystać z Trybu, Profili i wyjątków dla pomieszczeń sprzed wyjścia, wybierz **Przywróć poprzednią konfigurację**. Jeśli każde pomieszczenie ma korzystać z własnego harmonogramu domyślnego, wybierz **Domyślne**. Istniejące rutyny zachowują zapisane ustawienia.
 
-Poprzednia konfiguracja zapisywana przez powrót do domu obejmuje bazowy wybór Trybu/Profili i wszystkie wyjątki stref. Potwierdzone wyjście wybiera bazę nieobecności i czyści wyjątki; zakończony przyjazd wybiera bazę docelową. Anulowanie potwierdzonego epizodu jego działaniem Anuluj przywraca cały zapisany wybór wraz z wyjątkami, jeśli odwołania są nadal prawidłowe. Zewnętrzny wybór Profilu/Trybu anuluje powrót i stosuje żądany wybór, bez odtwarzania poprzedniej konfiguracji. Zobacz [bazę i wyjątki stref](climate-profiles.pl.md#a-base-with-independent-zone-exceptions).
+Planowany powrót przygotowuje dom na regularną lub jednorazową godzinę przyjazdu po potwierdzeniu pustego domu przez wybrane źródła obecności albo po jawnym jednorazowym uruchomieniu bez źródeł obecności lub z zaznaczonym **Zastosuj konfigurację nieobecności teraz**. Konfigurujesz go w Velair; stabilna cotygodniowa rutyna nie wymaga dodatkowego blueprintu ani codziennego działania. Automatyczna rutyna jest domyślnie wyłączona i działa lokalnie w Home Assistant. Jednorazowe powroty wymagają zapisanych konfiguracji nieobecności/powrotu i sprawnego automatycznego harmonogramu; źródła obecności są opcjonalne przy jawnym rozpoczęciu. Rutyna cotygodniowa wymaga co najmniej jednego źródła.
 
 <a id="setup"></a>
 ## Konfiguracja
@@ -29,13 +29,20 @@ Poprzednia konfiguracja zapisywana przez powrót do domu obejmuje bazowy wybór 
 
 Docelowe bloki **Tylko temperatura** zachowują zewnętrzną kontrolę HVAC: powrót nie włącza wyłączonego termostatu dla ich przygotowania, więc nie można obiecać gotowości przy przyjeździe. Użyj jawnego **Ogrzewanie** lub **Chłodzenie**, jeśli przygotowanie ma włączyć urządzenie. Zastosowanie celu przy przyjeździe nadal respektuje politykę bloku.
 
-Oba selektory **Nieobecność i powrót** oferują **Domyślne**, zapisane **Tryby** i zapisane **Profile**. Każdy jest niezależny: możesz użyć Profilu nieobecności i Trybu obecności albo dwóch Profili bez tworzenia Trybów. Typ pozostaje widoczny przy wybranej nazwie, więc Tryb i Profil mogą mieć tę samą nazwę.
+W obu polach w sekcji **Nieobecność i powrót** możesz wybrać **Domyślne**, zapisane **Tryby** i zapisane **Profile**. Tylko w polu **Przygotuj tę konfigurację na powrót** jest też dostępna opcja **Przywróć poprzednią konfigurację**.
 
-Bezpośrednio wybrany Profil staje się pełnym wyborem bazy. Usuwa wyjątki Profili dla poszczególnych pomieszczeń, a pomieszczenia poza nim wykonują harmonogramy domyślne. Tryb nadal wybiera przypisane Profile. Są to aktualne odniesienia: zmiana nazwy zachowuje wybór, a zmiany harmonogramów działają bez kopiowania bloków. Aby usunąć wskazany Tryb lub Profil, najpierw wybierz tutaj inną konfigurację i zapisz. Anulowanie potwierdzonego wyjścia przywraca zapisaną bazę i wyjątki pomieszczeń, także gdy po którejś stronie wybrano Profil bezpośrednio.
+| Wybór | Co stosuje Velair |
+|---|---|
+| **Przywróć poprzednią konfigurację** | Zapisany Tryb lub zestaw Profili wraz z [wyjątkami dla pomieszczeń](climate-profiles.pl.md#a-base-with-independent-zone-exceptions). Velair zapisuje wybór osobno dla każdego wyjazdu. |
+| **Domyślne** | Wyłącza aktywne Profile i usuwa wyjątki dla pomieszczeń. Zapisane Profile pozostają dostępne. Pomieszczenie z pustym domyślnym harmonogramem tygodniowym nie ma zaplanowanej temperatury docelowej. |
+| **Tryb** | Profile przypisane do tego Trybu bez wyjątków dla pomieszczeń. |
+| **Profil** | Tylko ten Profil bez wyjątków dla pomieszczeń. Pozostałe pomieszczenia korzystają ze swoich harmonogramów domyślnych. |
+
+Możesz wybrać Profil na czas nieobecności i Tryb na powrót lub odwrotnie. Obok nazwy widać typ. Aby usunąć Tryb lub Profil wybrany bezpośrednio w rutynie, najpierw wybierz i zapisz inną konfigurację.
 
 1. Utwórz Profile używane podczas nieobecności i po powrocie albo użyj istniejących Trybów łączących Profile. Oba selektory oferują też Domyślne. Profile nieobecności mogą wyłączać urządzenia lub korzystać z mniej wymagających harmonogramów tygodniowych.
 2. Otwórz kartę **Planowany powrót** i dodaj źródła obecności dla monitorowanych lub cotygodniowych wyjść. Używaj czujników binarnych, pomocników logicznych input boolean, grup lub strefy domu (`zone.home`). Uwzględnij każdego, kto może pozostać w domu, także gości. Home Assistant odpowiada za śledzenie osób i lokalizacji; złożone reguły nadal można połączyć w pomocniku.
-3. W **Nieobecność i powrót** wybierz czas pustego domu, konfigurację nieobecności i konfigurację docelową. Domyślne opóźnienie wynosi dziesięć minut; pole przyjmuje minuty lub godziny. Przybycie jest rozpoznawane natychmiast. Pomoc celu wyjaśnia przygotowanie adaptacyjne i działanie przy przyjeździe bez prawidłowego szacunku.
+3. W sekcji **Nieobecność i powrót** określ, jak długo dom musi pozostawać pusty, i wybierz konfiguracje na czas nieobecności i na powrót. Domyślne opóźnienie wynosi dziesięć minut. Możesz podać czas w minutach lub godzinach. Velair wykrywa powrót od razu. Jeśli na powrót wybierzesz **Domyślne**, ostrzeżenie z bursztynową linią wyświetli listę pomieszczeń z pustym harmonogramem domyślnym. Wybierz nazwę pomieszczenia, aby otworzyć jego harmonogram domyślny bez zmiany aktywnych Profili. Przyciskiem powrotu wrócisz do sekcji **Nieobecność i powrót**. Zmiany w tej sekcji pozostaną wersją roboczą, dopóki nie wybierzesz **Zapisz**.
 4. W **Godziny przybycia** wpisz godzinę dla właściwych dni. Tygodniowy przyjazd dotyczy dnia opróżnienia domu. Dzień bez godziny stosuje nieobecność po potwierdzeniu i przywraca cel po wykryciu obecności, bez wcześniejszego przygotowania. Velair przygotowuje strefy według harmonogramu celu w chwili przyjazdu.
 5. Włącz adaptacyjne przygotowanie temperatury dla stref rozpoczynających wcześniej. Wykorzystuje istniejące ustawienia i lokalne uczenie ogrzewania/chłodzenia.
 6. Włącz **Rutynę tygodniową** na pasku stanu i zapisz, aby aktywować automatyczne potwierdzanie, wybór nieobecności i godziny tygodniowe. Samo wpisanie godzin nie włącza rutyny; jednorazowe powroty działają również przy wyłączonej. Przełącznik edytuje szkic, anulowanie przywraca zapis. Zatrzymaj konkurencyjną automatykę obecności wybierającą Tryby lub Profile tego domu.
@@ -49,6 +56,28 @@ Formularz grupuje źródła, opóźnienie i oba selektory konfiguracji w **Nieob
 Rozpoznawane stany obecności to `on` i `home`, a nieobecności — `off` i `not_home`. Dla strefy domu zero osób oznacza pusty dom, dodatnia liczba obecność. Dowolny sygnał obecności oznacza zajęty dom; tylko wszystkie sygnały nieobecności dają pusty dom. Bez obecności i z co najmniej jednym nieznanym/niedostępnym źródłem obecność jest nieznana: automatyczna nieobecność nie rozpocznie się. Jawne **Zastosuj konfigurację nieobecności teraz** może zastosować Nieobecność, ale nie potwierdzi wyjścia przy nieznanej obecności. Przyjęty powrót pozostaje zaplanowany. Panel pokazuje wynik zbiorczy i każde źródło.
 
 Wybieraj źródła rzeczywistej obecności: wyłączony czujnik ruchu nie musi oznaczać pustego domu.
+
+<a id="restore-previous-setup"></a>
+## Przywróć poprzednią konfigurację
+
+Załóżmy, że korzystasz z Profilu **Vacances**. Na czas nieobecności wybierz Tryb **Absent**, a na powrót o 21:00 opcję **Przywróć poprzednią konfigurację**.
+
+1. Gdy wychodzisz, Velair włącza **Absent**. Przed wyjściem w salonie ustawiono 18 °C, ale Profil **Vacances** przewiduje 21 °C o 21:00.
+2. Jeśli adaptacyjne przygotowanie jest włączone, a szacowany czas nagrzewania wynosi 45 minut, ogrzewanie salonu rozpocznie się o 20:15. W pomieszczeniu, które wymaga 20 minut chłodzenia, chłodzenie rozpocznie się o 20:40. Każde pomieszczenie ma własną temperaturę docelową i osobny szacowany czas przygotowania.
+3. O 21:00 Velair ponownie włącza **Vacances** i zapisane wyjątki dla pomieszczeń. Jeśli pomieszczenie miało własny Profil lub wybrano dla niego wprost **Domyślne**, ten wybór określał również temperaturę docelową podczas przygotowania.
+
+Velair zapamiętuje, z których harmonogramów korzystać, i odczytuje ich aktualne bloki na godzinę powrotu. Zmiana temperatury docelowej lub godziny powrotu może więc zmienić plan przygotowania. Jeśli przed wyjściem aktywna była opcja **Domyślne**, Velair przywróci tę opcję. W sekcji [Ograniczenia przywracania](#restoration-limits) sprawdzisz, kiedy Velair zapisuje wybór i co się stanie, gdy Profil przestanie być dostępny.
+
+<a id="timed-pauses-and-boosts"></a>
+### Pauzy i wzmocnienia z określonym czasem zakończenia
+
+**Pauza** lub **Wzmocnienie** w pomieszczeniu zachowuje pierwotną godzinę zakończenia podczas nieobecności, niezależnie od konfiguracji na powrót. Ma pierwszeństwo w tym pomieszczeniu i nie opóźnia przygotowania pozostałych. Wzmocnienie może więc nadal ogrzewać lub chłodzić pomieszczenie po wyjściu domowników.
+
+- Jeśli pauza lub wzmocnienie zakończy się podczas nieobecności, pomieszczenie może przejść na harmonogram nieobecności lub rozpocząć przygotowanie, jeśli nadeszła już na nie pora. Inne aktywne przyczyny pauzy nadal obowiązują.
+- Jeśli pauza lub wzmocnienie trwa w chwili powrotu, Velair wybiera konfigurację na powrót o czasie. W tym pomieszczeniu pauza lub wzmocnienie trwa do ustalonej godziny.
+- Przywrócenie poprzedniej konfiguracji nie uruchamia ponownie zakończonych zmian. Na przykład pauza od 10:00 do 14:00 nadal kończy się o 14:00, nawet jeśli wychodzisz o 11:00 i wracasz o 21:00.
+
+Jeśli w chwili zakończenia wzmocnienia harmonogram nie określa temperatury docelowej, Velair może [przywrócić stan termostatu zapisany przed wzmocnieniem](usage.pl.md#boost). Działa to niezależnie od zapisanego wyboru Profili. Wstrzymanie całego harmonogramu różni się od pauzy w jednym pomieszczeniu. Planowany powrót wymaga aktywnego harmonogramu automatycznego.
 
 <a id="room-preparation"></a>
 ## Przygotowanie pomieszczeń
@@ -233,7 +262,9 @@ Jawny wybór anuluje też trwające przygotowanie, nawet przy już aktywnej wybr
 
 Dla jednorazowego powrotu wybór jest zapisywany przy **Zaplanuj powrót**. Dla rutyny tygodniowej przy potwierdzeniu nieobecności, tuż przed zastosowaniem konfiguracji nieobecności.
 
-Poprzedni wybór przetrwa edycję przyjazdu i restarty HA. Przywraca wybór Profili, nie dawne temperatury/stany urządzeń; Profile używają aktualnych harmonogramów i pierwszeństwa nadpisań. Jeśli dawny Tryb usunięto lub zmieniono, pierwotne Profile mogą wrócić jako wybór ręczny. Jeśli zapisany Profil jest brakujący, nieprawidłowy lub konfliktowy z innym, anulowanie działa, ale zachowuje bieżący wybór i zgłasza brak przywrócenia. Starsze epizody bez tych metadanych zachowują wybór, bo nie można odgadnąć poprzedniego.
+Zapisany wybór pozostaje dostępny po zmianie godziny powrotu i ponownym uruchomieniu Home Assistant. Velair korzysta z niego przy powrocie z opcją **Przywróć poprzednią konfigurację** oraz po wybraniu **Anuluj** po potwierdzonym wyjściu, niezależnie od ustawionego celu. Zamknięcie powiadomienia o zakończonym powrocie nie zmienia wyboru.
+
+Jeśli usunięto Tryb lub przypisano mu inne Profile, Velair nadal może przywrócić pierwotne, prawidłowe Profile jako wybór ręczny. Jeśli brakuje wymaganego Profilu lub wyjątku dla pomieszczenia, wpis jest nieprawidłowy albo koliduje z innym wyborem, Velair nie może przygotować ani przywrócić tej konfiguracji. Zgłasza problem i zachowuje bieżący wybór. Nigdy nie przełącza się na **Domyślne** bez powiadomienia. Aby przejąć sterowanie, wybierz prawidłowy Tryb lub Profil. Nadal możesz anulować powrót. W starszych epizodach bez zapisanego wyboru przywrócenie nie jest możliwe.
 
 Po restarcie oczekujące zgłoszenia i potwierdzone nieobecności są odzyskiwane, nie zaczynają od nowa. Niepotwierdzona nieobecność zaczyna opóźnienie ponownie. Jeśli czujnik zgłasza obecność, Velair uwzględnia ją przy odtwarzaniu stanu poprzedniej nieobecności, nawet gdy domownicy wrócili w czasie, gdy Home Assistant nie działał. Natychmiastowa ręczna Nieobecność zachowuje po restarcie blokadę powrotu na podstawie obecności: niedokończone potwierdzanie zaczyna cały czas oczekiwania od nowa, a początkowa obecność nie liczy się jako powrót. Ukończone potwierdzenie pozostaje ukończone. Zaplanowany przyjazd pozostaje wiążący w obu przypadkach.
 
@@ -245,7 +276,7 @@ Po restarcie oczekujące zgłoszenia i potwierdzone nieobecności są odzyskiwan
 - Jeśli adaptacyjne przygotowanie temperatury nie jest włączone, brakuje odczytu temperatury lub celu cieplnego, konfiguracja docelowa nadal jest wybierana w chwili przyjazdu, ale dana strefa nie rozpoczyna przygotowania wcześniej.
 - Zmiany dotyczące stref sterowanych przez system zewnętrzny są odrzucane przed zmianą aktywnej konfiguracji; Velair nie przejmuje lokalnego sterowania od ich kontrolera.
 - Istniejący ogólny blueprint obecności/nieobecności pozostaje niezmieniony i przydatny do innych instalacji/działań.
-- Przenośne kopie zawierają konfigurację rutyny, nie epizody lub timery. Importowana rutyna pozostaje wyłączona do jawnego włączenia.
+- Przenośne kopie zapasowe zawierają konfigurację rutyny. Kopia z opcją **Przywróć poprzednią konfigurację** wymaga przenośnego modelu 36. Kopia nie zawiera wyboru zapisanego dla danego wyjazdu, epizodu obecności ani liczników czasu. Zaimportowane rutyny pozostają wyłączone, dopóki ich nie włączysz.
 
 Podstawy sterowania opisują [Profile klimatyczne](climate-profiles.pl.md), [Adaptacyjne przygotowanie temperatury](adaptive-preconditioning.pl.md) i [Regulacja ręczna](manual-control.pl.md).
 

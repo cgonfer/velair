@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](climate-profiles.md) · [Español](climate-p
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.16 |
-| Última sincronización | 2026-12-22 |
+| Versión de referencia | 1.9.3-beta.19 |
+| Última sincronización | 2026-12-24 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -319,7 +319,9 @@ El [blueprint de selección climática estacional](blueprints/seasonal-climate-s
 <a id="planned-return"></a>
 ## Regreso a casa
 
-En **Regreso a casa > Ausencia y regreso**, ambos selectores aceptan Predeterminado, un Modo guardado o un Perfil guardado. Puedes usar Perfiles directamente sin crear Modos y combinar un Perfil en un extremo con un Modo en el otro. Un Perfil seleccionado aquí sustituye la base y borra las excepciones de habitación; las habitaciones que no cubre siguen sus horarios Predeterminados. La preparación usa el horario del destino a la hora de llegada guardada. Cancelar restaura la selección completa anterior. Los Perfiles referenciados no pueden eliminarse hasta elegir otra configuración en la rutina. Consulta [Regreso a casa](planned-return.es.md) para el comportamiento de presencia y preparación.
+En **Regreso a casa > Ausencia y regreso**, ambos selectores aceptan Predeterminado, un Modo guardado o un Perfil guardado. Puedes usar Perfiles directamente sin crear Modos y combinar un Perfil en un extremo con un Modo en el otro. Un Perfil seleccionado aquí sustituye la base y borra las excepciones de habitación; las habitaciones que no cubre siguen sus horarios Predeterminados. No puedes eliminar un Perfil seleccionado directamente en la rutina hasta que elijas otra configuración.
+
+Solo el selector de regreso ofrece [Restaurar configuración anterior](planned-return.es.md#restore-previous-setup). Velair prepara las habitaciones para la hora de llegada según los horarios vigentes de los Perfiles originales y, al regresar, restaura la selección completa, incluidas las excepciones por habitación. **Predeterminado** desactiva los Perfiles activos y elimina las excepciones. En ambos casos, cancelar durante una ausencia confirmada restaura la selección anterior.
 
 <a id="restart-and-portability"></a>
 

@@ -1760,6 +1760,12 @@ one-off time even when the automatic weekly routine is disabled. With no saved
 occupancy sources, the explicit start instead applies Away immediately; normal
 preparation and the saved arrival still run.
 
+Choose [Restore previous setup](planned-return.md#restore-previous-setup)
+as the return destination to prepare the schedules that were in use before
+departure, including room exceptions. **Default** clears the active Profiles
+and uses each room's Default schedule. Timed room pauses and Boosts keep
+their original end times in either case.
+
 Preconditioning lets Velair start a scheduled comfort target before the visible block time for one managed climate.
 
 When enabled for a climate in the Preconditioning tab, the block time represents the desired comfort time. Velair may apply the target earlier using its adaptive prediction, while keeping the original target time visible in upcoming events.
@@ -2177,11 +2183,13 @@ even when starting from a learning export. Imports validate the combined configu
 consumers of replaced shared resources. Presets merge by stable key: matching keys
 are replaced, while local presets absent from the file remain.
 
-Exports that include a zone with **Zero** alignment use model 35 and require
+Exports that include Planned Return with **Restore previous setup** use
+model 36 and require an importer that supports this destination. Other
+exports that include a zone with **Zero** alignment use model 35 and require
 an importer that supports temperature step alignment. Older zone backups
 use **Device minimum**. Otherwise, exports use model 34 when they include a configured demand source for a shared
 supply or thermostat. Those files require Velair 1.9.3-beta.11 or a compatible
-later version. Exports without either setting use model 33, which
+later version. Exports without any of these settings use model 33, which
 Velair 1.9.3-beta.9 and compatible later versions can import. Older supported
 imports use hysteresis when no demand source is configured and leave Equipment
 shutdown disabled with both minimum times at zero when those settings are absent.

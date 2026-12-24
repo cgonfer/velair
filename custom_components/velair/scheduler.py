@@ -9294,7 +9294,7 @@ class VelairScheduler:
         if not episode or not returned:
             return
         target = target_from_mapping(returned, "destination")
-        if target["kind"] == "profile":
+        if target["kind"] in ("profile", "previous"):
             return
         legacy_episode = f"{returned.get('started_at')}|{returned.get('return_at')}|{target_mode_id(target)}"
         anchors = self._data.get("preconditioning_accepted_anchors", {})
@@ -9339,9 +9339,16 @@ class VelairScheduler:
         if episode:
             target = target_from_mapping(returned, "destination")
             mode = target_key(target)
-            selected_mode = next((item for item in data.get("modes", []) if target["kind"] == "mode" and item.get("key") == target["id"]), {})
-            ids = [target["id"]] if target["kind"] == "profile" else selected_mode.get("profile_ids", [])
-            overrides = {}
+            if target["kind"] == "previous":
+                selection = returned.get("previous_selection")
+                if selection is None:
+                    return None
+                ids = selection.get("base_profile_ids", selection.get("profile_ids", []))
+                overrides = selection.get("zone_profile_overrides", {})
+            else:
+                selected_mode = next((item for item in data.get("modes", []) if target["kind"] == "mode" and item.get("key") == target["id"]), {})
+                ids = [target["id"]] if target["kind"] == "profile" else selected_mode.get("profile_ids", [])
+                overrides = {}
         profiles = {item["key"]: item for item in data.get("profiles", [])}
         profile_key = overrides.get(entity_id) if entity_id in overrides else next(
             (key for key in ids if entity_id in profiles.get(key, {}).get("zones", {})), None)

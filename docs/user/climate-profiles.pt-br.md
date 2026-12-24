@@ -8,8 +8,8 @@ Traduções: [Original em inglês](climate-profiles.md) · [Español](climate-pr
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.16 |
-| Última sincronização | 2026-12-22 |
+| Versão de referência | 1.9.3-beta.19 |
+| Última sincronização | 2026-12-24 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -318,7 +318,9 @@ O [blueprint de seleção sazonal da climatização](blueprints/seasonal-climate
 <a id="planned-return"></a>
 ## Retorno planejado
 
-Em **Retorno planejado > Ausência e retorno**, ambos os seletores aceitam Padrão, um Modo salvo ou um Perfil salvo. Você pode usar Perfis diretamente, sem criar Modos, e combinar um Perfil em uma extremidade com um Modo na outra. Um Perfil selecionado aqui substitui a base e remove exceções dos cômodos; os cômodos fora dele seguem suas programações Padrão. A preparação usa a programação do destino no horário de chegada salvo. Cancelar restaura a seleção anterior completa. Perfis referenciados não podem ser excluídos até que a rotina selecione outra configuração. Consulte [Retorno planejado](planned-return.pt-br.md) para detalhes de presença e preparação.
+Em **Retorno planejado > Ausência e retorno**, ambos os seletores aceitam Padrão, um Modo salvo ou um Perfil salvo. Você pode usar Perfis diretamente, sem criar Modos, e combinar um Perfil em uma extremidade com um Modo na outra. Um Perfil selecionado aqui substitui a base e remove exceções dos cômodos; os cômodos fora dele seguem suas programações Padrão. Para excluir um Perfil selecionado diretamente na rotina, escolha primeiro outra configuração na rotina.
+
+Só o seletor de retorno oferece também a opção [Restaurar configuração anterior](planned-return.pt-br.md#restore-previous-setup). O Velair prepara os cômodos para o horário de chegada com base nas programações atuais dos Perfis originais. No retorno, restaura a seleção completa, incluindo as exceções por cômodo. A opção **Padrão** desativa os Perfis ativos e remove as exceções. Nos dois casos, cancelar o retorno durante uma ausência confirmada restaura a seleção anterior.
 
 <a id="restart-and-portability"></a>
 ## Reinicialização e portabilidade

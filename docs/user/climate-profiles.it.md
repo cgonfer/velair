@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](climate-profiles.md) · [Español](climate-pr
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.16 |
-| Ultima sincronizzazione | 2026-12-22 |
+| Versione di riferimento | 1.9.3-beta.19 |
+| Ultima sincronizzazione | 2026-12-24 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -308,7 +308,9 @@ Il [blueprint di selezione climatica stagionale](blueprints/seasonal-climate-sel
 <a id="planned-return"></a>
 ## Ritorno programmato
 
-In **Ritorno programmato > Assenza e ritorno**, entrambi i selettori accettano Predefinito, una Modalità salvata o un Profilo salvato. Puoi usare direttamente i Profili senza creare Modalità e combinare un Profilo a un’estremità con una Modalità all’altra. Un Profilo selezionato qui sostituisce la base e cancella le eccezioni delle stanze; quelle non incluse seguono le programmazioni Predefinite. La preparazione usa la programmazione della destinazione all’ora di arrivo salvata. L’annullamento ripristina la selezione completa precedente. Non puoi eliminare i Profili referenziati finché non scegli un’altra configurazione nella routine. Vedi [Ritorno programmato](planned-return.it.md) per presenza e preparazione.
+In **Ritorno programmato > Assenza e ritorno**, entrambi i selettori accettano Predefinito, una Modalità salvata o un Profilo salvato. Puoi usare direttamente i Profili senza creare Modalità e combinare un Profilo a un’estremità con una Modalità all’altra. Un Profilo selezionato qui sostituisce la base e cancella le eccezioni delle stanze; quelle non incluse seguono le programmazioni Predefinite. Per eliminare un Profilo selezionato direttamente nella routine, scegli prima un’altra configurazione.
+
+Solo il selettore di rientro offre [Ripristina la configurazione precedente](planned-return.it.md#restore-previous-setup). Velair prepara le stanze per l’ora di arrivo secondo le programmazioni attuali dei Profili originali e ripristina al rientro l’intera selezione, comprese le eccezioni per stanza. **Predefinito** disattiva i Profili attivi e cancella le eccezioni. In entrambi i casi, l’annullamento durante un’assenza confermata ripristina la selezione precedente.
 
 <a id="restart-and-portability"></a>
 ## Riavvio e portabilità

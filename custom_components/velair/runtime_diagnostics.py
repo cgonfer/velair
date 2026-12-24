@@ -1521,8 +1521,8 @@ def _sanitized_return_target(value: Any) -> dict[str, str] | None:
     if not isinstance(value, dict):
         return None
     kind = value.get("kind")
-    if kind == "default":
-        return {"kind": "default"}
+    if kind in ("default", "previous"):
+        return {"kind": kind}
     if kind in ("mode", "profile") and isinstance(value.get("id"), str) and value["id"]:
         return {"kind": kind, "id": value["id"]}
     return None

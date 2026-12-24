@@ -23,6 +23,7 @@ def preparation_status(runtime, now, arrival, target, plans, *, prepared_profile
         return {"context": "arrival" if arrival is not None else "configuration",
                 "return_at": arrival.isoformat() if arrival else None, "target": deepcopy(target), "mode_id": mode_id,
                 "zones": [deepcopy(prepared_rows[entity]) for entity in selected if entity in prepared_rows]}
+    restore_previous = target["kind"] == "previous"
     if prepared_profiles is _UNPREPARED:
         try:
             profiles = runtime.profiles(target)
@@ -47,7 +48,10 @@ def preparation_status(runtime, now, arrival, target, plans, *, prepared_profile
                "preparation": "adaptive" if config["enabled"] else "arrival_only",
                "state": "configured", "reason": None, "start_at": None}
         result["zones"].append(row)
-        if not zone["enabled"]:
+        if profiles is None and restore_previous:
+            row["schedule_source"] = "unavailable"
+            _unavailable(row, "previous_selection_unavailable")
+        elif not zone["enabled"]:
             _unavailable(row, "zone_disabled")
         elif owner._is_external_execution(entity):
             _unavailable(row, "external_execution")

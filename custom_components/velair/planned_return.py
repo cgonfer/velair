@@ -353,6 +353,8 @@ class PlannedReturnRuntime:
             target = {"kind": "default"} if target == "default" else {"kind": "mode", "id": target}
         if target["kind"] == "default":
             return []
+        if target["kind"] == "previous":
+            return self._resolve_selection(self._previous_snapshot())[1]
         if target["kind"] == "profile":
             keys = [target["id"]]
         else:
@@ -378,14 +380,24 @@ class PlannedReturnRuntime:
             fields[f"{endpoint}_mode_id"] = target_mode_id(target)
         return fields
 
-    def validate_transition(self):
+    def validate_transition(self, *, episode=None):
+        """Validate both endpoints against the exact selection this trip will restore."""
         owner = self.scheduler
-        configurations = [owner._active_profiles(), self.profiles(target_from_mapping(self.config, "away")), self.profiles(target_from_mapping(self.config, "destination"))]
+        mapping = episode if episode is not None else self.config
+        destination = target_from_mapping(mapping, "destination")
+        previous = None
+        if destination["kind"] == "previous":
+            snapshot = episode.get("previous_selection") if episode is not None else self._previous_snapshot()
+            previous, profiles = self._resolve_selection(snapshot)
+        else:
+            profiles = self.profiles(destination)
+        configurations = [owner._active_profiles(), self.profiles(target_from_mapping(mapping, "away")), profiles]
         for entity in owner._data["zones"]:
             if owner._is_external_execution(entity):
                 effects = [owner._profile_effect_from_profiles(profiles, entity) for profiles in configurations]
                 if any(effect != effects[0] for effect in effects[1:]):
                     raise ValueError(f"Planned return requires local execution for {entity}")
+        return previous
 
     def invalidate_configuration(self):
         """Retire derived destination data after a configuration commit."""
@@ -427,7 +439,11 @@ class PlannedReturnRuntime:
         if episode.get("state") not in ("armed", "away") or arrival is None or arrival <= now:
             arrival = None
         target = target_from_mapping(episode if arrival else self.config, "destination")
-        return (revision, target_key(target), arrival), arrival, target
+        key = (revision, target_key(target), arrival)
+        if target["kind"] == "previous":
+            # A second trip may have the same endpoints and arrival time.
+            key += (input_value(self._previous_snapshot()),)
+        return key, arrival, target
 
     def control_ready(self, entity, now):
         """Fail closed if a local guard encounters unprepared Return authority."""
@@ -466,6 +482,8 @@ class PlannedReturnRuntime:
         if key == self._nominal_key:
             self._prepare_dependency_contexts()
             return
+        if target["kind"] == "previous":
+            self._projected_profiles.pop(target_key(target), None)
         episode = self.episode or {}
         if episode:
             try:
@@ -714,6 +732,7 @@ class PlannedReturnRuntime:
         for entity in self._zone_order:
             event = events.get(entity)
             row_key = (arrival, target_key(target), self._destination_profiles is not None,
+                       self._profile_effects.get(entity),
                        owner._configuration_resources.generation,
                        self._prepared_nominals.get(entity), self._zone_row_facts.get(entity),
                        self._prediction_values.get(entity), event,
@@ -1014,12 +1033,15 @@ class PlannedReturnRuntime:
             state = "confirming_absence"
         elif state == "away" and any(self.target(event.entity_id, now) for event in plans):
             state = "preparing"
-        if self.error:
-            state = "error"
         arrival = parse_instant((episode or {}).get("return_at"))
         if (episode or {}).get("state") not in ("armed", "away") or arrival is None or arrival <= now:
             arrival = None
         target = target_from_mapping(episode if arrival else self.config, "destination")
+        error = self.error
+        if target["kind"] == "previous" and self._destination_profiles is None:
+            error = error or "The previous setup is no longer available. Check the saved Profiles and room exceptions."
+        if error:
+            state = "error"
         preparation = preparation_status(self, now, arrival, target, plans,
             prepared_profiles=self._destination_profiles,
             prepared_targets=self._prepared_nominals,
@@ -1028,7 +1050,7 @@ class PlannedReturnRuntime:
         terminal = (episode or {}).get("state") in ("cancelled", "fulfilled", "skipped")
         dismissed = terminal and (episode or {}).get("dismissed") is True
         episode_active = (episode or {}).get("state") in ("armed", "away")
-        return {"awaiting_departure_confirmation": self.awaiting_departure_confirmation(), "state": state, "occupancy": self.occupancy(), "sources": self.sources(), "origin": (episode or {}).get("origin"), "can_start": self._prepared_can_start, "dismissed": dismissed, "can_dismiss": terminal and not dismissed, "episode_active": episode_active, "can_cancel": episode is not None and not dismissed, "notice": getattr(self, "notice", None), "return_at": (episode or {}).get("return_at"), "departure_at": (episode or {}).get("departure_at"), **(self.endpoint_fields(episode) if episode else {"away_target": None, "destination_target": None, "away_mode_id": None, "destination_mode_id": None}), "absence_confirm_at": self._confirmation.isoformat() if self._confirmation else None, "preparation": preparation, "zones": [{"entity_id": event.entity_id, "start_at": event.when.isoformat(), "target_when": (event.target_when or event.when).isoformat(), "preconditioning_dependency": event.preconditioning_dependency, **temperature_target_from_mapping({key: value for key, value in asdict(event).items() if value is not None}), "preparing": self.target(event.entity_id, now) is not None} for event in plans], "error": self.error}
+        return {"awaiting_departure_confirmation": self.awaiting_departure_confirmation(), "state": state, "occupancy": self.occupancy(), "sources": self.sources(), "origin": (episode or {}).get("origin"), "can_start": self._prepared_can_start, "dismissed": dismissed, "can_dismiss": terminal and not dismissed, "episode_active": episode_active, "can_cancel": episode is not None and not dismissed, "notice": getattr(self, "notice", None), "return_at": (episode or {}).get("return_at"), "departure_at": (episode or {}).get("departure_at"), **(self.endpoint_fields(episode) if episode else {"away_target": None, "destination_target": None, "away_mode_id": None, "destination_mode_id": None}), "absence_confirm_at": self._confirmation.isoformat() if self._confirmation else None, "preparation": preparation, "zones": [{"entity_id": event.entity_id, "start_at": event.when.isoformat(), "target_when": (event.target_when or event.when).isoformat(), "preconditioning_dependency": event.preconditioning_dependency, **temperature_target_from_mapping({key: value for key, value in asdict(event).items() if value is not None}), "preparing": self.target(event.entity_id, now) is not None} for event in plans], "error": error}
 
     @callback
     def refresh(self):
@@ -1176,13 +1198,18 @@ class PlannedReturnRuntime:
                 return False
             if not self.available(episode):
                 return False
-            self.validate_transition()
-            profiles = self.profiles(target)
+            selection = self.validate_transition(episode=episode)
+            if target["kind"] == "previous":
+                ids = selection["profile_ids"]
+                mode_marker = selection["mode_id"]
+                overrides = selection["zone_profile_overrides"]
+            else:
+                ids = [profile["key"] for profile in self.profiles(target)]
+                mode_marker = target["id"] if target["kind"] == "mode" else None
+                overrides = {}
             previous = deepcopy(owner._data)
             if episode is not None:
                 owner._data["planned_return_episode"] = episode
-            mode_marker = target["id"] if target["kind"] == "mode" else None
-            ids = [profile["key"] for profile in profiles]
             committed = False
             self._persistence_depth += 1
 
@@ -1202,12 +1229,16 @@ class PlannedReturnRuntime:
                         self._emit("fulfilled")
 
             try:
-                if ids == owner.active_profile_ids and mode_marker == owner.active_mode_id and not owner.profile_selection["zone_profile_overrides"]:
+                current = owner.profile_selection
+                if (ids == current["base_profile_ids"] and mode_marker == current["base_mode_id"]
+                        and overrides == current["zone_profile_overrides"]):
                     with getattr(owner, "_projection_save_scope", nullcontext)():
                         await owner._async_save_data()
                     persisted()
                 else:
-                    await owner._async_activate_profiles_locked(ids, source="planned_return", mode_id=mode_marker, rollback_data=previous, on_persisted=persisted)
+                    await owner._async_activate_profiles_locked(
+                        ids, source="planned_return", mode_id=mode_marker,
+                        zone_profile_overrides=overrides, rollback_data=previous, on_persisted=persisted)
             except BaseException:
                 if not committed:
                     self._persistence_depth -= 1
@@ -1402,10 +1433,12 @@ class PlannedReturnRuntime:
         updated["state"] = "fulfilled"
         updated.pop("awaiting_departure_confirmation", None)
         owner = self.scheduler
-        destination = self.profiles(target_from_mapping(episode, "destination"))
+        target = target_from_mapping(episode, "destination")
+        destination = (self._resolve_selection(episode.get("previous_selection"))[1]
+                       if target["kind"] == "previous" else self.profiles(target))
         unchanged = {entity for entity in episode.get("preparing_entities", []) if owner._profile_effect_from_profiles(owner._active_profiles(), entity) == owner._profile_effect_from_profiles(destination, entity)}
         await owner._async_expire_preconditioning_sessions(dt_util.now())
-        if not await self._select(target_from_mapping(episode, "destination"), episode=updated):
+        if not await self._select(target, episode=updated):
             return False
         for entity in tuple(self._preparation_failures):
             self._clear_preparation_failure(entity)
@@ -1589,10 +1622,17 @@ class PlannedReturnRuntime:
         """Retain the exact selection, independently of future Mode edits."""
         return self.scheduler.profile_selection
 
-    def _restorable_selection(self, episode):
-        selection = episode.get("previous_selection")
-        if episode["state"] != "away" or selection is None:
-            return None
+    def _previous_snapshot(self):
+        """Preview today's selection only when no trip owns a saved selection."""
+        episode = self.episode or {}
+        if episode.get("state") in ("armed", "away"):
+            return episode.get("previous_selection")
+        return self._selection_snapshot()
+
+    def _resolve_selection(self, selection):
+        """Validate saved identities, then scope the live profiles to their actual rooms."""
+        if not selection or not ("base_profile_ids" in selection or "profile_ids" in selection):
+            raise ValueError("The previous setup was not recorded for this return")
         owner = self.scheduler
         selection = {"profile_ids": selection.get("base_profile_ids", selection.get("profile_ids", [])),
                      "mode_id": selection.get("base_mode_id", selection.get("mode_id")),
@@ -1606,14 +1646,20 @@ class PlannedReturnRuntime:
             if claimed.intersection(profile["zones"]):
                 raise ValueError("The previous profile selection now contains conflicting climates")
             claimed.update(profile["zones"])
-        for profile in owner._selection_profiles(selection["profile_ids"], selection["zone_profile_overrides"]):
+        profiles = owner._selection_profiles(selection["profile_ids"], selection["zone_profile_overrides"])
+        for profile in profiles:
             owner._validate_profile(profile)
         mode_id = selection["mode_id"]
         mode = next((item for item in owner._data.get("modes", []) if item["key"] == mode_id), None)
         if mode_id is not None and (mode is None or mode["profile_ids"] != selection["profile_ids"]):
             mode_id = None
-        return {"mode_id": mode_id, "profile_ids": selection["profile_ids"],
-                "zone_profile_overrides": selection["zone_profile_overrides"]}
+        selection["mode_id"] = mode_id
+        return selection, profiles
+
+    def _restorable_selection(self, episode):
+        if episode["state"] != "away" or episode.get("previous_selection") is None:
+            return None
+        return self._resolve_selection(episode["previous_selection"])[0]
 
     async def cancel_pending(self):
         """Withdraw return authority and restore the selection before departure."""

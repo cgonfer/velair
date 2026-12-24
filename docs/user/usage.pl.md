@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.16 |
-| Ostatnia synchronizacja | 2026-12-22 |
+| Wersja odniesienia | 1.9.3-beta.19 |
+| Ostatnia synchronizacja | 2026-12-24 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -728,6 +728,8 @@ Oś wizualizuje 24 godziny wybranego dnia.
 
 Obsługę nieobecności opartą na obecności domowników, z wcześniej skonfigurowanymi przyjazdami tygodniowymi lub jednorazowymi, opisuje [Planowany powrót](planned-return.pl.md). Skonfiguruj rutynę na karcie **Planowany powrót**. Jej bieżący stan pokazuje stany poszczególnych źródeł i pozwala zmieniać jednorazowy przyjazd bez edycji zapisanego tygodnia. **Zaplanuj powrót** może czekać na potwierdzone wyjście z jednorazową godziną nawet wtedy, gdy automatyczna rutyna tygodniowa jest wyłączona. Bez zapisanych źródeł obecności jawne rozpoczęcie od razu stosuje Tryb nieobecności; zwykłe przygotowanie i zapisany przyjazd nadal są realizowane.
 
+Na powrót wybierz [Przywróć poprzednią konfigurację](planned-return.pl.md#restore-previous-setup), aby przygotować pomieszczenia zgodnie z harmonogramami sprzed wyjścia, z uwzględnieniem wyjątków dla pomieszczeń. Opcja **Domyślne** wyłącza aktywne Profile i stosuje harmonogram domyślny każdego pomieszczenia. W obu przypadkach pauzy i wzmocnienia w pomieszczeniach kończą się o pierwotnie ustalonej godzinie.
+
 Przygotowanie pozwala wcześniej zastosować temperaturę docelową komfortu dla jednej zarządzanej encji klimatu. Po włączeniu traktuje godzinę bloku jako godzinę, o której ma panować komfort, i adaptacyjnie stosuje blok wcześniej, zachowując pierwotną godzinę komfortu w danych zdarzenia. Jeśli przeliczenie nastąpi już w oknie przygotowania, Velair stosuje blok od razu, o ile nadal potrzebne jest ogrzewanie lub chłodzenie.
 
 Karta wyświetla urządzenia w kolejności skonfigurowanej w Ustawieniach i pozwala:
@@ -938,7 +940,7 @@ Ustawienia eksportują/importują wersjonowany JSON zawierający:
 
 Eksport zachowuje oba powiązania szablonów, odwołania presetów, zależności nadrzędnego przygotowania, polityki formatów i odniesień, własność grup pomieszczeń i wspólną konfigurację. Ustawienia stref zachowują również opcjonalne harmonogramy czujników Room Assist, wybrany poziom hamowania, liczbę kroków silnego hamowania dla każdej strefy oraz osobne minimalne marginesy żądania/wycofania i opcjonalne ograniczenie celu harmonogramu, niezależnie od harmonogramów temperatury i profili. Przyjęte kotwice wykonania nadrzędnego pozostają lokalne. Eksport harmonogramów lub profili automatycznie dołącza wymagane szablony i presety jako dodatkowe sekcje. Przy danych grup dołączane są wymagane grupy, harmonogramy i profile, także przy eksporcie uczenia. Import sprawdza łączną konfigurację, w tym istniejących użytkowników zastępowanych zasobów. Presety są scalane po stałym kluczu: zgodne zastępowane, nieobecne lokalne zachowane. Ustawienia strefy zachowują też Wyłączanie urządzenia i minimalne czasy pracy/postoju niezależnie od harmonogramów termicznych i Profili.
 
-Eksport zawierający strefę z opcją **Zero** jako punktem odniesienia kroku temperatury używa modelu 35 i wymaga importera obsługującego to ustawienie. Starsze kopie zapasowe stref korzystają z opcji **Minimum urządzenia**. W pozostałych przypadkach eksport używa modelu 34, jeśli zawiera skonfigurowane źródło zapotrzebowania wspólnego zasilania lub termostatu. Takie pliki wymagają Velair 1.9.3-beta.11 lub zgodnej nowszej wersji. Eksport bez obu tych ustawień używa modelu 33. Można go zaimportować w Velair 1.9.3-beta.9 i zgodnych nowszych wersjach. Starsze obsługiwane importy używają histerezy, jeśli źródła zapotrzebowania nie skonfigurowano. Jeśli brakuje ustawień Wyłączania urządzenia, funkcja pozostaje wyłączona, a oba czasy minimalne wynoszą zero. Zachowaj eksport z poprzedniej wersji na wypadek powrotu do niej. Zobacz [przykład kopii zapasowej](linked-schedule-examples.pl.md#back-up-the-whole-setup).
+Eksport zawierający Planowany powrót z opcją **Przywróć poprzednią konfigurację** używa modelu 36 i wymaga importera obsługującego ten cel. W pozostałych przypadkach eksport zawierający strefę z opcją **Zero** jako punktem odniesienia kroku temperatury używa modelu 35 i wymaga importera obsługującego to ustawienie. Starsze kopie zapasowe stref korzystają z opcji **Minimum urządzenia**. W pozostałych przypadkach eksport używa modelu 34, jeśli zawiera skonfigurowane źródło zapotrzebowania wspólnego zasilania lub termostatu. Takie pliki wymagają Velair 1.9.3-beta.11 lub zgodnej nowszej wersji. Eksport bez żadnego z tych ustawień używa modelu 33. Można go zaimportować w Velair 1.9.3-beta.9 i zgodnych nowszych wersjach. Starsze obsługiwane importy używają histerezy, jeśli źródła zapotrzebowania nie skonfigurowano. Jeśli brakuje ustawień Wyłączania urządzenia, funkcja pozostaje wyłączona, a oba czasy minimalne wynoszą zero. Zachowaj eksport z poprzedniej wersji na wypadek powrotu do niej. Zobacz [przykład kopii zapasowej](linked-schedule-examples.pl.md#back-up-the-whole-setup).
 
 Podczas importu możesz wybrać sekcje do nadpisania. Import zastępuje wybrane dane, więc najpierw wykonaj eksport, jeśli potrzebujesz punktu odzyskania. Definicje Profili i Trybów są przenośne, ale ich aktywny wybór nie jest. Velair zachowuje aktywne identyfikatory Profili, które nadal istnieją, i wraca do harmonogramów domyślnych tylko wtedy, gdy żaden z nich nie pozostał.
 

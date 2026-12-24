@@ -356,7 +356,8 @@ running. It is null while waiting for normal departure and for
 older episodes without this metadata. It survives arrival adjustments, restarts,
 and retained terminal episodes. The typed endpoint references come from the episode and are null when there is
 no episode. Compatibility `away_mode_id` and `destination_mode_id` fields contain
-a Mode key or `default`, and are null for a directly selected Profile. These fields support
+a Mode key or `default`. They are null for a directly selected Profile and
+for the destination-only `previous` choice. These fields support
 the compact card's elapsed-time display; they do not report thermal progress.
 See [Planned Return](../user/planned-return.md) for behavior and limits.
 
@@ -427,8 +428,9 @@ Planned Return authority. Its shape is `{ phase: "away" | "preparing", origin:
 "automatic" | "manual", target: PlannedReturnTarget, mode_id: string | null,
 profile_id?: string | null, effect: "schedule" | "pause" | "turn_off" }`.
 `target` refers to Away during absence and the destination during preparation.
-`mode_id` is a compatibility projection and is null for direct Profiles;
-`profile_id` still identifies the effective Profile for that room. Absence of this field means no current
+`mode_id` is a compatibility projection and is null for direct Profiles and
+the `previous` destination. `profile_id` still identifies the effective Profile
+for that room. Absence of the attribution object means no current
 Planned Return attribution; a future estimate or ordinary preconditioning state
 does not establish it. Current Manual, Boost, independent-pause, external,
 disabled-zone and scheduler authority gates apply. The field describes intent,
@@ -664,10 +666,10 @@ its absence when using an older backend.
   "templates": [],
   "versions": {
     "export_format": "velair_portable_data",
-    "portable_model": 31,
+    "portable_model": 36,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.18"
+    "integration": "1.9.3-beta.19"
   }
 }
 ```
@@ -2221,8 +2223,9 @@ If the source differs from Velair's current Home Assistant unit, selected therma
 data is converted before normalization. Managed climates with known limits are
 aligned to their effective published, last-reported, manual, or default target
 grid. Portable model 35 includes `target_temp_step_alignment` for zones using
-`zero`. Missing alignment defaults to `minimum`. Exports without this setting
-retain the earlier model selection. The portable zone model includes
+`zero`. Missing alignment defaults to `minimum`. Model 36 takes precedence
+when the export includes a [previous setup destination](#planned-return-commands).
+The portable zone model includes
 `target_temp_step_override` but excludes
 the device-local `last_reported_target_temp_step`. Standalone template values use
 safe fallback precision when no common exact device step can be derived. Data for
@@ -2258,24 +2261,41 @@ command.
 ## Planned Return Commands
 
 These commands require administrator access and return the complete schedule
-response. Both endpoints accept a typed reference using stable keys:
+response. Use a typed reference for each endpoint.
 
 ```ts
-type PlannedReturnTarget =
+type PlannedReturnAwayTarget =
   | { kind: "default" }
   | { kind: "mode"; id: string }
   | { kind: "profile"; id: string };
+type PlannedReturnTarget = PlannedReturnAwayTarget | { kind: "previous" };
 ```
 
 Modes and Profiles can share a key without sharing an identity. A direct Profile
 selects the single-Profile base, clears per-room Profile exceptions, and leaves
 unmapped rooms on Default. Mode selection retains its mapped Profile set.
 Configuration and episode references are live, not schedule snapshots. Deleting
-a referenced Mode or Profile is rejected until the routine is changed.
+a directly referenced Mode or Profile is rejected until the routine is changed.
+
+Set `destination_target: { kind: "previous" }` to prepare and restore the
+selection recorded for this trip. Omit `id`. This choice is invalid for
+`away_target`. An explicit `{ kind: "default" }` always selects the Default
+schedules with no active Profiles or room exceptions. It also remains the
+default for a new routine.
+
+For a one-off return the scheduler records the selection at the initial
+request. For a weekly trip it records it at confirmed departure. The snapshot
+contains `base_mode_id`, ordered `base_profile_ids` and
+`zone_profile_overrides`, including explicit Default exceptions. The scheduler
+resolves these references against live schedules for the local arrival time
+and reuses the same selection when arrival completes. Adjusting the arrival or
+restarting preserves the snapshot. Active Boosts and room pauses retain their
+individual deadlines and priority. Expired overrides are never replayed.
 
 Legacy `away_mode_id` and `destination_mode_id` inputs remain accepted for Modes
 and Default. A request containing both formats must be coherent or it is rejected;
-nullable compatibility projections do not stand in for a Profile's typed reference.
+nullable compatibility projections cannot replace the typed reference to a
+Profile or the previous setup. A legacy Mode ID of `previous` names a Mode.
 Old stored configuration and episodes migrate together, preserving their previous
 selection, confirmation metadata and terminal state.
 
@@ -2320,7 +2340,7 @@ authority are unchanged. A pending request has episode state
 `confirming_absence`. Cancel withdraws pending and active return authority,
 removes preparation, and retains a dismissed cancellation latch. For active
 confirmed absence it restores the persisted `previous_selection` snapshot
-(`mode_id`, ordered `profile_ids`); pending and terminal states do not restore.
+for any destination. Pending and terminal states do not restore.
 The optional snapshot is captured for fresh episodes and survives arrival edits
 and normalization across restart. Legacy episodes without it retain selection.
 A removed/changed Mode loses its marker while its saved valid Profiles are
@@ -2355,6 +2375,11 @@ Portable model 31 exports typed endpoint references. Older models using Mode IDs
 remain importable. A direct Profile target selects the Profiles dependency; a
 Mode target selects both Modes and Profiles. Partial imports are rejected if they
 would orphan a retained endpoint. Episodes and timers are not portable.
+Exports including `planned_return` with `destination_target: { kind: "previous" }`
+use model 36. Imports declaring an earlier model with this target are rejected.
+The export contains the choice only, never the episode's `previous_selection`.
+Excluding that section or using another destination preserves the existing
+model 33, 34 or 35 selection rules.
 
 ### Per-Room Preparation Diagnostics
 
@@ -2364,8 +2389,14 @@ contains `context` (`configuration` or `arrival`), `target`, nullable compatibil
 active absence with a future arrival and uses its saved destination; other states
 describe current saved configuration without invented targets or start times.
 
+If the recorded selection needed for `previous` is missing or invalid,
+preparation reports `schedule_source: "unavailable"` and
+`reason: "previous_selection_unavailable"`. Neither preparation nor arrival
+silently substitutes Default. A removed or remapped Mode can still restore
+its saved Profiles as a manual combination if they remain valid.
+
 Each zone contains `entity_id`, `profile_id`, `schedule_source` (`profile`,
-`default`, `paused`), `preparation` (`adaptive`, `arrival_only`, `none`), `state`
+`default`, `paused`, `unavailable`), `preparation` (`adaptive`, `arrival_only`, `none`), `state`
 (`configured`, `pending`, `preparing`, `reached`, `suspended`, `unavailable`),
 `reason`, `start_at` and an optional `target` mapping. An arrival-context zone can
 also include `preset_key`, `preset_name` and `target_action`, resolved from its
@@ -2456,7 +2487,8 @@ thermostat overrides. Its values are `hysteresis` and `thermostat_activity`. A
 supply with no selection defaults to `hysteresis`. A thermostat with no selection
 inherits its supply's source. Numeric hysteresis overrides still apply when that
 thermostat uses `hysteresis` and are preserved while it uses activity. Exports
-without these fields use model 33 unless a zone uses zero alignment (model 35).
+without these fields use model 33 unless a zone uses zero alignment (model 35)
+or the export includes the previous setup destination (model 36).
 
 With `thermostat_activity`, the controller uses the physical climate's
 `hvac_action` for the compatible supply direction. Room groups evaluate their

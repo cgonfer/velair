@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](climate-profiles.md) · [Español
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.16 |
-| Ostatnia synchronizacja | 2026-12-22 |
+| Wersja odniesienia | 1.9.3-beta.19 |
+| Ostatnia synchronizacja | 2026-12-24 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -310,7 +310,9 @@ Wybór zapisuje się razem, ale urządzenia reagują w różnych chwilach lub zg
 <a id="planned-return"></a>
 ## Planowany powrót
 
-W **Planowany powrót > Nieobecność i powrót** oba selektory przyjmują Domyślne, zapisany Tryb lub zapisany Profil. Możesz używać Profili bez tworzenia Trybów i połączyć Profil po jednej stronie z Trybem po drugiej. Wybrany tutaj Profil zastępuje bazę i usuwa wyjątki pomieszczeń; pomieszczenia poza nim wykonują harmonogramy domyślne. Przygotowanie powrotu korzysta z harmonogramu docelowego na zapisaną godzinę przybycia. Anulowanie przywraca cały poprzedni wybór. Wskazanego Profilu nie można usunąć, dopóki rutyna nie wybierze innej konfiguracji. Zobacz [Planowany powrót](planned-return.pl.md), aby poznać zasady obecności i przygotowania.
+W sekcji **Planowany powrót > Nieobecność i powrót** w obu polach możesz wybrać Domyślne, zapisany Tryb lub zapisany Profil. Możesz korzystać z Profili bez tworzenia Trybów albo wybrać Profil w jednym polu, a Tryb w drugim. Wybrany tutaj Profil zastępuje bazę i usuwa wyjątki dla pomieszczeń. Pomieszczenia poza Profilem korzystają ze swoich harmonogramów domyślnych. Profil wybrany bezpośrednio w rutynie możesz usunąć dopiero po wybraniu w niej innej konfiguracji.
+
+Tylko w polu powrotu dostępna jest też opcja [Przywróć poprzednią konfigurację](planned-return.pl.md#restore-previous-setup). Velair przygotowuje pomieszczenia na godzinę powrotu zgodnie z aktualnymi harmonogramami pierwotnych Profili, a przy powrocie przywraca cały wybór wraz z wyjątkami dla pomieszczeń. Opcja **Domyślne** wyłącza aktywne Profile i usuwa wyjątki. W obu przypadkach anulowanie powrotu podczas potwierdzonej nieobecności przywraca poprzedni wybór.
 
 <a id="restart-and-portability"></a>
 ## Restart i przenoszenie

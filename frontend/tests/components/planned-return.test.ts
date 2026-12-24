@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlannedReturnElement } from "../../src/velair/components/planned-return-element";
+import { WEEKDAYS } from "../../src/velair/constants";
 import { en } from "../../src/velair/translations/en";
 import { es } from "../../src/velair/translations/es";
 import { plannedReturnDraft, returnWallTime, returnWallTimeToIso } from "../../src/velair/domain/planned-return";
@@ -77,6 +78,79 @@ describe("planned return UI", () => {
     expect(saved).toMatchObject({ away_target: { kind: "profile", id: "mode-123" }, destination_target: { kind: "mode", id: "mode-123" } });
     expect(saved).not.toHaveProperty("away_mode_id");
     expect(saved).not.toHaveProperty("destination_mode_id");
+  });
+  it("offers previous setup only on arrival and saves the typed destination without a mode alias", async () => {
+    const { element, root, send } = await setup();
+    expect(root.querySelector('.away-mode option[value="previous"]')).toBeNull();
+    const destination = root.querySelector<HTMLSelectElement>('.return-mode select')!;
+    expect(destination.value).toBe("default");
+    await input(element, destination, "previous", "change");
+    expect(destination.selectedOptions[0].textContent).toBe(en.plannedReturnRestorePrevious);
+    expect(root.querySelector(".return-mode .help")?.textContent).toBe(en.plannedReturnPreviousHelp);
+    expect(root.querySelector(".destination-step strong")?.textContent).toBe(en.plannedReturnPreviousSetup);
+    expect(send).not.toHaveBeenCalled();
+    root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    const saved = send.mock.calls[0][0].planned_return;
+    expect(saved.destination_target).toEqual({ kind: "previous" });
+    expect(saved).not.toHaveProperty("destination_mode_id");
+  });
+  it("warns only about enabled rooms with a fully resolved empty Default week", async () => {
+    const { element, root } = await setup();
+    const empty = Object.fromEntries(WEEKDAYS.map(day => [day, []]));
+    element.t = (key, args) => String(en[key]).replace("{rooms}", String(args?.rooms));
+    const ids = ["climate.office", "climate.kitchen", "climate.bath", "climate.bedroom", "climate.hall"];
+    element.data = {
+      ...initial(), configured_entities: ids,
+      zones: Object.fromEntries(ids.map(id => [id, { enabled: id !== "climate.bath",
+        execution: id === "climate.hall" ? { type: "external", provider: "external" } : undefined,
+      }])) as ScheduleResponse["zones"],
+      resolved_default_schedules: {
+        "climate.office": empty, "climate.kitchen": { monday: [] }, "climate.bath": empty,
+        "climate.bedroom": { ...empty, monday: [{ start: "09:00", action: "turn_off" }] }, "climate.hall": empty,
+      },
+    };
+    await element.updateComplete;
+    const warning = root.querySelector(".default-schedule-warning")!;
+    expect(warning.querySelector("strong")?.textContent).toBe(en.plannedReturnDefaultEmptyTitle);
+    expect(warning.textContent).toContain(en.plannedReturnDefaultEmpty.replace("{rooms}", "climate.office"));
+    const open = vi.fn();
+    element.addEventListener("velair-open-return-schedule", open);
+    const links = warning.querySelectorAll("button");
+    expect(links).toHaveLength(1);
+    expect(links[0].type).toBe("button");
+    links[0].click();
+    expect(open.mock.calls[0][0].detail).toBe("climate.office");
+    await input(element, root.querySelector<HTMLSelectElement>(".return-mode select")!, "previous", "change");
+    expect(root.querySelector(".default-schedule-warning")).toBeNull();
+  });
+  it("routes each empty room by ID and updates the list without resetting a pending delay", async () => {
+    const { element, root, send } = await setup();
+    const ids = ["climate.office", "climate.lounge", "climate.bedroom"];
+    const empty = Object.fromEntries(WEEKDAYS.map(day => [day, []]));
+    element.data = {
+      ...initial(), configured_entities: ids,
+      zones: Object.fromEntries(ids.map(id => [id, { enabled: true }])) as ScheduleResponse["zones"],
+      resolved_default_schedules: Object.fromEntries(ids.map(id => [id, empty])),
+    };
+    const delay = root.querySelector<HTMLInputElement>("#absence-delay")!;
+    await input(element, delay, "37");
+    const open = vi.fn();
+    element.addEventListener("velair-open-return-schedule", open);
+    const links = () => Array.from(root.querySelectorAll<HTMLButtonElement>(".default-schedule-warning button"));
+    expect(links().map(link => link.textContent)).toEqual(ids);
+    for (const link of links()) link.click();
+    expect(open.mock.calls.map(([event]) => event.detail)).toEqual(ids);
+    element.data = { ...element.data, resolved_default_schedules: {
+      ...element.data.resolved_default_schedules,
+      "climate.lounge": { ...empty, monday: [{ start: "09:00", action: "turn_off" }] },
+    } };
+    await element.updateComplete;
+    expect(links().map(link => link.textContent)).toEqual([ids[0], ids[2]]);
+    links()[1].click();
+    expect(open.mock.calls.at(-1)?.[0].detail).toBe(ids[2]);
+    expect(delay.value).toBe("37");
+    expect(send).not.toHaveBeenCalled();
   });
   it("supports Profile-only libraries, retains rejected drafts and cancels both endpoints", async () => {
     const { element, root, send } = await setup();
@@ -206,7 +280,7 @@ describe("planned return UI", () => {
       expect(root.querySelectorAll(`select[data-field="${field}"]`)).toHaveLength(1);
     }
     expect(rule.querySelector(".away-mode .help")?.textContent).toBe(en.plannedReturnAwaySetupHelp);
-    expect(rule.querySelector(".return-mode .help")?.textContent).toBe(en.plannedReturnReturnSetupHelp);
+    expect(rule.querySelector(".return-mode .help")?.textContent).toBe(en.plannedReturnDefaultHelp);
     expect(rule.querySelector(".absence-delay-help")?.textContent).toBe(en.plannedReturnAbsenceDelayHelp);
     expect(weekly.querySelectorAll("input[type=time]")).toHaveLength(7);
     expect(weekly.querySelector("select,.return-mode,.weekly-label,#absence-delay")).toBeNull();

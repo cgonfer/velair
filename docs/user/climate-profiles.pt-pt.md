@@ -8,8 +8,8 @@ Traduções: [Original em inglês](climate-profiles.md) · [Español](climate-pr
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.16 |
-| Última sincronização | 2026-12-22 |
+| Versão de referência | 1.9.3-beta.19 |
+| Última sincronização | 2026-12-24 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -319,7 +319,9 @@ O [blueprint de seleção sazonal da climatização](blueprints/seasonal-climate
 <a id="planned-return"></a>
 ## Regresso planeado
 
-Em **Regresso planeado > Ausência e regresso**, ambos os seletores aceitam Predefinição, um Modo guardado ou um Perfil guardado. Pode usar Perfis diretamente, sem criar Modos, e combinar um Perfil numa extremidade com um Modo na outra. Um Perfil selecionado aqui substitui a base e remove as exceções das divisões; as divisões fora dele seguem as suas programações Predefinição. A preparação usa a programação do destino à hora de chegada guardada. Cancelar restaura a seleção anterior completa. Não é possível eliminar Perfis referenciados até a rotina selecionar outra configuração. Consulte [Regresso planeado](planned-return.pt-pt.md) para os detalhes de presença e preparação.
+Em **Regresso planeado > Ausência e regresso**, ambos os seletores aceitam Predefinição, um Modo guardado ou um Perfil guardado. Pode usar Perfis diretamente, sem criar Modos, e combinar um Perfil numa extremidade com um Modo na outra. Um Perfil selecionado aqui substitui a base e remove as exceções das divisões; as divisões fora dele seguem as suas programações Predefinição. Para eliminar um Perfil selecionado diretamente na rotina, escolha primeiro outra configuração na rotina.
+
+Só o seletor de regresso oferece também a opção [Restaurar configuração anterior](planned-return.pt-pt.md#restore-previous-setup). O Velair prepara as divisões para a hora de chegada com base nas programações atuais dos Perfis originais. No regresso, restaura a seleção completa, incluindo as exceções por divisão. A opção **Predefinição** desativa os Perfis ativos e remove as exceções. Nos dois casos, cancelar o regresso durante uma ausência confirmada restaura a seleção anterior.
 
 <a id="restart-and-portability"></a>
 ## Reinício e portabilidade

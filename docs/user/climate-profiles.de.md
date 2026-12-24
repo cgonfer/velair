@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.16 |
-| Letzte Synchronisierung | 2026-12-22 |
+| Referenzversion | 1.9.3-beta.19 |
+| Letzte Synchronisierung | 2026-12-24 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -326,7 +326,9 @@ Blöcke mit **Nur Temperatur** behalten ihre Richtlinie in Profilen, Presets, Vo
 <a id="planned-return"></a>
 ## Geplante Rückkehr
 
-Unter **Geplante Rückkehr > Abwesenheit und Rückkehr** nehmen beide Auswahlen Standard, einen gespeicherten Modus oder ein gespeichertes Profil an. Du kannst Profile direkt ohne eigene Modi nutzen oder ein Profil am einen und einen Modus am anderen Ende kombinieren. Ein hier gewähltes Profil ersetzt die Basis und löscht Raumausnahmen; Räume außerhalb folgen ihren Standardzeitplänen. Die Rückkehrvorbereitung verwendet den Zielzeitplan zur gespeicherten Ankunftszeit. Abbrechen stellt die vorherige vollständige Auswahl wieder her. Referenzierte Profile können erst gelöscht werden, nachdem die Routine eine andere Konfiguration ausgewählt hat. Siehe [Geplante Rückkehr](planned-return.de.md) zu Anwesenheit und Vorbereitung.
+Unter **Geplante Rückkehr > Abwesenheit und Rückkehr** bieten beide Auswahlfelder Standard, einen gespeicherten Modus oder ein gespeichertes Profil. Du kannst Profile direkt nutzen, ohne eigene Modi anzulegen, oder für eine Auswahl ein Profil und für die andere einen Modus verwenden. Ein hier gewähltes Profil ersetzt die Basis und hebt Raumausnahmen auf. Räume außerhalb des Profils folgen ihren Standardzeitplänen. Ein direkt ausgewähltes Profil kannst du erst löschen, nachdem du für die Routine eine andere Konfiguration gewählt hast.
+
+Nur für die Rückkehr gibt es zusätzlich [Vorherige Konfiguration wiederherstellen](planned-return.de.md#restore-previous-setup). Velair bereitet die Räume anhand der aktuellen Zeitpläne der ursprünglichen Profile für die Ankunftszeit vor und stellt bei der Rückkehr die gesamte Auswahl einschließlich der Raumausnahmen wieder her. **Standard** hebt die Auswahl aktiver Profile und Ausnahmen auf. Wenn du während einer bestätigten Abwesenheit abbrichst, stellt Velair in beiden Fällen die vorherige Auswahl wieder her.
 
 <a id="restart-and-portability"></a>
 ## Neustart und Übertragbarkeit

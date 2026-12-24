@@ -2023,6 +2023,22 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
         await self.scheduler._async_activate_profiles_locked(ids, source='planned_return', mode_id='home_mode' if mode else None)
         return {'base_mode_id': 'home_mode' if mode else None, 'base_profile_ids': ids, 'zone_profile_overrides': {}}
 
+    async def test_previous_destination_keeps_away_and_snapshot_until_arrival_save_succeeds(self):
+        previous = await self.select_previous(combo=True)
+        await self.configure_targets({'kind': 'mode', 'id': 'away'}, {'kind': 'previous'})
+        await self.scheduler.async_start_planned_return((NOW + timedelta(hours=2)).isoformat())
+        self.save.side_effect = OSError('storage unavailable')
+        with self.assertRaises(OSError):
+            await self.scheduler.async_arrive_planned_return()
+        self.assertEqual(self.scheduler.active_mode_id, 'away')
+        self.assertEqual(self.runtime.episode['state'], 'away')
+        self.assertEqual(self.runtime.episode['previous_selection'], previous)
+
+        self.save.side_effect = None
+        await self.scheduler.async_arrive_planned_return()
+        self.assertEqual(self.runtime.episode['state'], 'fulfilled')
+        self.assertEqual(self.scheduler.profile_selection, previous)
+
     async def test_cancel_restores_exact_custom_mode_and_manual_combination(self):
         for mode in (True, False):
             with self.subTest(mode=mode):

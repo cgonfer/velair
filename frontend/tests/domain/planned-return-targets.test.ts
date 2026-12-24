@@ -28,8 +28,19 @@ describe("Planned Return target references", () => {
   it("clones endpoint references so draft edits cannot change backend state", () => {
     const config = { ...plannedReturnDraft(), away_target: { kind: "profile", id: "original" } as PlannedReturnTarget };
     const draft = plannedReturnDraft(config);
-    if (draft.away_target.kind !== "default") draft.away_target.id = "edited";
+    if ("id" in draft.away_target) draft.away_target.id = "edited";
     expect(config.away_target).toEqual({ kind: "profile", id: "original" });
+  });
+
+  it("distinguishes previous setup from a named Mode without importing any libraries", () => {
+    const destination = plannedReturnTargetFromKey("previous");
+    expect(plannedReturnTargetKey(destination)).toBe("previous");
+    expect(plannedReturnTargetFromKey("mode:previous")).toEqual({ kind: "mode", id: "previous" });
+    const result = portableSectionsWithDependencies(["planned_return"], {
+      modes: [], profiles: [], planned_return: { away_target: { kind: "default" }, destination_target: destination },
+    });
+    expect(result.has("profiles")).toBe(false);
+    expect(result.has("modes")).toBe(false);
   });
 
   it("distinguishes equal names and stable keys and reuses Profile icons", () => {

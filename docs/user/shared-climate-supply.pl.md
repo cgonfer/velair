@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](shared-climate-supply.md) · [Esp
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.15 |
-| Ostatnia synchronizacja | 2026-12-21 |
+| Wersja odniesienia | 1.9.3-beta.19 |
+| Ostatnia synchronizacja | 2026-12-24 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -161,7 +161,7 @@ Nowsze ręczne wyłączenie ma pierwszeństwo przed trwającym zapisem lub wznow
 
 Niedostępny przełącznik lub nieudane polecenie są pokazane przy zasilaniu. Próby dostarczenia są ograniczone i nie powtarzają się po każdej aktualizacji czujnika. Przyjęcie polecenia przez Home Assistant nie dowodzi fizycznej pracy urządzenia.
 
-Importowane zasilania są wyłączone i zawieszone. Sprawdź wyjście, pomieszczenia i źródła zapotrzebowania, włącz zasilanie, zapisz i jawnie wznów sterowanie automatyczne, gdy będzie to właściwe. Kopie zapasowe zawierające skonfigurowane źródła zapotrzebowania korzystają z przenośnego modelu 34. Jeśli zawierają też strefę z opcją **Zero** jako punktem odniesienia kroku temperatury, korzystają z modelu 35.
+Importowane zasilania są wyłączone i zawieszone. Sprawdź wyjście, pomieszczenia i źródła zapotrzebowania, włącz zasilanie, zapisz i jawnie wznów sterowanie automatyczne, gdy będzie to właściwe. Kopie zapasowe zawierające skonfigurowane źródła zapotrzebowania wymagają co najmniej przenośnego modelu 34. Opcja **Zero** jako punkt odniesienia kroku temperatury wymaga modelu 35, a opcja **Przywróć poprzednią konfigurację** na powrót wymaga modelu 36. O wyborze modelu decydują [eksportowane sekcje](usage.pl.md#portability).
 
 <a id="supply-correction-notices"></a>
 ## Powiadomienia o korektach zasilania
