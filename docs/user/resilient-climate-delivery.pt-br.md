@@ -8,8 +8,8 @@ Traduções: [Original em inglês](resilient-climate-delivery.md) · [Español](
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.10 |
-| Última sincronização | 2026-11-04 |
+| Versão de referência | 1.9.3-beta.20 |
+| Última sincronização | 2026-12-25 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -24,13 +24,25 @@ Se uma entidade ficar `unknown` ou `unavailable`, o Velair espera que o Home Ass
 
 Por exemplo, um Perfil de ausência pode ter solicitado 17 °C enquanto o termostato estava offline. Se o modo de presença for selecionado antes da reconexão, o Velair determina e envia a temperatura atual desse modo, não os dados antigos de 17 °C. A mesma regra se aplica a Modos, Reforço, Pausa, Room Assist e preparação antecipada pelo pré-condicionamento adaptativo.
 
-Quando o Home Assistant rejeita uma chamada de climatização, ou a aceita mas o equipamento continua informando um alvo diferente, o Velair faz no máximo duas tentativas adicionais nesse episódio de envio. A primeira nova tentativa aguarda cerca de 2 segundos e a segunda, mais cerca de 10 segundos. Após a última tentativa aceita, o Velair concede 5 segundos para a chegada do informe do alvo. Um informe correspondente pode concluir a confirmação antes; equipamentos que informam o valor solicitado não precisam de nova tentativa.
+<a id="automatic-delivery-retries"></a>
+
+## Novas tentativas automáticas de envio
+
+Em **Configurações → Dispositivos de climatização e grupos**, expanda uma zona controlada localmente e procure a seção **Comportamento**. A opção **Novas tentativas automáticas de envio** vem ativada por padrão. Os membros de um grupo de cômodo compartilham a mesma configuração.
+
+Se o seu hub já coloca os comandos em fila, desative essa opção. O Velair fará uma única tentativa por nova solicitação, mesmo que o Home Assistant rejeite a chamada. Quando o comando é aceito, o Velair aguarda até 5 segundos pela confirmação e continua reconhecendo as confirmações que chegarem mais tarde. Desativar a opção cancela as novas tentativas pendentes e deixa a chamada em andamento terminar. Salvar essa configuração não envia comandos ao equipamento.
+
+Se a zona estava offline antes da primeira tentativa, o Velair envia a solicitação vigente quando ela se reconecta. Com a opção desativada, uma reconexão após a primeira tentativa não provoca um novo envio. Um grupo configurado para enviar a todos os membros faz a tentativa assim que pelo menos um deles está disponível. Se as novas tentativas estiverem desativadas, os membros que estiverem offline nesse momento não receberão o comando.
+
+Com a opção ativada, se o Home Assistant rejeitar uma chamada de climatização ou o equipamento continuar informando um valor diferente do solicitado, o Velair fará no máximo duas novas tentativas. Ele aguarda cerca de 2 segundos antes da primeira e mais 10 segundos antes da segunda. Após o último envio aceito, o Velair espera 5 segundos pela confirmação. Se o equipamento informar o valor solicitado antes disso, o Velair confirma o valor e encerra as tentativas.
 
 A recuperação é independente para cada zona gerenciada. Se vários equipamentos separados mudarem de bloco ao mesmo tempo, apenas aquele cujo alvo permanecer diferente receberá uma nova tentativa. Os demais equipamentos não são atrasados nem recebem seus comandos novamente. Essas verificações usam os estados informados pelo Home Assistant e os listeners existentes de mudança de estado, sem leituras periódicas do dispositivo.
 
 Antes de tentar novamente, o Velair verifica outra vez a intenção atual, incluindo qualquer novo bloco, Reforço ou pausa. Uma intenção mais recente ou a parada ou o descarregamento do Velair cancela o trabalho pendente obsoleto daquele equipamento. O Diagnóstico mostra se a confirmação está pendente, concluída, recuperada após uma nova tentativa ou ainda não confirmada. Uma falha silenciosa recuperada também permanece no histórico limitado de envio.
 
-Uma transição real de indisponível para disponível mantém a recuperação de reconexão. Se uma confirmação ou recuperação já estiver pendente, o prazo original e o limite de tentativas são mantidos; um informe correspondente pode concluir a confirmação sem outro comando. Caso contrário, a reconexão inicia um novo episódio de envio para o alvo atual. Informes comuns de temperatura, umidade ou alvo não reiniciam um limite de tentativas esgotado. Um informe tardio que corresponda ao alvo solicitado elimina a divergência sem enviar outro comando.
+Com as novas tentativas ativadas, a reconexão mantém o prazo de confirmação em andamento e as tentativas restantes. Se não houver recuperação pendente, começa um novo ciclo de envio para o valor atual. As atualizações de estado de rotina nunca reiniciam a contagem de tentativas. Se o equipamento informar o valor solicitado mais tarde, a divergência desaparece sem novo envio.
+
+Quando o Home Assistant é desligado ou reiniciado, o Velair cancela as tarefas de recuperação e os temporizadores de confirmação pendentes sem esperar pelos dispositivos offline.
 
 Os ajustes manuais de temperatura são executados uma única vez. O Velair não reaplica uma temperatura manual antiga quando o equipamento se reconecta mais tarde.
 

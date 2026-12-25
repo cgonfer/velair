@@ -917,6 +917,7 @@ export type ScheduleZone = {
   preconditioning?: PreconditioningSettings;
   comfort?: ComfortSettings;
   external_change_policy?: ExternalChangePolicy;
+  automatic_delivery_retries?: boolean;
   target_temp_step_alignment?: "minimum" | "zero";
   target_temp_step_override?: number;
   last_reported_target_temp_step?: number;

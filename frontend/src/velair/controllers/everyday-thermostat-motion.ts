@@ -2,7 +2,7 @@ import type { EverydayThermostatTransition } from "../types";
 
 export const CONTINUOUS_DRAG_THRESHOLD = 0.24;
 
-const EASE_OUT = "cubic-bezier(.2,.7,.25,1)";
+export const THERMOSTAT_EASE_OUT = "cubic-bezier(.2,.7,.25,1)";
 const slide = (offset: number) => ({ transform: `translateX(${offset}px)` });
 
 /** Animate the thermostat body and its inert neighbor without moving the card layout. */
@@ -39,8 +39,18 @@ export class EverydayThermostatMotion {
     viewport.setAttribute("data-thermostat-motion", "");
     const animations: Animation[] = [];
     const animate = (element: HTMLElement | null, frames: Keyframe[], duration: number) => {
-      if (element) animations.push(element.animate(frames, { duration, easing: EASE_OUT, fill: "both" }));
+      if (element) animations.push(element.animate(frames, { duration, easing: THERMOSTAT_EASE_OUT, fill: "both" }));
     };
+
+    // Only the new schedule and event fade in. Keep the clock and its axis stationary.
+    if (!returning) {
+      const details = viewport.parentElement?.querySelectorAll<HTMLElement>(
+        ".timeline:not([inert]) .overview-timeline-track, .next:not([inert])",
+      );
+      details?.forEach(element => animations.push(element.animate(
+        [{ opacity: .65 }, { opacity: 1 }], { duration: 160, easing: "ease-out" },
+      )));
+    }
 
     if (effect === "continuous") {
       const side = viewport.clientWidth * direction;
@@ -60,11 +70,11 @@ export class EverydayThermostatMotion {
     }
 
     this.animations = animations;
-    void Promise.all(animations.map(animation => animation.finished)).then(() => {
+    void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
       if (this.animations !== animations) return;
       this.stop();
       this.onFinish();
-    }, () => undefined);
+    });
   }
 
   stop() {

@@ -140,7 +140,8 @@ function recordMotion(reduced = false) {
     },
   });
   return {
-    calls,
+    get calls() { return calls.filter(({ target }) => target.matches(".thermostat")); },
+    get details() { return calls.filter(({ target }) => !target.matches(".thermostat")); },
     expectLatest(body: HTMLElement, offset: number, duration: number) {
       const motion = calls.at(-1);
       expect(motion?.target).toBe(body);
@@ -184,6 +185,9 @@ describe("Everyday thermostat transition acceptance", () => {
     selected(ui.root, porch);
     expect(find(ui.root, ".setpoint").textContent).toContain("25");
     expect(motion.calls).toHaveLength(2);
+    expect(motion.details.map(({ target }) => target)).toEqual([
+      find(ui.root, ".overview-timeline-track"), find(ui.root, ".next"),
+    ]);
     motion.expectLatest(find(ui.root, ".thermostat"), distance, duration);
     expect(find(ui.root, "nav")).toBe(nav);
     expect(find(ui.root, ".timeline")).toBe(timeline);
@@ -264,6 +268,7 @@ describe("Everyday thermostat transition acceptance", () => {
     await ui.settle();
     selected(ui.root, attic);
     expect(motion.calls).toHaveLength(0);
+    expect(motion.details).toHaveLength(0);
   });
 
   it("stops a running transition when the motion preference changes and resumes only on later navigation", async () => {
@@ -275,6 +280,7 @@ describe("Everyday thermostat transition acceptance", () => {
     expect(motion.calls).toHaveLength(2);
 
     motion.setReduced(true);
+    expect(motion.details.every(({ cancel }) => cancel.mock.calls.length === 1)).toBe(true);
     selected(ui.root, porch);
     expect(motion.calls[0].cancel).toHaveBeenCalledOnce();
     choose(ui.root, study);

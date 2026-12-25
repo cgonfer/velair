@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](resilient-climate-delivery.md) · [Español](
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.0-beta.10 |
-| Ultima sincronizzazione | 2026-11-04 |
+| Versione di riferimento | 1.9.3-beta.20 |
+| Ultima sincronizzazione | 2026-12-25 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -24,13 +24,24 @@ Se un’entità diventa `unknown` o `unavailable`, Velair attende che Home Assis
 
 Per esempio, supponiamo che un profilo Assenza richiedesse 17 °C mentre un termostato era offline. Se prima della riconnessione viene selezionata la modalità Presenza, Velair risolve e invia l’obiettivo attuale di Presenza, anziché il comando ormai superato a 17 °C. La stessa regola vale per modalità, incremento, pausa, Room Assist e precondizionamento adattivo anticipato.
 
-Quando Home Assistant rifiuta una chiamata climatica, oppure la accetta ma il dispositivo continua a riportare un obiettivo diverso, Velair effettua al massimo due ulteriori tentativi in quell’episodio di invio. Il primo attende circa 2 secondi e il secondo altri 10 secondi circa. Dopo l’ultimo tentativo accettato, Velair attende 5 secondi per la segnalazione dell’obiettivo. Una segnalazione corrispondente può completare prima la conferma; i dispositivi che riportano il valore richiesto non richiedono nuovi tentativi.
+<a id="automatic-delivery-retries"></a>
+## Ripeti invio automaticamente
+
+In **Impostazioni → Dispositivi e gruppi**, espandi una zona controllata localmente. In **Comportamento**, l’opzione **Ripeti invio automaticamente** è attiva per impostazione predefinita. Tutti i membri di un gruppo stanza condividono la stessa impostazione.
+
+Disattiva l’opzione se il tuo hub mette già i comandi in coda. Velair effettua un solo tentativo per ogni nuova richiesta, anche se Home Assistant rifiuta la chiamata. Se Home Assistant accetta il comando, Velair attende la conferma per un massimo di 5 secondi e riconosce anche le conferme tardive. Quando disattivi l’opzione, Velair annulla i tentativi in attesa e lascia terminare l’eventuale chiamata in corso. Il salvataggio dell’impostazione non invia comandi al dispositivo.
+
+Se la zona era offline prima del primo tentativo, Velair invia comunque la richiesta attuale alla riconnessione. Con l’opzione disattivata, se è già stato effettuato un tentativo, Velair non ripete l’invio alla riconnessione. Nei gruppi che inviano comandi a tutti i membri, il tentativo avviene non appena è disponibile almeno un membro. Se l’opzione è disattivata, i membri ancora offline in quel momento non riceveranno la richiesta neanche in seguito.
+
+Con l’opzione attiva, se Home Assistant rifiuta una chiamata o il dispositivo continua a segnalare un valore diverso da quello richiesto, Velair effettua al massimo altri due tentativi per quell’invio. Il primo avviene dopo circa 2 secondi, il secondo dopo altri 10 secondi circa. Dopo l’ultimo tentativo accettato, Velair attende per 5 secondi la segnalazione del valore richiesto. Non appena il dispositivo segnala quel valore, la conferma è completa e non servono altri tentativi.
 
 Il ripristino è indipendente per ogni zona gestita. Se più dispositivi separati cambiano blocco contemporaneamente, solo quello il cui obiettivo rimane diverso riceve un nuovo tentativo. Gli altri dispositivi non vengono ritardati né ricevono di nuovo i comandi. Questi controlli usano gli stati riportati da Home Assistant e i listener esistenti dei cambiamenti di stato, senza letture periodiche del dispositivo.
 
 Prima di riprovare, Velair verifica nuovamente l’intento attuale, compresi eventuali nuovi blocchi, incrementi o pause. Un nuovo intento o l’arresto/la rimozione di Velair annulla le operazioni obsolete in attesa per quel dispositivo. Diagnostica mostra se la conferma è in attesa, ottenuta, ripristinata dopo un nuovo tentativo o ancora assente. Anche un errore silenzioso risolto rimane nella cronologia limitata degli invii.
 
-Una vera transizione da non disponibile a disponibile mantiene il ripristino alla riconnessione. Se una conferma o un ripristino è già in attesa, vengono mantenuti la scadenza originale e il numero di tentativi ancora disponibili; una segnalazione corrispondente può completare la conferma senza un altro comando. Altrimenti, la riconnessione avvia un nuovo episodio di invio per l’obiettivo attuale. Le normali segnalazioni di temperatura, umidità o obiettivo non azzerano un numero di tentativi già esaurito. Una segnalazione tardiva corrispondente all’obiettivo richiesto elimina la discrepanza senza inviare un altro comando.
+Con l’opzione attiva, alla riconnessione restano validi il termine per la conferma in sospeso e i tentativi rimanenti. Se non ci sono conferme o tentativi in sospeso, Velair avvia un nuovo ciclo di invio per il valore attuale. Le normali segnalazioni di stato non azzerano il conteggio dei tentativi. Una segnalazione tardiva del valore richiesto risolve la discrepanza senza che Velair invii un altro comando.
+
+Quando Home Assistant si arresta o si riavvia, Velair annulla le attività di recupero in sospeso e i timer di conferma senza attendere i dispositivi offline.
 
 Le azioni manuali sulla temperatura vengono eseguite una sola volta. Velair non applica in ritardo un vecchio obiettivo manuale dopo la riconnessione del dispositivo.
 

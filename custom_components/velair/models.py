@@ -408,6 +408,7 @@ class ZoneData(TypedDict):
     preconditioning: PreconditioningData
     comfort: ComfortData
     external_change_policy: ExternalChangePolicyData
+    automatic_delivery_retries: NotRequired[bool]
     target_range_modes: NotRequired[list[str]]
     target_range_reference: NotRequired[dict[str, str]]
     target_temp_step_alignment: NotRequired[str]
@@ -936,6 +937,8 @@ def normalize_schedule_data(
         if pending_return is not None and override is None and not pauses:
             zones[entity_id]["pending_boost_return"] = pending_return
         zones[entity_id]["day_layout_key"] = normalize_day_layout_key(zone_data.get("day_layout_key"))
+        if zone_data.get("automatic_delivery_retries") is False:
+            zones[entity_id]["automatic_delivery_retries"] = False
         if "template_links" in zone_data:
             zones[entity_id]["template_links"] = _stored_template_link_modes(zone_data["template_links"])
         if "target_range_modes" in zone_data:

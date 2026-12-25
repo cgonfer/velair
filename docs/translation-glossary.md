@@ -28,6 +28,7 @@ Use these panel labels under **Settings → Climates and groups**.
 | Reorder | Reordenar | Réorganiser |
 | Done | Hecho | Terminé |
 | Behavior | Comportamiento | Comportement |
+| Automatic delivery retries | Reintentos automáticos de entrega | Nouvelles tentatives d’envoi automatiques |
 | Compare examples | Comparar ejemplos | Comparer les exemples |
 
 The Room Assist selector **Braking** uses the canonical English options

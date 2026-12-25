@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -97,6 +97,17 @@ async def async_setup_entry(
     diagnostics = RuntimeDiagnosticsManager(hass, climate_entities, entry.entry_id)
     await diagnostics.async_load_policy()
     climate_delivery = ClimateDeliveryCoordinator(hass, diagnostics.observe_delivery)
+
+    @callback
+    def _stop_delivery(_event: Event) -> None:
+        # HA shutdown does not unload entries. Retire deadlines before they
+        # can start recovery work during the final writes.
+        climate_delivery.async_begin_shutdown()
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop_delivery))
+    if hass.is_stopping:
+        climate_delivery.async_begin_shutdown()
+
     scheduler = VelairScheduler(
         hass,
         data,

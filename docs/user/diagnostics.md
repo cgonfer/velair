@@ -180,7 +180,9 @@ and health details now belong to Diagnostics.
 
 The selected climate's delivery details distinguish an accepted service call
 from its target being reported by Home Assistant. Confirmation can be pending,
-confirmed, recovered after a retry, or unconfirmed after the retry limit. A
+confirmed, recovered after a retry, or unconfirmed after the confirmation
+period. If you turn off [automatic delivery retries](resilient-climate-delivery.md#automatic-delivery-retries),
+Velair still records failures and checks for matching reports. A
 recovered silent failure remains in the **Climate delivery** history with its
 retry count, so you can see that Velair resolved the discrepancy. Matching
 reports do not add a history entry for every normal command. The downloaded

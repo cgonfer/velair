@@ -6,7 +6,7 @@ var e = Object.defineProperty, t = (t, n) => {
 		enumerable: !0
 	});
 	return n || e(r, Symbol.toStringTag, { value: "Module" }), r;
-}, n = "20261224011651", r = "1.9.3-beta.19", i = globalThis, a = i.ShadowRoot && (i.ShadyCSS === void 0 || i.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, o = Symbol(), s = /* @__PURE__ */ new WeakMap(), c = class {
+}, n = "20261225205408", r = "1.9.3-beta.20", i = globalThis, a = i.ShadowRoot && (i.ShadyCSS === void 0 || i.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, o = Symbol(), s = /* @__PURE__ */ new WeakMap(), c = class {
 	constructor(e, t, n) {
 		if (this._$cssResult$ = !0, n !== o) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
 		this.cssText = e, this.t = t;
@@ -774,7 +774,10 @@ var Ve = {
 				fill: "both"
 			}));
 		};
-		if (t === "continuous") {
+		if (i || (e.parentElement?.querySelectorAll(".timeline:not([inert]) .overview-timeline-track, .next:not([inert])"))?.forEach((e) => s.push(e.animate([{ opacity: .65 }, { opacity: 1 }], {
+			duration: 160,
+			easing: "ease-out"
+		}))), t === "continuous") {
 			let t = e.clientWidth * n;
 			i ? (c(o, [xt(t + r), xt(t)], 220), c(a, [xt(r), xt(0)], 220)) : (c(o, [xt(r), xt(-t)], 220), c(a, [xt(t + r), xt(0)], 220));
 		} else if (t === "cross-slide") {
@@ -799,9 +802,9 @@ var Ve = {
 			transform: "scale(1)",
 			opacity: 1
 		}], 180);
-		this.animations = s, Promise.all(s.map((e) => e.finished)).then(() => {
+		this.animations = s, Promise.allSettled(s.map((e) => e.finished)).then(() => {
 			this.animations === s && (this.stop(), this.onFinish());
-		}, () => void 0);
+		});
 	}
 	stop() {
 		let e = this.animations;
@@ -922,72 +925,76 @@ var Pt = {
 	constructor(e) {
 		this.onSelect = e, this.buttons = [], this.layoutSignature = "", this.width = -1;
 	}
-	update(e, t) {
+	update(e, t, n = !1) {
 		if (!e) {
 			this.navigation && this.disconnect();
 			return;
 		}
 		e !== this.navigation && (this.disconnect(), this.navigation = e, this.rail = e.querySelector(".thermostat-tabs") ?? void 0, typeof ResizeObserver < "u" && (this.resize = new ResizeObserver(() => this.measure()), this.resize.observe(e)));
-		let n = this.selectedId !== t;
+		let r = this.selectedId !== t;
 		this.selectedId = t, this.buttons = Array.from(this.rail?.querySelectorAll("[data-thermostat]") ?? []);
-		let r = JSON.stringify([e.hasAttribute("data-show-activity"), this.buttons.map((e) => [e.dataset.thermostat, e.textContent])]);
-		if (r !== this.layoutSignature) this.layoutSignature = r, this.measure(!0);
-		else if (n) {
-			this.pendingId = void 0;
+		let i = JSON.stringify([e.hasAttribute("data-show-activity"), this.buttons.map((e) => [e.dataset.thermostat, e.textContent])]);
+		if (i !== this.layoutSignature) this.layoutSignature = i, this.measure(!0);
+		else if (r) {
 			let e = this.selectedButton();
-			e && this.canScroll() && this.center(e, "instant"), this.updateArrows();
+			e && this.canScroll() && this.center(e, n), this.updateArrows();
 		}
 	}
 	disconnect() {
-		this.resize?.disconnect(), this.resize = void 0, window.clearTimeout(this.settleTimer), this.navigation = void 0, this.rail = void 0, this.buttons = [], this.layoutSignature = "", this.width = -1, this.pendingId = void 0;
+		this.stopMotion(), this.resize?.disconnect(), this.resize = void 0, window.clearTimeout(this.settleTimer), this.navigation = void 0, this.rail = void 0, this.buttons = [], this.layoutSignature = "", this.width = -1;
+	}
+	stopMotion() {
+		this.motion && (this.motion.cancel(), this.motion = void 0, this.rail?.removeAttribute("data-centering"));
 	}
 	choose(e) {
-		let t = this.buttons.find((t) => t.dataset.thermostat === e);
-		if (!t || !this.canScroll() || Math.abs(this.centerOffset(t)) <= Ft) {
-			this.select(e);
-			return;
+		if (e !== this.selectedId) this.onSelect(e);
+		else if (this.canScroll()) {
+			let e = this.selectedButton();
+			e && this.center(e);
 		}
-		this.pendingId = e, this.center(t, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
 	}
 	advance(e) {
 		if (!this.canScroll()) return;
-		let t = this.buttons.findIndex((e) => e.dataset.thermostat === (this.pendingId ?? this.selectedId)), n = this.buttons[t + e]?.dataset.thermostat;
+		let t = this.buttons.findIndex((e) => e.dataset.thermostat === this.selectedId), n = this.buttons[t + e]?.dataset.thermostat;
 		n && this.choose(n);
 	}
 	startDrag(e) {
-		this.canScroll() && (this.pendingId = void 0, kt(e));
+		this.canScroll() && (this.stopMotion(), kt(e));
 	}
 	finishDrag(e, t = !1) {
 		let n = this.rail?.classList.contains("horizontal-dragging");
 		t ? Mt(e) : jt(e), n && this.settle();
 	}
 	onScroll() {
-		!this.rail || "onscrollend" in this.rail || (window.clearTimeout(this.settleTimer), this.settleTimer = window.setTimeout(() => this.settle(), 160));
+		this.motion || !this.rail || "onscrollend" in this.rail || (window.clearTimeout(this.settleTimer), this.settleTimer = window.setTimeout(() => this.settle(), 160));
 	}
 	settle() {
-		if (!this.canScroll() || this.rail?.classList.contains("horizontal-dragging")) return;
+		if (this.motion || !this.canScroll() || this.rail?.classList.contains("horizontal-dragging")) return;
 		let e, t = Infinity;
 		for (let n of this.buttons) {
 			let r = Math.abs(this.centerOffset(n));
 			r >= t || (e = n, t = r);
 		}
 		let n = e?.dataset.thermostat;
-		n && this.choose(n);
+		if (!(!n || !e)) if (t > Ft) {
+			let t = this.navigation?.hasAttribute("data-animate-selection") && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+			this.rail?.scrollBy({
+				left: this.centerOffset(e),
+				behavior: t ? "smooth" : "instant"
+			});
+		} else n !== this.selectedId && this.onSelect(n);
 	}
 	measure(e = !1) {
 		let { navigation: t, rail: n } = this, r = this.buttons[0], i = this.buttons.at(-1);
 		if (!t || !n || !r || !i || !e && this.width === t.clientWidth) return;
-		this.width = t.clientWidth, n.setAttribute("data-measuring", ""), t.removeAttribute("data-overflow");
+		this.stopMotion(), this.width = t.clientWidth, n.setAttribute("data-measuring", ""), t.removeAttribute("data-overflow");
 		let a = n.scrollWidth > n.clientWidth + Ft;
-		if (t.toggleAttribute("data-overflow", a), this.pendingId = void 0, a) {
+		if (t.toggleAttribute("data-overflow", a), a) {
 			n.style.setProperty("--first-thermostat-width", `${r.getBoundingClientRect().width}px`), n.style.setProperty("--last-thermostat-width", `${i.getBoundingClientRect().width}px`);
 			let e = this.selectedButton();
-			e && this.center(e, "instant");
+			e && this.center(e);
 		}
 		n.removeAttribute("data-measuring"), this.updateArrows();
-	}
-	select(e) {
-		this.pendingId = void 0, this.selectedId !== e && (this.selectedId = e, this.onSelect(e)), this.updateArrows();
 	}
 	selectedButton() {
 		return this.buttons.find((e) => e.dataset.thermostat === this.selectedId);
@@ -1004,11 +1011,24 @@ var Pt = {
 		let t = this.rail.getBoundingClientRect(), n = e.getBoundingClientRect();
 		return n.left + n.width / 2 - t.left - t.width / 2;
 	}
-	center(e, t) {
+	center(e, t = !1) {
+		this.stopMotion();
+		let n = this.centerOffset(e);
+		if (Math.abs(n) <= Ft) return;
 		this.rail?.scrollBy({
-			left: this.centerOffset(e),
-			behavior: t
+			left: n,
+			behavior: "instant"
 		});
+		let r = e.parentElement;
+		if (!t || !r?.animate) return;
+		this.rail?.setAttribute("data-centering", "");
+		let i = r.animate([{ transform: `translateX(${n}px)` }, { transform: "translateX(0px)" }], {
+			duration: 180,
+			easing: bt
+		});
+		this.motion = i, i.onfinish = i.oncancel = () => {
+			this.motion === i && (this.motion = void 0, this.rail?.removeAttribute("data-centering"));
+		};
 	}
 }, Lt = 12, Rt = 40, zt = 1.35, Bt = 600, Vt = class {
 	constructor(e) {
@@ -1036,7 +1056,7 @@ var Pt = {
 			startX: e.clientX,
 			startY: e.clientY,
 			surface: i
-		}, r === "mouse" && e.preventDefault(), i.ownerDocument.addEventListener("pointerdown", this.cancelForAdditionalTouch, !0), i.ownerDocument.addEventListener("pointerup", this.cancelForOutsideRelease, !0), i.ownerDocument.addEventListener("pointercancel", this.cancelForOutsideRelease, !0);
+		}, r === "mouse" && !e.target.closest("button, summary") && e.preventDefault(), i.ownerDocument.addEventListener("pointerdown", this.cancelForAdditionalTouch, !0), i.ownerDocument.addEventListener("pointerup", this.cancelForOutsideRelease, !0), i.ownerDocument.addEventListener("pointercancel", this.cancelForOutsideRelease, !0);
 	}
 	move(e) {
 		let t = this.gesture;
@@ -3950,7 +3970,7 @@ var ts = u`
   }
   .content[data-offline] .thermostat-viewport { display: grid; flex: 1; }
   .content[data-offline] .everyday-status { height: 100%; }
-  .content[data-thermostat-swipe] > :is(.thermostat-viewport, .next) { touch-action: pan-y pinch-zoom; }
+  .content[data-thermostat-swipe] { touch-action: pan-y pinch-zoom; }
   .content[data-quick-boost] {
     position: relative;
     box-sizing: border-box;
@@ -3981,6 +4001,7 @@ var ts = u`
   }
   .thermostat-tabs [data-thermostat] {
     box-sizing: border-box;
+    transition: none;
     max-width: 100%;
     min-height: var(--choice-height);
     padding: 6px 10px;
@@ -3994,7 +4015,16 @@ var ts = u`
   }
   .thermostat-tabs [aria-pressed="true"] {
     border-color: color-mix(in srgb, var(--primary-text-color) 72%, var(--surface));
+    background: color-mix(in srgb, var(--primary-text-color) 7%, var(--surface));
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .thermostat-navigation[data-animate-selection] [data-thermostat] {
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+  }
+  .thermostat-names { display: contents; }
+  .thermostat-navigation[data-overflow] .thermostat-names { display: flex; flex: none; }
+  .thermostat-navigation[data-overflow] [data-thermostat] { max-width: 100cqi; }
   .thermostat-navigation[data-show-activity] .thermostat-tabs [data-thermostat] {
     display: inline-flex;
     align-items: center;
@@ -4042,6 +4072,7 @@ var ts = u`
   .thermostat-navigation[data-layout="scroll"] [data-thermostat] { flex: 0 0 auto; scroll-snap-align: center; }
   .thermostat-navigation[data-layout="scroll"] [data-thermostat] + [data-thermostat] { margin-inline-start: 6px; }
   .thermostat-navigation[data-overflow] .thermostat-tabs {
+    container-type: inline-size;
     --fade-direction: to right;
     --fade-start: 0px;
     --fade-end: 0px;
@@ -4054,7 +4085,7 @@ var ts = u`
   .thermostat-navigation[data-overflow] .thermostat-tabs:dir(rtl) { --fade-direction: to left; }
   .thermostat-navigation:has(.thermostat-previous:not(:disabled)) .thermostat-tabs { --fade-start: var(--thermostat-fade-width); }
   .thermostat-navigation:has(.thermostat-next:not(:disabled)) .thermostat-tabs { --fade-end: var(--thermostat-fade-width); }
-  .thermostat-navigation[data-overflow] .thermostat-tabs:is(.horizontal-dragging, [data-measuring]) { scroll-snap-type: none; }
+  .thermostat-navigation[data-overflow] .thermostat-tabs:is(.horizontal-dragging, [data-measuring], [data-centering]) { scroll-snap-type: none; }
   .thermostat-navigation[data-overflow] .thermostat-tabs::before,
   .thermostat-navigation[data-overflow] .thermostat-tabs::after {
     content: "";
@@ -8748,6 +8779,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeUntilNextBlock: "Bis zum nächsten Block",
 	externalChangeForDuration: "Für eine Dauer",
 	externalChangeUntilResumed: "Bis zur Fortsetzung",
+	automaticDeliveryRetries: "Automatisches erneutes Senden",
+	automaticDeliveryRetriesHelp: "Wenn ein Befehl fehlschlägt oder das Klimagerät den angeforderten Sollwert nicht meldet, versucht Velair es bis zu zweimal erneut. Deaktiviere diese Option, wenn deine Zentrale Befehle in eine Warteschlange stellt. Velair prüft weiterhin die Bestätigung und zeigt das Ergebnis unter „Diagnose“ an.",
+	automaticDeliveryRetriesSaved: "Einstellung für das erneute Senden gespeichert.",
 	externalChangePolicySaved: "Richtlinie für externe Änderungen gespeichert",
 	targetTempStepFallback: "Temperaturschritt",
 	targetTempStepFallbackDescription: "Home Assistant meldet den Solltemperaturschritt dieses Klimageräts nicht. Velair verwendet diesen Wert, bis das Gerät einen meldet.",
@@ -9901,7 +9935,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Zugeordnete Sensoren",
 	diagnosticsLoadError: "Die Diagnose konnte nicht geladen werden. Öffne den Bereich erneut.",
 	diagnosticsExportError: "Der Diagnosebericht konnte nicht heruntergeladen werden.",
-	diagnosticsDeliveryFailed: "Der letzte Übertragungsversuch ist fehlgeschlagen und kann wiederholt werden.",
+	diagnosticsDeliveryFailed: "Der letzte Übertragungsversuch ist fehlgeschlagen.",
 	diagnosticsDeliveryRetrying: "Velair versucht erneut, die aktuelle Vorgabe an das Klimagerät zu übertragen.",
 	diagnosticsDeliveryExhausted: "Die maximale Anzahl an Übertragungsversuchen wurde erreicht.",
 	diagnosticsDeliveryInvalidIntent: "Die aktuelle Vorgabe für das Klimagerät konnte nicht ermittelt werden.",
@@ -10049,9 +10083,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Angeforderter Sollwert nicht bestätigt",
 	diagnosticsConfirmationRetries: "Wiederholungen zur Wiederherstellung",
 	diagnosticsConfirmationUpdatedAt: "Letzte Aktualisierung der Bestätigung",
-	diagnosticsConfirmationPendingDescription: "Das Klimagerät hat den angeforderten Sollwert nicht gemeldet. Velair prüft die aktuelle Anforderung und wiederholt sie bei Bedarf.",
+	diagnosticsConfirmationPendingDescription: "Velair wartet darauf, dass das Klimagerät den angeforderten Sollwert meldet.",
 	diagnosticsConfirmationRecoveredDescription: "Nach einem erneuten Versuch hat Home Assistant den angeforderten Sollwert gemeldet. Dies bestätigt die gemeldete Einstellung, nicht den Betrieb des physischen Geräts.",
-	diagnosticsConfirmationUnconfirmedDescription: "Das Klimagerät hat den angeforderten Sollwert auch nach Erreichen der Wiederholungsgrenze nicht gemeldet. Velair hat die Wiederholungen beendet.",
+	diagnosticsConfirmationUnconfirmedDescription: "Das Klimagerät hat den angeforderten Sollwert nicht rechtzeitig gemeldet. Eine spätere Meldung kann ihn noch bestätigen.",
 	diagnosticsDeliverySuccess: "Erfolgreich übertragen",
 	diagnosticsScheduleSourceProfilePause: "Profilpause",
 	diagnosticsOverrideTurnOff: "Klimagerät ausschalten",
@@ -11825,6 +11859,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeForDuration: "For a duration",
 	externalChangeUntilResumed: "Until resumed",
 	externalChangePolicySaved: "External change policy saved",
+	automaticDeliveryRetries: "Automatic delivery retries",
+	automaticDeliveryRetriesHelp: "Velair retries up to twice if a command fails or the climate doesn’t report the requested target. Turn this off if your hub queues commands. Velair will still check for confirmation and show the result in Diagnostics.",
+	automaticDeliveryRetriesSaved: "Delivery retry setting saved.",
 	targetTempStepAlignment: "Temperature step alignment",
 	targetTempStepAlignmentHelp: "By default, steps start at the thermostat’s minimum temperature. Choose Zero if your thermostat accepts multiples of the step instead. Both options stay within the thermostat’s limits.",
 	targetTempStepAlignmentMinimum: "Device minimum",
@@ -13086,7 +13123,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Associated sensors",
 	diagnosticsLoadError: "Diagnostics could not be loaded. Try opening the section again.",
 	diagnosticsExportError: "The diagnostics report could not be downloaded.",
-	diagnosticsDeliveryFailed: "The latest delivery attempt failed and is eligible for recovery.",
+	diagnosticsDeliveryFailed: "The latest delivery attempt failed.",
 	diagnosticsDeliveryRetrying: "Velair is retrying the latest climate intent.",
 	diagnosticsDeliveryExhausted: "The delivery retry limit was reached.",
 	diagnosticsDeliveryInvalidIntent: "The current climate intent could not be resolved.",
@@ -13110,9 +13147,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Requested setpoint not confirmed",
 	diagnosticsConfirmationRetries: "Recovery retries",
 	diagnosticsConfirmationUpdatedAt: "Last confirmation update",
-	diagnosticsConfirmationPendingDescription: "The climate has not reported the requested setpoint. Velair is checking the current request and retrying when needed.",
+	diagnosticsConfirmationPendingDescription: "Velair is waiting for the climate to report the requested setpoint.",
 	diagnosticsConfirmationRecoveredDescription: "After a retry, Home Assistant reported the requested setpoint. This confirms the reported setting, not the physical equipment's operation.",
-	diagnosticsConfirmationUnconfirmedDescription: "The climate still did not report the requested setpoint after the recovery limit. Velair stopped retrying.",
+	diagnosticsConfirmationUnconfirmedDescription: "The climate did not report the requested setpoint in time. A matching report can still confirm it later.",
 	diagnosticsScheduleSourceProfilePause: "Profile pause",
 	diagnosticsOverrideTurnOff: "Turn climate off",
 	diagnosticsNone: "None",
@@ -15016,6 +15053,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeForDuration: "Durante un tiempo",
 	externalChangeUntilResumed: "Hasta reanudar",
 	externalChangePolicySaved: "Política de cambios externos guardada",
+	automaticDeliveryRetries: "Reintentos automáticos de entrega",
+	automaticDeliveryRetriesHelp: "Velair reintenta el envío hasta dos veces si una orden falla o el equipo no comunica la consigna solicitada. Desactiva esta opción si tu centralita pone las órdenes en cola. Velair seguirá comprobando la confirmación y mostrará el resultado en Diagnóstico.",
+	automaticDeliveryRetriesSaved: "Se ha guardado el ajuste de reintentos de entrega.",
 	targetTempStepAlignment: "Alineación del paso de temperatura",
 	targetTempStepAlignmentHelp: "Por defecto, los pasos parten de la temperatura mínima del termostato. Elige Cero si tu termostato acepta múltiplos del paso. Ambas opciones respetan los límites del termostato.",
 	targetTempStepAlignmentMinimum: "Mínimo del dispositivo",
@@ -16282,7 +16322,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Sensores asociados",
 	diagnosticsLoadError: "No se pudo cargar el diagnóstico. Vuelve a abrir la sección.",
 	diagnosticsExportError: "No se pudo descargar el informe de diagnóstico.",
-	diagnosticsDeliveryFailed: "El último intento de entrega falló y puede recuperarse.",
+	diagnosticsDeliveryFailed: "El último intento de entrega falló.",
 	diagnosticsDeliveryRetrying: "Velair está reintentando la última intención del termostato.",
 	diagnosticsDeliveryExhausted: "Se alcanzó el límite de reintentos de entrega.",
 	diagnosticsDeliveryInvalidIntent: "No se pudo resolver la intención actual del termostato.",
@@ -16304,9 +16344,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Consigna solicitada sin confirmar",
 	diagnosticsConfirmationRetries: "Reintentos de recuperación",
 	diagnosticsConfirmationUpdatedAt: "Última actualización de confirmación",
-	diagnosticsConfirmationPendingDescription: "El equipo aún no ha comunicado la consigna solicitada. Velair comprueba la solicitud actual y reintenta cuando es necesario.",
+	diagnosticsConfirmationPendingDescription: "Velair espera a que el equipo comunique la consigna solicitada.",
 	diagnosticsConfirmationRecoveredDescription: "Tras un reintento, Home Assistant comunicó la consigna solicitada. Esto confirma el ajuste comunicado, no el funcionamiento del equipo físico.",
-	diagnosticsConfirmationUnconfirmedDescription: "El equipo sigue sin comunicar la consigna solicitada tras alcanzar el límite de recuperación. Velair ha dejado de reintentar.",
+	diagnosticsConfirmationUnconfirmedDescription: "El equipo no comunicó la consigna solicitada a tiempo. Si la comunica más tarde, Velair aún podrá confirmarla.",
 	diagnosticsDeliverySuccess: "Entrega completada correctamente",
 	diagnosticsCommandAccepted: "Orden aceptada por Home Assistant",
 	diagnosticsScheduleSourceProfilePause: "Pausa del perfil",
@@ -17850,6 +17890,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeForDuration: "Pendant une durée",
 	externalChangeUntilResumed: "Jusqu'à la reprise",
 	externalChangePolicySaved: "Politique de modifications externes enregistrée",
+	automaticDeliveryRetries: "Nouvelles tentatives d’envoi automatiques",
+	automaticDeliveryRetriesHelp: "Velair réessaie jusqu’à deux fois si une commande échoue ou si l’équipement ne signale pas la consigne demandée. Désactivez cette option si votre passerelle met les commandes en file d’attente. Velair continuera à vérifier la confirmation et affichera le résultat dans Diagnostic.",
+	automaticDeliveryRetriesSaved: "Le réglage des nouvelles tentatives d’envoi a été enregistré.",
 	targetTempStepAlignment: "Alignement du pas de température",
 	targetTempStepAlignmentHelp: "Par défaut, les pas partent de la température minimale du thermostat. Choisissez Zéro si votre thermostat accepte plutôt les multiples du pas. Les deux options respectent les limites du thermostat.",
 	targetTempStepAlignmentMinimum: "Minimum de l’appareil",
@@ -19016,7 +19059,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Capteurs associés",
 	diagnosticsLoadError: "Le diagnostic n’a pas pu être chargé. Rouvrez la section.",
 	diagnosticsExportError: "Le rapport de diagnostic n’a pas pu être téléchargé.",
-	diagnosticsDeliveryFailed: "La dernière tentative d’envoi a échoué et peut être réessayée.",
+	diagnosticsDeliveryFailed: "La dernière tentative d’envoi a échoué.",
 	diagnosticsDeliveryRetrying: "Velair réessaie d’envoyer la dernière consigne au thermostat.",
 	diagnosticsDeliveryExhausted: "La limite de tentatives d’envoi a été atteinte.",
 	diagnosticsDeliveryInvalidIntent: "La consigne actuelle du thermostat n’a pas pu être déterminée.",
@@ -19164,9 +19207,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Consigne demandée non confirmée",
 	diagnosticsConfirmationRetries: "Tentatives de rétablissement",
 	diagnosticsConfirmationUpdatedAt: "Dernière mise à jour de la confirmation",
-	diagnosticsConfirmationPendingDescription: "Le thermostat n’a pas signalé la consigne demandée. Velair vérifie la demande actuelle et réessaie si nécessaire.",
+	diagnosticsConfirmationPendingDescription: "Velair attend que l’équipement signale la consigne demandée.",
 	diagnosticsConfirmationRecoveredDescription: "Après une nouvelle tentative, Home Assistant a signalé la consigne demandée. Cela confirme le réglage signalé, pas le fonctionnement de l’équipement physique.",
-	diagnosticsConfirmationUnconfirmedDescription: "Le thermostat n’a toujours pas signalé la consigne demandée après la limite de tentatives de rétablissement. Velair a cessé de réessayer.",
+	diagnosticsConfirmationUnconfirmedDescription: "L’équipement n’a pas signalé la consigne demandée à temps. S’il la signale plus tard, Velair pourra encore la confirmer.",
 	diagnosticsDeliverySuccess: "Commande transmise avec succès",
 	diagnosticsScheduleSourceProfilePause: "Pause du profil",
 	diagnosticsOverrideTurnOff: "Éteindre le thermostat",
@@ -20798,6 +20841,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeUntilNextBlock: "Fino al prossimo blocco",
 	externalChangeForDuration: "Per una durata",
 	externalChangeUntilResumed: "Fino alla ripresa",
+	automaticDeliveryRetries: "Ripeti invio automaticamente",
+	automaticDeliveryRetriesHelp: "Se un comando non riesce o il dispositivo non segnala il valore richiesto, Velair riprova al massimo altre due volte. Disattiva questa opzione se il tuo hub mette i comandi in coda. Velair continua a verificare la conferma e mostra il risultato in Diagnostica.",
+	automaticDeliveryRetriesSaved: "Impostazione per la ripetizione dell’invio salvata.",
 	externalChangePolicySaved: "Criterio di modifica esterna salvato",
 	targetTempStepAlignment: "Allineamento degli incrementi di temperatura",
 	targetTempStepAlignmentHelp: "Per impostazione predefinita, gli incrementi partono dalla temperatura minima del termostato. Scegli Zero se il termostato accetta invece i multipli dell’incremento. Entrambe le opzioni rispettano i limiti del termostato.",
@@ -21971,7 +22017,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Sensori associati",
 	diagnosticsLoadError: "Impossibile caricare la diagnostica. Prova ad aprire nuovamente la sezione.",
 	diagnosticsExportError: "Impossibile scaricare il rapporto diagnostico.",
-	diagnosticsDeliveryFailed: "L'ultimo tentativo di invio non è riuscito e può essere ripristinato.",
+	diagnosticsDeliveryFailed: "L’ultimo tentativo di invio non è riuscito.",
 	diagnosticsDeliveryRetrying: "Velair sta riprovando l'ultimo intento climatico.",
 	diagnosticsDeliveryExhausted: "È stato raggiunto il limite dei tentativi di invio.",
 	diagnosticsDeliveryInvalidIntent: "L’attuale intento climatico non può essere risolto.",
@@ -21994,9 +22040,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Obiettivo richiesto non confermato",
 	diagnosticsConfirmationRetries: "Tentativi di ripristino",
 	diagnosticsConfirmationUpdatedAt: "Ultimo aggiornamento della conferma",
-	diagnosticsConfirmationPendingDescription: "Il dispositivo non ha riportato l’obiettivo richiesto. Velair verifica la richiesta attuale e riprova quando necessario.",
+	diagnosticsConfirmationPendingDescription: "Velair attende che il dispositivo segnali il valore richiesto.",
 	diagnosticsConfirmationRecoveredDescription: "Dopo un nuovo tentativo, Home Assistant ha riportato l’obiettivo richiesto. Questo conferma l’impostazione riportata, non il funzionamento dell’apparecchiatura fisica.",
-	diagnosticsConfirmationUnconfirmedDescription: "Il dispositivo non ha ancora riportato l’obiettivo richiesto dopo il limite di tentativi di ripristino. Velair ha smesso di riprovare.",
+	diagnosticsConfirmationUnconfirmedDescription: "Il dispositivo non ha segnalato il valore richiesto in tempo. Una segnalazione successiva dello stesso valore può ancora confermarlo.",
 	diagnosticsDeliverySuccess: "Inviato correttamente",
 	diagnosticsScheduleSourceProfilePause: "Pausa del profilo",
 	diagnosticsOverrideTurnOff: "Spegni il clima",
@@ -23478,6 +23524,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeUntilNextBlock: "Tot volgend blok",
 	externalChangeForDuration: "Voor een bepaalde tijd",
 	externalChangeUntilResumed: "Tot hervatten",
+	automaticDeliveryRetries: "Automatisch opnieuw verzenden",
+	automaticDeliveryRetriesHelp: "Als een opdracht mislukt of het klimaatapparaat de gevraagde doelwaarde niet meldt, probeert Velair het nog maximaal twee keer. Schakel dit uit als je hub opdrachten in een wachtrij plaatst. Velair blijft op bevestiging controleren en toont het resultaat in Diagnostiek.",
+	automaticDeliveryRetriesSaved: "Instelling voor automatisch opnieuw verzenden opgeslagen.",
 	externalChangePolicySaved: "Beleid voor externe wijzigingen opgeslagen",
 	targetTempStepFallback: "Temperatuurstap",
 	targetTempStepFallbackDescription: "Home Assistant meldt de doeltemperatuurstap van deze klimaatentiteit niet. Velair gebruikt deze waarde totdat de entiteit er een meldt.",
@@ -24631,7 +24680,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Gekoppelde sensoren",
 	diagnosticsLoadError: "De diagnostiek kon niet worden geladen. Open de sectie opnieuw.",
 	diagnosticsExportError: "Het diagnoserapport kon niet worden gedownload.",
-	diagnosticsDeliveryFailed: "De laatste verzendpoging is mislukt en kan opnieuw worden geprobeerd.",
+	diagnosticsDeliveryFailed: "De laatste verzendpoging is mislukt.",
 	diagnosticsDeliveryRetrying: "Velair probeert de laatste intentie voor de klimaatentiteit opnieuw te verzenden.",
 	diagnosticsDeliveryExhausted: "De limiet voor verzendpogingen is bereikt.",
 	diagnosticsDeliveryInvalidIntent: "De huidige intentie voor de klimaatentiteit kon niet worden bepaald.",
@@ -24779,9 +24828,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Gevraagde doelwaarde niet bevestigd",
 	diagnosticsConfirmationRetries: "Herstelpogingen",
 	diagnosticsConfirmationUpdatedAt: "Laatste bevestigingsupdate",
-	diagnosticsConfirmationPendingDescription: "Het klimaatapparaat heeft de gevraagde doelwaarde niet gemeld. Velair controleert de huidige opdracht en probeert deze indien nodig opnieuw.",
+	diagnosticsConfirmationPendingDescription: "Velair wacht tot het klimaatapparaat de gevraagde doelwaarde meldt.",
 	diagnosticsConfirmationRecoveredDescription: "Na een herhaalpoging heeft Home Assistant de gevraagde doelwaarde gemeld. Dit bevestigt de gemelde instelling, niet de werking van de fysieke apparatuur.",
-	diagnosticsConfirmationUnconfirmedDescription: "Het klimaatapparaat heeft de gevraagde doelwaarde ook na het maximale aantal herstelpogingen niet gemeld. Velair is gestopt met opnieuw proberen.",
+	diagnosticsConfirmationUnconfirmedDescription: "Het klimaatapparaat heeft de gevraagde doelwaarde niet op tijd gemeld. Een latere melding met dezelfde waarde kan deze alsnog bevestigen.",
 	diagnosticsDeliverySuccess: "Opdracht succesvol verzonden",
 	diagnosticsScheduleSourceProfilePause: "Pauze van profiel",
 	diagnosticsOverrideTurnOff: "Klimaatentiteit uitschakelen",
@@ -26428,6 +26477,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeForDuration: "Przez określony czas",
 	externalChangeUntilResumed: "Do czasu wznowienia",
 	externalChangePolicySaved: "Zapisano politykę zmian zewnętrznych",
+	automaticDeliveryRetries: "Automatyczne ponawianie poleceń",
+	automaticDeliveryRetriesHelp: "Jeśli wysłanie polecenia się nie powiedzie lub urządzenie nie zgłosi żądanej wartości, Velair ponowi próbę maksymalnie dwa razy. Wyłącz tę opcję, jeśli centrala umieszcza polecenia w kolejce. Velair nadal będzie sprawdzać potwierdzenie i wyświetlać wynik w sekcji Diagnostyka.",
+	automaticDeliveryRetriesSaved: "Zapisano ustawienie ponawiania poleceń.",
 	targetTempStepFallback: "Krok temperatury",
 	targetTempStepFallbackDescription: "Home Assistant nie podaje kroku temperatury docelowej tego termostatu. Velair używa tej wartości, dopóki termostat nie poda własnej.",
 	targetTempStepFallbackInfoAction: "O kroku temperatury",
@@ -27586,7 +27638,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Powiązane czujniki",
 	diagnosticsLoadError: "Nie udało się wczytać diagnostyki. Spróbuj ponownie otworzyć sekcję.",
 	diagnosticsExportError: "Nie można pobrać raportu diagnostycznego.",
-	diagnosticsDeliveryFailed: "Ostatnia próba dostarczenia nie powiodła się i kwalifikuje się do odzyskania.",
+	diagnosticsDeliveryFailed: "Ostatnia próba dostarczenia polecenia nie powiodła się.",
 	diagnosticsDeliveryRetrying: "Velair ponawia próbę zastosowania najnowszego celu klimatycznego.",
 	diagnosticsDeliveryExhausted: "Osiągnięto limit ponownych prób dostarczenia.",
 	diagnosticsDeliveryInvalidIntent: "Nie można ustalić bieżącego zamiaru sterowania encją klimatu.",
@@ -27609,9 +27661,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Nie potwierdzono żądanej wartości zadanej",
 	diagnosticsConfirmationRetries: "Ponowienia odzyskiwania",
 	diagnosticsConfirmationUpdatedAt: "Ostatnia aktualizacja potwierdzenia",
-	diagnosticsConfirmationPendingDescription: "Urządzenie nie zgłosiło żądanej wartości zadanej. Velair sprawdza bieżące żądanie i w razie potrzeby ponawia próbę.",
+	diagnosticsConfirmationPendingDescription: "Velair czeka, aż urządzenie zgłosi żądaną wartość zadaną.",
 	diagnosticsConfirmationRecoveredDescription: "Po ponowieniu Home Assistant zgłosił żądaną wartość zadaną. Potwierdza to zgłoszone ustawienie, a nie działanie fizycznego urządzenia.",
-	diagnosticsConfirmationUnconfirmedDescription: "Po osiągnięciu limitu prób odzyskiwania urządzenie nadal nie zgłosiło żądanej wartości zadanej. Velair zakończył ponawianie.",
+	diagnosticsConfirmationUnconfirmedDescription: "Urządzenie nie zgłosiło żądanej wartości zadanej na czas. Jeśli zgłosi ją później, Velair uzna to za potwierdzenie.",
 	diagnosticsDeliverySuccess: "Dostarczono pomyślnie",
 	diagnosticsScheduleSourceProfilePause: "Wstrzymanie profilu",
 	diagnosticsOverrideTurnOff: "Wyłącz encję klimatu",
@@ -29330,6 +29382,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	targetTempStepFallback: "Incremento de temperatura",
 	targetTempStepFallbackDescription: "O Home Assistant não informa o incremento da temperatura-alvo deste clima. O Velair usa este valor até que o clima informe um.",
 	targetTempStepFallbackInfoAction: "Sobre o incremento de temperatura",
+	automaticDeliveryRetries: "Novas tentativas automáticas de envio",
+	automaticDeliveryRetriesHelp: "O Velair tenta enviar o comando mais duas vezes, no máximo, se houver falha ou se o equipamento não informar o valor de ajuste solicitado. Desative esta opção se o seu hub já colocar os comandos em fila. O Velair continuará verificando a confirmação e mostrará o resultado em Diagnóstico.",
+	automaticDeliveryRetriesSaved: "Configuração de novas tentativas de envio salva.",
 	targetTempStepAlignment: "Alinhamento do incremento de temperatura",
 	targetTempStepAlignmentHelp: "Por padrão, os incrementos são contados a partir da temperatura mínima do termostato. Escolha Zero se o termostato aceitar valores múltiplos do incremento. Ambas as opções respeitam os limites do termostato.",
 	targetTempStepAlignmentMinimum: "Mínimo do dispositivo",
@@ -30489,7 +30544,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Sensores associados",
 	diagnosticsLoadError: "Não foi possível carregar o diagnóstico. Tente abrir a seção novamente.",
 	diagnosticsExportError: "Não foi possível fazer download do relatório de diagnóstico.",
-	diagnosticsDeliveryFailed: "A última tentativa de entrega falhou e está qualificada para recuperação.",
+	diagnosticsDeliveryFailed: "A última tentativa de envio falhou.",
 	diagnosticsDeliveryRetrying: "Velair está tentando novamente a intenção climática mais recente.",
 	diagnosticsDeliveryExhausted: "O limite de novas tentativas de entrega foi atingido.",
 	diagnosticsDeliveryInvalidIntent: "Não foi possível determinar a intenção atual da climatização.",
@@ -30512,9 +30567,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Valor de ajuste solicitado não confirmado",
 	diagnosticsConfirmationRetries: "Novas tentativas de recuperação",
 	diagnosticsConfirmationUpdatedAt: "Última atualização da confirmação",
-	diagnosticsConfirmationPendingDescription: "O equipamento ainda não informou o valor de ajuste solicitado. O Velair verifica a solicitação atual e tenta novamente quando necessário.",
+	diagnosticsConfirmationPendingDescription: "O Velair aguarda que o equipamento informe o valor de ajuste solicitado.",
 	diagnosticsConfirmationRecoveredDescription: "Após uma nova tentativa, o Home Assistant informou o valor de ajuste solicitado. Isso confirma o ajuste informado, não o funcionamento do equipamento físico.",
-	diagnosticsConfirmationUnconfirmedDescription: "O equipamento ainda não informou o valor de ajuste solicitado após atingir o limite de recuperação. O Velair parou de tentar novamente.",
+	diagnosticsConfirmationUnconfirmedDescription: "O equipamento não informou o valor de ajuste solicitado a tempo. Se o valor informado mais tarde corresponder ao solicitado, o Velair ainda poderá confirmá-lo.",
 	diagnosticsDeliverySuccess: "Entregue com sucesso",
 	diagnosticsScheduleSourceProfilePause: "Pausa no perfil",
 	diagnosticsOverrideTurnOff: "Desligar a climatização",
@@ -32276,6 +32331,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	targetTempStepFallback: "Incremento de temperatura",
 	targetTempStepFallbackDescription: "O Home Assistant não indica o incremento da temperatura-alvo deste clima. O Velair utiliza este valor até o clima indicar um.",
 	targetTempStepFallbackInfoAction: "Sobre o incremento de temperatura",
+	automaticDeliveryRetries: "Novas tentativas automáticas de envio",
+	automaticDeliveryRetriesHelp: "O Velair volta a tentar o envio até duas vezes se um comando falhar ou se o equipamento não comunicar o valor de referência pedido. Desative esta opção se a central já colocar os comandos em fila de espera. O Velair continuará a verificar a confirmação e mostrará o resultado em Diagnóstico.",
+	automaticDeliveryRetriesSaved: "Definição de novas tentativas de envio guardada.",
 	targetTempStepAlignment: "Alinhamento do incremento de temperatura",
 	targetTempStepAlignmentHelp: "Por predefinição, os incrementos são contados a partir da temperatura mínima do termóstato. Escolha Zero se o termóstato aceitar valores múltiplos do incremento. Ambas as opções respeitam os limites do termóstato.",
 	targetTempStepAlignmentMinimum: "Mínimo do dispositivo",
@@ -33435,7 +33493,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Sensores associados",
 	diagnosticsLoadError: "Não foi possível carregar o diagnóstico. Tente abrir a secção novamente.",
 	diagnosticsExportError: "Não foi possível fazer o download do relatório de diagnóstico.",
-	diagnosticsDeliveryFailed: "A última tentativa de entrega falhou e está qualificada para recuperação.",
+	diagnosticsDeliveryFailed: "A última tentativa de envio falhou.",
 	diagnosticsDeliveryRetrying: "Velair está a tentar novamente a intenção climática mais recente.",
 	diagnosticsDeliveryExhausted: "O limite de novas tentativas de entrega foi atingido.",
 	diagnosticsDeliveryInvalidIntent: "Não foi possível determinar a intenção atual da climatização.",
@@ -33458,9 +33516,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Valor de referência solicitado não confirmado",
 	diagnosticsConfirmationRetries: "Novas tentativas de recuperação",
 	diagnosticsConfirmationUpdatedAt: "Última atualização da confirmação",
-	diagnosticsConfirmationPendingDescription: "O equipamento ainda não comunicou o valor de referência solicitado. O Velair verifica o pedido atual e tenta novamente quando necessário.",
+	diagnosticsConfirmationPendingDescription: "O Velair aguarda que o equipamento comunique o valor de referência pedido.",
 	diagnosticsConfirmationRecoveredDescription: "Após uma nova tentativa, o Home Assistant comunicou o valor de referência solicitado. Isto confirma a definição comunicada, não o funcionamento do equipamento físico.",
-	diagnosticsConfirmationUnconfirmedDescription: "O equipamento continua sem comunicar o valor de referência solicitado após atingir o limite de recuperação. O Velair deixou de tentar novamente.",
+	diagnosticsConfirmationUnconfirmedDescription: "O equipamento não comunicou o valor de referência pedido a tempo. Se o comunicar mais tarde, o Velair ainda poderá confirmá-lo.",
 	diagnosticsDeliverySuccess: "Entregue com sucesso",
 	diagnosticsScheduleSourceProfilePause: "Pausa no perfil",
 	diagnosticsOverrideTurnOff: "Desligar a climatização",
@@ -35224,6 +35282,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeForDuration: "На заданное время",
 	externalChangeUntilResumed: "До возобновления",
 	externalChangePolicySaved: "Политика внешних изменений сохранена",
+	automaticDeliveryRetries: "Автоматическая повторная отправка команд",
+	automaticDeliveryRetriesHelp: "Если при отправке команды произошла ошибка или устройство не сообщило запрошенную уставку, Velair повторит попытку до двух раз. Отключите эту функцию, если ваш контроллер ставит команды в очередь. Velair продолжит проверять подтверждение и показывать результат в разделе «Диагностика».",
+	automaticDeliveryRetriesSaved: "Настройка повторной отправки команд сохранена.",
 	targetTempStepFallback: "Шаг температуры",
 	targetTempStepFallbackDescription: "Home Assistant не сообщает шаг целевой температуры этого климатического устройства. Velair использует это значение, пока устройство не сообщит шаг.",
 	targetTempStepFallbackInfoAction: "О шаге температуры",
@@ -36372,7 +36433,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsAssociatedSensors: "Связанные датчики",
 	diagnosticsLoadError: "Не удалось загрузить диагностику. Откройте раздел снова.",
 	diagnosticsExportError: "Не удалось скачать диагностический отчёт.",
-	diagnosticsDeliveryFailed: "Последняя попытка отправки завершилась ошибкой и может быть повторена.",
+	diagnosticsDeliveryFailed: "Последняя попытка отправки завершилась ошибкой.",
 	diagnosticsDeliveryRetrying: "Velair повторно отправляет последнее действие климатического устройства.",
 	diagnosticsDeliveryExhausted: "Достигнут предел попыток отправки.",
 	diagnosticsDeliveryInvalidIntent: "Не удалось определить текущее действие климатического устройства.",
@@ -36520,9 +36581,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	diagnosticsConfirmationUnconfirmed: "Запрошенная уставка не подтверждена",
 	diagnosticsConfirmationRetries: "Повторные попытки восстановления",
 	diagnosticsConfirmationUpdatedAt: "Последнее обновление подтверждения",
-	diagnosticsConfirmationPendingDescription: "Устройство не сообщило запрошенную уставку. Velair проверяет текущее задание и при необходимости повторяет попытку.",
+	diagnosticsConfirmationPendingDescription: "Velair ждёт, пока устройство сообщит запрошенную уставку.",
 	diagnosticsConfirmationRecoveredDescription: "После повторной попытки Home Assistant сообщил запрошенную уставку. Это подтверждает сообщённую настройку, а не работу физического оборудования.",
-	diagnosticsConfirmationUnconfirmedDescription: "После достижения предела попыток восстановления устройство всё ещё не сообщило запрошенную уставку. Velair прекратил повторные попытки.",
+	diagnosticsConfirmationUnconfirmedDescription: "Устройство не сообщило запрошенную уставку вовремя. Если оно сообщит её позже, Velair примет это сообщение как подтверждение.",
 	diagnosticsDeliverySuccess: "Команда успешно отправлена",
 	diagnosticsScheduleSourceProfilePause: "Пауза профиля",
 	diagnosticsOverrideTurnOff: "Выключить климатическое устройство",
@@ -38465,6 +38526,9 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	externalChangeForDuration: "",
 	externalChangeUntilResumed: "",
 	externalChangePolicySaved: "",
+	automaticDeliveryRetries: "",
+	automaticDeliveryRetriesHelp: "",
+	automaticDeliveryRetriesSaved: "",
 	targetTempStepAlignment: "",
 	targetTempStepAlignmentHelp: "",
 	targetTempStepAlignmentMinimum: "",
@@ -40499,7 +40563,7 @@ var Wc = "https://github.com/cgonfer/velair", Gc = {
 		"pt-pt": "docs/user/shared-climate-supply.pt-pt.md",
 		ru: "docs/user/shared-climate-supply.ru.md"
 	}
-}, qc = "1.9.3-beta.19";
+}, qc = "1.9.3-beta.20";
 function Jc(e, t, n = {}) {
 	let r = K(t), [i, a] = (e === "index" ? "docs/README.md" : Gc[e]).split("#"), o = (n.availability ?? Kc)[i]?.[r], s = r !== "en" && o ? o : i, c = n.releaseVersion ?? qc;
 	return {
@@ -41345,6 +41409,12 @@ var q = class {
 	applyTargetRangePolicy(e) {
 		return this.hass.connection.sendMessagePromise({
 			type: "velair/apply_target_range_policy",
+			...e
+		});
+	}
+	updateZoneDeliveryRetries(e) {
+		return this.hass.connection.sendMessagePromise({
+			type: "velair/update_zone_delivery_retries",
 			...e
 		});
 	}
@@ -44160,7 +44230,7 @@ var Dp = class extends Ie {
 	syncThermostatScroll() {
 		if (!this.isConnected) return;
 		let e = this.renderRoot.querySelector(".thermostat-navigation[data-layout=\"scroll\"]");
-		this.thermostatScroll.update(e, this.entityId);
+		this.thermostatScroll.update(e, this.entityId, !!this.thermostatChange && !this.thermostatChange.returning);
 	}
 	syncQuickBoostHeight() {
 		if (!this.isConnected || !this.quickBoost || this.expandableBoost || this.quickBoostResize) return;
@@ -44293,6 +44363,7 @@ var Dp = class extends Ie {
 	renderThermostatSelector(e, t, n, r) {
 		let i = er(e._config), a = i === "scroll", o = e._config.everyday_show_thermostat_activity === !0;
 		return M`<nav class="thermostat-navigation" data-layout=${i} ?data-show-activity=${o}
+      ?data-animate-selection=${this.thermostatTransition !== "instant"}
       aria-label=${e._t("climateCardManagedClimate")}>
       ${a ? M`<button type="button" disabled class="thermostat-scroll-arrow thermostat-previous"
         aria-label=${e._t("everydayPreviousThermostat")} @click=${() => this.thermostatScroll.advance(-1)}>
@@ -44307,12 +44378,12 @@ var Dp = class extends Ie {
         @pointercancel=${a ? (e) => this.thermostatScroll.finishDrag(e, !0) : P}
         @lostpointercapture=${a ? (e) => this.thermostatScroll.finishDrag(e, !0) : P}
         @click=${a ? Pt : P}>
-        ${at(this.entityIds, (e) => e, (i) => {
+        <div class="thermostat-names">${at(this.entityIds, (e) => e, (i) => {
 			let s = r(i), c = o ? t?.states?.[i] : void 0, l = o ? this.haloDirection(c) : void 0, u = l && (Ln(c) === "unavailable" ? e._t("unavailable") : e._hvacActionLabel(Cp[l]));
 			return M`<button type="button" data-thermostat=${i}
             aria-pressed=${String(i === n)} aria-label=${u ? `${s}, ${u}` : P} title=${u || P}
             @click=${() => a ? this.thermostatScroll.choose(i) : this.selectThermostat(i)}>${l ? M`<span class="thermostat-activity-dot" data-thermostat-activity=${l} aria-hidden="true"></span><span class="thermostat-tab-name">${s}</span>` : s}</button>`;
-		})}
+		})}</div>
       </div>
       ${a ? M`<button type="button" disabled class="thermostat-scroll-arrow thermostat-next"
         aria-label=${e._t("everydayNextThermostat")} @click=${() => this.thermostatScroll.advance(1)}>
@@ -44358,11 +44429,11 @@ var Dp = class extends Ie {
 		this.thermostatMotion.play(t, this.thermostatTransition, e.direction, e.offset, e.returning);
 	}
 	clearThermostatMotion() {
-		this.thermostatMotion.stop(), this.thermostatChange = void 0, this.thermostatDrag = void 0, this.thermostatPreview = void 0;
+		this.thermostatMotion.stop(), this.thermostatScroll.stopMotion(), this.thermostatChange = void 0, this.thermostatDrag = void 0, this.thermostatPreview = void 0;
 	}
 	startThermostatSwipe(e) {
-		let t = e.target instanceof Element ? e.target : null, n = e.pointerType === "mouse" ? t?.closest(".thermostat") && (t.closest("button.setpoint") || !t.closest(".thermostat-controls, button, a[href], input, select, textarea, label, summary, [tabindex], [contenteditable]")) : t?.closest(".thermostat, .next"), r = this.entityIds.length > 1 && !this.dialog && !this.pointerDownWithOpenChoice.has(e) && !this.renderRoot.querySelector(".choice-picker[open]") && !!n && !t?.closest(".choice-options, .inline-help-tooltip, .quick-boost");
-		this.thermostatSwipe.start(e, r);
+		let t = e.target instanceof Element ? e.target : null, n = this.entityIds.length > 1 && !this.dialog && !this.pointerDownWithOpenChoice.has(e) && !this.renderRoot.querySelector(".choice-picker[open]") && t !== null && !t.closest(".thermostat-navigation, .quick-boost, .choice-options, .inline-help-tooltip, .overview-timeline-tap-detail");
+		this.thermostatSwipe.start(e, n);
 	}
 	adjacentThermostat(e) {
 		let t = this.entityIds.indexOf(this.entityId ?? "");
@@ -51531,6 +51602,13 @@ var Mm = u`
   min-width: 0;
 }
 .settings-zone-configuration .label { font-size: ${V.body}; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+.settings-delivery-retries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: 25px;
+}
 .settings-zone-configuration .settings-high-braking-equivalent { text-align: end; }
 .settings-step-comparison { grid-column: 1/-1; min-width: 0; }
 .settings-step-comparison summary { cursor: pointer; color: var(--primary-color); font-size: ${V.action}; font-weight: ${H.medium}; width: fit-content; }
@@ -51544,6 +51622,7 @@ var Mm = u`
 .settings-step-examples span:nth-child(even) { color: var(--primary-text-color); }
 
 @container zone-settings (max-width: 535px) {
+  .settings-delivery-retries { margin-inline-start: 0; }
   .settings-zone-configuration :is(.settings-external-policy, .settings-target-temp-step, .settings-reported-step,
     .settings-target-range-modes, .target-range-reference) {
     grid-template-columns: minmax(0, 1fr);
@@ -55340,7 +55419,7 @@ function Wh(e, t) {
 }
 function Gh(e) {
 	let t = Number(e?.model_version), n = e?.temperature_unit, r = n === void 0 || n === "°C" || t >= 3 && n === "°F";
-	if (!e || e.format !== "velair_portable_data" || !Number.isInteger(e.model_version) || t < 1 || t > 36 || !r || !e.sections || typeof e.sections != "object") return {
+	if (!e || e.format !== "velair_portable_data" || !Number.isInteger(e.model_version) || t < 1 || t > 37 || !r || !e.sections || typeof e.sections != "object") return {
 		ok: !1,
 		errorKey: "invalidImportFile"
 	};
@@ -67231,7 +67310,7 @@ function tw(e) {
   `;
 }
 function nw(e) {
-	let t = e._data?.versions ?? {}, r = t.portable_model ?? 36, i = t.storage ?? 1, a = t.model ?? 1, o = e._maintenanceAction === "reset", s = !!e._data?.temperature_migration?.required, c = e._data?.temperature_migration?.reason === "legacy_celsius_upgrade_reset_required";
+	let t = e._data?.versions ?? {}, r = t.portable_model ?? 37, i = t.storage ?? 1, a = t.model ?? 1, o = e._maintenanceAction === "reset", s = !!e._data?.temperature_migration?.required, c = e._data?.temperature_migration?.reason === "legacy_celsius_upgrade_reset_required";
 	return M`
     <section class="settings-maintenance">
       <div class="settings-portability-heading">
@@ -67242,12 +67321,12 @@ function nw(e) {
         </div>
       </div>
 
-      ${e.hass?.user?.is_admin ? mw(e) : P}
+      ${e.hass?.user?.is_admin ? hw(e) : P}
       <div class="maintenance-grid">
         ${rw(e._t("frontendBuild"), n)}
         ${rw(e._t("portableFormatVersion"), `v${r}`)}
         ${rw(e._t("internalStorageVersion"), `v${i} / v${a}`)}
-        ${rw(e._t("integrationVersion"), "1.9.3-beta.19")}
+        ${rw(e._t("integrationVersion"), "1.9.3-beta.20")}
       </div>
     </section>
 
@@ -67437,23 +67516,40 @@ function cw(e, t, n, r, i = {}) {
       ${l ? M`
         <section>
           <h3><ha-icon icon="mdi:tune-variant" aria-hidden="true"></ha-icon>${e._t("zoneBehavior")}</h3>
-          ${fw(e, t, a)}
+          ${pw(e, t, a)}
+          ${lw(e, t, a)}
         </section>
         <section>
           <h3><ha-icon icon="mdi:thermometer" aria-hidden="true"></ha-icon>${e._t("overviewZoneTemperature")}</h3>
+          ${fw(e, t, a)}
           ${dw(e, t, a)}
-          ${uw(e, t, a)}
           ${i.control ?? P}
         </section>
         ${d ? M`<section>
           <h3><ha-icon icon="mdi:home-thermometer-outline" aria-hidden="true"></ha-icon>${e._t("roomSensorAssistBadge")}</h3>
-          ${lw(e, t, a)}
+          ${uw(e, t, a)}
         </section>` : P}
         ${c ?? P}` : P}
     </div>
   </div>`;
 }
-function lw(e, t, n = e._settingsSaving) {
+function lw(e, t, n) {
+	let r = e._data?.zones[t];
+	if (!r || r.execution?.type === "external") return P;
+	let i = r.automatic_delivery_retries ?? !0, a = `delivery-retries-${t.replace(/[^a-z0-9_-]/gi, "-")}`, o = e._t("automaticDeliveryRetries");
+	return M`<div class="settings-delivery-retries">
+    <div class="settings-policy-heading">
+      <span class="label" id=${a}>${o}</span>
+      ${G(`${a}-help`, o, e._t("automaticDeliveryRetriesHelp"))}
+    </div>
+    <ha-switch aria-labelledby=${a} .checked=${i} ?disabled=${n}
+      @change=${(r) => {
+		let a = r.currentTarget, o = a.checked;
+		a.checked = i, !n && o !== i && e._saveZoneDeliveryRetries(t, o);
+	}}></ha-switch>
+  </div>`;
+}
+function uw(e, t, n = e._settingsSaving) {
 	let r = e._data?.zones[t];
 	if (r?.execution?.type === "external") return P;
 	let i = r?.preconditioning?.room_sensor_assist_high_braking_steps ?? 2, a = lf(i, e._entityTemperatureStep(t), e._temperatureUnit(t), K(e.hass)), o = `high-braking-steps-${t.replace(/[^a-zA-Z0-9_-]/g, "-")}`, s = `${o}-description`;
@@ -67481,7 +67577,7 @@ function lw(e, t, n = e._settingsSaving) {
       </div>
     </div>`;
 }
-function uw(e, t, n = e._settingsSaving) {
+function dw(e, t, n = e._settingsSaving) {
 	let r = z(e._data, e.hass, t), i = e._entityTemperatureStep(t);
 	if (!i || !Number.isFinite(i) || i <= 0 || !r?.attributes) return P;
 	let a = e._temperatureUnit(t), o = jr(r, a), [s, c] = o, [l, u] = Nr(o, i, "zero");
@@ -67516,7 +67612,7 @@ function uw(e, t, n = e._settingsSaving) {
     </details>
   </div>`;
 }
-function dw(e, t, n = e._settingsSaving) {
+function fw(e, t, n = e._settingsSaving) {
 	let r = Mr(z(e._data, e.hass, t));
 	if (r !== void 0) return M`<div class="settings-reported-step">
     <span class="label">${e._t("targetTempStepFallback")}</span>
@@ -67554,7 +67650,7 @@ function dw(e, t, n = e._settingsSaving) {
     </div>
   `;
 }
-function fw(e, t, n = e._settingsSaving) {
+function pw(e, t, n = e._settingsSaving) {
 	if (e._data?.zones[t]?.execution?.type === "external") return M`<small>${e._t("externalActionsInactive")}</small>`;
 	let r = e._data?.zones[t]?.external_change_policy ?? {
 		action: "keep_automatic",
@@ -67607,12 +67703,12 @@ function fw(e, t, n = e._settingsSaving) {
     </div>
   `;
 }
-function pw(e, t) {
+function mw(e, t) {
 	return M`<span class="sensor-ids-map"><code>${e}</code>
     <ha-icon class="sensor-ids-arrow" icon="mdi:arrow-right" aria-hidden="true"></ha-icon>
     <code>${t}</code></span>`;
 }
-function mw(e) {
+function hw(e) {
 	let t = !!e._sensorIdsAction, n = e._sensorIdsResult;
 	return M`<div class="sensor-ids-maintenance-action">
     <button class="documentation-link help-community-link sensor-ids-review-trigger" type="button" data-dialog-trigger aria-haspopup="dialog"
@@ -67644,7 +67740,7 @@ function mw(e) {
         ${e._sensorIdsError ? M`<p role="alert">${e._sensorIdsError}</p>` : P}
         ${n ? M`<section role=${n.status === "applied" ? "status" : "alert"}>
           <p>${e._t(n.status === "applied" ? "sensorIdsApplied" : n.status === "rolled_back" ? "sensorIdsRolledBack" : "sensorIdsRecoveryRequired")}</p>
-          ${n.renamed.length ? M`<p>${e._t("sensorIdsRemainingRenamed")}</p><ul>${n.renamed.map((e) => M`<li>${pw(e.old_entity_id, e.new_entity_id)}</li>`)}</ul>` : P}
+          ${n.renamed.length ? M`<p>${e._t("sensorIdsRemainingRenamed")}</p><ul>${n.renamed.map((e) => M`<li>${mw(e.old_entity_id, e.new_entity_id)}</li>`)}</ul>` : P}
           ${n.failed.map((e) => M`<p><code>${e.entity_id}</code>: ${e.message}</p>`)}
         </section>` : P}
         ${e._sensorIdsPreview ? M`<div class="sensor-ids-rows">
@@ -67653,7 +67749,7 @@ function mw(e) {
             <input type="checkbox" .checked=${e._sensorIdsSelected.has(n.entity_id)} ?disabled=${t || n.status !== "ready"}
               @change=${(t) => e._toggleSensorEntityId(n.entity_id, t.currentTarget.checked)} />
             <span><strong>${n.name}</strong><small>${e._friendlyEntityName(n.climate_entity_id)} · ${n.climate_entity_id}</small>
-              ${pw(n.entity_id, n.proposed_entity_id)}
+              ${mw(n.entity_id, n.proposed_entity_id)}
               ${n.status === "ready" ? P : M`<small>${e._t(n.status === "conflict" ? "sensorIdsConflict" : "sensorIdsUnchanged")}</small>`}
             </span>
           </label>`)}
@@ -67669,7 +67765,7 @@ function mw(e) {
 }
 //#endregion
 //#region src/velair/domain/resource-id.ts
-function hw() {
+function gw() {
 	let e = globalThis.crypto;
 	if (typeof e.randomUUID == "function") return e.randomUUID();
 	let t = e.getRandomValues(new Uint8Array(16));
@@ -67679,7 +67775,7 @@ function hw() {
 }
 //#endregion
 //#region src/velair/views/empty-library.ts
-function gw(e) {
+function _w(e) {
 	return M`<div class=${`template-placeholder compact${e.className ? ` ${e.className}` : ""}`}>
     <span>${e.message}</span>
     <button class="icon-button primary" data-action="add" type="button"
@@ -67691,10 +67787,10 @@ function gw(e) {
 }
 //#endregion
 //#region src/velair/components/shared-demand-live-element.ts
-function _w(e) {
+function vw(e) {
 	return typeof e == "number" && Number.isFinite(e);
 }
-var vw = class extends Ie {
+var yw = class extends Ie {
 	constructor(...e) {
 		super(...e), this.unsaved = !1, this.embedded = !1, this._open = !1, this._phase = "loading", this._now = Date.now(), this._generation = 0, this._activityStarts = /* @__PURE__ */ new Set(), this._activityPulses = /* @__PURE__ */ new Map(), this._onMotionPreference = (e) => {
 			e.matches && this._stopActivityPulses();
@@ -68087,19 +68183,19 @@ var vw = class extends Ie {
     </span>`;
 	}
 	_activityChart(e, t, n) {
-		let { temperature: r, temperature_unit: i, target: a, target_low: o, target_high: s } = t, c = t.demand === !0, l = _w(o) && _w(s) && o <= s, u = l ? [{
+		let { temperature: r, temperature_unit: i, target: a, target_low: o, target_high: s } = t, c = t.demand === !0, l = vw(o) && vw(s) && o <= s, u = l ? [{
 			value: o,
 			label: "climateCardLowerTarget"
 		}, {
 			value: s,
 			label: "climateCardUpperTarget"
-		}] : _w(a) ? [{
+		}] : vw(a) ? [{
 			value: a,
 			label: "sharedDemandLiveTarget"
-		}] : [], d = _w(r) ? [{
+		}] : [], d = vw(r) ? [{
 			value: r,
 			label: "sharedDemandLiveCurrent"
-		}, ...u] : u, f = _w(r) && u.length > 0 && !!i, p = Math.min(...d.map((e) => e.value)), m = Math.max(...d.map((e) => e.value)), h = Math.max((m - p) * .2, .25), g = (e) => 100 * (e - p + h) / (m - p + h * 2), _ = f && l && Math.abs(g(o) - g(s)) < 45, v = f && !l && Math.abs(g(r) - g(u[0].value)) < 45, y = l ? "live-threshold" : `live-threshold live-reading target${v ? " upper" : ""}`, b = this._reason(t);
+		}, ...u] : u, f = vw(r) && u.length > 0 && !!i, p = Math.min(...d.map((e) => e.value)), m = Math.max(...d.map((e) => e.value)), h = Math.max((m - p) * .2, .25), g = (e) => 100 * (e - p + h) / (m - p + h * 2), _ = f && l && Math.abs(g(o) - g(s)) < 45, v = f && !l && Math.abs(g(r) - g(u[0].value)) < 45, y = l ? "live-threshold" : `live-threshold live-reading target${v ? " upper" : ""}`, b = this._reason(t);
 		return M`
       ${f ? M`<div class=${`live-axis activity-axis${v ? " activity-readings-staggered readings-tight" : ""}${l ? " activity-range" : ""}${_ ? " activity-range-staggered limits-tight" : ""}`}>
         <span class="live-threshold live-reading current" style=${`left:${g(r)}%`}><small>${this._t("sharedDemandLiveCurrent")}</small><strong>${this._temperature(r, i)}</strong></span>
@@ -68200,10 +68296,10 @@ var vw = class extends Ie {
       <dialog class=${`documentation-dialog live-dialog ${this.supply.direction}`} aria-label=${`${this._t("sharedDemandLive")}: ${this.supply.name}`} @close=${this._closed} @click=${this._backdrop}>${this._renderContent()}</dialog>`;
 	}
 };
-J([F({ attribute: !1 })], vw.prototype, "host", void 0), J([F({ attribute: !1 })], vw.prototype, "hass", void 0), J([F({ attribute: !1 })], vw.prototype, "supply", void 0), J([F({ attribute: !1 })], vw.prototype, "supplyTemperatureUnit", void 0), J([F({ type: Boolean })], vw.prototype, "unsaved", void 0), J([F({ type: Boolean })], vw.prototype, "embedded", void 0), J([F({ attribute: !1 })], vw.prototype, "visibility", void 0), J([F({ type: String })], vw.prototype, "heading", void 0), J([I()], vw.prototype, "_open", void 0), J([I()], vw.prototype, "_phase", void 0), J([I()], vw.prototype, "_status", void 0), J([I()], vw.prototype, "_now", void 0), customElements.get("velair-shared-demand-live") || customElements.define("velair-shared-demand-live", vw);
+J([F({ attribute: !1 })], yw.prototype, "host", void 0), J([F({ attribute: !1 })], yw.prototype, "hass", void 0), J([F({ attribute: !1 })], yw.prototype, "supply", void 0), J([F({ attribute: !1 })], yw.prototype, "supplyTemperatureUnit", void 0), J([F({ type: Boolean })], yw.prototype, "unsaved", void 0), J([F({ type: Boolean })], yw.prototype, "embedded", void 0), J([F({ attribute: !1 })], yw.prototype, "visibility", void 0), J([F({ type: String })], yw.prototype, "heading", void 0), J([I()], yw.prototype, "_open", void 0), J([I()], yw.prototype, "_phase", void 0), J([I()], yw.prototype, "_status", void 0), J([I()], yw.prototype, "_now", void 0), customElements.get("velair-shared-demand-live") || customElements.define("velair-shared-demand-live", yw);
 //#endregion
 //#region src/velair/components/shared-demand-settings-element.ts
-var yw = class extends Ie {
+var bw = class extends Ie {
 	constructor(...e) {
 		super(...e), this.settingsSaving = !1, this._selectedSupplyId = "", this._busy = !1, this._error = "", this._validationAttempted = !1, this._visibleIssues = [], this._revision = 0, this._snapshot = "", this._newSupplies = /* @__PURE__ */ new Set(), this._focusSupply = "";
 	}
@@ -68473,7 +68569,7 @@ var yw = class extends Ie {
 	}
 	_add() {
 		if (this._controlsDisabled) return;
-		let e = hw();
+		let e = gw();
 		this._newSupplies.add(e), this._focusSupply = e, this._selectedSupplyId = e, this._draft = [...this._begin(), {
 			id: e,
 			name: "",
@@ -68951,7 +69047,7 @@ var yw = class extends Ie {
             </div>
           </div>
           <div class="template-detail shared-demand-detail" tabindex="-1" role="group" aria-label=${r?.name || e("supplyControl")}>${r ? Js(r.id, this._renderSupply(r, n)) : P}</div>
-        </div>` : !this.hasUnsavedChanges && !this._error ? gw({
+        </div>` : !this.hasUnsavedChanges && !this._error ? _w({
 			message: e("sharedDemandEmpty"),
 			addLabel: e("sharedDemandAdd"),
 			disabled: this._controlsDisabled,
@@ -68965,10 +69061,10 @@ var yw = class extends Ie {
     </section>`;
 	}
 };
-J([F({ attribute: !1 })], yw.prototype, "host", void 0), J([F({ attribute: !1 })], yw.prototype, "data", void 0), J([F({ attribute: !1 })], yw.prototype, "settingsSaving", void 0), J([F({ attribute: !1 })], yw.prototype, "draft", void 0), J([I()], yw.prototype, "_draft", void 0), J([I()], yw.prototype, "_selectedSupplyId", void 0), J([I()], yw.prototype, "_busy", void 0), J([I()], yw.prototype, "_error", void 0), J([I()], yw.prototype, "_validationAttempted", void 0), customElements.get("velair-shared-demand-settings") || customElements.define("velair-shared-demand-settings", yw);
+J([F({ attribute: !1 })], bw.prototype, "host", void 0), J([F({ attribute: !1 })], bw.prototype, "data", void 0), J([F({ attribute: !1 })], bw.prototype, "settingsSaving", void 0), J([F({ attribute: !1 })], bw.prototype, "draft", void 0), J([I()], bw.prototype, "_draft", void 0), J([I()], bw.prototype, "_selectedSupplyId", void 0), J([I()], bw.prototype, "_busy", void 0), J([I()], bw.prototype, "_error", void 0), J([I()], bw.prototype, "_validationAttempted", void 0), customElements.get("velair-shared-demand-settings") || customElements.define("velair-shared-demand-settings", bw);
 //#endregion
 //#region src/velair/views/supply-control-view.ts
-function bw(e) {
+function xw(e) {
 	return M`<section class="supply-control-view">
     <velair-shared-demand-settings .host=${e} .data=${e._data}
       .settingsSaving=${e._settingsSaving} .draft=${e._sharedSupplyLibraryDraft}
@@ -68979,7 +69075,7 @@ function bw(e) {
 }
 //#endregion
 //#region src/velair/styles/room-groups-styles.ts
-var xw = u`
+var Sw = u`
   :host { color: var(--primary-text-color); display: block; font-family: var(--ha-font-family-body, inherit); font-weight: ${H.regular}; min-width: 0; }
   .room-groups-workspace .template-list-wrap { align-self: start; }
   .room-group-list-copy { color: var(--secondary-text-color); font-size: ${V.secondary}; line-height: 1.4; }
@@ -69029,7 +69125,7 @@ var xw = u`
     .room-groups-workspace input:not([type="checkbox"]), .room-groups-workspace select { height: 44px; }
     .room-group-field .inline-help { height: 44px; width: 44px; }
   }
-`, Sw = class extends Ie {
+`, Cw = class extends Ie {
 	constructor(...e) {
 		super(...e), this._source = "", this._selectedId = "", this._dirty = !1, this._removing = "", this._busy = !1, this._error = "", this._nameValidationAttempted = !1, this._validationAttempted = !1, this._membersExpanded = !1, this._membersInitiallyOpen = !0, this._memberQuery = "", this._stagedMembers = /* @__PURE__ */ new Set(), this._memberPickerError = "", this._pickerGroupId = "", this._revision = 0, this._published = "";
 	}
@@ -69037,7 +69133,7 @@ var xw = u`
 		this.styles = [
 			nh,
 			zx,
-			xw
+			Sw
 		];
 	}
 	disconnectedCallback() {
@@ -69111,7 +69207,7 @@ var xw = u`
 	}
 	_add() {
 		this._canChangeSelection() && (this._load(), this._group = {
-			id: `group.${hw().replaceAll("-", "")}`,
+			id: `group.${gw().replaceAll("-", "")}`,
 			name: "",
 			members: [],
 			temperature_entity_id: "",
@@ -69286,7 +69382,7 @@ var xw = u`
             </div>
           </div>
           <div class="template-detail" tabindex="-1" role="group" aria-label=${this._group?.name || this._t("roomGroups")}>${this._group ? this._editor() : M`<div class="template-placeholder compact"><span>${this._t("roomGroupsEmpty")}</span></div>`}</div>
-        </div>` : gw({
+        </div>` : _w({
 			message: this._t("roomGroupsEmpty"),
 			addLabel: this._t("roomGroupCreate"),
 			disabled: this._busy,
@@ -69417,6 +69513,7 @@ var xw = u`
 			target_range_reference: "targetRangeReference",
 			target_temp_step_override: "targetTempStepFallback",
 			target_temp_step_alignment: "targetTempStepAlignment",
+			automatic_delivery_retries: "automaticDeliveryRetries",
 			override: "boost",
 			pauses: "pause",
 			profiles: "profiles",
@@ -69455,10 +69552,10 @@ var xw = u`
     </section>`;
 	}
 };
-J([F({ attribute: !1 })], Sw.prototype, "host", void 0), J([F({ attribute: !1 })], Sw.prototype, "data", void 0), J([F({ attribute: !1 })], Sw.prototype, "draft", void 0), J([I()], Sw.prototype, "_group", void 0), J([I()], Sw.prototype, "_source", void 0), J([I()], Sw.prototype, "_selectedId", void 0), J([I()], Sw.prototype, "_dirty", void 0), J([I()], Sw.prototype, "_preview", void 0), J([I()], Sw.prototype, "_removing", void 0), J([I()], Sw.prototype, "_busy", void 0), J([I()], Sw.prototype, "_error", void 0), J([I()], Sw.prototype, "_nameValidationAttempted", void 0), J([I()], Sw.prototype, "_validationAttempted", void 0), J([I()], Sw.prototype, "_membersExpanded", void 0), J([I()], Sw.prototype, "_memberQuery", void 0), J([I()], Sw.prototype, "_stagedMembers", void 0), J([I()], Sw.prototype, "_memberPickerError", void 0), customElements.get("velair-room-groups-settings") || customElements.define("velair-room-groups-settings", Sw);
+J([F({ attribute: !1 })], Cw.prototype, "host", void 0), J([F({ attribute: !1 })], Cw.prototype, "data", void 0), J([F({ attribute: !1 })], Cw.prototype, "draft", void 0), J([I()], Cw.prototype, "_group", void 0), J([I()], Cw.prototype, "_source", void 0), J([I()], Cw.prototype, "_selectedId", void 0), J([I()], Cw.prototype, "_dirty", void 0), J([I()], Cw.prototype, "_preview", void 0), J([I()], Cw.prototype, "_removing", void 0), J([I()], Cw.prototype, "_busy", void 0), J([I()], Cw.prototype, "_error", void 0), J([I()], Cw.prototype, "_nameValidationAttempted", void 0), J([I()], Cw.prototype, "_validationAttempted", void 0), J([I()], Cw.prototype, "_membersExpanded", void 0), J([I()], Cw.prototype, "_memberQuery", void 0), J([I()], Cw.prototype, "_stagedMembers", void 0), J([I()], Cw.prototype, "_memberPickerError", void 0), customElements.get("velair-room-groups-settings") || customElements.define("velair-room-groups-settings", Cw);
 //#endregion
 //#region src/velair/views/room-groups-view.ts
-function Cw(e) {
+function ww(e) {
 	return M`<section class="room-groups-view">
     <velair-room-groups-settings .host=${e} .data=${e._data} .draft=${e._roomGroupsDraft}
       @room-groups-state-changed=${(t) => {
@@ -69468,7 +69565,7 @@ function Cw(e) {
 }
 //#endregion
 //#region src/velair/views/template-application-view.ts
-function ww(e, t) {
+function Tw(e, t) {
 	if (!e._templateApplyOpen) return P;
 	let n = q_(e), r = n.preview, i = r && of(e._data).size && e._data?.configuration_revision === r.configuration_revision ? e._data?.resolved_block_metadata : void 0, a = vi(n.layout).map((t) => e._orderedWeekdays().filter((e) => t.includes(e))).sort((t, n) => e._orderedWeekdays().indexOf(t[0]) - e._orderedWeekdays().indexOf(n[0])), o = e._visibleZoneIds(e._data?.configured_entities ?? []), s = Q_(e), c = (t) => Ti(t, (t) => e._shortWeekdayName(t), e._t("allDays")), l = X_(e), u = !!r;
 	return M`<section class="template-apply-panel template-application">
@@ -69509,10 +69606,10 @@ function ww(e, t) {
 
         ${n.mode === "hours" && t.alternatives.length > 1 ? M`<div class="template-application-base">
 
-          ${fx(Object.assign(Object.create(e), { _applicationGroup: Tw(t) }), {
+          ${fx(Object.assign(Object.create(e), { _applicationGroup: Ew(t) }), {
 		data: e._data,
 		days: e._orderedWeekdays().filter((e) => t.weekdays.includes(e)),
-		selectedDay: n.bases[Tw(t)] ?? t.base_weekday,
+		selectedDay: n.bases[Ew(t)] ?? t.base_weekday,
 		disabled: e._applyingTemplateTargets,
 		help: e._t("templateApplicationChooseBase"),
 		linkLabel: (n) => {
@@ -69538,11 +69635,11 @@ function ww(e, t) {
 			});
 		},
 		onChoose: (n) => {
-			ev(e, Tw(t), n);
+			ev(e, Ew(t), n);
 		}
 	})}</div>` : P}
 
-        ${n.mode === "hours" && !t.requires_base ? Ew(e, t) : P}
+        ${n.mode === "hours" && !t.requires_base ? Dw(e, t) : P}
 
       </section>`)}
 
@@ -69606,8 +69703,8 @@ function ww(e, t) {
 
   </section>`;
 }
-var Tw = (e) => K_(e.entity_id, e.weekdays);
-function Ew(e, t) {
+var Ew = (e) => K_(e.entity_id, e.weekdays);
+function Dw(e, t) {
 	let n = q_(e), r = K_(t.entity_id, t.weekdays), i = t.proposals.map((e) => {
 		let t = n.drafts[`${r}|${e.slot_id}`];
 		if (t) return {
@@ -69671,7 +69768,7 @@ function Ew(e, t) {
 }
 //#endregion
 //#region src/velair/views/resource-usages.ts
-function Dw(e, t, n) {
+function Ow(e, t, n) {
 	return M`
     <summary class=${n ? "resource-section-summary-description" : P}>
       <ha-icon icon=${e} aria-hidden="true"></ha-icon>
@@ -69680,7 +69777,7 @@ function Dw(e, t, n) {
     </summary>
   `;
 }
-function Ow(e, t, n, r, i) {
+function kw(e, t, n, r, i) {
 	return M`
     <div class=${`resource-usages ${r}-usages`}>
       <p>${i}</p>
@@ -69710,7 +69807,7 @@ function Ow(e, t, n, r, i) {
 }
 //#endregion
 //#region src/velair/views/template-library-selector.ts
-var kw = [{
+var Aw = [{
 	source: "templates",
 	title: "templates",
 	description: "templatesPanelIntro",
@@ -69721,10 +69818,10 @@ var kw = [{
 	description: "presetLibraryHelp",
 	icon: "mdi:thermometer-lines"
 }];
-function Aw(e) {
+function jw(e) {
 	let { source: t, t: n, disabled: r, select: i, help: a } = e;
 	return M`<div class="schedule-source-selector" role="group" aria-label=${n("templates")}>
-    ${kw.map((e) => {
+    ${Aw.map((e) => {
 		let o = t === e.source;
 		return M`<div class=${o ? "schedule-source-option active" : "schedule-source-option"}>
         <button class=${o ? "active" : ""} type="button" ?disabled=${r}
@@ -69738,10 +69835,10 @@ function Aw(e) {
 }
 //#endregion
 //#region src/velair/views/templates-view.ts
-function jw(e, t) {
+function Mw(e, t) {
 	let n = e._templateLibrarySource === "presets" ? "presets" : "templates";
 	return M`<div class="templates-view">
-    ${Aw({
+    ${jw({
 		source: n,
 		t: (t) => e._t(t),
 		disabled: !!e._templateAction || e._presetLibraryBusy,
@@ -69754,14 +69851,14 @@ function jw(e, t) {
 			summary: "linkedHoursHelp"
 		})
 	})}
-    ${n === "presets" ? Mw(e) : Nw(e, t)}
+    ${n === "presets" ? Nw(e) : Pw(e, t)}
   </div>`;
 }
-function Mw(e) {
+function Nw(e) {
 	return M`<velair-preset-library .host=${e} .data=${e._data} .hass=${e.hass} .draft=${e._presetLibraryDraft}
     @velair-dirty-changed=${(t) => e._setPresetLibraryDirty?.(t.detail.dirty, t.detail.draft, t.detail.busy)}></velair-preset-library>`;
 }
-function Nw(e, t) {
+function Pw(e, t) {
 	let n = e._scheduleTemplates(), r = n.find((t) => t.key === e._selectedTemplateKey), i = e._newTemplateDraft ?? r, a = !om(e, e._templateDraftBlocks).ok, o = i ? e._templateNameInputValue(i) : "", s = i ? e._templateDraftBlocks : [], c = e._templateAction === "save", l = Object.create(e);
 	return l._unboundedTemperatureTargets = !0, l._allowBlockPresets = !0, l._supportsTemperatureOnly = !0, l._effectivePresetBlock = (t, n, r) => e._effectivePresetBlock?.(t, n, r), l._presetSettingsStatus = (t, n, r) => e._presetSettingsStatus?.(t, n, r), l._updateDraftBlock = (t, n, r, i) => e._updateDraftBlock(t, n, r, i), l._removeBlock = (t, n) => e._removeBlock(t, n), l._addBlock = (t) => e._addBlock(t), l._setPresetForBlock = (t, n, r) => e._setPresetForBlock?.(t, n, r), l._unlinkPresetBlock = (t, n) => e._unlinkPresetBlock?.(t, n) ?? Promise.resolve(), l._retryPresetSettings = (t, n, r) => e._retryPresetSettings?.(t, n, r), l._editPreset = (t) => e._editPreset?.(t), l._temperatureStep = () => void 0, l._temperatureError = (t) => {
 		let n = om(e, [t]);
@@ -69769,7 +69866,7 @@ function Nw(e, t) {
 	}, !n.length && !i ? M`
       <section class="templates-view">
         <div class="template-library">
-          ${gw({
+          ${_w({
 		message: e._t("noTemplates"),
 		addLabel: e._t("createTemplate"),
 		disabled: !!e._templateAction,
@@ -69880,7 +69977,7 @@ function Nw(e, t) {
                     </button>
                   </div>` : P}
                 </div>
-                ${r ? M`${Pw(e, r.key)}${ww(e, r)}` : P}
+                ${r ? M`${Fw(e, r.key)}${Tw(e, r)}` : P}
                 <fieldset class="editor template-editor" ?disabled=${!!e._templateAction}>
                   ${tS(e, t, "template")}
                   <div class="draft-list template-block-list">
@@ -69914,19 +70011,19 @@ function Nw(e, t) {
     </section>
   `;
 }
-function Pw(e, t) {
+function Fw(e, t) {
 	let n = e._templateImpact?.preview.template.key === t ? e._templateImpact : void 0, r = n?.preview.usages ?? e._data?.resource_usages?.templates?.[t] ?? [], i = Bh(e._data, r, e._orderedWeekdays()), a = e._data?.resource_diagnostics?.filter((e) => r.some((t) => t.entity_id === e.entity_id && t.source === e.source && (t.source === "default" || t.profile_key === e.profile_key))) ?? [];
 	return M`
     <details class="resource-section template-usage-section" .open=${!!e._templateLinkedDaysOpen}
       @toggle=${(t) => e._setTemplateLinkedDaysOpen?.(t.currentTarget.open)}>
-      ${Dw("mdi:link-variant", e._t("templateLinkedDays", { count: r.length }))}
-      ${e._templatePreviewPending ? Fw("mdi:progress-clock", e._t("templateAssignmentsChecking")) : P}
-      ${e._templatePreviewError ? Fw("mdi:alert-circle-outline", e._templatePreviewError) : P}
+      ${Ow("mdi:link-variant", e._t("templateLinkedDays", { count: r.length }))}
+      ${e._templatePreviewPending ? Iw("mdi:progress-clock", e._t("templateAssignmentsChecking")) : P}
+      ${e._templatePreviewError ? Iw("mdi:alert-circle-outline", e._templatePreviewError) : P}
       ${a.length ? M`<div class="template-saved-diagnostics">
         <strong>${e._t("templateSavedDiagnostics")}</strong>
         ${a.map((t) => M`<div>
           <strong>${e._friendlyEntityName(t.entity_id)} · ${t.source === "default" ? e._t("modeDefault") : e._data?.profiles?.find((e) => e.key === t.profile_key)?.name ?? t.profile_key}</strong>
-          ${Fw("mdi:alert-circle-outline", t.message)}
+          ${Iw("mdi:alert-circle-outline", t.message)}
         </div>`)}
       </div>` : P}
       ${n ? M`
@@ -69943,18 +70040,18 @@ function Pw(e, t) {
                     <strong>${i.source === "default" ? e._t("modeDefault") : e._data?.profiles?.find((e) => e.key === i.profile_key)?.name ?? i.profile_key}</strong>
                     ${i.entries.map((a) => {
 		let o = n.assignments.findIndex((e) => e.destination.entity_id === t.entity_id && e.destination.source === i.source && e.destination.profile_key === i.profile_key && e.destination.weekday === a.weekday), s = r.find((e) => e.entity_id === t.entity_id && e.source === i.source && e.profile_key === i.profile_key && e.weekday === a.weekday);
-		return s?.mode === "full" ? Iw(e, n, s) : o >= 0 ? Lw(e, n, o) : M`<span>${e._weekdayName(a.weekday)} · ${e._t("templateLinkHours")}</span>`;
+		return s?.mode === "full" ? Lw(e, n, s) : o >= 0 ? Rw(e, n, o) : M`<span>${e._weekdayName(a.weekday)} · ${e._t("templateLinkHours")}</span>`;
 	})}
                   </section>`)}
               </div>
             </section>`)}
-        </div>` : Ow(e, e._data, i, "template", e._t("templateUsageDayLinks"))}
+        </div>` : kw(e, e._data, i, "template", e._t("templateUsageDayLinks"))}
     </details>`;
 }
-function Fw(e, t) {
+function Iw(e, t) {
 	return M`<p class="template-assignment-status" role="status"><ha-icon icon=${e} aria-hidden="true"></ha-icon><span>${t}</span></p>`;
 }
-function Iw(e, t, n) {
+function Lw(e, t, n) {
 	let r = t.preview.resolved_destinations?.find((e) => rm(e.destination) === rm(n)), i = Object.create(e);
 	i._selectedEntity = n.entity_id, i._selectedWeekday = n.weekday, i._resourceProfileKey = n.source === "profile" ? n.profile_key : void 0, i._draftTemplateLink = {
 		mode: "full",
@@ -69963,8 +70060,8 @@ function Iw(e, t, n) {
 	let a = t.preview.destination_errors?.filter((e) => rm(e.destination) === rm(n)) ?? [];
 	return M`<section class="template-assignment-day full-template-destination" data-destination=${rm(n)}>
     <strong>${e._weekdayName(n.weekday)} <span class="pill">${e._t("templateLinkFull")}</span></strong>
-    ${a.map((e) => Fw("mdi:alert-circle-outline", e.message))}
-    ${(t.preview.changes ?? []).filter((e) => rm(e.destination) === rm(n) && e.kind !== "added").map((t) => Fw(t.kind === "removed" ? "mdi:minus-circle-outline" : t.kind === "configuration" ? "mdi:tune-variant" : "mdi:clock-outline", e._t(t.kind === "removed" ? "templateAssignmentRemoved" : t.kind === "configuration" ? "templateAssignmentConfigurationChanged" : "templateAssignmentMoved", {
+    ${a.map((e) => Iw("mdi:alert-circle-outline", e.message))}
+    ${(t.preview.changes ?? []).filter((e) => rm(e.destination) === rm(n) && e.kind !== "added").map((t) => Iw(t.kind === "removed" ? "mdi:minus-circle-outline" : t.kind === "configuration" ? "mdi:tune-variant" : "mdi:clock-outline", e._t(t.kind === "removed" ? "templateAssignmentRemoved" : t.kind === "configuration" ? "templateAssignmentConfigurationChanged" : "templateAssignmentMoved", {
 		time: t.previous_start ?? "",
 		next: t.start ?? ""
 	})))}
@@ -69977,7 +70074,7 @@ function Iw(e, t, n) {
     </div>
   </section>`;
 }
-function Lw(e, t, n) {
+function Rw(e, t, n) {
 	let r = t.assignments[n], i = (e) => rm(e) === rm(r.destination), a = t.preview.destination_errors?.filter((e) => i(e.destination)) ?? [], o = t.preview.changes?.filter((e) => i(e.destination)) ?? [], s = Object.create(e);
 	return s._allowBlockPresets = !0, s._linkedHours = !0, s._draftTemplateLink = void 0, s._selectedEntity = r.destination.entity_id, s._targetFormatEntityId = r.destination.entity_id, s._selectedWeekday = r.destination.weekday, s._resourceProfileKey = r.destination.source === "profile" ? r.destination.profile_key : void 0, s._unlinkDayTemplate = void 0, s._temperatureError = (t) => e._temperatureError.call(s, t, "schedule"), s._temperatureLimits = () => e._temperatureLimits.call(s, "schedule", r.destination.entity_id), s._temperatureStep = () => e._temperatureStep.call(s, "schedule"), s._hvacModeOptions = () => e._hvacModeOptions.call(s, "schedule"), s._fanModeOptions = () => e._fanModeOptions.call(s, "schedule"), s._presetModeOptions = () => e._presetModeOptions.call(s, "schedule"), s._swingModeOptions = () => e._swingModeOptions.call(s, "schedule"), s._swingHorizontalModeOptions = () => e._swingHorizontalModeOptions.call(s, "schedule"), s._humidityLimits = () => e._humidityLimits.call(s, "schedule"), s._effectivePresetBlock = (n) => {
 		if (e._templatePreviewPending) return;
@@ -70015,16 +70112,16 @@ function Lw(e, t, n) {
     <section class="template-assignment-day" data-destination=${rm(r.destination)}>
       <strong>${e._weekdayName(r.destination.weekday)} <span class="pill">${e._t("templateLinkHours")}</span></strong>
       ${a.length ? M`<div class="template-draft-diagnostics"><strong>${e._t("templateAssignmentErrors")}</strong>
-        ${a.map((e) => Fw("mdi:alert-circle-outline", e.message))}</div>` : P}
-      ${o.filter((e) => e.kind !== "added").map((t) => Fw(t.kind === "removed" ? "mdi:minus-circle-outline" : "mdi:clock-outline", e._t(t.kind === "removed" ? "templateAssignmentRemoved" : "templateAssignmentMoved", {
+        ${a.map((e) => Iw("mdi:alert-circle-outline", e.message))}</div>` : P}
+      ${o.filter((e) => e.kind !== "added").map((t) => Iw(t.kind === "removed" ? "mdi:minus-circle-outline" : "mdi:clock-outline", e._t(t.kind === "removed" ? "templateAssignmentRemoved" : "templateAssignmentMoved", {
 		time: t.previous_start ?? "",
 		next: t.start ?? ""
 	})))}
       ${r.drafts.map((n, a) => {
 		let o = t.preview.proposals?.find((e) => i(e.destination) && e.slot_id === n.slot_id), c = t.preview.pending?.find((e) => i(e.destination) && e.slot_id === n.slot_id), l = t.manual?.has(im(r.destination, n.slot_id)), u = !om(e, [n]).ok, d = l ? e._t("templateAssignmentManual") : o ? e._t(`templateAssignmentOrigin_${o.origin}`, { time: o.donor_start ?? "" }) : e._t("templateAssignmentPending");
 		return M`<fieldset class="template-assignment-slot" ?disabled=${!!e._templateAction}>
-          ${Fw(c || u ? "mdi:alert-circle-outline" : "mdi:check-circle-outline", d)}
-          ${c || u ? Fw("mdi:alert-circle-outline", c?.message ?? e._t("templateAssignmentPending")) : P}
+          ${Iw(c || u ? "mdi:alert-circle-outline" : "mdi:check-circle-outline", d)}
+          ${c || u ? Iw("mdi:alert-circle-outline", c?.message ?? e._t("templateAssignmentPending")) : P}
           <div class="draft-list template-assignment-block-list">
             ${cS(s, "template")}
             ${fS(s, n, a, "template")}
@@ -70035,11 +70132,11 @@ function Lw(e, t, n) {
 }
 //#endregion
 //#region src/velair/views/climate-card-view.ts
-function Rw(e, t) {
+function zw(e, t) {
 	if (!e._data || !t) return M`<div class="climate-card-empty">${e._t("noManagedEntities")}</div>`;
 	let n = e.hass?.states?.[t];
 	n?.attributes;
-	let r = Ln(n), i = n?.state || "off", a = kn(e._data, t), o = e._data.zone_runtime?.[R(e._data, t)], s = e._data.external_execution?.zones[t], c = e._data.external_execution?.systems.find((e) => e.provider === s?.provider), l = Vi(e._data, t), u = e._data.modes?.find((t) => t.key === (e._data?.active_mode_id ?? e._data?.mode_id)), d = l ? u : void 0, f = !!(n && n.state !== "unavailable" && n.state !== "unknown"), p = !f || r === "off" || r !== i, m = p ? zn(r) : Rn(i), h = p ? NT(e, r) : e._modeLabel(i), g = e._config.climate_show_name !== !1, _ = e._config.climate_show_operation !== !1, v = e._config.climate_show_group === !1 ? void 0 : e._data.room_groups?.[R(e._data, t)];
+	let r = Ln(n), i = n?.state || "off", a = kn(e._data, t), o = e._data.zone_runtime?.[R(e._data, t)], s = e._data.external_execution?.zones[t], c = e._data.external_execution?.systems.find((e) => e.provider === s?.provider), l = Vi(e._data, t), u = e._data.modes?.find((t) => t.key === (e._data?.active_mode_id ?? e._data?.mode_id)), d = l ? u : void 0, f = !!(n && n.state !== "unavailable" && n.state !== "unknown"), p = !f || r === "off" || r !== i, m = p ? zn(r) : Rn(i), h = p ? PT(e, r) : e._modeLabel(i), g = e._config.climate_show_name !== !1, _ = e._config.climate_show_operation !== !1, v = e._config.climate_show_group === !1 ? void 0 : e._data.room_groups?.[R(e._data, t)];
 	return M`
     <section class=${`climate-card-view climate-action-${r} climate-mode-${i}`}>
       ${e._config.climate_show_state_bar === !1 ? P : M`<div class="climate-card-state-line" aria-hidden="true"></div>`}
@@ -70064,7 +70161,7 @@ function Rw(e, t) {
           </div>` : P}
           ${_ ? M`<div class="climate-card-operation">
             <strong>${h}</strong>
-            ${f ? M`<small>${PT(e, a)}${p && i !== "off" ? M` · ${e._modeLabel(i)}` : P}</small>` : P}
+            ${f ? M`<small>${FT(e, a)}${p && i !== "off" ? M` · ${e._modeLabel(i)}` : P}</small>` : P}
           </div>` : P}
         </div>` : P}
         <button
@@ -70081,22 +70178,22 @@ function Rw(e, t) {
         ${rx(e, v)}
       </header>
 
-      ${zw(e, t, a, f, o)}
+      ${Bw(e, t, a, f, o)}
 
-      ${a === "external" ? MT(e, t, c?.name ?? s?.provider, s) : M`
-            ${Gw(e, t)}
+      ${a === "external" ? NT(e, t, c?.name ?? s?.provider, s) : M`
+            ${Kw(e, t)}
             ${ec(e, t, o, "card")}
-            ${o?.state === "paused" || o?.state === "boost" ? AT(e, o) : P}
-            ${e._config.climate_show_timeline === !1 ? P : lT(e, t, l, d)}
-            ${uT(e, t)}
+            ${o?.state === "paused" || o?.state === "boost" ? jT(e, o) : P}
+            ${e._config.climate_show_timeline === !1 ? P : uT(e, t, l, d)}
+            ${dT(e, t)}
           `}
     </section>
   `;
 }
-function zw(e, t, n, r, i) {
-	let a = e._config.climate_show_target_control !== !1 && n !== "external", o = e._config.climate_show_hvac_mode_control !== !1 && n !== "external", s = e._config.climate_show_native_climate_link !== !1, c = e._config.climate_show_control_mode !== !1, l = e.hass?.states?.[t], u = !!(i?.target_action && i.target_action !== "set_temperature"), d = a && !u && l?.state !== "off" ? Ba(l, mn(e._data, t)?.target_format_policy) : void 0, f = o ? Ua(z(e._data, e.hass, R(e._data, t)) ?? l) : [], p = n !== "external" && c, m = !!(d || f.length || s), h = xT(e, n, r, i), g = e._config.climate_show_actions !== !1 && h.visibleControls > 0, _ = g && h.actions.some((e) => e.type === "boost") && e._climateCardBoost?.entityId === t, v = g && h.actions.some((e) => e.type === "pause") && e._climateCardPause?.entityId === t, y = g && h.actions.some((e) => e.type === "planned-return") && e._climateCardPlannedReturnOpen, b = h.overflow.some((e) => e.type === "planned-return"), x = _ || v || y || m, S = p || g;
+function Bw(e, t, n, r, i) {
+	let a = e._config.climate_show_target_control !== !1 && n !== "external", o = e._config.climate_show_hvac_mode_control !== !1 && n !== "external", s = e._config.climate_show_native_climate_link !== !1, c = e._config.climate_show_control_mode !== !1, l = e.hass?.states?.[t], u = !!(i?.target_action && i.target_action !== "set_temperature"), d = a && !u && l?.state !== "off" ? Ba(l, mn(e._data, t)?.target_format_policy) : void 0, f = o ? Ua(z(e._data, e.hass, R(e._data, t)) ?? l) : [], p = n !== "external" && c, m = !!(d || f.length || s), h = ST(e, n, r, i), g = e._config.climate_show_actions !== !1 && h.visibleControls > 0, _ = g && h.actions.some((e) => e.type === "boost") && e._climateCardBoost?.entityId === t, v = g && h.actions.some((e) => e.type === "pause") && e._climateCardPause?.entityId === t, y = g && h.actions.some((e) => e.type === "planned-return") && e._climateCardPlannedReturnOpen, b = h.overflow.some((e) => e.type === "planned-return"), x = _ || v || y || m, S = p || g;
 	if (!S && !x) return P;
-	let C = Wa(n, i), w = !!e._climateCardThermostatAction, T = !!e._manualControlActions[t], ee = w || T, E = n === "manual" && r && !C && !T, D = e._temperatureUnit(t), O = e._entityTemperatureStep(t), k = Va(La(e._data, e.hass, t), D, O), te = Uw(e, n, r, i, C, !!d && !k), ne = n === "automatic" && r && !C && i?.manual_adjustment_allowed === !0 && !ee, A = n === "manual" && i?.manual_adjustment_unavailable_reason === "temperature_migration", re = n === "automatic" && !ne, j = `climate-card-control-reason-${t.replace(/[^a-z0-9_-]/gi, "-")}`;
+	let C = Wa(n, i), w = !!e._climateCardThermostatAction, T = !!e._manualControlActions[t], ee = w || T, E = n === "manual" && r && !C && !T, D = e._temperatureUnit(t), O = e._entityTemperatureStep(t), k = Va(La(e._data, e.hass, t), D, O), te = Ww(e, n, r, i, C, !!d && !k), ne = n === "automatic" && r && !C && i?.manual_adjustment_allowed === !0 && !ee, A = n === "manual" && i?.manual_adjustment_unavailable_reason === "temperature_migration", re = n === "automatic" && !ne, j = `climate-card-control-reason-${t.replace(/[^a-z0-9_-]/gi, "-")}`;
 	return M`<section class=${`climate-card-thermostat-controls${S ? " has-toolbar" : ""}${x ? " has-pane" : ""}${p ? " has-authority" : ""}${g ? " has-actions" : ""}`} aria-label=${e._t("climateCardThermostatControls")}>
     ${S ? M`<div class="climate-card-control-toolbar">
       ${p ? M`<div class="climate-card-manual-control">
@@ -70118,7 +70215,7 @@ function zw(e, t, n, r, i) {
         </div>
         ${te ? M`<small class="climate-card-control-reason" id=${j}>${te}</small>` : P}
       </div>` : P}
-      ${g ? ST(e, t, h) : P}
+      ${g ? CT(e, t, h) : P}
     </div>` : P}
     ${y ? M`<div id="climate-card-return-pane"
           class=${`climate-card-return-pane climate-card-control-pane${b ? " has-close" : ""}`}>
@@ -70128,11 +70225,11 @@ function zw(e, t, n, r, i) {
             <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
           </button>` : P}
           ${tx(e, !1, !0, !0, t)}
-        </div>` : _ ? ET(e, t) : v ? kT(e, t) : m ? M`<div class="climate-card-control-surface" aria-busy=${String(w)}>
-      ${f.length ? Bw(e, t, l?.state ?? "off", f, E, w) : P}
-      ${d?.kind === "single" ? Hw(e, t, "temperature", e._t("climateCardTargetTemperature"), d.temperature, E, w, D, O) : d?.kind === "range" ? M`<div class="climate-card-range-controls">
-            ${Hw(e, t, "target_temp_low", e._t("climateCardLowerTarget"), d.low, E, w, D, O)}
-            ${Hw(e, t, "target_temp_high", e._t("climateCardUpperTarget"), d.high, E, w, D, O)}
+        </div>` : _ ? DT(e, t) : v ? AT(e, t) : m ? M`<div class="climate-card-control-surface" aria-busy=${String(w)}>
+      ${f.length ? Vw(e, t, l?.state ?? "off", f, E, w) : P}
+      ${d?.kind === "single" ? Uw(e, t, "temperature", e._t("climateCardTargetTemperature"), d.temperature, E, w, D, O) : d?.kind === "range" ? M`<div class="climate-card-range-controls">
+            ${Uw(e, t, "target_temp_low", e._t("climateCardLowerTarget"), d.low, E, w, D, O)}
+            ${Uw(e, t, "target_temp_high", e._t("climateCardUpperTarget"), d.high, E, w, D, O)}
           </div>` : P}
       ${s ? M`<button class="climate-card-native-link" type="button"
         title=${e._t("climateCardOpenInHomeAssistant")} aria-label=${e._t("climateCardOpenInHomeAssistant")}
@@ -70140,7 +70237,7 @@ function zw(e, t, n, r, i) {
     </div>` : P}
   </section>`;
 }
-function Bw(e, t, n, r, i, a) {
+function Vw(e, t, n, r, i, a) {
 	return M`<details class="climate-card-mode-control" data-mode=${n} ?data-disabled=${!i} ?data-pending=${a}
     @focusout=${(e) => {
 		let t = e.currentTarget;
@@ -70151,7 +70248,7 @@ function Bw(e, t, n, r, i, a) {
 		e.key !== "Escape" || !t.open || (e.preventDefault(), t.removeAttribute("open"), t.querySelector("summary")?.focus());
 	}}>
     <summary aria-label=${e._t("mode")} aria-disabled=${String(!i || a)} aria-busy=${String(a)}
-      @click=${(e) => Vw(e, r.length, i && !a)}>
+      @click=${(e) => Hw(e, r.length, i && !a)}>
       <ha-icon icon=${Rn(n)} aria-hidden="true"></ha-icon>
       <strong>${e._modeLabel(n)}</strong>
       <ha-icon class="select-indicator" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
@@ -70168,7 +70265,7 @@ function Bw(e, t, n, r, i, a) {
     </div>
   </details>`;
 }
-function Vw(e, t, n) {
+function Hw(e, t, n) {
 	if (!n) {
 		e.preventDefault();
 		return;
@@ -70178,7 +70275,7 @@ function Vw(e, t, n) {
 	let i = r.getBoundingClientRect(), a = Math.min(240, t * 40 + 10), o = Math.max(0, i.top), s = Math.max(0, window.innerHeight - i.bottom), c = s < a && o > s, l = c ? o : s;
 	r.dataset.placement = c ? "up" : "down", r.style.setProperty("--climate-card-mode-menu-max-height", `${Math.max(80, Math.min(240, l - 12))}px`);
 }
-function Hw(e, t, n, r, i, a, o, s, c) {
+function Uw(e, t, n, r, i, a, o, s, c) {
 	let l = La(e._data, e.hass, t), u = a && !!Ha(l, n, -1, s, c, mn(e._data, t)?.target_format_policy), d = a && !!Ha(l, n, 1, s, c, mn(e._data, t)?.target_format_policy);
 	return M`<div class="climate-card-target-control" ?data-pending=${o} aria-busy=${String(o)}>
     <div class="climate-card-target-stepper">
@@ -70194,7 +70291,7 @@ function Hw(e, t, n, r, i, a, o, s, c) {
     </div>
   </div>`;
 }
-function Uw(e, t, n, r, i, a) {
+function Ww(e, t, n, r, i, a) {
 	if (!n) return e._t("climateCardControlsUnavailable");
 	if (r?.state === "boost") return e._t("climateCardControlsBlockedBoost");
 	if (r?.state === "paused" && i) return e._t("climateCardControlsBlockedPause");
@@ -70213,12 +70310,12 @@ function Uw(e, t, n, r, i, a) {
 	}[r.manual_adjustment_unavailable_reason] : void 0;
 	return o ? e._t(o) : e._t("climateCardManualAdjustmentUnavailable");
 }
-function Ww(e) {
+function Gw(e) {
 	return (t) => {
 		t.key !== "Enter" && t.key !== " " || (t.preventDefault(), e());
 	};
 }
-function Gw(e, t, n = !0) {
+function Kw(e, t, n = !0) {
 	let r = e.hass?.states?.[t]?.attributes, i = e._config.climate_show_current_temperature === !1 ? void 0 : r?.current_temperature, a = e._config.climate_humidity_entity, o = e._config.climate_show_current_humidity === !1 ? void 0 : a ? Fn(e.hass, a) : r?.current_humidity, s = e._config.climate_show_outdoor_temperature === !1 ? void 0 : e._config.climate_outdoor_temperature_entity, c = s ? e.hass?.states?.[s] : void 0, l = Fn(e.hass, s), u = typeof l == "number" ? Er(l, c?.attributes?.unit_of_measurement, e._temperatureUnit(t)) : void 0, d = e._config.climate_show_windows === !1 ? [] : Pn(e.hass, e._config.climate_window_entities ?? []), f = e._data?.comfort?.[t], p = n && e._config.climate_show_comfort !== !1 && f?.enabled ? f : void 0, m = p?.data_quality === "unavailable" ? void 0 : p, h = typeof i == "number" || typeof o == "number", g = !!s || d.length > 0;
 	if (!h && !g && !p) return P;
 	let _ = e._climateCardCurrentStateCollapsed;
@@ -70232,7 +70329,7 @@ function Gw(e, t, n = !0) {
       >
         <h3><ha-icon icon="mdi:home-thermometer-outline"></ha-icon>${e._t("climateCardCurrentState")}</h3>
         <div class="climate-card-current-summary-wrap" aria-hidden=${String(!_)} ?inert=${!_}>
-          ${Kw(e, t, i, a, o, s, u, d)}
+          ${qw(e, t, i, a, o, s, u, d)}
         </div>
         <button
           class="climate-card-current-toggle"
@@ -70243,31 +70340,31 @@ function Gw(e, t, n = !0) {
           @click=${e._toggleClimateCardCurrentState}
         ><ha-icon icon="mdi:chevron-up"></ha-icon></button>
       </div>
-      ${m ? qw(e, t, m, _) : P}
+      ${m ? Jw(e, t, m, _) : P}
       <div class="climate-card-current-body" aria-hidden=${String(_)} ?inert=${_}>
         <div class="climate-card-current-body-inner">
           <div class=${`climate-card-current-grid${h ? " has-readings" : ""}${g ? " has-context" : ""}`}>
             ${h ? M`<div class="climate-card-current-readings">
-              ${typeof i == "number" ? Yw(e, t, "mdi:thermometer", e._formatTemperature(i, t), "currentTemperature") : P}
-              ${typeof o == "number" ? Yw(e, a ?? t, "mdi:water-percent", `${o}%`, "currentHumidity") : P}
+              ${typeof i == "number" ? Xw(e, t, "mdi:thermometer", e._formatTemperature(i, t), "currentTemperature") : P}
+              ${typeof o == "number" ? Xw(e, a ?? t, "mdi:water-percent", `${o}%`, "currentHumidity") : P}
             </div>` : P}
             ${g ? M`<div class="climate-card-current-context">
-              ${s ? Xw(e, t, s, u, i) : P}
-              ${d.length ? Zw(e, d) : P}
+              ${s ? Zw(e, t, s, u, i) : P}
+              ${d.length ? Qw(e, d) : P}
             </div>` : P}
-            ${p ? Qw(e, t, p) : P}
+            ${p ? $w(e, t, p) : P}
           </div>
         </div>
       </div>
     </section>
   `;
 }
-function Kw(e, t, n, r, i, a, o, s) {
+function qw(e, t, n, r, i, a, o, s) {
 	let c = s.filter((e) => e.state === "open").length, l = s.filter((e) => e.state === "closed").length, u = s.length - c - l, d = a ? on(e.hass, a, e._t("climateCardOutdoor")) : void 0, f = typeof o == "number" && typeof n == "number" ? o - n : void 0, p = d && typeof f == "number" ? `${d} · ${e._t(f >= 0 ? "climateCardOutdoorWarmer" : "climateCardOutdoorColder", { delta: e._formatTemperature(Math.abs(f), t) })}` : d;
 	return M`<div class="climate-card-current-summary">
-    ${typeof n == "number" ? Jw("temperature", "mdi:thermometer", e._formatTemperature(n, t), e._t("currentTemperature"), () => e._openEntityHistory(t)) : P}
-    ${typeof i == "number" ? Jw("humidity", "mdi:water-percent", `${i}%`, e._t("currentHumidity"), () => e._openEntityHistory(r ?? t)) : P}
-    ${a ? Jw("outdoor", "mdi:home-export-outline", typeof o == "number" ? e._formatTemperature(o, t) : e._t("unavailable"), p ?? e._t("climateCardOutdoor"), () => e._openEntityHistory(a)) : P}
+    ${typeof n == "number" ? Yw("temperature", "mdi:thermometer", e._formatTemperature(n, t), e._t("currentTemperature"), () => e._openEntityHistory(t)) : P}
+    ${typeof i == "number" ? Yw("humidity", "mdi:water-percent", `${i}%`, e._t("currentHumidity"), () => e._openEntityHistory(r ?? t)) : P}
+    ${a ? Yw("outdoor", "mdi:home-export-outline", typeof o == "number" ? e._formatTemperature(o, t) : e._t("unavailable"), p ?? e._t("climateCardOutdoor"), () => e._openEntityHistory(a)) : P}
     ${s.length ? M`<span class="climate-card-current-summary-item windows" title=${e._t("climateCardWindows")}>
       <ha-icon icon=${c ? "mdi:window-open-variant" : "mdi:window-closed-variant"}></ha-icon>
       <strong>
@@ -70280,23 +70377,23 @@ function Kw(e, t, n, r, i, a, o, s) {
     </span>` : P}
   </div>`;
 }
-function qw(e, t, n, r) {
-	let i = In(n), a = nT(e, t, n, !0), o = a.map((e) => e.text).join(" · ");
+function Jw(e, t, n, r) {
+	let i = In(n), a = rT(e, t, n, !0), o = a.map((e) => e.text).join(" · ");
 	return M`<div
     class="climate-card-current-collapsed-comfort"
     aria-hidden=${String(!r)}
     ?inert=${!r}
   ><div class="climate-card-current-collapsed-comfort-inner">
-    <div class=${`climate-card-current-collapsed-comfort-row ${i}`} title=${o} style=${$w(n)}>
+    <div class=${`climate-card-current-collapsed-comfort-row ${i}`} title=${o} style=${eT(n)}>
       <ha-icon icon="mdi:sofa-outline"></ha-icon>
       <div class="climate-card-comfort-chip-list">
-        ${a.map((e) => rT(e))}
+        ${a.map((e) => iT(e))}
       </div>
     </div>
   </div></div>`;
 }
-function Jw(e, t, n, r, i) {
-	let a = i ? Ww(i) : void 0;
+function Yw(e, t, n, r, i) {
+	let a = i ? Gw(i) : void 0;
 	return M`<span
     class=${`climate-card-current-summary-item ${e}${i ? " clickable" : ""}`}
     title=${r}
@@ -70308,7 +70405,7 @@ function Jw(e, t, n, r, i) {
     <ha-icon icon=${t}></ha-icon><strong>${n}</strong>
   </span>`;
 }
-function Yw(e, t, n, r, i) {
+function Xw(e, t, n, r, i) {
 	let a = i === "currentTemperature" ? "temperature" : i === "currentHumidity" ? "humidity" : "default", o = e._t("climateCardOpenMetricHistory", { metric: e._t(i) });
 	return M`<div class=${`climate-card-metric ${a}`} title=${e._t(i)}>
     <ha-icon icon=${n}></ha-icon><strong>${r}</strong>
@@ -70321,7 +70418,7 @@ function Yw(e, t, n, r, i) {
     ><ha-icon icon="mdi:chart-line"></ha-icon></button>
   </div>`;
 }
-function Xw(e, t, n, r, i) {
+function Zw(e, t, n, r, i) {
 	let a = typeof r == "number" && typeof i == "number" ? r - i : void 0, o = on(e.hass, n, e._t("climateCardOutdoor")), s = e._t("climateCardOpenMetricHistory", { metric: o });
 	return M`<div class="climate-card-context-item outdoor with-history">
     <ha-icon icon="mdi:home-export-outline"></ha-icon>
@@ -70340,7 +70437,7 @@ function Xw(e, t, n, r, i) {
     ><ha-icon icon="mdi:chart-line"></ha-icon></button>
   </div>`;
 }
-function Zw(e, t) {
+function Qw(e, t) {
 	if (e._config.climate_window_display === "individual") return M`<div class="climate-card-context-item windows individual">
       <ha-icon icon="mdi:window-closed-variant"></ha-icon>
       <div><small>${e._t("climateCardWindows")}</small>
@@ -70367,75 +70464,75 @@ function Zw(e, t) {
     </div>
   </div>`;
 }
-function Qw(e, t, n) {
-	let r = In(n), i = nT(e, t, n, !1), a = iT(e, t, n), o = oT(e, t, n);
-	return M`<div class=${`climate-card-comfort ${r}`} style=${$w(n)}>
+function $w(e, t, n) {
+	let r = In(n), i = rT(e, t, n, !1), a = aT(e, t, n), o = sT(e, t, n);
+	return M`<div class=${`climate-card-comfort ${r}`} style=${eT(n)}>
     <ha-icon icon="mdi:sofa-outline"></ha-icon>
     <div class="climate-card-comfort-content">
       <div class="climate-card-comfort-heading-row">
-        <strong>${e._t("comfort")}: ${FT(e, n)}</strong>
+        <strong>${e._t("comfort")}: ${IT(e, n)}</strong>
       </div>
       ${i.length ? M`<div class="climate-card-comfort-chip-list">
-        ${i.map((e) => rT(e))}
+        ${i.map((e) => iT(e))}
       </div>` : P}
       ${a.length ? M`<div class="climate-card-comfort-notices">
         ${a.map((e) => M`<span class=${`climate-card-comfort-notice ${e.tone}`}><ha-icon icon=${e.icon}></ha-icon>${e.text}</span>`)}
       </div>` : P}
       ${o.length ? M`<div class="climate-card-comfort-metrics">
-        ${o.map((e) => rT(e))}
+        ${o.map((e) => iT(e))}
       </div>` : P}
     </div>
   </div>`;
 }
-function $w(e) {
-	let t = eT(e), n = e.range_summary?.thermal_relation === "mixed" ? e.range_summary.positions.humidex : void 0;
-	return `--comfort-primary-accent:${t};--comfort-secondary-accent:${n ? tT(n) : t};`;
-}
 function eT(e) {
-	return !e.enabled || e.data_quality === "unavailable" || e.condition === "no_readings" || e.condition === "monitoring_off" ? "var(--secondary-text-color)" : e.condition === "comfortable" || e.condition.endsWith("_comfortable") ? "var(--success-color, #65a56f)" : e.condition.includes("hot") ? "var(--deep-orange-color, var(--warning-color, #e67e45))" : e.condition.includes("cold") ? "var(--cyan-color, var(--info-color, #3aa7c9))" : e.condition.includes("humid") ? "var(--info-color, #3aa7c9)" : e.condition.includes("dry") ? "var(--warning-color, #e69b35)" : "var(--secondary-text-color)";
+	let t = tT(e), n = e.range_summary?.thermal_relation === "mixed" ? e.range_summary.positions.humidex : void 0;
+	return `--comfort-primary-accent:${t};--comfort-secondary-accent:${n ? nT(n) : t};`;
 }
 function tT(e) {
+	return !e.enabled || e.data_quality === "unavailable" || e.condition === "no_readings" || e.condition === "monitoring_off" ? "var(--secondary-text-color)" : e.condition === "comfortable" || e.condition.endsWith("_comfortable") ? "var(--success-color, #65a56f)" : e.condition.includes("hot") ? "var(--deep-orange-color, var(--warning-color, #e67e45))" : e.condition.includes("cold") ? "var(--cyan-color, var(--info-color, #3aa7c9))" : e.condition.includes("humid") ? "var(--info-color, #3aa7c9)" : e.condition.includes("dry") ? "var(--warning-color, #e69b35)" : "var(--secondary-text-color)";
+}
+function nT(e) {
 	return e === "within" ? "var(--success-color, #65a56f)" : e === "below" ? "var(--cyan-color, var(--info-color, #3aa7c9))" : e === "above" ? "var(--warning-color, #e69b35)" : "var(--secondary-text-color)";
 }
-function nT(e, t, n, r) {
+function rT(e, t, n, r) {
 	let i = r ? [{
 		label: e._t("comfort"),
-		text: FT(e, n),
+		text: IT(e, n),
 		tone: In(n)
-	}] : [], a = aT(e, n);
+	}] : [], a = oT(e, n);
 	if (a && i.push(a), r) {
-		let r = cT(e, t, n);
+		let r = lT(e, t, n);
 		if (r && i.push({
 			icon: "mdi:thermometer-lines",
 			text: r,
 			tone: "info"
 		}), e._config.climate_show_comfort_collapsed_readings === !0) {
-			let r = oT(e, t, n);
+			let r = sT(e, t, n);
 			i.push(...r);
 		}
 	}
 	return i;
 }
-function rT(e) {
+function iT(e) {
 	return M`<span class=${`climate-card-comfort-chip ${e.tone ?? "neutral"}`} title=${e.label ? `${e.label}: ${e.text}` : e.text}>
     ${e.icon ? M`<ha-icon icon=${e.icon}></ha-icon>` : P}
     ${e.label ? M`<small>${e.label}</small>` : P}
     <strong>${e.text}</strong>
   </span>`;
 }
-function iT(e, t, n) {
-	let r = cT(e, t, n), i = [];
+function aT(e, t, n) {
+	let r = lT(e, t, n), i = [];
 	return r && i.push({
 		icon: "mdi:thermometer-lines",
 		text: r,
 		tone: "info"
 	}), n.data_quality !== "complete" && n.data_quality !== "unverified" && i.push({
 		icon: "mdi:alert-circle-outline",
-		text: e._t(IT(n.data_quality)),
+		text: e._t(LT(n.data_quality)),
 		tone: "warning"
 	}), i;
 }
-function aT(e, t) {
+function oT(e, t) {
 	let n = t.range_summary?.positions.humidex;
 	if (t.range_summary?.thermal_relation !== "mixed" || !n) return;
 	let r = n === "below" ? "comfortHumidexRangeBelow" : n === "within" ? "comfortHumidexRangeWithin" : "comfortHumidexRangeAbove";
@@ -70446,7 +70543,7 @@ function aT(e, t) {
 		tone: n === "within" ? "good" : "warning"
 	};
 }
-function oT(e, t, n) {
+function sT(e, t, n) {
 	let r = {
 		humidex: {
 			icon: "mdi:weather-sunny-alert",
@@ -70471,16 +70568,16 @@ function oT(e, t, n) {
 		return o?.availability !== "current" || typeof o.value != "number" ? [] : [{
 			icon: a.icon,
 			label: e._t(a.label),
-			text: sT(e, t, i, o.value),
+			text: cT(e, t, i, o.value),
 			tone: i === "humidex" ? "info" : "neutral",
 			freshness: o.freshness
 		}];
 	});
 }
-function sT(e, t, n, r) {
+function cT(e, t, n, r) {
 	return n === "dew_point" ? e._formatTemperature(r, t) : n === "absolute_humidity" ? Wv(r, e.hass) : r.toLocaleString(void 0, { maximumFractionDigits: 1 });
 }
-function cT(e, t, n) {
+function lT(e, t, n) {
 	let r = {
 		co2_elevated: "comfortInsightCo2Elevated",
 		co2_poor: "comfortInsightCo2Poor",
@@ -70506,7 +70603,7 @@ function cT(e, t, n) {
 	let s = Number(Math.abs(o).toFixed(1));
 	return e._t(a, { delta: `${s.toLocaleString()} ${e._temperatureUnit(t)}` });
 }
-function lT(e, t, n, r) {
+function uT(e, t, n, r) {
 	let i = e._currentTimelineNow(), a = ko(i, e.hass?.config?.time_zone), o = Ea(e.hass, i), s = Hi(e._data, t), c = e._config.climate_show_timeline_title !== !1, l = e._config.climate_show_timeline_profile !== !1 && !!n, u = e._config.climate_show_timeline_mode !== !1 && !!r, d = c || l || u;
 	return M`<section class=${`climate-card-timeline${d ? "" : " no-heading"}`}>
     <div class="climate-card-timeline-grid">
@@ -70531,10 +70628,10 @@ function lT(e, t, n, r) {
     </div>
   </section>`;
 }
-function uT(e, t) {
-	let n = e._data?.room_sensor_assist?.[R(e._data, t)], r = e._config.climate_show_room_assist !== !1, i = e._config.climate_show_preconditioning !== !1, a = e._config.climate_room_assist_display ?? "both", o = e._config.climate_preconditioning_display ?? "both", s = r && !!n?.configured, c = r && a !== "chart" && !!n?.configured, l = r && a !== "text" && n?.configured && !!n.start && _f(n), u = i ? pT(e, t) : void 0, d = i && !u ? e._data?.next_events.find((n) => n.entity_id === R(e._data, t) && n.preconditioning_dependency?.result === "blocked" && Date.parse(n.when) > e._currentTimelineNow().getTime())?.preconditioning_dependency : void 0, f = e._currentTimelineNow().getTime(), p = i ? ml(e._data?.planned_return_status, f) : void 0, m = hl(p, R(e._data, t));
+function dT(e, t) {
+	let n = e._data?.room_sensor_assist?.[R(e._data, t)], r = e._config.climate_show_room_assist !== !1, i = e._config.climate_show_preconditioning !== !1, a = e._config.climate_room_assist_display ?? "both", o = e._config.climate_preconditioning_display ?? "both", s = r && !!n?.configured, c = r && a !== "chart" && !!n?.configured, l = r && a !== "text" && n?.configured && !!n.start && _f(n), u = i ? mT(e, t) : void 0, d = i && !u ? e._data?.next_events.find((n) => n.entity_id === R(e._data, t) && n.preconditioning_dependency?.result === "blocked" && Date.parse(n.when) > e._currentTimelineNow().getTime())?.preconditioning_dependency : void 0, f = e._currentTimelineNow().getTime(), p = i ? ml(e._data?.planned_return_status, f) : void 0, m = hl(p, R(e._data, t));
 	return !s && !u && !m && !d ? P : M`<section class="climate-card-features">
-    ${n && s ? dT(e, t, n, c, !!l) : P}
+    ${n && s ? fT(e, t, n, c, !!l) : P}
     ${m && p ? M`<section class="climate-card-feature-panel climate-card-return-preparation">
       ${$m(m, e._t.bind(e), e._formatDateTime.bind(e), {
 		temperatureUnit: e._data?.temperature_unit,
@@ -70542,16 +70639,16 @@ function uT(e, t) {
 		now: f
 	})}
     </section>` : P}
-    ${u ? fT(e, u, o, !!m) : P}
+    ${u ? pT(e, u, o, !!m) : P}
     ${d ? M`<section class="climate-card-feature-panel preconditioning">
       <div class="climate-card-feature-heading static"><span class="climate-card-feature-title"><ha-icon icon="mdi:clock-fast"></ha-icon><strong>${e._t(m ? "plannedReturnPreparationWeeklyTitle" : "preconditioning")}</strong></span></div>
       ${mc(d, e._t.bind(e), e._formatDateTime.bind(e), e._friendlyEntityName(d.master_entity_id))}
     </section>` : P}
   </section>`;
 }
-function dT(e, t, n, r, i) {
+function fT(e, t, n, r, i) {
 	i = i && n.reason !== "unsupported_range_mode" && n.reason !== "range_reference_not_configured";
-	let a = i && e._climateCardRoomAssistCollapsed, o = hT(e, t, n), s = e._t("roomSensorAssistBadge"), c = e._t(vT(n.status)), l = `climate-card-room-assist-${t.replace(/[^a-z0-9_-]/gi, "-")}`, u = `${l}-title`, d = `${l}-status`, f = `${l}-description`, p = M`<span class="climate-card-feature-heading-content">
+	let a = i && e._climateCardRoomAssistCollapsed, o = gT(e, t, n), s = e._t("roomSensorAssistBadge"), c = e._t(yT(n.status)), l = `climate-card-room-assist-${t.replace(/[^a-z0-9_-]/gi, "-")}`, u = `${l}-title`, d = `${l}-status`, f = `${l}-description`, p = M`<span class="climate-card-feature-heading-content">
     <span class="climate-card-feature-title-row">
       <span class="climate-card-feature-title"><ha-icon icon="mdi:thermometer-auto"></ha-icon><strong id=${u}>${s}</strong></span>
       <strong id=${d} class=${`climate-card-feature-status ${n.status}`}>${c}</strong>
@@ -70570,12 +70667,12 @@ function dT(e, t, n, r, i) {
       >${p}<ha-icon class="climate-card-feature-chevron" icon="mdi:chevron-up"></ha-icon></button>` : M`<div class="climate-card-feature-heading static">${p}</div>`}
     ${i ? M`<div class="climate-card-feature-body" aria-hidden=${String(a)} ?inert=${a}>
       <div class="climate-card-feature-body-inner">
-        ${bT(e, t, n)}
+        ${xT(e, t, n)}
       </div>
     </div>` : P}
   </section>`;
 }
-function fT(e, t, n, r = !1) {
+function pT(e, t, n, r = !1) {
 	let i = n !== "text", a = i && e._climateCardPreconditioningCollapsed, o = n === "text" || n === "both" && a, s = e._t(r ? "plannedReturnPreparationWeeklyTitle" : "preconditioning"), c = t.target_when, l = `${e._t("preconditioningStarts")} ${e._formatDateTime(t.when)} · ${e._t("preconditioningTargetBy")} ${e._formatDateTime(c)} · ${e._formatEventAction(t)} · ${e._formatEventMode(t)}`, u = new Date(t.when).getTime() <= e._currentTimelineNow().getTime(), d = e._t(u ? "climateCardPreconditioningActive" : "scheduled"), f = `climate-card-preconditioning-${t.entity_id.replace(/[^a-z0-9_-]/gi, "-")}`, p = `${f}-title`, m = `${f}-status`, h = `${f}-description`, g = M`<span class="climate-card-feature-heading-content">
     <span class="climate-card-feature-title-row">
       <span class="climate-card-feature-title"><ha-icon icon="mdi:clock-fast"></ha-icon><strong id=${p}>${s}</strong></span>
@@ -70600,12 +70697,12 @@ function fT(e, t, n, r = !1) {
         @click=${() => e._toggleClimateCardPreconditioning()}
       >${g}<ha-icon class="climate-card-feature-chevron" icon="mdi:chevron-up"></ha-icon></button>` : M`<div class="climate-card-feature-heading static">${g}</div>`}
     ${i ? M`<div class="climate-card-feature-body" aria-hidden=${String(a)} ?inert=${a}>
-      <div class="climate-card-feature-body-inner">${mT(e, t)}</div>
+      <div class="climate-card-feature-body-inner">${hT(e, t)}</div>
     </div>` : P}
     ${mc(t.preconditioning_dependency, e._t.bind(e), e._formatDateTime.bind(e), t.preconditioning_dependency ? e._friendlyEntityName(t.preconditioning_dependency.master_entity_id) : void 0)}
   </section>`;
 }
-function pT(e, t) {
+function mT(e, t) {
 	let n = e._currentTimelineNow().getTime();
 	return e._data?.next_events.find((r) => {
 		if (r.entity_id !== R(e._data, t) || !r.target_when || r.target_when === r.when) return !1;
@@ -70613,7 +70710,7 @@ function pT(e, t) {
 		return Number.isFinite(i) && Number.isFinite(a) && a > i && a > n && (o === "heat" || o === "cool");
 	});
 }
-function mT(e, t) {
+function hT(e, t) {
 	let n = t.target_when, r = Math.round((new Date(n).getTime() - new Date(t.when).getTime()) / 6e4);
 	return M`<div class=${`climate-card-preconditioning-preview ${t.preconditioning_diagnostics?.direction === "cool" || t.hvac_mode === "cool" ? "cool" : "heat"}`}>
     <div class="climate-card-preconditioning-start">
@@ -70628,26 +70725,26 @@ function mT(e, t) {
     </div>
   </div>`;
 }
-function hT(e, t, n) {
+function gT(e, t, n) {
 	if (n.reason === "range_reference_not_configured") return e._t("rangeReferenceNotConfigured");
 	if (n.reason === "unsupported_range_mode") return e._t("unsupportedRangeThermalMode");
-	let r = gT(e, t, n.target_temperature, n.target_temp_low, n.target_temp_high), i = gT(e, t, n.applied_temperature ?? n.climate_target_temperature, n.applied_target_temp_low ?? n.climate_target_temp_low, n.applied_target_temp_high ?? n.climate_target_temp_high);
-	return n.status === "assisting" && _T(n) && r && i ? e._t("climateCardRoomAssistSummaryAssistingAdjusted", {
+	let r = _T(e, t, n.target_temperature, n.target_temp_low, n.target_temp_high), i = _T(e, t, n.applied_temperature ?? n.climate_target_temperature, n.applied_target_temp_low ?? n.climate_target_temp_low, n.applied_target_temp_high ?? n.climate_target_temp_high);
+	return n.status === "assisting" && vT(n) && r && i ? e._t("climateCardRoomAssistSummaryAssistingAdjusted", {
 		target: r,
 		applied: i
-	}) : e._t(yT(n.status));
+	}) : e._t(bT(n.status));
 }
-function gT(e, t, n, r, i) {
+function _T(e, t, n, r, i) {
 	if (typeof n == "number") return e._formatTemperature(n, t);
 	if (typeof r == "number" && typeof i == "number") return `${e._formatTemperature(r, t)} – ${e._formatTemperature(i, t)}`;
 }
-function _T(e) {
+function vT(e) {
 	let t = e.target_temperature, n = e.applied_temperature ?? e.climate_target_temperature;
 	if (typeof t == "number" && typeof n == "number") return Math.abs(t - n) >= .05;
 	let r = e.target_temp_low, i = e.target_temp_high, a = e.applied_target_temp_low ?? e.climate_target_temp_low, o = e.applied_target_temp_high ?? e.climate_target_temp_high;
 	return typeof r == "number" && typeof i == "number" && typeof a == "number" && typeof o == "number" && (Math.abs(r - a) >= .05 || Math.abs(i - o) >= .05);
 }
-function vT(e) {
+function yT(e) {
 	return {
 		not_configured: "climateCardRoomAssistNotConfigured",
 		disabled: "climateCardRoomAssistDisabled",
@@ -70659,7 +70756,7 @@ function vT(e) {
 		unavailable: "climateCardRoomAssistUnavailable"
 	}[e];
 }
-function yT(e) {
+function bT(e) {
 	return {
 		not_configured: "climateCardRoomAssistSummaryNotConfigured",
 		disabled: "climateCardRoomAssistSummaryDisabled",
@@ -70671,12 +70768,12 @@ function yT(e) {
 		unavailable: "climateCardRoomAssistSummaryUnavailable"
 	}[e];
 }
-function bT(e, t, n) {
+function xT(e, t, n) {
 	return M`<div class="climate-card-room-assist-graph">
     ${OC(e, t, n, bb(mn(e._data, t)?.preconditioning, e._temperatureUnit(t)))}
   </div>`;
 }
-function xT(e, t, n, r) {
+function ST(e, t, n, r) {
 	let i = r?.state === "paused", a = i && r?.manual_pause === !0 && r.pause_count === 1, o = r?.state === "boost", s = t === "manual", c = n && t !== "external" && r?.state !== "stopped", l = Sn(e._config, e.hass, {
 		velairActionsAvailable: c,
 		manual: s,
@@ -70697,7 +70794,7 @@ function xT(e, t, n, r) {
 		}
 	};
 }
-function ST(e, t, n) {
+function CT(e, t, n) {
 	let { direct: r, overflow: i, visibleControls: a, state: o } = n;
 	if (!a) return P;
 	let s = [...r.map((e) => ({
@@ -70722,14 +70819,14 @@ function ST(e, t, n) {
         @pointerup=${jt}
         @pointercancel=${Mt}
         @click=${Pt}>
-      ${s.map((n) => n.type === "action" ? CT(e, t, n.action, c) : M`<button class=${`more icon-only climate-card-actions-menu-trigger${f ? ` feedback-${f}` : ""}`} type="button"
+      ${s.map((n) => n.type === "action" ? wT(e, t, n.action, c) : M`<button class=${`more icon-only climate-card-actions-menu-trigger${f ? ` feedback-${f}` : ""}`} type="button"
             title=${d?.message ?? e._t("more")}
             aria-label=${d ? `${e._t("more")}. ${d.message}` : e._t("more")}
             aria-busy=${String(u)}
             aria-haspopup="dialog"
             aria-expanded=${e._climateCardActionsMenuOpen ? "true" : "false"}
             aria-controls="climate-card-actions-menu"
-            @click=${e._openClimateCardActionsMenu}>${wT("mdi:dots-horizontal")}</button>`)}
+            @click=${e._openClimateCardActionsMenu}>${TT("mdi:dots-horizontal")}</button>`)}
       </div>
       <button class="climate-card-actions-scroll-button scroll-next" type="button"
         aria-label=${`${e._t("climateCardActions")} →`}
@@ -70738,10 +70835,10 @@ function ST(e, t, n) {
         @click=${() => e._scrollClimateCardActions(1)}><ha-icon icon="mdi:chevron-right"></ha-icon></button>
     </div>
     ${e._climateCardScriptFeedback ? M`<span class="climate-card-action-feedback-label" role="status">${e._climateCardScriptFeedback.message}</span>` : P}
-    ${e._climateCardActionsMenuOpen && i.length ? TT(e, t, i, o) : P}
+    ${e._climateCardActionsMenuOpen && i.length ? ET(e, t, i, o) : P}
   </div>`;
 }
-function CT(e, t, n, r, i = !1) {
+function wT(e, t, n, r, i = !1) {
 	let a = !!(e._climateCardServiceAction || e._plannedReturnBusy), o = (t) => () => {
 		i && e._closeClimateCardActionsMenu(), t();
 	};
@@ -70788,11 +70885,11 @@ function CT(e, t, n, r, i = !1) {
     aria-label=${u ? `${p}. ${u.message}` : p}
     aria-busy=${String(l)}
     @click=${() => e._runClimateCardScriptAction(n.action, n.sourceIndex)}>
-    ${wT(d)}
+    ${TT(d)}
     ${m ? P : M`<span>${p}</span>`}
   </button>`;
 }
-function wT(e) {
+function TT(e) {
 	return M`<span class="climate-card-action-icon-stack" aria-hidden="true">
     <ha-icon class="action-result-default" icon=${e}></ha-icon>
     <ha-icon class="action-result-running" icon="mdi:loading"></ha-icon>
@@ -70800,7 +70897,7 @@ function wT(e) {
     <ha-icon class="action-result-error" icon="mdi:alert-outline"></ha-icon>
   </span>`;
 }
-function TT(e, t, n, r) {
+function ET(e, t, n, r) {
 	return M`<div id="climate-card-actions-menu" class="climate-card-actions-menu" popover="auto" role="dialog" aria-label=${e._t("climateCardActions")}
     @toggle=${(t) => {
 		t.newState === "closed" && e._climateCardActionsMenuOpen && e._closeClimateCardActionsMenu(!0);
@@ -70808,14 +70905,14 @@ function TT(e, t, n, r) {
     @keydown=${(t) => {
 		t.key === "Escape" && (t.preventDefault(), e._closeClimateCardActionsMenu(!0));
 	}}>
-    ${n.map((n) => CT(e, t, n, r, !0))}
+    ${n.map((n) => wT(e, t, n, r, !0))}
     <div class="climate-card-actions-menu-separator" aria-hidden="true"></div>
     <button type="button" @click=${e._navigateToVelair}>
       <img class="climate-card-actions-menu-brand" src=${mt} alt="" width="22" height="22"><span>${e._t("climateCardOpenVelairMenu")}</span>
     </button>
   </div>`;
 }
-function ET(e, t) {
+function DT(e, t) {
 	let n = e._climateCardBoost, [r, i] = e._entityTemperatureLimits(t), a = e._entityTemperatureStep(t) ?? .5, o = e.hass?.states?.[t], s = oi(e._data, t, o, n.hvacMode), c = Oa(n, r, i, a, {
 		rangeError: e._t("invalidTemperatureRange", {
 			min: r,
@@ -70830,27 +70927,27 @@ function ET(e, t) {
     <strong>${e._t("climateCardConfigureBoost")}</strong>
     <div>
       ${s.formats.length > 1 || s.uncertain ? M`<label><span>${e._t("boostTarget")}</span><select .value=${n.targetKind} @change=${(t) => e._updateClimateCardBoostOption("targetKind", t.currentTarget.value)}><option value="single">${e._t("externalCapability_target_scalar")}</option><option value="range">${e._t("externalCapability_target_range")}</option></select></label>` : P}
-      ${n.targetKind === "range" ? M`${jT(e, "low", n.low, r, i, a, c)}${jT(e, "high", n.high, r, i, a, c)}` : jT(e, "target", n.target, r, i, a, c)}
+      ${n.targetKind === "range" ? M`${MT(e, "low", n.low, r, i, a, c)}${MT(e, "high", n.high, r, i, a, c)}` : MT(e, "target", n.target, r, i, a, c)}
       <label><span>${e._t("durationMinutes")}</span><input type="number" min="1" max="10080" step="1" required .value=${String(n.durationMinutes)} @input=${(t) => e._updateClimateCardBoost("durationMinutes", t.currentTarget.value)}></label>
-      ${DT(e, "hvacMode", "mode", e._climateSupportedModes(t).filter((e) => e !== "off"), n.hvacMode)}
-      ${DT(e, "fanMode", "fanMode", e._entityFanModeOptions(t), n.fanMode)}
-      ${DT(e, "presetMode", "presetMode", e._entityPresetModeOptions(t), n.presetMode)}
-      ${DT(e, "swingMode", "swingMode", e._entitySwingModeOptions(t), n.swingMode)}
-      ${DT(e, "swingHorizontalMode", "horizontalSwingMode", e._entitySwingHorizontalModeOptions(t), n.swingHorizontalMode)}
-      ${OT(e, t, n.humidity)}
+      ${OT(e, "hvacMode", "mode", e._climateSupportedModes(t).filter((e) => e !== "off"), n.hvacMode)}
+      ${OT(e, "fanMode", "fanMode", e._entityFanModeOptions(t), n.fanMode)}
+      ${OT(e, "presetMode", "presetMode", e._entityPresetModeOptions(t), n.presetMode)}
+      ${OT(e, "swingMode", "swingMode", e._entitySwingModeOptions(t), n.swingMode)}
+      ${OT(e, "swingHorizontalMode", "horizontalSwingMode", e._entitySwingHorizontalModeOptions(t), n.swingHorizontalMode)}
+      ${kT(e, t, n.humidity)}
     </div>
     ${c ? M`<p class="climate-card-boost-error" role="alert">${c}</p>` : P}
     <footer><button type="button" @click=${e._cancelClimateCardBoost}>${e._t("cancel")}</button><button class="primary" type="submit" ?disabled=${!!c}>${e._t("apply")}</button></footer>
   </form>`;
 }
-function DT(e, t, n, r, i) {
+function OT(e, t, n, r, i) {
 	return r.length ? M`<label><span>${e._t(n)}</span><select .value=${i ?? ""} @change=${(n) => e._updateClimateCardBoostOption(t, n.currentTarget.value)}><option value="">${e._t("keep")}</option>${r.map((n) => M`<option value=${n}>${t === "hvacMode" ? e._modeLabel(n) : n}</option>`)}</select></label>` : P;
 }
-function OT(e, t, n) {
+function kT(e, t, n) {
 	let r = e._entityHumidityLimits(t);
 	return r ? M`<label><span>${e._t("targetHumidity")}</span><input type="number" min=${r[0]} max=${r[1]} step="1" .value=${n === void 0 ? "" : String(n)} @input=${(t) => e._updateClimateCardBoost("humidity", t.currentTarget.value)}></label>` : P;
 }
-function kT(e, t) {
+function AT(e, t) {
 	let n = e._climateCardPause;
 	return M`<form class="climate-card-boost-form climate-card-pause-form climate-card-control-pane" @submit=${(n) => {
 		n.preventDefault(), e._runClimateCardService("pause", t);
@@ -70864,7 +70961,7 @@ function kT(e, t) {
     <footer><button type="button" @click=${e._cancelClimateCardPause}>${e._t("cancel")}</button><button class="primary" type="submit">${e._t("apply")}</button></footer>
   </form>`;
 }
-function AT(e, t) {
+function jT(e, t) {
 	let n = t.state === "paused", r = n ? t.until ? e._t("overviewZoneResumes", { time: e._formatDateTime(t.until) }) : e._t("overviewZoneUntilResumed") : t.until ? e._t("overviewZoneUntil", { time: e._formatDateTime(t.until) }) : e._t("boostActive");
 	return M`<div class=${`climate-card-runtime ${n ? "paused" : "boost"}`}>
     <ha-icon icon=${n ? "mdi:pause-circle" : "mdi:lightning-bolt"}></ha-icon>
@@ -70872,7 +70969,7 @@ function AT(e, t) {
     <span>${r}</span>
   </div>`;
 }
-function jT(e, t, n, r, i, a, o) {
+function MT(e, t, n, r, i, a, o) {
 	let s = {
 		target: "targetTemperature",
 		low: "minimumShort",
@@ -70890,7 +70987,7 @@ function jT(e, t, n, r, i, a, o) {
 		s !== void 0 && (o.value = s, e._updateClimateCardBoost(t, s));
 	}}></label>`;
 }
-function MT(e, t, n, r) {
+function NT(e, t, n, r) {
 	let i = r?.publication?.state;
 	e.hass?.states?.[t]?.attributes;
 	let a = e._data?.next_effective_events === void 0 ? e._data?.next_events.find((n) => n.entity_id === R(e._data, t)) ?? (e._data?.next_event?.entity_id === t ? e._data.next_event : void 0) : e._data.next_effective_events.find((n) => n.entity_id === R(e._data, t))?.event ?? void 0, o = r?.available === !1 ? "externalProviderUnavailable" : i ? `externalPublication_${i}` : "externalProviderAvailable";
@@ -70901,19 +70998,19 @@ function MT(e, t, n, r) {
     <div class="climate-card-external-readings">
       ${a ? M`<div class="climate-card-context-item"><ha-icon icon="mdi:clock-outline"></ha-icon><div><small>${e._t("nextEvent")}</small><strong>${e._formatDateTime(a.when)}</strong><span>${e._formatEventAction(a)}</span></div></div>` : P}
     </div>
-  </section>${Gw(e, t, !1)}`;
-}
-function NT(e, t) {
-	return t === "unavailable" ? e._t("climateCardUnavailable") : e._hvacActionLabel(t);
+  </section>${Kw(e, t, !1)}`;
 }
 function PT(e, t) {
-	return t === "manual" ? e._t("manualControl") : t === "external" ? e._t("climateCardExternalControl") : e._t("scheduled");
+	return t === "unavailable" ? e._t("climateCardUnavailable") : e._hvacActionLabel(t);
 }
 function FT(e, t) {
-	let n = `comfortCondition${t.condition.split("_").map(LT).join("")}`;
+	return t === "manual" ? e._t("manualControl") : t === "external" ? e._t("climateCardExternalControl") : e._t("scheduled");
+}
+function IT(e, t) {
+	let n = `comfortCondition${t.condition.split("_").map(RT).join("")}`;
 	return e._t(n);
 }
-function IT(e) {
+function LT(e) {
 	return {
 		complete: "current",
 		unverified: "comfortDataUnverified",
@@ -70922,12 +71019,12 @@ function IT(e) {
 		unavailable: "comfortDataUnavailable"
 	}[e];
 }
-function LT(e) {
+function RT(e) {
 	return e && `${e[0].toUpperCase()}${e.slice(1)}`;
 }
 //#endregion
 //#region src/velair/views/card-content.ts
-function RT(e) {
+function zT(e) {
 	let t = e._effectiveView();
 	if (t === "climate-everyday" && (!e._data || e._snapshotStatus)) return M`<ha-card><div class="card" data-view=${t}>${qd(e)}</div></ha-card>`;
 	let n = !e._hasExternalConfig || t === "active-setup", r = e._orderedZoneIds(ln(e._data)), i = e._visibleZoneIds(e._data?.configured_entities ?? []), a = e._selectedEntity && i.includes(e._selectedEntity) ? e._selectedEntity : i[0], o = a ? mn(e._data, a) : void 0, s = e._data && !e._data.temperature_migration.required ? kv(e._data.zones, (t) => e._entityTemperatureLimits(t), (t) => e._entityTemperatureStep(t)) : 0;
@@ -70992,12 +71089,12 @@ function RT(e) {
               </div>
             ` : P}
 
-        ${e._data ? zT(e, t, r, i, a, o) : P}
+        ${e._data ? BT(e, t, r, i, a, o) : P}
       </div>
     </ha-card>
   `;
 }
-function zT(e, t, n, r, i, a) {
+function BT(e, t, n, r, i, a) {
 	let o = e._orderedZoneIds(fn(e._data, e._config?.entities));
 	if (t === "supply-live") {
 		let t = e._data?.settings.shared_demand_groups ?? [], n = t.find((t) => t.id === e._config.supply_id);
@@ -71015,12 +71112,12 @@ function zT(e, t, n, r, i, a) {
 	}
 	return e._data?.temperature_migration?.required && t !== "settings" && t !== "diagnostics" ? M`<div class="notice">${e._t(e._data.temperature_migration.reason === "legacy_celsius_upgrade_reset_required" ? "temperatureLegacyResetStopped" : "temperatureMigrationStopped")}</div>` : t === "overview" ? M`
       ${xf(e, n)}
-      ${BT(e)}
+      ${VT(e)}
       ${Sf(e, r)}
       ${mp(e, e._orderedZoneIds(fn(e._data, e._config?.entities)))}
       ${Wf(e, o)}
       ${wf(e, o)}
-    ` : t === "climate" ? Rw(e, i) : t === "climate-everyday" ? M`<velair-everyday-climate
+    ` : t === "climate" ? zw(e, i) : t === "climate-everyday" ? M`<velair-everyday-climate
       .host=${e}
       .hass=${e.hass}
       .data=${e._data}
@@ -71034,12 +71131,12 @@ function zT(e, t, n, r, i, a) {
       @profile-data-changed=${(t) => e._applyScheduleData(t.detail, { forceDraft: !1 })}
       @profile-error=${(t) => e._showError(t.detail ?? void 0)}
       @profile-success=${(t) => e._showSuccess(t.detail)}
-    ></velair-profiles-view>` : t === "overview-status" ? xf(e, n) : t === "active-setup" ? BT(e) : t === "overview-boosts" ? Sf(e, r) : t === "overview-events" ? mp(e, e._orderedZoneIds(fn(e._data, e._config?.entities))) : t === "overview-timeline" ? Wf(e, o) : t === "overview-zones" ? wf(e, o) : t === "schedules" ? Yx(e, r, i, a) : t === "templates" ? jw(e, i) : t === "supply-control" ? bw(e) : t === "room-groups" ? Cw(e) : t === "sensors" ? vC(e, r, UT(e)) : t === "comfort" ? cy(e, e._orderedZoneIds(fn(e._data, e._config.entities)), HT(e)) : t === "planned-return" ? e._hasExternalConfig ? tx(e, !1, !0) : tx(e) : t === "preconditioning" ? Tb(e, r) : t === "diagnostics" ? vu(e) : t === "settings" ? YC(e, r) : xf(e, n);
+    ></velair-profiles-view>` : t === "overview-status" ? xf(e, n) : t === "active-setup" ? VT(e) : t === "overview-boosts" ? Sf(e, r) : t === "overview-events" ? mp(e, e._orderedZoneIds(fn(e._data, e._config?.entities))) : t === "overview-timeline" ? Wf(e, o) : t === "overview-zones" ? wf(e, o) : t === "schedules" ? Yx(e, r, i, a) : t === "templates" ? Mw(e, i) : t === "supply-control" ? xw(e) : t === "room-groups" ? ww(e) : t === "sensors" ? vC(e, r, WT(e)) : t === "comfort" ? cy(e, e._orderedZoneIds(fn(e._data, e._config.entities)), UT(e)) : t === "planned-return" ? e._hasExternalConfig ? tx(e, !1, !0) : tx(e) : t === "preconditioning" ? Tb(e, r) : t === "diagnostics" ? vu(e) : t === "settings" ? YC(e, r) : xf(e, n);
 }
-function BT(e) {
+function VT(e) {
 	return M`<velair-profiles-view
     compact
-    .activeSetupControls=${VT(e._config?.active_setup_controls)}
+    .activeSetupControls=${HT(e._config?.active_setup_controls)}
     .hass=${e.hass}
     .data=${e._data}
     @profile-data-changed=${(t) => e._applyScheduleData(t.detail, { forceDraft: !1 })}
@@ -71047,10 +71144,10 @@ function BT(e) {
     @profile-success=${(t) => e._showSuccess(t.detail)}
   ></velair-profiles-view>`;
 }
-function VT(e) {
+function HT(e) {
 	return e === "modes" || e === "profiles" ? e : "both";
 }
-function HT(e) {
+function UT(e) {
 	return {
 		showCo2: e._config.show_comfort_co2 !== !1,
 		showConfiguration: e._config.show_comfort_configuration !== !1,
@@ -71058,7 +71155,7 @@ function HT(e) {
 		showTemperature: e._config.show_comfort_temperature !== !1
 	};
 }
-function UT(e) {
+function WT(e) {
 	return {
 		showAssistSwitch: e._config.show_room_assist_switch !== !1,
 		showDeadband: e._config.show_room_assist_deadband !== !1,
@@ -71575,7 +71672,7 @@ var $ = class extends Ie {
 		t === "overview" || t === "overview-timeline" || t === "climate" ? this._data && !this._overviewTimelineScrollInitialized && (this._overviewTimelineScrollInitialized = !0, window.requestAnimationFrame(() => this._scrollOverviewTimelineToNow())) : this._overviewTimelineScrollInitialized = !1, this._climateCardActionsMenuOpen && (!this.renderRoot.querySelector(".climate-card-actions-menu-trigger") || !this.renderRoot.querySelector(".climate-card-actions-menu")) && this._closeClimateCardActionsMenu();
 	}
 	render() {
-		return RT(Dv(this));
+		return zT(Dv(this));
 	}
 	willUpdate(e = /* @__PURE__ */ new Map()) {
 		e.has("subsection") && this.subsection && this.selectPanelSubsection(this.subsection), this._operationalNotices.sync([...this._saveMessage ? [{
@@ -72148,6 +72245,23 @@ var $ = class extends Ie {
 			}
 		}
 	}
+	async _saveZoneDeliveryRetries(e, t) {
+		let n = this._api();
+		if (!(!n || this._settingsSaving || !this._data)) {
+			this._settingsSaving = !0, this._error = void 0;
+			try {
+				this._applyScheduleData(await n.updateZoneDeliveryRetries({
+					entity_id: e,
+					automatic_delivery_retries: t,
+					expected_revision: this._data.configuration_revision ?? 0
+				})), this._showSuccess(this._t("automaticDeliveryRetriesSaved"));
+			} catch (e) {
+				this._error = Y(e, this._t("unableSaveSettings"));
+			} finally {
+				this._settingsSaving = !1;
+			}
+		}
+	}
 	async _saveZoneTargetTempStepAlignment(e, t) {
 		let n = this._api();
 		if (!(!n || this._settingsSaving || !this._data) && window.confirm(this._t("targetTempStepAlignmentConfirm", { name: this._friendlyEntityName(e) }))) {
@@ -72702,7 +72816,7 @@ var $ = class extends Ie {
 J([F({ type: String })], $.prototype, "view", void 0), J([F({ attribute: !1 })], $.prototype, "learningDiagnosticEntity", void 0), J([F({ attribute: !1 })], $.prototype, "resourceUsage", void 0), J([F({ attribute: !1 })], $.prototype, "subsection", void 0), J([F({ attribute: !1 })], $.prototype, "presetKey", void 0), J([I()], $.prototype, "_config", void 0), J([I()], $.prototype, "_changedNextEventIds", void 0), J([I()], $.prototype, "_climateCardBoost", void 0), J([I()], $.prototype, "_climateCardPause", void 0), J([I()], $.prototype, "_climateCardServiceAction", void 0), J([I()], $.prototype, "_climateCardThermostatAction", void 0), J([I()], $.prototype, "_climateCardActionsMenuOpen", void 0), J([I()], $.prototype, "_climateCardActionsHasOverflow", void 0), J([I()], $.prototype, "_climateCardActionsCanScrollLeft", void 0), J([I()], $.prototype, "_climateCardActionsCanScrollRight", void 0), J([I()], $.prototype, "_climateCardCurrentStateCollapsed", void 0), J([I()], $.prototype, "_climateCardPreconditioningCollapsed", void 0), J([I()], $.prototype, "_climateCardRoomAssistCollapsed", void 0), J([I()], $.prototype, "_climateCardScriptAction", void 0), J([I()], $.prototype, "_climateCardScriptFeedback", void 0), J([I()], $.prototype, "_data", void 0), J([I()], $.prototype, "_error", void 0), J([I()], $.prototype, "_loading", void 0), J([I()], $.prototype, "_showInitialLoading", void 0), J([I()], $.prototype, "_snapshotStatus", void 0), J([I()], $.prototype, "_saving", void 0), J([I()], $.prototype, "_saveMessage", void 0), J([I()], $.prototype, "_selectedEntity", void 0), J([I()], $.prototype, "_scheduleSource", void 0), J([I()], $.prototype, "_climateCardPlannedReturnOpen", void 0), J([I()], $.prototype, "_plannedReturnDirty", void 0), J([I()], $.prototype, "_plannedReturnBusy", void 0), J([I()], $.prototype, "_profileScheduleDirty", void 0), J([I()], $.prototype, "_presetLibraryDirty", void 0), J([I()], $.prototype, "_presetLibraryBusy", void 0), J([I()], $.prototype, "_presetLibraryDraft", void 0), J([I()], $.prototype, "_roomGroupsDirty", void 0), J([I()], $.prototype, "_roomGroupsBusy", void 0), J([I()], $.prototype, "_sharedDemandDirty", void 0), J([I()], $.prototype, "_sharedDemandBusy", void 0), J([I()], $.prototype, "_sharedSupplyLibraryDraft", void 0), J([I()], $.prototype, "_selectedWeekday", void 0), J([I()], $.prototype, "_draftBlocks", void 0), J([I()], $.prototype, "_draftTemplateLink", void 0), J([I()], $.prototype, "_templateImpact", void 0), J([I()], $.prototype, "_templatePreviewPending", void 0), J([I()], $.prototype, "_templatePreviewError", void 0), J([I()], $.prototype, "_templateLinkedDaysOpen", void 0), J([I()], $.prototype, "_templateLibrarySource", void 0), J([I()], $.prototype, "_draftDayLayoutKey", void 0), J([I()], $.prototype, "_dayLayoutConflict", void 0), J([I()], $.prototype, "_groupBaseChosen", void 0), J([I()], $.prototype, "_materializingTemplate", void 0), J([I()], $.prototype, "_dirty", void 0), J([I()], $.prototype, "_dismissedOperationId", void 0), J([I()], $.prototype, "_dirtyEntityId", void 0), J([I()], $.prototype, "_copyTargets", void 0), J([I()], $.prototype, "_copying", void 0), J([I()], $.prototype, "_zoneTargets", void 0), J([I()], $.prototype, "_applyingZones", void 0), J([I()], $.prototype, "_selectedTemplateKey", void 0), J([I()], $.prototype, "_newTemplateDraft", void 0), J([I()], $.prototype, "_newTemplateSaveError", void 0), J([I()], $.prototype, "_templateNameDraft", void 0), J([I()], $.prototype, "_templateNameDraftKey", void 0), J([I()], $.prototype, "_templateDraftBlocks", void 0), J([I()], $.prototype, "_templateDraftKey", void 0), J([I()], $.prototype, "_templateDirty", void 0), J([I()], $.prototype, "_templateApplication", void 0), J([I()], $.prototype, "_templateApplyOpen", void 0), J([I()], $.prototype, "_templateApplyTargets", void 0), J([I()], $.prototype, "_applyingTemplateTargets", void 0), J([I()], $.prototype, "_templateListCanScrollUp", void 0), J([I()], $.prototype, "_templateListCanScrollDown", void 0), J([I()], $.prototype, "_templateAction", void 0), J([I()], $.prototype, "_settingsSaving", void 0), J([I()], $.prototype, "_selectedDiagnosticEntity", void 0), J([I()], $.prototype, "_diagnosticsHistorySaving", void 0), J([I()], $.prototype, "_diagnosticsHistoryFilters", void 0), J([I()], $.prototype, "_diagnosticsSourceFilterOpen", void 0), J([I()], $.prototype, "_diagnosticsSourcePlacement", void 0), J([I()], $.prototype, "_diagnosticsSourceMaxHeight", void 0), J([I()], $.prototype, "_diagnosticsLogColumns", void 0), J([I()], $.prototype, "_diagnosticsLogAvailableWidth", void 0), J([I()], $.prototype, "_diagnosticsExportOpen", void 0), J([I()], $.prototype, "_diagnosticsRedactEntityIds", void 0), J([I()], $.prototype, "_temperatureMigrationAction", void 0), J([I()], $.prototype, "_sensorIdsPreview", void 0), J([I()], $.prototype, "_sensorIdsResult", void 0), J([I()], $.prototype, "_sensorIdsSelected", void 0), J([I()], $.prototype, "_sensorIdsAction", void 0), J([I()], $.prototype, "_sensorIdsError", void 0), J([I()], $.prototype, "_maintenanceAction", void 0), J([I()], $.prototype, "_portabilityAction", void 0), J([I()], $.prototype, "_exportSections", void 0), J([I()], $.prototype, "_expandedComfortZones", void 0), J([I()], $.prototype, "_expandedPreconditioningZones", void 0), J([I()], $.prototype, "_importSections", void 0), J([I()], $.prototype, "_importPayload", void 0), J([I()], $.prototype, "_importFileName", void 0), J([I()], $.prototype, "_pauseDurationMinutes", void 0), J([I()], $.prototype, "_controlAction", void 0), J([I()], $.prototype, "_manualControlActions", void 0), J([I()], $.prototype, "_schedulerMenuOpen", void 0), J([I()], $.prototype, "_nextEventsOpen", void 0), J([I()], $.prototype, "_nextEventChangeRevision", void 0), J([I()], $.prototype, "_overviewTimelineDetail", void 0), J([I()], $.prototype, "_overviewTimelineDetailAnchor", void 0), J([I()], $.prototype, "_overviewTimelineDetailEntityId", void 0), J([I()], $.prototype, "_successNoticeCountdown", void 0), J([I()], $.prototype, "_timelineNow", void 0);
 //#endregion
 //#region src/velair/styles/preset-library-styles.ts
-var WT = u`
+var GT = u`
   :host { display: block; min-width: 0; }
   .preset-library { display: grid; gap: 12px; min-width: 0; }
   .preset-library-layout { display: grid; grid-template-columns: minmax(220px, .85fr) minmax(0, 1.65fr); gap: 12px; align-items: start; }
@@ -72838,12 +72952,12 @@ var WT = u`
     .preset-color-picker input { min-width: 44px; }
   }
   @media (max-width: 420px) { .preset-fields { grid-template-columns: minmax(0, 1fr); } }
-`, GT = class extends Ie {
+`, KT = class extends Ie {
 	constructor(...e) {
 		super(...e), this._key = "", this._name = "", this._reference = "", this._error = "", this._busy = !1, this._previewError = "", this._previewBusy = !1, this._copyStatus = "", this._previewRequest = 0;
 	}
 	static {
-		this.styles = [nh, WT];
+		this.styles = [nh, GT];
 	}
 	disconnectedCallback() {
 		ms(this), super.disconnectedCallback();
@@ -72903,7 +73017,7 @@ var WT = u`
 		this._busy || this._block && e?.key === this._key || this._isDirty && !window.confirm(this.host._t("discardChanges")) || this._openPreset(e);
 	}
 	_openPreset(e, t = this.data) {
-		if (this._key = e?.key ?? `preset_${hw()}`, this._name = e?.name ?? "", this._color = af(e?.color), this._block = Ei([{
+		if (this._key = e?.key ?? `preset_${gw()}`, this._name = e?.name ?? "", this._color = af(e?.color), this._block = Ei([{
 			start: "00:00",
 			...e?.config ?? {
 				action: "set_temperature",
@@ -73054,12 +73168,12 @@ var WT = u`
 		return M`<label>${t} (${this.data?.temperature_unit ?? "°C"})<input type="text" inputmode="decimal" .value=${String(this._block?.[e] ?? "")} @input=${(t) => this._update(e, this.host._inputValue(t))} /></label>`;
 	}
 	_sectionSummary(e, t) {
-		return Dw(e, t);
+		return Ow(e, t);
 	}
 	_renderUsages() {
 		let e = this.host, t = Uh(this.data?.resource_usages?.presets?.[this._key] ?? []), n = (e) => this.data?.templates?.find((t) => t.key === e)?.name ?? e, r = Vh(this.data, this._key, t.direct, e._orderedWeekdays());
 		return M`
-      ${Ow(e, this.data, r, "preset", e._t("presetSharedEditHelp"))}
+      ${kw(e, this.data, r, "preset", e._t("presetSharedEditHelp"))}
       ${t.templates.size ? M`<div class="resource-usages preset-template-references"><p>${e._t("presetTemplateReferences")}</p>
         ${[...t.templates].map(([t, r]) => M`<section class="resource-usage-group preset-usage-group">
           <header><ha-icon icon="mdi:content-copy" aria-hidden="true"></ha-icon><strong>${n(t)}</strong><span class="pill">${e._t("resourceUses", { count: r.length })}</span></header>
@@ -73067,7 +73181,7 @@ var WT = u`
         </section>`)}
       </div>` : P}
       ${t.inherited.size ? M`<div class="resource-usages preset-inherited-destinations"><p>${e._t("presetInheritedDestinations")}</p>
-        ${[...t.inherited].map(([t, r]) => Ow(e, this.data, Vh(this.data, this._key, r, e._orderedWeekdays()), "preset", e._t("presetViaTemplate", { name: n(t) })))}
+        ${[...t.inherited].map(([t, r]) => kw(e, this.data, Vh(this.data, this._key, r, e._orderedWeekdays()), "preset", e._t("presetViaTemplate", { name: n(t) })))}
       </div>` : P}
     `;
 	}
@@ -73213,10 +73327,10 @@ var WT = u`
     </section>`;
 	}
 };
-J([F({ attribute: !1 })], GT.prototype, "host", void 0), J([F({ attribute: !1 })], GT.prototype, "data", void 0), J([F({ attribute: !1 })], GT.prototype, "hass", void 0), J([F({ attribute: !1 })], GT.prototype, "draft", void 0), J([I()], GT.prototype, "_key", void 0), J([I()], GT.prototype, "_name", void 0), J([I()], GT.prototype, "_color", void 0), J([I()], GT.prototype, "_reference", void 0), J([I()], GT.prototype, "_block", void 0), J([I()], GT.prototype, "_error", void 0), J([I()], GT.prototype, "_busy", void 0), J([I()], GT.prototype, "_previewConfiguration", void 0), J([I()], GT.prototype, "_previewError", void 0), J([I()], GT.prototype, "_previewBusy", void 0), J([I()], GT.prototype, "_copyStatus", void 0), customElements.define("velair-preset-library", GT);
+J([F({ attribute: !1 })], KT.prototype, "host", void 0), J([F({ attribute: !1 })], KT.prototype, "data", void 0), J([F({ attribute: !1 })], KT.prototype, "hass", void 0), J([F({ attribute: !1 })], KT.prototype, "draft", void 0), J([I()], KT.prototype, "_key", void 0), J([I()], KT.prototype, "_name", void 0), J([I()], KT.prototype, "_color", void 0), J([I()], KT.prototype, "_reference", void 0), J([I()], KT.prototype, "_block", void 0), J([I()], KT.prototype, "_error", void 0), J([I()], KT.prototype, "_busy", void 0), J([I()], KT.prototype, "_previewConfiguration", void 0), J([I()], KT.prototype, "_previewError", void 0), J([I()], KT.prototype, "_previewBusy", void 0), J([I()], KT.prototype, "_copyStatus", void 0), customElements.define("velair-preset-library", KT);
 //#endregion
 //#region src/velair/components/planned-return-element.ts
-var KT = class extends Ie {
+var qT = class extends Ie {
 	constructor(...e) {
 		super(...e), this.t = (e) => e, this.weekdayName = (e) => e, this.settings = !1, this.compact = !1, this.embedded = !1, this.timelineNow = Date.now(), this.timelineVisibility = () => {
 			this.timelineNow = Date.now(), this.syncTimelineClock();
@@ -73980,20 +74094,20 @@ var KT = class extends Ie {
 		return this.settings ? M`${this.renderStatus()}${this.renderSettings()}` : this.renderStatus();
 	}
 };
-J([F({ attribute: !1 })], KT.prototype, "hass", void 0), J([F({ attribute: !1 })], KT.prototype, "data", void 0), J([F({ attribute: !1 })], KT.prototype, "entityId", void 0), J([F({ attribute: !1 })], KT.prototype, "t", void 0), J([F({ attribute: !1 })], KT.prototype, "weekdayName", void 0), J([F({ type: Boolean })], KT.prototype, "settings", void 0), J([F({ type: Boolean })], KT.prototype, "compact", void 0), J([F({
+J([F({ attribute: !1 })], qT.prototype, "hass", void 0), J([F({ attribute: !1 })], qT.prototype, "data", void 0), J([F({ attribute: !1 })], qT.prototype, "entityId", void 0), J([F({ attribute: !1 })], qT.prototype, "t", void 0), J([F({ attribute: !1 })], qT.prototype, "weekdayName", void 0), J([F({ type: Boolean })], qT.prototype, "settings", void 0), J([F({ type: Boolean })], qT.prototype, "compact", void 0), J([F({
 	type: Boolean,
 	reflect: !0
-})], KT.prototype, "embedded", void 0), J([I()], KT.prototype, "timelineNow", void 0), J([I()], KT.prototype, "draft", void 0), J([I()], KT.prototype, "dirty", void 0), J([I()], KT.prototype, "busy", void 0), J([I()], KT.prototype, "error", void 0), J([I()], KT.prototype, "settingsError", void 0), J([I()], KT.prototype, "arrival", void 0), J([I()], KT.prototype, "sourceToAdd", void 0), J([I()], KT.prototype, "sourcesExpanded", void 0), J([I()], KT.prototype, "runtimeSourcesExpanded", void 0), J([I()], KT.prototype, "preparationExpanded", void 0), J([I()], KT.prototype, "manualTime", void 0), J([I()], KT.prototype, "manualDate", void 0), J([I()], KT.prototype, "applyAwayNow", void 0), J([I()], KT.prototype, "arrivalDirty", void 0), J([I()], KT.prototype, "arrivalEditorOpen", void 0), J([I()], KT.prototype, "delayUnit", void 0), J([I()], KT.prototype, "delayValue", void 0), customElements.get("velair-planned-return") || customElements.define("velair-planned-return", KT);
+})], qT.prototype, "embedded", void 0), J([I()], qT.prototype, "timelineNow", void 0), J([I()], qT.prototype, "draft", void 0), J([I()], qT.prototype, "dirty", void 0), J([I()], qT.prototype, "busy", void 0), J([I()], qT.prototype, "error", void 0), J([I()], qT.prototype, "settingsError", void 0), J([I()], qT.prototype, "arrival", void 0), J([I()], qT.prototype, "sourceToAdd", void 0), J([I()], qT.prototype, "sourcesExpanded", void 0), J([I()], qT.prototype, "runtimeSourcesExpanded", void 0), J([I()], qT.prototype, "preparationExpanded", void 0), J([I()], qT.prototype, "manualTime", void 0), J([I()], qT.prototype, "manualDate", void 0), J([I()], qT.prototype, "applyAwayNow", void 0), J([I()], qT.prototype, "arrivalDirty", void 0), J([I()], qT.prototype, "arrivalEditorOpen", void 0), J([I()], qT.prototype, "delayUnit", void 0), J([I()], qT.prototype, "delayValue", void 0), customElements.get("velair-planned-return") || customElements.define("velair-planned-return", qT);
 //#endregion
 //#region src/velair/registration.ts
-function qT(e) {
+function JT(e) {
 	Object.entries(e.elements).forEach(([e, t]) => {
 		customElements.get(e) || customElements.define(e, t);
 	}), window.velairFrontendBuild = e.build, window.velairFrontendVersion = e.version || void 0, window.customCards = window.customCards ?? [], window.customCards.some((t) => t.type === e.customCard.type) || window.customCards.push(e.customCard);
 }
 //#endregion
 //#region src/velair/views/everyday-editor-sections.ts
-function JT(e, t, n) {
+function YT(e, t, n) {
 	let r = (e, t, r) => e === 1 ? n(t) : n(r, { count: e }), i = (...e) => e.filter(Boolean).join(" · "), a = Vn(e), o = Yn(e), s = n(a === "quick-boost" ? "everydayQuickBoost" : a === "boost" ? "boost" : "everydayTemperatureButtonsPolicy"), c = xn(e).filter((e) => e.type === "script" || e.enabled !== !1), l = io(e).map((t) => t.filter((t) => ao(e, t))), u = l.flat().length;
 	return {
 		thermostats: i(r(t, "everydayOneThermostat", "everydayThermostatCount"), t > 1 && n(er(e) === "scroll" ? "everydayThermostatLayoutScroll" : "everydayListWrapped")),
@@ -74003,7 +74117,7 @@ function JT(e, t, n) {
 		appearance: i(n(e.everyday_animate_background ? "everydayAnimatedBackground" : "everydayStaticBackground"), e.everyday_logo_opens_panel === !0 && n("everydayLogoShortcut"))
 	};
 }
-function YT(e) {
+function XT(e) {
 	let t = e.currentTarget, n = t.parentElement;
 	if (n.open) return;
 	let r = n.parentElement?.querySelector("[data-everyday-section][open]");
@@ -74014,23 +74128,23 @@ function YT(e) {
 		});
 	});
 }
-function XT(e, t, n, r, i = !1) {
+function ZT(e, t, n, r, i = !1) {
 	return M`<details class="climate-card-option-group" data-everyday-section=${e} ?open=${i}>
-    <summary @click=${YT}>
+    <summary @click=${XT}>
       <span class="everyday-heading"><span class="section-label">${t}</span><small>${n}</small></span>
       <ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
     </summary>
     <div class="climate-card-option-content">${r}</div>
   </details>`;
 }
-function ZT(e, t, n) {
+function QT(e, t, n) {
 	let r = `everyday-${e}-heading`;
 	return M`<section class="everyday-group" data-everyday-group=${e} aria-labelledby=${r}>
     <span id=${r} class="section-label">${t}</span>
     ${n}
   </section>`;
 }
-function QT(e, t) {
+function $T(e, t) {
 	return M`<details class="climate-card-option-group everyday-advanced">
     <summary><span class="section-label">${e}</span><ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon></summary>
     <div class="climate-card-option-content">${t}</div>
@@ -74038,7 +74152,7 @@ function QT(e, t) {
 }
 //#endregion
 //#region src/velair/views/everyday-information-editor.ts
-var $T = {
+var eE = {
 	mode: ["everydayThermostatMode", "mdi:thermostat"],
 	temperature: ["currentTemperature", "mdi:thermometer"],
 	humidity: ["currentHumidity", "mdi:water-percent"],
@@ -74049,38 +74163,38 @@ var $T = {
 	override: ["everydayInformationOverride", "mdi:lightning-bolt"],
 	windows_open: ["everydayShowOpenWindows", "open"],
 	windows_closed: ["everydayShowClosedWindows", "closed"]
-}, eE = {
+}, tE = {
 	left: ["ArrowLeft", "everydayInformationEarlier"],
 	right: ["ArrowRight", "everydayInformationLater"],
 	up: ["ArrowUp", "moveUp"],
 	down: ["ArrowDown", "moveDown"]
-}, tE = Object.keys(eE), nE = "application/x-velair-information";
-function rE(e) {
+}, nE = Object.keys(tE), rE = "application/x-velair-information";
+function iE(e) {
 	let t = e.target.closest("[data-item]"), n = t?.getBoundingClientRect();
 	return {
 		tile: t,
 		after: n && e.clientX > n.left + n.width / 2
 	};
 }
-function iE(e) {
+function aE(e) {
 	let t = e.currentTarget;
 	t.removeAttribute("data-drop"), t.querySelector("[data-drop]")?.removeAttribute("data-drop");
 }
-function aE(e) {
-	if (!e.dataTransfer?.types.includes(nE)) return;
+function oE(e) {
+	if (!e.dataTransfer?.types.includes(rE)) return;
 	e.preventDefault();
-	let { tile: t, after: n } = rE(e);
-	iE(e);
+	let { tile: t, after: n } = iE(e);
+	aE(e);
 	let r = t ?? e.currentTarget;
 	r.dataset.drop = n ? "after" : "before";
 }
-function oE(e, { t, fahrenheit: n, mode: r }) {
-	let i = e === "mode" && r ? Rn(r) : $T[e][1];
+function sE(e, { t, fahrenheit: n, mode: r }) {
+	let i = e === "mode" && r ? Rn(r) : eE[e][1];
 	return i === "open" || i === "closed" ? M`<svg viewBox="0 0 24 24" aria-hidden="true">
       <path fill="currentColor" d=${Wd[i]}></path>
     </svg>${i === "open" ? 1 : 2}` : M`<ha-icon icon=${i} aria-hidden="true"></ha-icon>${e === "temperature" ? n ? "70 °F" : "21 °C" : e === "humidity" ? "54 %" : e === "override" ? `${t("boost")} 12:45` : P}`;
 }
-function sE(e) {
+function cE(e) {
 	let { config: t, t: n, selected: r, select: i, update: a } = e, o = io(t), s = o.map((e) => e.filter((e) => ao(t, e))), c = r ? s.findIndex((e) => e.includes(r)) : -1, l = (e, n) => a({
 		...t,
 		everyday_information_layout: "custom",
@@ -74088,26 +74202,26 @@ function sE(e) {
 	}, n), u = () => {
 		let e = { ...t };
 		delete e.everyday_information_layout, delete e.everyday_information_rows, i(), a(e, ".information-matrix [data-item]");
-	}, d = (e) => n($T[e][0]), f = (e, t, n) => {
+	}, d = (e) => n(eE[e][0]), f = (e, t, n) => {
 		let r = s[t].indexOf(e), a = n === "left" || n === "right", c = n === "left" || n === "up" ? -1 : 1, u = a ? t : t + c, d = a ? s[t][r + c] : void 0;
 		!o[u] || a && !d || (i(e), l(oo(o, e, u, d, n === "right"), `[data-item="${e}"]`));
 	}, p = (e, t) => {
-		iE(e);
-		let n = e.dataTransfer?.getData(nE), r = s.flat().find((e) => e === n);
+		aE(e);
+		let n = e.dataTransfer?.getData(rE), r = s.flat().find((e) => e === n);
 		if (!r) return;
 		e.preventDefault();
-		let { tile: a, after: c } = rE(e), u = s[t].find((e) => e === a?.dataset.item);
+		let { tile: a, after: c } = iE(e), u = s[t].find((e) => e === a?.dataset.item);
 		u !== r && (i(r), l(oo(o, r, t, u, c), `[data-item="${r}"]`));
 	}, m = (t, n) => M`<button type="button" class="information-tile" data-item=${t}
       aria-label=${d(t)} title=${d(t)} aria-pressed=${r === t} draggable="true"
       @click=${() => i(r === t ? void 0 : t)}
       @keydown=${(e) => {
-		let r = tE.find((t) => eE[t][0] === e.key);
+		let r = nE.find((t) => tE[t][0] === e.key);
 		!r || e.altKey || e.ctrlKey || e.metaKey || (e.preventDefault(), f(t, n, r));
 	}}
       @dragstart=${(e) => {
-		e.dataTransfer && (e.dataTransfer.setData(nE, t), e.dataTransfer.effectAllowed = "move");
-	}}>${oE(t, e)}</button>`, h = (e) => {
+		e.dataTransfer && (e.dataTransfer.setData(rE, t), e.dataTransfer.effectAllowed = "move");
+	}}>${sE(t, e)}</button>`, h = (e) => {
 		if (o.length === 1) return P;
 		let t = n(o[e].length ? "everydayInformationRemove" : "everydayInformationRemoveEmpty", {
 			number: e + 1,
@@ -74133,7 +74247,7 @@ function sE(e) {
       ${s.map((e, t) => M`
     <div class="information-row" role="group" tabindex="-1"
       aria-label=${n("everydayInformationRow", { number: t + 1 })}
-      @dragover=${aE} @dragleave=${iE}
+      @dragover=${oE} @dragleave=${aE}
       @drop=${(e) => p(e, t)}>
       <div class="information-items">
         ${e.length ? at(e, (e) => e, (e) => m(e, t)) : M`<small>${n("everydayInformationEmpty")}</small>${h(t)}`}
@@ -74160,9 +74274,9 @@ function sE(e) {
         </button>
       </div>
       <div class="information-tools">
-        <div class="row-actions">${tE.map((r) => M`
+        <div class="row-actions">${nE.map((r) => M`
           <button type="button" class="icon-button" data-move=${r} ?disabled=${i[r]}
-            title=${n(eE[r][1])} aria-label=${n(eE[r][1])}
+            title=${n(tE[r][1])} aria-label=${n(tE[r][1])}
             @click=${() => f(e, t, r)}>
             <ha-icon icon=${`mdi:arrow-${r}`} aria-hidden="true"></ha-icon>
           </button>`)}</div>
@@ -74182,7 +74296,7 @@ function sE(e) {
       </button>
     </div>` : M`<small class="option-description">${n("everydayInformationNoItems")}</small>`;
 }
-var cE = u`
+var lE = u`
   .information-hint, .information-actions, .information-selection, .information-tools, .information-items {
     display: flex;
     align-items: center;
@@ -74323,13 +74437,13 @@ var cE = u`
       background: color-mix(in srgb, var(--primary-color) 10%, transparent);
     }
   }
-`, lE = new Set(["schedules"]), uE = new Set([
+`, uE = new Set(["schedules"]), dE = new Set([
 	"comfort",
 	"overview",
 	"overview-events",
 	"overview-timeline",
 	"overview-zones"
-]), dE = new Set(["active-setup"]), fE = new Set([
+]), fE = new Set(["active-setup"]), pE = new Set([
 	"climate-everyday",
 	"comfort",
 	"overview",
@@ -74342,19 +74456,19 @@ var cE = u`
 	"sensors",
 	"preconditioning",
 	"settings"
-]), pE = new Set(["comfort"]), mE = [
+]), mE = new Set(["comfort"]), hE = [
 	["show_comfort_configuration", "comfortCardShowConfiguration"],
 	["show_comfort_temperature", "comfortCardShowTemperature"],
 	["show_comfort_humidity", "comfortCardShowHumidity"],
 	["show_comfort_co2", "comfortCardShowCo2"]
-], hE = new Set(["sensors"]), gE = new Set(["climate"]), _E = "everyday-humidity-automatic-help", vE = "everyday-humidity-source", yE = "https://github.com/cgonfer/velair/blob/main/docs/user/blueprints/pause-zone-for-open-windows.md", bE = [
+], gE = new Set(["sensors"]), _E = new Set(["climate"]), vE = "everyday-humidity-automatic-help", yE = "everyday-humidity-source", bE = "https://github.com/cgonfer/velair/blob/main/docs/user/blueprints/pause-zone-for-open-windows.md", xE = [
 	["show_room_assist_switch", "roomAssistShowSwitch"],
 	["show_room_assist_sensor", "roomAssistShowSensor"],
 	["show_room_assist_deadband", "roomAssistShowDeadband"],
 	["show_room_assist_max_delta", "roomAssistShowMaxDelta"],
 	["show_room_assist_debounce", "roomAssistShowDebounce"],
 	["show_room_assist_live_status", "roomAssistShowLiveStatus"]
-], xE = {
+], SE = {
 	manual: {
 		label: "overviewControlManual",
 		icon: "mdi:hand-back-right-outline",
@@ -74375,7 +74489,7 @@ var cE = u`
 		icon: "mdi:home-clock-outline",
 		toggle: "climateCardShowPlannedReturnAction"
 	}
-}, SE = class extends Ie {
+}, CE = class extends Ie {
 	constructor(...e) {
 		super(...e), this._config = {}, this._entities = [], this._loading = !1, this._loaded = !1, this._openThermostatsInitially = !0, this._managedLoadGeneration = 0, this._resumeManagedLoad = !1, this._resetClimateName = () => {
 			let e = { ...this._config };
@@ -74526,7 +74640,7 @@ var cE = u`
                   <p>${this._t("comfortCardVisibilityDescription")}</p>
                 </div>
                 <div class="visibility-list">
-                  ${mE.map(([e, t]) => this._renderVisibilityOption(e, t))}
+                  ${hE.map(([e, t]) => this._renderVisibilityOption(e, t))}
                 </div>
               </section>
             ` : P}
@@ -74538,7 +74652,7 @@ var cE = u`
                   <p>${this._t("roomAssistCardVisibilityDescription")}</p>
                 </div>
                 <div class="visibility-list">
-                  ${bE.map(([e, t]) => this._renderVisibilityOption(e, t))}
+                  ${xE.map(([e, t]) => this._renderVisibilityOption(e, t))}
                 </div>
               </section>
             ` : P}
@@ -74633,7 +74747,7 @@ var cE = u`
             ${r.map((t) => M`<option value=${t} ?selected=${t === e}>${this._friendlyEntityName(t)}</option>`)}
           </select><button type="button" class="icon-button" title=${this._t("remove")} @click=${() => this._removeWindowEntity(t)}><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`)}
           <button type="button" class="add-window" @click=${this._addWindowEntity}><ha-icon icon="mdi:plus"></ha-icon>${this._t("climateCardAddWindow")}</button>
-          <small class="option-description">${this._t("climateCardWindowsDescription")} <a href=${yE} target="_blank" rel="noopener noreferrer">${this._t("climateCardWindowBlueprintLink")}</a></small>
+          <small class="option-description">${this._t("climateCardWindowsDescription")} <a href=${bE} target="_blank" rel="noopener noreferrer">${this._t("climateCardWindowBlueprintLink")}</a></small>
         </div>` : P}
         ${this._renderClimateToggle("climateCardShowComfort", "climate_show_comfort")}
         ${this._config.climate_show_comfort === !1 ? P : M`<div class="nested-option visibility-list">
@@ -74676,20 +74790,20 @@ var cE = u`
 		return M`<div class="zone-list">${e.length ? e.map((t, n) => this._renderZoneOrderRow(t, n, e.length)) : M`<span class="empty">${this._t("noManagedEntities")}</span>`}</div>`;
 	}
 	_renderEverydayClimateOptions(e) {
-		let t = Yn(this._config), n = this._selectedEntities(), r = JT(this._config, n.length, (e, t) => this._t(e, t));
+		let t = Yn(this._config), n = this._selectedEntities(), r = YT(this._config, n.length, (e, t) => this._t(e, t));
 		return M`<section class="climate-card-options everyday-options">
-      ${XT("thermostats", this._t("cardThermostats"), r.thermostats, M`
+      ${ZT("thermostats", this._t("cardThermostats"), r.thermostats, M`
         <p>${this._t("everydayThermostatsDescription")}</p>
         ${this._renderThermostatList(e)}
         ${this._renderEverydayThermostatOptions(n)}
       `, this._openThermostatsInitially)}
-      ${XT("controls", this._t("everydayControlsBehavior"), r.controls, M`
-        ${ZT("mode", this._t("everydayThermostatMode"), this._renderEverydayModeOptions(n))}
-        ${t === "view" ? P : ZT("temperature-buttons", this._t("everydayTemperatureButtons"), this._renderEverydayTemperatureButtons())}
+      ${ZT("controls", this._t("everydayControlsBehavior"), r.controls, M`
+        ${QT("mode", this._t("everydayThermostatMode"), this._renderEverydayModeOptions(n))}
+        ${t === "view" ? P : QT("temperature-buttons", this._t("everydayTemperatureButtons"), this._renderEverydayTemperatureButtons())}
         ${t === "view" ? P : this._renderClimateActionsGroup()}
       `)}
-      ${XT("information", this._t("everydayInformationIndicators"), r.information, this._renderEverydayInformation(n))}
-      ${XT("timeline", this._t("nextEffectiveCompactSchedule"), r.timeline, M`
+      ${ZT("information", this._t("everydayInformationIndicators"), r.information, this._renderEverydayInformation(n))}
+      ${ZT("timeline", this._t("nextEffectiveCompactSchedule"), r.timeline, M`
         ${this._renderClimateToggle("climateCardShowTimeline", "everyday_show_timeline")}
         ${this._config.everyday_show_timeline === !1 ? P : M`
           ${this._renderClimateToggle("everydayShowCurrentTime", "everyday_show_current_time")}
@@ -74697,7 +74811,7 @@ var cE = u`
         `}
         ${this._renderClimateToggle("everydayShowNextEvent", "everyday_show_next_event")}
       `)}
-      ${XT("appearance", this._t("everydayAppearance"), r.appearance, M`
+      ${ZT("appearance", this._t("everydayAppearance"), r.appearance, M`
         ${this._renderClimateToggle("everydayAnimateBackground", "everyday_animate_background", !1)}
         ${this._renderClimateToggle("everydayLogoOpensPanel", "everyday_logo_opens_panel", !1)}
       `)}
@@ -74705,20 +74819,20 @@ var cE = u`
 	}
 	_renderEverydayInformation(e) {
 		return M`
-      ${ZT("readings", this._t("everydayReadingsAndComfort"), M`
+      ${QT("readings", this._t("everydayReadingsAndComfort"), M`
         ${this._renderClimateToggle("climateCardShowCurrentTemperature", "everyday_show_temperature")}
         ${this._renderClimateToggle("climateCardShowCurrentHumidity", "everyday_show_humidity")}
-        ${this._config.everyday_show_humidity !== !1 && e.length ? QT(this._t("everydayHumiditySensors"), this._renderEverydayHumiditySources(e)) : P}
+        ${this._config.everyday_show_humidity !== !1 && e.length ? $T(this._t("everydayHumiditySensors"), this._renderEverydayHumiditySources(e)) : P}
         ${this._renderClimateToggle("climateCardShowComfort", "everyday_show_comfort")}
       `)}
-      ${ZT("indicators", this._t("everydayStatusIndicators"), M`
+      ${QT("indicators", this._t("everydayStatusIndicators"), M`
         ${this._renderClimateToggle("climateCardShowRoomAssist", "everyday_show_room_assist")}
         ${this._renderClimateToggle("climateCardShowPreconditioning", "everyday_show_preconditioning")}
         ${this._renderClimateToggle("everydayShowDiagnostics", "everyday_show_diagnostics")}
         ${this._renderClimateToggle("everydayShowOverride", "everyday_show_override")}
       `)}
-      ${ZT("windows", this._t("everydayWindowContacts"), this._renderEverydayWindowOptions(e))}
-      ${ZT("layout", this._t("everydayInformationLayout"), sE({
+      ${QT("windows", this._t("everydayWindowContacts"), this._renderEverydayWindowOptions(e))}
+      ${QT("layout", this._t("everydayInformationLayout"), cE({
 			config: this._config,
 			t: (e, t) => this._t(e, t),
 			fahrenheit: this.hass?.config?.unit_system?.temperature === "°F",
@@ -74765,7 +74879,7 @@ var cE = u`
       </select>
       ${i ? M`<small>${this._t(i)}</small>` : P}
     </label>
-    ${r && a.size ? QT(this._t("everydayAllowedModes"), M`<small class="option-description">${this._t(t ? "everydayModeOptionsHelp" : "everydayModeActionHelp")}</small>
+    ${r && a.size ? $T(this._t("everydayAllowedModes"), M`<small class="option-description">${this._t(t ? "everydayModeOptionsHelp" : "everydayModeActionHelp")}</small>
       ${Array.from(a, ([t, n]) => {
 			let r = Ua(z(this._scheduleData, this.hass, t) ?? this.hass?.states?.[n]);
 			if (!r.length) return P;
@@ -74852,7 +74966,7 @@ var cE = u`
 		let a = this._preferSensorsInThermostatArea(e, r), o = t ? e.find((e) => e.id === t) : void 0, s = t && !o ? this._sensorOption(t) : void 0, c = (o ?? s)?.context;
 		return M`<select name=${i ? "everyday_humidity_entities" : "climate_humidity_entity"}
       data-entity=${i ? r : P} aria-labelledby=${i?.labelledBy ?? P}
-      aria-describedby=${i ? _E : P}
+      aria-describedby=${i ? vE : P}
       .value=${t ?? ""} @change=${(e) => n(this._inputValue(e))}>
       <option value="" ?selected=${!t}>${i?.automaticLabel ?? this._t("climateCardHumidityClimateSource")}</option>
       ${s ? M`<option value=${s.id} selected disabled>${s.label}</option>` : P}
@@ -74879,7 +74993,7 @@ var cE = u`
 		].map(([e, t]) => M`<option value=${e} ?selected=${e === r}>${this._t(t)}</option>`)}
       </select>
     </label>
-    ${r !== "none" && e.length ? QT(this._t("everydayConfigureContacts"), this._renderEverydayWindowContacts(e)) : P}`;
+    ${r !== "none" && e.length ? $T(this._t("everydayConfigureContacts"), this._renderEverydayWindowContacts(e)) : P}`;
 	}
 	_renderEverydayWindowContacts(e) {
 		let t = Object.entries(this.hass?.states ?? {}).filter(([e, t]) => e.startsWith("binary_sensor.") && [
@@ -74920,13 +75034,13 @@ var cE = u`
 	}
 	_renderEverydayHumiditySources(e) {
 		let t = this._humiditySensorOptions(), n = this._t("climateCardHumiditySource"), r = this._t("comfortMetricSource"), i = e.length > 1;
-		return M`<div class="nested-option climate-card-humidity-source" role="group" aria-labelledby=${vE}>
+		return M`<div class="nested-option climate-card-humidity-source" role="group" aria-labelledby=${yE}>
       <div class="climate-card-humidity-heading">
-        <strong id=${vE}>${n}</strong>
-        ${G(_E, n, this._t("everydayHumidityAutomaticHelp"))}
+        <strong id=${yE}>${n}</strong>
+        ${G(vE, n, this._t("everydayHumidityAutomaticHelp"))}
       </div>
       ${at(e, (e) => e, (e) => {
-			let n = `everyday-humidity-name-${e}`, a = i ? `${vE} ${n}` : vE, o = rr(this._config, e), s = this._everydayHumidityAutomaticSource(this._scheduleData, e);
+			let n = `everyday-humidity-name-${e}`, a = i ? `${yE} ${n}` : yE, o = rr(this._config, e), s = this._everydayHumidityAutomaticSource(this._scheduleData, e);
 			return M`<label class="everyday-humidity-source">
           <span class="humidity-source-row-heading">
             ${i ? M`<span id=${n}>${_n(this._scheduleData, this.hass, e)}</span>` : P}
@@ -74975,7 +75089,7 @@ var cE = u`
       <small id="everyday-timeline-color-help" class="option-description">
         ${this._t(t.enabled ? "everydayTimelineTemperatureColorsHelp" : "everydayTimelinePresetColorsHelp")}
       </small>
-      ${t.enabled ? QT(this._t("everydayTimelineRanges"), this._renderTimelineRanges(t)) : P}
+      ${t.enabled ? $T(this._t("everydayTimelineRanges"), this._renderTimelineRanges(t)) : P}
     `;
 	}
 	_everydayTimelineColors() {
@@ -75254,7 +75368,7 @@ var cE = u`
 		let e = this._selectedView() === "climate-everyday", t = e || this._config.climate_show_actions !== !1, n = this._climateEditorActions();
 		if (e && Yn(this._config) === "temperature") {
 			let e = n.findIndex((e) => e.type === "boost"), t = n[e];
-			return ZT("actions", this._t("everydayActionsTitle"), M`<label class="visibility-option">
+			return QT("actions", this._t("everydayActionsTitle"), M`<label class="visibility-option">
         <input type="checkbox" .checked=${t.type === "boost" && t.enabled !== !1}
           @change=${(t) => this._toggleClimateAction(e, t.currentTarget.checked)}>
         <span>${this._t("climateCardShowBoostAction")}</span>
@@ -75292,7 +75406,7 @@ var cE = u`
     </details>`;
 	}
 	_renderClimateAction(e, t, n, r, i) {
-		let a = e.type !== "script", o = a ? this._t(xE[e.type].label) : e.name || this._friendlyEntityName(e.script), s = a ? this._t("climateCardProvidedByVelair") : e.script, c = a ? xE[e.type].icon : Fa(e.icon) ?? "mdi:script-text-outline", l = a ? void 0 : Ia(e.color) ?? "var(--primary-color)", u = i && a, d = !u && this._expandedClimateAction === t, f = a ? this._t(xE[e.type].toggle) : void 0, p = a ? M`<input type="checkbox" aria-label=${f}
+		let a = e.type !== "script", o = a ? this._t(SE[e.type].label) : e.name || this._friendlyEntityName(e.script), s = a ? this._t("climateCardProvidedByVelair") : e.script, c = a ? SE[e.type].icon : Fa(e.icon) ?? "mdi:script-text-outline", l = a ? void 0 : Ia(e.color) ?? "var(--primary-color)", u = i && a, d = !u && this._expandedClimateAction === t, f = a ? this._t(SE[e.type].toggle) : void 0, p = a ? M`<input type="checkbox" aria-label=${f}
       .checked=${e.enabled !== !1}
       @change=${(e) => this._toggleClimateAction(t, e.currentTarget.checked)}>` : P;
 		return M`<div class=${`climate-card-action-editor ${a ? `climate-card-fixed-action ${e.type}` : "climate-card-custom-action"}`} data-action=${e.type}>
@@ -75671,7 +75785,7 @@ var cE = u`
 	}
 	_orderedEntities() {
 		if (this._selectedView() === "climate-everyday") return pn(this._scheduleData, { zone_order: this._config.zone_order ?? this._selectedEntities() });
-		if (uE.has(this._config.view ?? "overview-status") && this._scheduleData) {
+		if (dE.has(this._config.view ?? "overview-status") && this._scheduleData) {
 			let e = fn(this._scheduleData), t = (this._config.zone_order ?? []).filter((t) => e.includes(t));
 			return [...t, ...e.filter((e) => !t.includes(e))];
 		}
@@ -75682,7 +75796,7 @@ var cE = u`
 	}
 	_selectedEntities() {
 		if (this._selectedView() === "climate-everyday") return pn(this._scheduleData, this._config);
-		if (uE.has(this._config.view ?? "overview-status") && this._scheduleData) return fn(this._scheduleData, this._config.entities);
+		if (dE.has(this._config.view ?? "overview-status") && this._scheduleData) return fn(this._scheduleData, this._config.entities);
 		let e = this._orderedEntities(), t = [...new Set(this._config.entities?.map((e) => this._config.view === "climate" ? e : R(this._scheduleData, e)).filter((t) => e.includes(t)) ?? [])];
 		return t.length ? t : e;
 	}
@@ -75801,22 +75915,22 @@ var cE = u`
 		return e && _t.includes(e) ? e : "overview-status";
 	}
 	_showsFirstWeekdayOption() {
-		return lE.has(this._selectedView());
+		return uE.has(this._selectedView());
 	}
 	_showsActiveSetupControls() {
-		return dE.has(this._selectedView());
-	}
-	_showsComfortVisibilityOptions() {
-		return pE.has(this._selectedView());
-	}
-	_showsThermostatOptions() {
 		return fE.has(this._selectedView());
 	}
+	_showsComfortVisibilityOptions() {
+		return mE.has(this._selectedView());
+	}
+	_showsThermostatOptions() {
+		return pE.has(this._selectedView());
+	}
 	_showsRoomAssistVisibilityOptions() {
-		return hE.has(this._selectedView());
+		return gE.has(this._selectedView());
 	}
 	_showsClimateCardOptions() {
-		return gE.has(this._selectedView());
+		return _E.has(this._selectedView());
 	}
 	_friendlyEntityName(e) {
 		return hn(this._scheduleData, this.hass, e);
@@ -76127,15 +76241,15 @@ var cE = u`
   `,
 			rs,
 			is,
-			cE,
+			lE,
 			Zo
 		];
 	}
 };
-J([F({ attribute: !1 })], SE.prototype, "hass", void 0), J([I()], SE.prototype, "_config", void 0), J([I()], SE.prototype, "_entities", void 0), J([I()], SE.prototype, "_loading", void 0), J([I()], SE.prototype, "_loaded", void 0), J([I()], SE.prototype, "_error", void 0), J([I()], SE.prototype, "_expandedClimateAction", void 0), J([I()], SE.prototype, "_timelineRangeEdit", void 0), J([I()], SE.prototype, "_timelineLimitError", void 0), J([I()], SE.prototype, "_selectedInformation", void 0);
+J([F({ attribute: !1 })], CE.prototype, "hass", void 0), J([I()], CE.prototype, "_config", void 0), J([I()], CE.prototype, "_entities", void 0), J([I()], CE.prototype, "_loading", void 0), J([I()], CE.prototype, "_loaded", void 0), J([I()], CE.prototype, "_error", void 0), J([I()], CE.prototype, "_expandedClimateAction", void 0), J([I()], CE.prototype, "_timelineRangeEdit", void 0), J([I()], CE.prototype, "_timelineLimitError", void 0), J([I()], CE.prototype, "_selectedInformation", void 0);
 //#endregion
 //#region node_modules/lit-html/directives/cache.js
-var CE = (e) => qe(e) ? e._$litType$.h : e.strings, wE = He(class extends Ue {
+var wE = (e) => qe(e) ? e._$litType$.h : e.strings, TE = He(class extends Ue {
 	constructor(e) {
 		super(e), this.et = /* @__PURE__ */ new WeakMap();
 	}
@@ -76143,7 +76257,7 @@ var CE = (e) => qe(e) ? e._$litType$.h : e.strings, wE = He(class extends Ue {
 		return [e];
 	}
 	update(e, [t]) {
-		let n = Ke(this.it) ? CE(this.it) : null, r = Ke(t) ? CE(t) : null;
+		let n = Ke(this.it) ? wE(this.it) : null, r = Ke(t) ? wE(t) : null;
 		if (n !== null && (r === null || n !== r)) {
 			let t = et(e).pop(), r = this.et.get(n);
 			r === void 0 && (r = Pe(P, document.createDocumentFragment()), r.setConnected(!1), this.et.set(n, r)), $e(r, [t]), Xe(r, void 0, t);
@@ -76160,7 +76274,7 @@ var CE = (e) => qe(e) ? e._$litType$.h : e.strings, wE = He(class extends Ue {
 		} else this.it = void 0;
 		return this.render(t);
 	}
-}), TE = {
+}), EE = {
 	schedules: {
 		label: "navigationSchedulesAndProfiles",
 		first: {
@@ -76187,7 +76301,7 @@ var CE = (e) => qe(e) ? e._$litType$.h : e.strings, wE = He(class extends Ue {
 			shortcut: "blockPresets"
 		}
 	}
-}, EE = [
+}, DE = [
 	{
 		label: "navigationRoutinesAndSchedules",
 		views: [
@@ -76213,27 +76327,27 @@ var CE = (e) => qe(e) ? e._$litType$.h : e.strings, wE = He(class extends Ue {
 		label: "navigationSettingsAndSupport",
 		views: ["diagnostics", "settings"]
 	}
-], DE = {
+], OE = {
 	"room-groups": "roomGroups",
 	"supply-control": "supplyControl",
 	"planned-return": "plannedReturn",
 	modes: "modesTitle"
 };
-function OE(e) {
-	return DE[e] ?? e;
-}
 function kE(e) {
-	return e === "schedules" || e === "templates";
+	return OE[e] ?? e;
 }
 function AE(e) {
+	return e === "schedules" || e === "templates";
+}
+function jE(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of gt) {
 		if (n === "overview") continue;
 		let r = e.tab_display?.[n];
-		if (kE(n)) {
+		if (AE(n)) {
 			let { mode: i, default_subsection: a } = e.groups[n];
 			if (i === "none") continue;
-			let o = TE[n];
+			let o = EE[n];
 			if (i === "both") t.set(n, {
 				key: n,
 				id: n,
@@ -76255,7 +76369,7 @@ function AE(e) {
 		} else e.pinned_views.includes(n) && t.set(n, {
 			key: n,
 			id: n,
-			label: OE(n),
+			label: kE(n),
 			destination: Up(n),
 			wholeView: !0,
 			display: r
@@ -76268,39 +76382,39 @@ function AE(e) {
 	}
 	return [...n, ...t.values()];
 }
-function jE(e) {
+function ME(e) {
 	let t = (e ? ["overview"] : gt).map((t) => ({
 		id: t,
-		label: OE(t),
+		label: kE(t),
 		destination: Up(t),
 		wholeView: !0,
 		display: e?.tab_display?.[t]
 	}));
-	return e ? [...t, ...AE(e)] : t;
+	return e ? [...t, ...jE(e)] : t;
 }
-function ME(e, t) {
+function NE(e, t) {
 	return e.find((e) => e.destination.view === t.view && (e.wholeView || e.destination.subsection === t.subsection));
 }
-function NE(e) {
-	let t = jE(e), n = e.more_shortcuts && new Set(e.more_shortcuts);
-	return EE.map(({ label: e, views: r }) => ({
+function PE(e) {
+	let t = ME(e), n = e.more_shortcuts && new Set(e.more_shortcuts);
+	return DE.map(({ label: e, views: r }) => ({
 		label: e,
 		shortcuts: r.flatMap((e) => {
-			if (!kE(e)) return [{
+			if (!AE(e)) return [{
 				id: e,
-				label: OE(e),
+				label: kE(e),
 				destination: Up(e)
 			}];
-			let { first: t, second: n } = TE[e];
+			let { first: t, second: n } = EE[e];
 			return [t, n].map((t) => ({
 				id: `${e}/${t.subsection}`,
 				label: t.label,
 				destination: Up(e, t.subsection)
 			}));
-		}).filter((e) => (!n || n.has(e.id)) && !ME(t, e.destination))
+		}).filter((e) => (!n || n.has(e.id)) && !NE(t, e.destination))
 	})).filter((e) => e.shortcuts.length);
 }
-function PE(e, t) {
+function FE(e, t) {
 	let n = e.flatMap((e) => e.shortcuts);
 	if (t.more_order_mode === "custom" && t.more_order) {
 		let e = new Map(t.more_order.map((e, t) => [e, t]));
@@ -76310,7 +76424,7 @@ function PE(e, t) {
 }
 //#endregion
 //#region src/velair/views/tabs.ts
-var FE = "mdi:view-grid-outline", IE = "mdi:view-grid", LE = [
+var IE = "mdi:view-grid-outline", LE = "mdi:view-grid", RE = [
 	{
 		icon: "mdi:view-dashboard-outline",
 		labelKey: "overview",
@@ -76372,19 +76486,19 @@ var FE = "mdi:view-grid-outline", IE = "mdi:view-grid", LE = [
 		view: "settings"
 	}
 ];
-function RE(e) {
-	return LE.find((t) => t.view === e)?.icon ?? "mdi:circle";
-}
 function zE(e) {
+	return RE.find((t) => t.view === e)?.icon ?? "mdi:circle";
+}
+function BE(e) {
 	if (!e.wholeView) {
 		if (e.destination.subsection === "profiles") return "mdi:account-clock-outline";
 		if (e.destination.subsection === "presets") return "mdi:thermometer-lines";
 	}
-	return RE(e.destination.view);
+	return zE(e.destination.view);
 }
 //#endregion
 //#region src/velair/views/panel-tab-bar.ts
-function BE(e, t) {
+function VE(e, t) {
 	let n = e.shadowRoot?.querySelector("[part~=\"tabs\"]"), r = n?.closest(".nav") ?? n, i = [...e.querySelectorAll("ha-tab-group-tab")].find((e) => e.getAttribute("panel") === t);
 	if (!r || !i) return;
 	let a = i.getBoundingClientRect(), o = r.getBoundingClientRect(), s = e.getBoundingClientRect(), c = Math.max(o.left, s.left), l = Math.min(o.right, s.right);
@@ -76398,7 +76512,7 @@ function BE(e, t) {
 		offset: u < -1 ? u : d > 1 ? d : 0
 	};
 }
-function VE(e) {
+function HE(e) {
 	let { shortcuts: t, active: n, t: r, onTabClick: i } = e;
 	return M`<ha-tab-group class="panel-tabs" .active=${n} active=${n}>
       ${at(t, (e) => e.id, (e) => {
@@ -76410,22 +76524,22 @@ function VE(e) {
 			!t.repeat && (t.key === "Enter" || t.key === " ") && i(e, t);
 		})}>
           <span class="panel-tab-content">
-            ${a === "text" ? P : M`<ha-icon icon=${zE(e)} aria-hidden="true"></ha-icon>`}
+            ${a === "text" ? P : M`<ha-icon icon=${BE(e)} aria-hidden="true"></ha-icon>`}
             ${a === "icon" ? P : M`<span>${t}</span>`}
           </span>
         </ha-tab-group-tab>`;
 	})}
     </ha-tab-group>`;
 }
-function HE(e) {
+function UE(e) {
 	let { label: t, display: n = "both", open: r = !1, onClick: i } = e;
 	return M`<button type="button" class="navigation-more" aria-haspopup="dialog"
     aria-label=${t} title=${n === "icon" ? t : P} aria-expanded=${String(r)} @click=${i}>
-    <ha-icon icon=${FE} aria-hidden="true"></ha-icon>
+    <ha-icon icon=${IE} aria-hidden="true"></ha-icon>
     ${n === "both" ? M`<span>${t}</span>` : P}
   </button>`;
 }
-var UE = u`
+var WE = u`
   .navigation-more {
     align-items: center;
     background: transparent;
@@ -76471,7 +76585,7 @@ var UE = u`
   @media (any-pointer: coarse) {
     .navigation-more { min-height: 44px; }
   }
-`, WE = u`
+`, GE = u`
   .panel-tab-content ha-icon {
     --mdc-icon-size: 18px;
   }
@@ -76560,7 +76674,7 @@ var UE = u`
       color: var(--primary-text-color);
     }
   }
-`, GE = 5, KE = class extends Ie {
+`, KE = 5, qE = class extends Ie {
 	constructor(...e) {
 		super(...e), this.language = "en", this._backdropPressed = !1;
 	}
@@ -76596,7 +76710,7 @@ var UE = u`
 	_renderList(e) {
 		return M`<ul>${e.map((e) => M`<li>
       <button type="button" class="shortcut" @click=${() => this._select(e.destination)}>
-        <ha-icon icon=${zE(e)} aria-hidden="true"></ha-icon>
+        <ha-icon icon=${BE(e)} aria-hidden="true"></ha-icon>
         <span>${Rc(this.language, e.label)}</span>
       </button>
     </li>`)}</ul>`;
@@ -76607,15 +76721,15 @@ var UE = u`
 			let e = this.preferences ? "navigationMoreEmpty" : this.error ?? "loading";
 			return M`<p role="status">${Rc(this.language, e)}</p>`;
 		}
-		let n = PE(e, t);
-		return t.more_order_mode === "custom" || n.length <= GE ? this._renderList(n) : e.map(({ label: e, shortcuts: t }) => M`
+		let n = FE(e, t);
+		return t.more_order_mode === "custom" || n.length <= KE ? this._renderList(n) : e.map(({ label: e, shortcuts: t }) => M`
       <section aria-labelledby=${`quick-menu-${e}`}>
         <h3 id=${`quick-menu-${e}`}>${Rc(this.language, e)}</h3>
         ${this._renderList(t)}
       </section>`);
 	}
 	render() {
-		let e = (e) => Rc(this.language, e), t = this.preferences ? NE(this.preferences) : [];
+		let e = (e) => Rc(this.language, e), t = this.preferences ? PE(this.preferences) : [];
 		return M`<dialog aria-labelledby="quick-menu-title" @close=${this._closed}
       @pointerdown=${(e) => {
 			this._backdropPressed = oC(e);
@@ -76702,10 +76816,10 @@ var UE = u`
   `;
 	}
 };
-J([F({ attribute: !1 })], KE.prototype, "language", void 0), J([F({ attribute: !1 })], KE.prototype, "preferences", void 0), J([F({ attribute: !1 })], KE.prototype, "error", void 0), customElements.get("velair-panel-quick-menu") || customElements.define("velair-panel-quick-menu", KE);
+J([F({ attribute: !1 })], qE.prototype, "language", void 0), J([F({ attribute: !1 })], qE.prototype, "preferences", void 0), J([F({ attribute: !1 })], qE.prototype, "error", void 0), customElements.get("velair-panel-quick-menu") || customElements.define("velair-panel-quick-menu", qE);
 //#endregion
 //#region src/velair/views/floating-notice.ts
-var qE = class extends Ie {
+var JE = class extends Ie {
 	constructor(...e) {
 		super(...e), this.language = "en", this._notices = new Th(() => this.requestUpdate());
 	}
@@ -76735,10 +76849,10 @@ var qE = class extends Ie {
 		})));
 	}
 };
-J([F({ attribute: !1 })], qE.prototype, "language", void 0), J([I()], qE.prototype, "_saveMessage", void 0), J([I()], qE.prototype, "_successNoticeCountdown", void 0), customElements.get("velair-floating-notice") || customElements.define("velair-floating-notice", qE);
+J([F({ attribute: !1 })], JE.prototype, "language", void 0), J([I()], JE.prototype, "_saveMessage", void 0), J([I()], JE.prototype, "_successNoticeCountdown", void 0), customElements.get("velair-floating-notice") || customElements.define("velair-floating-notice", JE);
 //#endregion
 //#region src/velair/views/navigation-more-settings.ts
-var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationMoreOrderCustom"]], YE = [["both", "navigationTabDisplayBoth"], ["icon", "navigationTabDisplayIcon"]], XE = class extends Ie {
+var YE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationMoreOrderCustom"]], XE = [["both", "navigationTabDisplayBoth"], ["icon", "navigationTabDisplayIcon"]], ZE = class extends Ie {
 	constructor(...e) {
 		super(...e), this.language = "en", this.saving = !1, this._inline = !1, this._backdropPressed = !1;
 	}
@@ -76782,7 +76896,7 @@ var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationM
 	render() {
 		let e = this.preferences;
 		if (!e) return P;
-		let t = e.more_order_mode ?? "automatic", n = e.more_display ?? "both", r = PE(NE(e), e);
+		let t = e.more_order_mode ?? "automatic", n = e.more_display ?? "both", r = FE(PE(e), e);
 		return M`
       <dialog aria-labelledby="more-settings-title" ?data-inline=${this._inline}
         @close=${this._closed}
@@ -76806,7 +76920,7 @@ var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationM
           <section aria-labelledby="more-order-title">
             <h3 id="more-order-title">${this._t("navigationMoreOrder")}</h3>
             <div class="segments" role="group" aria-labelledby="more-order-title">
-              ${JE.map(([e, n]) => M`
+              ${YE.map(([e, n]) => M`
                 <button type="button" aria-pressed=${String(t === e)} aria-disabled=${String(this.saving)}
                   @click=${() => {
 			t !== e && this._update({
@@ -76824,7 +76938,7 @@ var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationM
 			let i = this._t(e.label);
 			return M`
                     <li data-more-order-item=${e.id}>
-                      <span class="shortcut-name"><ha-icon icon=${zE(e)} aria-hidden="true"></ha-icon><span>${i}</span></span>
+                      <span class="shortcut-name"><ha-icon icon=${BE(e)} aria-hidden="true"></ha-icon><span>${i}</span></span>
                       ${t === "custom" ? zp({
 				library: "panel-navigation",
 				id: e.id,
@@ -76851,7 +76965,7 @@ var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationM
           <section aria-labelledby="more-display-title">
             <h3 id="more-display-title">${this._t("navigationMoreButtonDisplay")}</h3>
             <div class="segments" role="group" aria-labelledby="more-display-title">
-              ${YE.map(([e, t]) => M`
+              ${XE.map(([e, t]) => M`
                 <button type="button" aria-pressed=${String(n === e)} aria-disabled=${String(this.saving)}
                   @click=${() => {
 			n !== e && this._update({
@@ -76865,13 +76979,13 @@ var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationM
               <div inert aria-hidden="true">
                 <div class="preview-toolbar">
                   <ha-icon icon="mdi:menu"></ha-icon><span>Velair</span>
-                  ${HE({
+                  ${UE({
 			label: this._t("more"),
 			display: n
 		})}
                 </div>
-                ${VE({
-			shortcuts: jE(e).slice(0, 2),
+                ${HE({
+			shortcuts: ME(e).slice(0, 2),
 			active: "overview",
 			t: (e) => this._t(e)
 		})}
@@ -76885,8 +76999,8 @@ var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationM
 		this.styles = [
 			Uo,
 			eh,
-			UE,
 			WE,
+			GE,
 			u`
     dialog {
       box-sizing: border-box;
@@ -76980,10 +77094,10 @@ var JE = [["automatic", "navigationMoreOrderAutomatic"], ["custom", "navigationM
 		];
 	}
 };
-J([F({ attribute: !1 })], XE.prototype, "language", void 0), J([F({ attribute: !1 })], XE.prototype, "preferences", void 0), J([F({ type: Boolean })], XE.prototype, "saving", void 0), J([F({ attribute: !1 })], XE.prototype, "error", void 0), J([I()], XE.prototype, "_inline", void 0), customElements.get("velair-navigation-more-settings") || customElements.define("velair-navigation-more-settings", XE);
+J([F({ attribute: !1 })], ZE.prototype, "language", void 0), J([F({ attribute: !1 })], ZE.prototype, "preferences", void 0), J([F({ type: Boolean })], ZE.prototype, "saving", void 0), J([F({ attribute: !1 })], ZE.prototype, "error", void 0), J([I()], ZE.prototype, "_inline", void 0), customElements.get("velair-navigation-more-settings") || customElements.define("velair-navigation-more-settings", ZE);
 //#endregion
 //#region src/velair/views/navigation-catalog.ts
-var ZE = {
+var QE = {
 	modes: "navigationModesHint",
 	"room-groups": "navigationRoomGroupsHint",
 	"supply-control": "navigationSupplyHint",
@@ -76993,7 +77107,7 @@ var ZE = {
 	"planned-return": "navigationReturnHint",
 	diagnostics: "navigationDiagnosticsHint",
 	settings: "navigationSettingsHint"
-}, QE = {
+}, $E = {
 	schedules: {
 		first: "mdi:calendar-clock",
 		second: "mdi:account-clock-outline"
@@ -77002,7 +77116,7 @@ var ZE = {
 		first: "mdi:content-copy",
 		second: "mdi:tune-variant"
 	}
-}, $E = {
+}, eD = {
 	schedules: {
 		group: "navigationSchedulesHint",
 		first: "navigationDefaultSchedulesHint",
@@ -77013,11 +77127,11 @@ var ZE = {
 		first: "navigationDailyTemplatesHint",
 		second: "navigationPresetsHint"
 	}
-}, eD = [
+}, tD = [
 	["both", "navigationTabDisplayBoth"],
 	["icon", "navigationTabDisplayIcon"],
 	["text", "navigationTabDisplayText"]
-], tD = class extends Ie {
+], nD = class extends Ie {
 	constructor(...e) {
 		super(...e), this.language = "en", this.saving = !1, this.showPinHint = !1, this._confirmReset = !1, this._resetFailed = !1, this._resetSubmitting = !1, this._orderBackdropPressed = !1, this._onOutsidePointer = (e) => {
 			let t = this._openGroup;
@@ -77066,7 +77180,7 @@ var ZE = {
 		this._closeChoices();
 	}
 	render() {
-		let e = this.preferences ? AE(this.preferences) : [], t = this.previewView, n = t && EE.find((e) => e.views.includes(t)), [r, ...i] = EE;
+		let e = this.preferences ? jE(this.preferences) : [], t = this.previewView, n = t && DE.find((e) => e.views.includes(t)), [r, ...i] = DE;
 		return M`
       ${this.error ? M`
         <div class="notice" role="status">
@@ -77134,8 +77248,8 @@ var ZE = {
         ${this.error || this._resetFailed ? M`<p class="notice order-notice" role="status">${this._t(this.error ?? "navigationSaveError")}</p>` : P}
         ${this._confirmReset ? this._renderResetConfirmation() : M`
           <ol class="order-list" role="list" aria-busy=${this.saving}>
-            ${this._renderOrderRow("overview", this._t("overview"), RE("overview"), -1, e.length)}
-            ${at(e, (e) => e.key, (t, n) => this._renderOrderRow(t.key, this._t(t.label), zE(t), n, e.length))}
+            ${this._renderOrderRow("overview", this._t("overview"), zE("overview"), -1, e.length)}
+            ${at(e, (e) => e.key, (t, n) => this._renderOrderRow(t.key, this._t(t.label), BE(t), n, e.length))}
           </ol>
           <footer class="order-footer">
             <button type="button" class="action reset-start" data-reset-tabs ?disabled=${this._controlsDisabled}
@@ -77169,7 +77283,7 @@ var ZE = {
           <select data-tab-display=${e} aria-label=${this._t("navigationTabDisplayFor", { name: t })}
             ?disabled=${this._controlsDisabled}
             @change=${(t) => this._changeTabDisplay(e, t.currentTarget)}>
-            ${eD.map(([e, t]) => M`<option value=${e} .selected=${rt(e === a)}>${this._t(t)}</option>`)}
+            ${tD.map(([e, t]) => M`<option value=${e} .selected=${rt(e === a)}>${this._t(t)}</option>`)}
           </select>
         </span>
       </label>
@@ -77231,7 +77345,7 @@ var ZE = {
 		}));
 	}
 	_changeTabDisplay(e, t) {
-		let n = eD.find(([e]) => e === t.value)?.[0], r = this.preferences?.tab_display?.[e] ?? "text";
+		let n = tD.find(([e]) => e === t.value)?.[0], r = this.preferences?.tab_display?.[e] ?? "text";
 		t.value = r, !(!n || n === r || this._controlsDisabled) && (this._orderFocus = { tab: e }, this._update({
 			operation: "set_tab_display",
 			tab: e,
@@ -77241,7 +77355,7 @@ var ZE = {
 	_changeDefaultSection(e, t) {
 		let n = this.preferences?.groups[e];
 		if (!n) return;
-		let { first: r, second: i } = TE[e], a = [r, i].find((e) => e.subsection === t.value)?.subsection;
+		let { first: r, second: i } = EE[e], a = [r, i].find((e) => e.subsection === t.value)?.subsection;
 		t.value = n.default_subsection, !(!a || a === n.default_subsection || n.mode !== "both" || this._controlsDisabled) && (this.shadowRoot?.activeElement === t && (this._defaultFocus = e), this._update({
 			operation: "set_default",
 			group: e,
@@ -77249,14 +77363,14 @@ var ZE = {
 		}));
 	}
 	_renderEntry(e) {
-		if (kE(e)) return this._renderGroup(e);
-		let t = this._t(OE(e)), n = this.preferences?.pinned_views.includes(e) ?? !1, r = this._t("navigationPin"), i = !this.previewView && !n;
+		if (AE(e)) return this._renderGroup(e);
+		let t = this._t(kE(e)), n = this.preferences?.pinned_views.includes(e) ?? !1, r = this._t("navigationPin"), i = !this.previewView && !n;
 		return M`
       <div class="entry feature-row" ?data-more-control=${i}>
         <button type="button" class="destination" data-destination=${e}
           @click=${() => this._navigate(Up(e))}>
-          <span class="feature-icon" aria-hidden="true"><ha-icon icon=${RE(e)}></ha-icon></span>
-          <span class="destination-copy"><strong>${t}</strong><small>${this._t(ZE[e])}</small></span>
+          <span class="feature-icon" aria-hidden="true"><ha-icon icon=${zE(e)}></ha-icon></span>
+          <span class="destination-copy"><strong>${t}</strong><small>${this._t(QE[e])}</small></span>
         </button>
         ${i ? this._renderMoreToggle(e, t) : P}
         <button type="button" class="action pin-action" data-pin-view=${e} aria-pressed=${String(n)}
@@ -77283,11 +77397,11 @@ var ZE = {
 				shown: !n
 			});
 		}}>
-      <ha-icon icon=${n ? IE : FE} aria-hidden="true"></ha-icon>
+      <ha-icon icon=${n ? LE : IE} aria-hidden="true"></ha-icon>
     </button>`;
 	}
 	_renderGroup(e) {
-		let t = TE[e], n = $E[e], r = this.preferences?.groups[e], i = r?.mode ?? "none", a = i !== "none", o = this._t(OE(e)), s = this._t(a ? "navigationPinned" : "navigationPin"), c = i === "both" ? this._t(t.label) : i === "none" ? o : this._t(t[i].shortcut), l = this._openGroup === e, u = `navigation-group-title-${e}`, d = `navigation-default-label-${e}`, f = M`
+		let t = EE[e], n = eD[e], r = this.preferences?.groups[e], i = r?.mode ?? "none", a = i !== "none", o = this._t(kE(e)), s = this._t(a ? "navigationPinned" : "navigationPin"), c = i === "both" ? this._t(t.label) : i === "none" ? o : this._t(t[i].shortcut), l = this._openGroup === e, u = `navigation-group-title-${e}`, d = `navigation-default-label-${e}`, f = M`
       <ul class="links" aria-label=${o}>
         ${["first", "second"].map((r) => {
 			let a = t[r], o = this._t(a.label), s = i === "both" || i === r, c = !this.previewView && !s, l = `navigation-${e}-${a.subsection}-description`, u = `${l}-in-tab-bar`;
@@ -77296,7 +77410,7 @@ var ZE = {
               <button type="button" class="destination child" ?data-in-tab-bar=${s} data-destination=${`${e}/${a.subsection}`}
                 aria-label=${o} aria-describedby=${s ? `${l} ${u}` : l}
                 @click=${() => this._navigate(Up(e, a.subsection))}>
-                <ha-icon aria-hidden="true" icon=${QE[e][r]}></ha-icon>
+                <ha-icon aria-hidden="true" icon=${$E[e][r]}></ha-icon>
                 <span class="destination-copy">
                   <span>${o}</span>
                   <small id=${l}>${this._t(n[r])}</small>
@@ -77316,7 +77430,7 @@ var ZE = {
       <div class="entry">
         <div class="feature-row">
           <div class="destination">
-            <span class="feature-icon" aria-hidden="true"><ha-icon icon=${RE(e)}></ha-icon></span>
+            <span class="feature-icon" aria-hidden="true"><ha-icon icon=${zE(e)}></ha-icon></span>
             <span class="destination-copy"><strong id=${u}>${o}</strong><small>${this._t(n.group)}</small></span>
           </div>
           <button type="button" class="action pin-action" data-pin-group=${e} ?data-pinned=${a}
@@ -77349,7 +77463,7 @@ var ZE = {
     `;
 	}
 	_renderChoices(e, t, n, r) {
-		let i = TE[e], a = [
+		let i = EE[e], a = [
 			["both", this._t("navigationKeepBoth")],
 			["first", this._t("navigationOnlyShortcut", { name: this._t(i.first.shortcut) })],
 			["second", this._t("navigationOnlyShortcut", { name: this._t(i.second.shortcut) })],
@@ -77668,10 +77782,10 @@ var ZE = {
 		];
 	}
 };
-J([F({ attribute: !1 })], tD.prototype, "language", void 0), J([F({ attribute: !1 })], tD.prototype, "preferences", void 0), J([F({ type: Boolean })], tD.prototype, "saving", void 0), J([F({ attribute: !1 })], tD.prototype, "error", void 0), J([F({ attribute: !1 })], tD.prototype, "previewView", void 0), J([F({ type: Boolean })], tD.prototype, "showPinHint", void 0), J([I()], tD.prototype, "_openGroup", void 0), J([I()], tD.prototype, "_confirmReset", void 0), J([I()], tD.prototype, "_resetFailed", void 0), customElements.get("velair-navigation-catalog") || customElements.define("velair-navigation-catalog", tD);
+J([F({ attribute: !1 })], nD.prototype, "language", void 0), J([F({ attribute: !1 })], nD.prototype, "preferences", void 0), J([F({ type: Boolean })], nD.prototype, "saving", void 0), J([F({ attribute: !1 })], nD.prototype, "error", void 0), J([F({ attribute: !1 })], nD.prototype, "previewView", void 0), J([F({ type: Boolean })], nD.prototype, "showPinHint", void 0), J([I()], nD.prototype, "_openGroup", void 0), J([I()], nD.prototype, "_confirmReset", void 0), J([I()], nD.prototype, "_resetFailed", void 0), customElements.get("velair-navigation-catalog") || customElements.define("velair-navigation-catalog", nD);
 //#endregion
 //#region src/velair/views/navigation-introduction.ts
-var nD = "velair-navigation-introduction-dismissed", rD = {
+var rD = "velair-navigation-introduction-dismissed", iD = {
 	pinned_views: [],
 	groups: {
 		schedules: {
@@ -77685,14 +77799,14 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 	},
 	introduction: "ineligible",
 	show_intro: !1
-}, iD = {
-	...rD,
-	pinned_views: ["sensors"]
 }, aD = {
-	...rD,
-	pinned_views: ["comfort"]
+	...iD,
+	pinned_views: ["sensors"]
 }, oD = {
-	...rD,
+	...iD,
+	pinned_views: ["comfort"]
+}, sD = {
+	...iD,
 	groups: {
 		schedules: {
 			mode: "none",
@@ -77703,24 +77817,24 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 			default_subsection: "templates"
 		}
 	}
-}, sD = {
-	...oD,
+}, cD = {
+	...sD,
 	groups: {
-		...oD.groups,
+		...sD.groups,
 		templates: {
 			mode: "both",
 			default_subsection: "presets"
 		}
 	}
-}, cD = [
+}, lD = [
 	["navigationIntroBarTitle", "navigationIntroBarDescription"],
 	["navigationIntroMoreTitle", "navigationIntroEditMenuDescription"],
 	["navigationIntroDefaultTitle", "navigationIntroDefaultDescription"]
-], lD = [
+], uD = [
 	5300,
 	5750,
 	6050
-], uD = class extends Ie {
+], dD = class extends Ie {
 	constructor(...e) {
 		super(...e), this.language = "en", this._step = 0, this._phase = 0, this._reducedMotion = !1, this._paused = !1, this._cycle = 0, this._timers = [], this._backdropPressed = !1, this._finished = !1, this._handleMotion = (e) => {
 			this._reducedMotion = e.matches;
@@ -77754,7 +77868,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 	}
 	_playScene() {
 		this._stopScene(), this._phase = 0, this._scrollTabs(!1), !(this._reducedMotion || this._finished) && (this._cycle++, !this._paused && (this._step === 0 ? (this._at(900, () => this._scrollTabs(!0)), this._at(2050, () => {
-			let e = new Set(jE(iD).map((e) => e.id));
+			let e = new Set(ME(aD).map((e) => e.id));
 			this.renderRoot.querySelectorAll(".scene ha-tab-group-tab").forEach((t) => {
 				e.has(t.getAttribute("panel") ?? "") || t.animate?.([{ opacity: 1 }, { opacity: 0 }], {
 					duration: 350,
@@ -77773,7 +77887,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 			this._phase = 1;
 		}), this._at(2600, () => this._press(this.renderRoot.querySelector(".scene ha-tab-group-tab[panel=\"templates\"]"))), this._at(3050, () => {
 			this._phase = 2;
-		})), this._at(lD[this._step], () => this._playScene())));
+		})), this._at(uD[this._step], () => this._playScene())));
 	}
 	_scrollTabs(e) {
 		let t = (this.renderRoot.querySelector(".scene ha-tab-group")?.shadowRoot)?.querySelector("[part~=\"tabs\"]");
@@ -77804,7 +77918,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 		this._paused = !this._paused, this._paused ? this._stopScene() : this._playScene();
 	}
 	async _advance(e) {
-		if (e === 1 && this._step === cD.length - 1) {
+		if (e === 1 && this._step === lD.length - 1) {
 			this._dismiss("completed");
 			return;
 		}
@@ -77814,7 +77928,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 		if (this._finished) return;
 		this._finished = !0, this._stopScene();
 		let t = this.renderRoot.querySelector("dialog");
-		t?.open && t.close(), this.dispatchEvent(new CustomEvent(nD, {
+		t?.open && t.close(), this.dispatchEvent(new CustomEvent(rD, {
 			detail: e,
 			bubbles: !0,
 			composed: !0
@@ -77828,13 +77942,13 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 		return M`<div class="scene-header">
       <div class="scene-toolbar">
         <span>Velair</span>
-        ${e ? HE({
+        ${e ? UE({
 			label: this._t("more"),
 			open: n
 		}) : P}
       </div>
-      ${VE({
-			shortcuts: jE(e),
+      ${HE({
+			shortcuts: ME(e),
 			active: t,
 			t: (e) => this._t(e)
 		})}
@@ -77843,7 +77957,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 	_comparisonFrame(e) {
 		return M`<div class="comparison-frame">
       <div class="scene-caption" ?data-current=${e}>${this._t(e ? "navigationIntroAfter" : "navigationIntroBefore")}</div>
-      ${e ? this._bar(iD) : this._bar()}
+      ${e ? this._bar(aD) : this._bar()}
     </div>`;
 	}
 	_barScene() {
@@ -77853,7 +77967,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
     `;
 	}
 	_pinScene() {
-		let e = !this._reducedMotion && this._phase === 1, t = this._reducedMotion || this._phase >= 2, n = this._reducedMotion || this._phase === 3 ? aD : rD;
+		let e = !this._reducedMotion && this._phase === 1, t = this._reducedMotion || this._phase >= 2, n = this._reducedMotion || this._phase === 3 ? oD : iD;
 		return M`
       ${this._bar(n, t ? "" : "overview", e)}
       ${e ? M`<div class="scene-quick-menu">
@@ -77866,14 +77980,14 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
     `;
 	}
 	_defaultScene() {
-		let e = this._reducedMotion || this._phase >= 1 ? sD : oD, t = this._reducedMotion || this._phase === 2;
+		let e = this._reducedMotion || this._phase >= 1 ? cD : sD, t = this._reducedMotion || this._phase === 2;
 		return M`
       ${this._bar(e, t ? "templates" : "")}
       <div class="scene-content scene-destination" ?data-static=${this._reducedMotion}>
         <velair-navigation-catalog .language=${this.language} .preferences=${e} .previewView=${"templates"}
           ?data-concealed=${t && !this._reducedMotion}></velair-navigation-catalog>
         <div ?data-concealed=${!t}>
-          ${Aw({
+          ${jw({
 			source: "presets",
 			t: (e) => this._t(e)
 		})}
@@ -77882,7 +77996,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
     `;
 	}
 	render() {
-		let [e, t] = cD[this._step];
+		let [e, t] = lD[this._step];
 		return M`
       <dialog aria-labelledby="navigation-introduction-title"
         @cancel=${(e) => {
@@ -77918,7 +78032,7 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
                     <ha-icon icon=${this._paused ? "mdi:play" : "mdi:pause"} aria-hidden="true"></ha-icon>
                   </button>
                   <div class="playback-track" aria-hidden="true">
-                    ${Js(this._cycle, M`<span ?data-paused=${this._paused} style=${`--scene-duration: ${lD[this._step]}ms`}></span>`)}
+                    ${Js(this._cycle, M`<span ?data-paused=${this._paused} style=${`--scene-duration: ${uD[this._step]}ms`}></span>`)}
                   </div>
                 </div>`}
             </figure>
@@ -77938,12 +78052,12 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
           </div>
           <span class="progress" aria-live="polite">${this._t("navigationIntroProgress", {
 			step: this._step + 1,
-			total: cD.length
+			total: lD.length
 		})}</span>
           <div class="step-actions">
             ${this._step ? M`<button type="button" @click=${() => void this._advance(-1)}>${this._t("navigationIntroBack")}</button>` : P}
             <button type="button" class="next" autofocus @click=${() => void this._advance(1)}>
-              ${this._t(this._step === cD.length - 1 ? "navigationIntroReview" : "navigationIntroNext")}
+              ${this._t(this._step === lD.length - 1 ? "navigationIntroReview" : "navigationIntroNext")}
             </button>
           </div>
         </footer>
@@ -77953,8 +78067,8 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
 	static {
 		this.styles = u`
     ${Uo}
+    ${GE}
     ${WE}
-    ${UE}
     ${th}
 
     dialog {
@@ -78104,10 +78218,10 @@ var nD = "velair-navigation-introduction-dismissed", rD = {
   `;
 	}
 };
-J([F({ attribute: !1 })], uD.prototype, "language", void 0), J([I()], uD.prototype, "_step", void 0), J([I()], uD.prototype, "_phase", void 0), J([I()], uD.prototype, "_reducedMotion", void 0), J([I()], uD.prototype, "_paused", void 0), J([I()], uD.prototype, "_cycle", void 0), customElements.get("velair-navigation-introduction") || customElements.define("velair-navigation-introduction", uD);
+J([F({ attribute: !1 })], dD.prototype, "language", void 0), J([I()], dD.prototype, "_step", void 0), J([I()], dD.prototype, "_phase", void 0), J([I()], dD.prototype, "_reducedMotion", void 0), J([I()], dD.prototype, "_paused", void 0), J([I()], dD.prototype, "_cycle", void 0), customElements.get("velair-navigation-introduction") || customElements.define("velair-navigation-introduction", dD);
 //#endregion
 //#region src/velair/views/panel.ts
-var dD = class extends Ie {
+var fD = class extends Ie {
 	constructor(...e) {
 		super(...e), this._scheduleSession = new em(), this.narrow = !1, this._activeView = "overview", this._activeViewDirty = !1, this._navigationSaving = !1, this._catalogOpen = !1, this._showPinHint = !1, this._introOpen = !1, this._quickMenuOpen = !1, this._catalogVisit = 0, this._mobileCatalogChanged = () => this.requestUpdate(), this._navigationGeneration = 0, this._navigationReady = () => {
 			this._loadNavigation();
@@ -78194,7 +78308,7 @@ var dD = class extends Ie {
 		return this._activeView = e.view, this._activeSubsection = e.subsection, t && e.view === "planned-return" && this._focusReturnField(t.entity), !0;
 	}
 	render() {
-		let e = jE(this._navigation), t = this._catalogOpen ? "" : ME(e, this._destination())?.id ?? "";
+		let e = ME(this._navigation), t = this._catalogOpen ? "" : NE(e, this._destination())?.id ?? "";
 		return M`
       <main class=${this.narrow ? "panel narrow" : "panel"}>
         <div class="header">
@@ -78208,14 +78322,14 @@ var dD = class extends Ie {
                 <ha-icon icon="mdi:information-outline" aria-hidden="true"></ha-icon>
                 <span>${this._t("navigationChanges")}</span>
               </button>` : ""}
-            ${HE({
+            ${UE({
 			label: this._t("more"),
 			display: this._navigation?.more_display,
 			open: this._quickMenuOpen,
 			onClick: () => this._openQuickMenu()
 		})}
           </div>
-          ${VE({
+          ${HE({
 			shortcuts: e,
 			active: t,
 			t: (e) => this._t(e),
@@ -78226,7 +78340,7 @@ var dD = class extends Ie {
           ${this._returnVisit ? M`<button class="return-to-planning" type="button" @click=${this._returnToPlanning}>
             <ha-icon icon="mdi:arrow-left" aria-hidden="true"></ha-icon>${this._t("plannedReturnBack")}
           </button>` : P}
-          ${this._activeView === "planned-return" || this._returnVisit ? wE(this._returnVisit ? P : this._renderActiveView()) : P}
+          ${this._activeView === "planned-return" || this._returnVisit ? TE(this._returnVisit ? P : this._renderActiveView()) : P}
           ${this._activeView === "planned-return" ? P : Js(this._activeView, this._renderActiveView())}
         </section>
         <section id="velair-more" class="view panel-content" ?hidden=${!this._catalogOpen}>
@@ -78339,7 +78453,7 @@ var dD = class extends Ie {
 	_navigate(e, t) {
 		if (!this._selectDestination(e)) return !1;
 		this._closeQuickMenu(), this._setCatalogOpen(!1), this._writeLocation(e);
-		let n = ME(jE(this._navigation), e);
+		let n = NE(ME(this._navigation), e);
 		return this._syncTabGroupActive(n?.id ?? "", t), !0;
 	}
 	_syncTabGroupActive(e, t) {
@@ -78389,8 +78503,8 @@ var dD = class extends Ie {
 			else if (e.operation === "reset") this._showNavigationSuccess(this._t("navigationBarReset"));
 			else if (e.operation === "pin" || e.operation === "set_group") {
 				let a = e.operation === "pin" ? e.view : e.group;
-				if (!AE(t).some((e) => e.key === a)) {
-					let e = AE(i).find((e) => e.key === a);
+				if (!jE(t).some((e) => e.key === a)) {
+					let e = jE(i).find((e) => e.key === a);
 					e && this._notifyPinnedTab(e, r, n);
 				}
 			}
@@ -78423,12 +78537,12 @@ var dD = class extends Ie {
 	async _revealActiveTab() {
 		let e = await this._readyPanelTabs();
 		if (!e || (window.requestAnimationFrame && await new Promise((e) => window.requestAnimationFrame(() => e())), !this.isConnected)) return;
-		let t = this._catalogOpen ? void 0 : ME(jE(this._navigation), this._destination());
+		let t = this._catalogOpen ? void 0 : NE(ME(this._navigation), this._destination());
 		if (!t) {
 			this._syncTabGroupActive("", e);
 			return;
 		}
-		let n = BE(e, t.id);
+		let n = VE(e, t.id);
 		if (!n?.offset) return;
 		let { rail: r, offset: i } = n;
 		r.scrollTo?.({
@@ -78438,7 +78552,7 @@ var dD = class extends Ie {
 	}
 	async _notifyPinnedTab(e, t, n) {
 		let r = await this._readyPanelTabs();
-		!r || !this._catalogOpen || this._catalogVisit !== t || this._navigationGeneration !== n || BE(r, e.id)?.offset && this._showNavigationSuccess(this._t("navigationShortcutPinned", { name: this._t(e.label) }));
+		!r || !this._catalogOpen || this._catalogVisit !== t || this._navigationGeneration !== n || VE(r, e.id)?.offset && this._showNavigationSuccess(this._t("navigationShortcutPinned", { name: this._t(e.label) }));
 	}
 	_showNavigationSuccess(e) {
 		this.renderRoot.querySelector("velair-floating-notice")?.showSuccess(e);
@@ -78464,7 +78578,7 @@ var dD = class extends Ie {
 		return typeof e == "string" && gt.includes(e);
 	}
 	_viewIcon(e) {
-		return RE(e);
+		return zE(e);
 	}
 	_t(e, t = {}) {
 		return Rc(this._language(), e, t);
@@ -78537,8 +78651,8 @@ var dD = class extends Ie {
       white-space: nowrap;
     }
 
+    ${GE}
     ${WE}
-    ${UE}
 
     .toolbar .navigation-more {
       max-inline-size: 45%;
@@ -78698,7 +78812,7 @@ var dD = class extends Ie {
   `;
 	}
 };
-J([F({ attribute: !1 })], dD.prototype, "hass", void 0), J([F({ type: Boolean })], dD.prototype, "narrow", void 0), J([F({ attribute: !1 })], dD.prototype, "panel", void 0), J([F({ attribute: !1 })], dD.prototype, "route", void 0), J([I()], dD.prototype, "_activeView", void 0), J([I()], dD.prototype, "_activeViewDirty", void 0), J([I()], dD.prototype, "_pendingLearningDiagnosticEntity", void 0), J([I()], dD.prototype, "_pendingResourceUsage", void 0), J([I()], dD.prototype, "_pendingPresetKey", void 0), J([I()], dD.prototype, "_navigation", void 0), J([I()], dD.prototype, "_navigationSaving", void 0), J([I()], dD.prototype, "_navigationError", void 0), J([I()], dD.prototype, "_catalogOpen", void 0), J([I()], dD.prototype, "_showPinHint", void 0), J([I()], dD.prototype, "_introOpen", void 0), J([I()], dD.prototype, "_quickMenuOpen", void 0), J([I()], dD.prototype, "_activeSubsection", void 0), qT({
+J([F({ attribute: !1 })], fD.prototype, "hass", void 0), J([F({ type: Boolean })], fD.prototype, "narrow", void 0), J([F({ attribute: !1 })], fD.prototype, "panel", void 0), J([F({ attribute: !1 })], fD.prototype, "route", void 0), J([I()], fD.prototype, "_activeView", void 0), J([I()], fD.prototype, "_activeViewDirty", void 0), J([I()], fD.prototype, "_pendingLearningDiagnosticEntity", void 0), J([I()], fD.prototype, "_pendingResourceUsage", void 0), J([I()], fD.prototype, "_pendingPresetKey", void 0), J([I()], fD.prototype, "_navigation", void 0), J([I()], fD.prototype, "_navigationSaving", void 0), J([I()], fD.prototype, "_navigationError", void 0), J([I()], fD.prototype, "_catalogOpen", void 0), J([I()], fD.prototype, "_showPinHint", void 0), J([I()], fD.prototype, "_introOpen", void 0), J([I()], fD.prototype, "_quickMenuOpen", void 0), J([I()], fD.prototype, "_activeSubsection", void 0), JT({
 	build: n,
 	customCard: {
 		type: "velair-card",
@@ -78707,11 +78821,11 @@ J([F({ attribute: !1 })], dD.prototype, "hass", void 0), J([F({ type: Boolean })
 	},
 	elements: {
 		"velair-card": $,
-		"velair-card-editor": SE,
+		"velair-card-editor": CE,
 		"velair-everyday-climate": Dp,
 		"velair-everyday-motion": Pp,
 		"velair-panel-card": class extends $ {},
-		"velair-sidebar-panel": dD
+		"velair-sidebar-panel": fD
 	},
 	version: r
 });

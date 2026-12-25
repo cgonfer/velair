@@ -59,7 +59,7 @@ async function mount(layout: "wrap" | "scroll" = "wrap", count = thermostats.len
   } as unknown as HomeAssistant;
   const card = document.createElement("velair-card") as VelairCard;
   card.setConfig({ type: "custom:velair-card", view: "climate-everyday",
-    entities: ids, everyday_thermostat_layout: layout });
+    entities: ids, everyday_thermostat_layout: layout, everyday_logo_opens_panel: true });
   card.hass = hass;
   document.body.append(card);
   const settle = async () => {
@@ -245,10 +245,33 @@ describe("Everyday climate touch swipe acceptance", () => {
     );
   });
 
-  it("keeps priority with the thermostat selector, timeline, open menu and modal", async () => {
+  it.each(["touch", "mouse"])("switches from the timeline, margins, next event and logo using %s", async pointerType => {
+    const { view, settle, callService, send } = await mount();
+    const navigate = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+    try {
+      for (const selector of [".timeline .overview-timeline-axis", ".content", ".next-caption", ".velair-panel-shortcut"]) {
+        const start = find(view, selector);
+        swipe(start, "left", { pointerType });
+        expect(point(start, "click", [55, 96], { pointerType })).toBe(false);
+        await settle();
+        selection(view, studio);
+        swipe(find(view, selector), "right", { pointerType });
+        await settle();
+        selection(view, bedroom);
+      }
+      expect(navigate).not.toHaveBeenCalled();
+      find(view, ".velair-panel-shortcut").click();
+      expect(navigate).toHaveBeenCalledWith(null, "", "/velair");
+      expect(callService).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      navigate.mockRestore();
+    }
+  });
+
+  it("keeps priority with the thermostat selector, open menu and modal", async () => {
     const { view, settle, callService } = await mount();
     swipe(find(view, ".thermostat-tabs"), "left");
-    swipe(find(view, ".timeline .overview-timeline-axis"), "left");
     await settle();
     selection(view, bedroom);
 

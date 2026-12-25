@@ -8,8 +8,8 @@ Traduções: [Original em inglês](zone-sensors.md) · [Español](zone-sensors.e
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.16 |
-| Última sincronização | 2026-12-22 |
+| Versão de referência | 1.9.3-beta.20 |
+| Última sincronização | 2026-12-25 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -280,7 +280,7 @@ O sensor é acionado por eventos, sem consultas periódicas. Seu estado descreve
 | --- | --- |
 | `idle` | Nenhum resultado registrado desde iniciar ou limpar as evidências. |
 | `success` | O Home Assistant aceitou toda a sequência de serviços. `retry_count` distingue tentativa inicial e repetição. |
-| `failed` | O Home Assistant rejeitou uma chamada. Trabalho do agendador normalmente segue para recuperação limitada; uma ação única sem resiliência pode permanecer falha sem repetir. |
+| `failed` | O Home Assistant rejeitou uma chamada de climatização. Ações manuais pontuais e zonas com as novas tentativas automáticas de envio desativadas podem permanecer nesse estado sem outra tentativa. |
 | `retrying` | O Velair iniciou uma tentativa limitada após falha recuperável; pode ser breve. |
 | `exhausted` | A tentativa inicial do agendador e ambas as repetições adiadas falharam. |
 | `invalid_intent` | Na recuperação ou reenvio, a intenção atual não pôde ser resolvida para um envio válido. Erros normais de validação de serviços/configuração são rejeitados antes deste estado. |
@@ -289,7 +289,7 @@ O sensor é acionado por eventos, sem consultas periódicas. Seu estado descreve
 
 A própria entidade permanece disponível para tornar `unavailable` observável. Também permanece durante migração necessária da unidade; a evidência térmica mantém a unidade capturada com o alvo aceito.
 
-O Velair faz atualmente no máximo duas repetições adiadas, após aproximadamente 2 e 10 segundos. Esses tempos são comportamento de recuperação, não um contrato recomendado para automações; reaja aos estados, sem depender de atrasos exatos.
+Por padrão, o Velair faz até duas novas tentativas, após esperas de cerca de 2 e 10 segundos, respectivamente. Com as [novas tentativas automáticas de envio](resilient-climate-delivery.pt-br.md#automatic-delivery-retries) desativadas, cada nova solicitação tem uma única tentativa e o contador de novas tentativas fica em zero. Configure as automações para reagir aos estados, sem depender de intervalos exatos.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Atributos do diagnóstico de entrega

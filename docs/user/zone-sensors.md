@@ -346,7 +346,7 @@ delivery outcome observed since the integration started:
 | --- | --- |
 | `idle` | No delivery outcome has been recorded since startup or since runtime delivery evidence was cleared. |
 | `success` | Home Assistant accepted the complete Velair climate service sequence. `retry_count` shows whether this happened on the initial attempt or a retry. |
-| `failed` | Home Assistant rejected a climate service call. Scheduler-owned work normally proceeds to bounded recovery; a non-resilient one-shot action can remain failed without retrying. |
+| `failed` | Home Assistant rejected a climate service call. Manual one-shot actions and zones with automatic delivery retries off can remain failed without retrying. |
 | `retrying` | Velair has begun one of its bounded retry attempts after a recoverable failure. This state may be brief. |
 | `exhausted` | The initial scheduler-owned attempt and both delayed retries failed. |
 | `invalid_intent` | While recovering or redelivering, Velair could no longer resolve the current intent into a valid delivery. Normal service and configuration validation errors are rejected before reaching this state. |
@@ -358,8 +358,10 @@ observable state. It also remains available during a required temperature-unit
 migration; recorded temperature evidence keeps the unit captured with that
 accepted target.
 
-Velair currently makes at most two delayed retries, after approximately 2 and
-10 seconds. These timings are recovery behavior rather than a recommended
+By default, Velair makes at most two delayed retries, after approximately 2 and
+10 seconds. With [automatic delivery retries](resilient-climate-delivery.md#automatic-delivery-retries)
+off, a new request has one attempt and a retry count of zero.
+These timings are recovery behavior rather than a recommended
 automation contract; automations should react to the states instead of relying
 on exact delays.
 

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 const bundle = fileURLToPath(new URL("../../custom_components/velair/frontend/velair-card.js", import.meta.url));
 
-async function mountEveryday(page) {
+async function mountEveryday(page, extraRooms = []) {
   await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
       body { font: 14px Arial; --primary-color:#047aaf; --primary-text-color:#202124; --divider-color:#c3ccd2;
@@ -12,7 +12,7 @@ async function mountEveryday(page) {
       velair-card-editor, velair-card { display:block; max-width:440px; margin:auto; }
     </style>`);
   await page.addScriptTag({ type: "module", path: bundle });
-  await page.evaluate(async () => {
+  await page.evaluate(async extraRooms => {
     await customElements.whenDefined("velair-card-editor");
     customElements.define("ha-icon", class extends HTMLElement {
       constructor() {
@@ -51,6 +51,23 @@ async function mountEveryday(page) {
         },
       },
     };
+    if (extraRooms.length) {
+      const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+      data.zones[id].schedule = Object.fromEntries(days.map(day => [day, [
+        { start: "00:00", action: "set_temperature", temperature: 21, hvac_mode: "cool" },
+      ]]));
+      for (const name of extraRooms) {
+        const room = "climate." + name.toLowerCase();
+        data.configured_entities.push(room);
+        data.settings.zone_order.push(room);
+        data.zones[room] = data.zones[id];
+        data.zone_runtime[room] = data.zone_runtime[id];
+        hass.states[room] = { state: "cool", attributes: { ...hass.states[id].attributes, friendly_name: name } };
+      }
+      config.entities = data.configured_entities;
+      config.everyday_temperature_buttons = "quick-boost";
+      config.everyday_quick_boost = { presentation: "expandable" };
+    }
     const editor = document.createElement("velair-card-editor");
     const card = document.createElement("velair-card");
     card.calls = calls;
@@ -60,8 +77,120 @@ async function mountEveryday(page) {
       document.body.append(element);
     }
     editor.addEventListener("config-changed", event => card.setConfig(event.detail.config));
-  });
+  }, extraRooms);
 }
+
+test("Everyday switches rooms across the timeline and margins while preserving taps and the Boost slider", async ({ page }, testInfo) => {
+  await mountEveryday(page, ["Bedroom", "Kitchen", "Office", "Bathroom", "Hall"]);
+  await page.locator("velair-card-editor").evaluate(editor => editor.remove());
+  const card = page.locator("velair-everyday-climate");
+  const selected = card.locator(".thermostat-tabs [aria-pressed=true]");
+  const block = card.locator(".overview-timeline-block").first();
+  const detail = card.locator(".overview-timeline-tap-detail");
+  const touch = testInfo.project.use.hasTouch;
+  const activate = locator => touch ? locator.tap() : locator.click();
+  const session = touch && await page.context().newCDPSession(page);
+  async function drag(locator, dx, dy = 0, fraction = 0.5) {
+    const box = await locator.boundingBox();
+    const x = box.x + box.width * fraction;
+    const y = box.y + box.height / 2;
+    if (!touch) {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 10 });
+      await page.mouse.up();
+      return;
+    }
+    for (let i = 0; i <= 10; i++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: i ? "touchMove" : "touchStart", touchPoints: [{ x: x + dx * i / 10, y: y + dy * i / 10 }],
+      });
+    }
+    // End the drag at rest so Chromium doesn't consume the next tap to stop a fling.
+    await page.waitForTimeout(140);
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+  await expect(selected).toHaveText("Lounge");
+  await activate(block);
+  await expect(detail).toBeVisible();
+  await activate(detail.locator("button"));
+  await expect(detail).toBeHidden();
+  await drag(block, -125);
+  await expect(selected).toHaveText("Bedroom");
+  await expect(detail).toBeHidden();
+  await drag(card.locator(".content"), 125, 0, 0.01);
+  await expect(selected).toHaveText("Lounge");
+  await expect(card.locator(".thermostat-preview")).toHaveCount(0);
+  await activate(card.locator("button.setpoint"));
+  const slider = card.locator(".quick-boost-range");
+  await slider.click({ trial: true });
+  const initial = await slider.inputValue();
+  await drag(slider, -125, 0, 0.85);
+  await expect(slider).not.toHaveValue(initial);
+  await expect(selected).toHaveText("Lounge");
+  await drag(card.locator(".thermostat-tabs"), -145, 0, 0.8);
+  await expect(selected).not.toHaveText("Lounge");
+  if (touch) {
+    await page.evaluate(() => { document.body.style.height = "1800px"; });
+    await drag(block, 0, -120);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(30);
+  }
+  expect(await page.locator("velair-card").evaluate(el => el.calls)).toEqual([]);
+});
+
+test("Everyday centers names and fades the new schedule without moving the time axis", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await mountEveryday(page, ["Bedroom", "Kitchen", "Office", "Bathroom", "Hall"]);
+  await page.locator("velair-card-editor").evaluate(editor => editor.remove());
+  const card = page.locator("velair-everyday-climate");
+  await expect(card.locator(".thermostat-navigation")).toHaveAttribute("data-overflow", "");
+  const movement = await card.evaluate(async el => {
+    const root = el.shadowRoot;
+    const get = selector => root.querySelector(selector);
+    const rail = get(".thermostat-tabs");
+    const center = item => {
+      const box = item.getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    const distance = () => center(get("[data-thermostat][aria-pressed=true]")) - center(rail);
+    const axis = get(".overview-timeline-axis");
+    const initial = center(axis);
+    get(".thermostat-next").click();
+    await el.updateComplete;
+    const names = get(".thermostat-names").getAnimations()[0];
+    const track = get(".overview-timeline-track").getAnimations()[0];
+    const event = get(".next").getAnimations()[0];
+    const sample = ms => {
+      for (const animation of [names, track, event]) {
+        animation.pause();
+        animation.currentTime = ms;
+      }
+      return { distance: distance(), scroll: rail.scrollLeft, axis: center(axis) - initial,
+        opacity: Number(getComputedStyle(get(".overview-timeline-track")).opacity) };
+    };
+    const start = sample(0);
+    const midway = sample(60);
+    const durations = [names, track, event].map(a => a.effect.getTiming().duration);
+    for (const animation of [names, track, event]) animation.finish();
+    return { start, midway, durations, final: distance() };
+  });
+  expect(movement.durations).toEqual([180, 160, 160]);
+  expect(movement.start.opacity).toBeCloseTo(.65);
+  expect(movement.midway.opacity).toBeGreaterThan(.65);
+  expect(movement.midway.opacity).toBeLessThan(1);
+  expect(movement.start.distance).toBeGreaterThan(movement.midway.distance);
+  expect(movement.midway.distance).toBeGreaterThan(1);
+  expect(movement.midway.scroll).toBe(movement.start.scroll);
+  expect(movement.midway.axis).toBe(0);
+  expect(Math.abs(movement.final)).toBeLessThanOrEqual(1);
+  await expect(card.locator("[data-centering]")).toHaveCount(0);
+  await expect(card.locator(".thermostat-tabs [aria-pressed=true]")).toHaveText("Bedroom");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await card.locator(".thermostat-next").click();
+  await expect(card.locator(".thermostat-tabs [aria-pressed=true]")).toHaveText("Kitchen");
+  expect(await card.evaluate(el => el.shadowRoot.getAnimations().length)).toBe(0);
+});
 
 test("hiding the single room name frees the heading space and keeps Quick Boost inside the card", async ({ page }) => {
   await mountEveryday(page);

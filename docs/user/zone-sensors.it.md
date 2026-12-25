@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](zone-sensors.md) · [Español](zone-sensors.e
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.16 |
-| Ultima sincronizzazione | 2026-12-22 |
+| Versione di riferimento | 1.9.3-beta.20 |
+| Ultima sincronizzazione | 2026-12-25 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -255,7 +255,7 @@ Il sensore è basato su eventi e non interroga periodicamente i dispositivi. Il 
 | --- | --- |
 | `idle` | Nessun esito registrato dall’avvio o dalla cancellazione delle informazioni di invio in esecuzione. |
 | `success` | Home Assistant ha accettato l’intera sequenza di servizi climatici Velair. `retry_count` indica se al primo tentativo o a un successivo. |
-| `failed` | Home Assistant ha rifiutato una chiamata climatica. Le operazioni del pianificatore procedono normalmente al recupero limitato; un’azione singola senza recupero può restare fallita senza nuovi tentativi. |
+| `failed` | Home Assistant ha rifiutato una chiamata al servizio del dispositivo. Per le azioni manuali singole e le zone con la ripetizione automatica dell’invio disattivata, il comando può restare non riuscito senza ulteriori tentativi. |
 | `retrying` | Velair ha iniziato uno dei tentativi limitati dopo un errore recuperabile. Lo stato può essere breve. |
 | `exhausted` | Il tentativo iniziale del pianificatore ed entrambi quelli differiti sono falliti. |
 | `invalid_intent` | Durante il recupero o il nuovo invio, Velair non ha più potuto risolvere l’intento attuale in un invio valido. I normali errori di validazione dei servizi e della configurazione vengono rifiutati prima di questo stato. |
@@ -264,7 +264,7 @@ Il sensore è basato su eventi e non interroga periodicamente i dispositivi. Il 
 
 L’entità diagnostica stessa resta disponibile, rendendo osservabile lo stato `unavailable`. Resta disponibile anche durante una migrazione obbligatoria dell’unità; le informazioni termiche registrate mantengono l’unità acquisita con l’obiettivo accettato.
 
-Velair attualmente effettua al massimo due tentativi differiti, dopo circa 2 e 10 secondi. Questi tempi descrivono il recupero, non un contratto consigliato per le automazioni: reagisci agli stati anziché dipendere da ritardi esatti.
+Per impostazione predefinita, Velair riprova al massimo due volte, la prima dopo circa 2 secondi e la seconda dopo altri 10 secondi circa. Se disattivi [Ripeti invio automaticamente](resilient-climate-delivery.it.md#automatic-delivery-retries), Velair effettua un solo tentativo per ogni nuova richiesta e il conteggio dei nuovi tentativi rimane a zero. Questi tempi descrivono il processo di recupero. Per le automazioni usa i cambiamenti di stato senza fare affidamento su tempi esatti.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Attributi della diagnostica di invio

@@ -19,8 +19,8 @@ class _Hass:
     def __init__(self) -> None:
         self.states: dict[str, SimpleNamespace] = {}
 
-    def async_create_task(self, awaitable):
-        return asyncio.create_task(awaitable)
+    def async_create_background_task(self, awaitable, *, name):
+        return asyncio.create_task(awaitable, name=name)
 
 
 class ClimateDeliveryCoordinatorTests(unittest.IsolatedAsyncioTestCase):

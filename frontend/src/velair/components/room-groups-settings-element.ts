@@ -465,6 +465,7 @@ export class VelairRoomGroupsSettings extends LitElement {
       preconditioning: "preconditioning", comfort: "comfort", external_change_policy: "externalChangePolicy", execution: "externalSystems",
       target_range_modes: "targetRangeModes", target_range_reference: "targetRangeReference", target_temp_step_override: "targetTempStepFallback",
       target_temp_step_alignment: "targetTempStepAlignment",
+      automatic_delivery_retries: "automaticDeliveryRetries",
       override: "boost", pauses: "pause", profiles: "profiles", zone_profile_overrides: "profiles",
     };
     return [...new Set(fields.map(field => this._t(keys[field] ?? "settings")))].join(", ");

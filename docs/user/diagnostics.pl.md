@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](diagnostics.md) · [Español](dia
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.16 |
-| Ostatnia synchronizacja | 2026-12-22 |
+| Wersja odniesienia | 1.9.3-beta.20 |
+| Ostatnia synchronizacja | 2026-12-25 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -75,9 +75,9 @@ Lokalna Diagnostyka używa przyjaznych nazw encji przy filtrowaniu, ale panel sz
 
 Diagnostyka nie steruje harmonogramem, próbami, cofaniem zmian ani encjami. Konfiguracja i konserwacja pozostają w Ustawieniach; możliwości i stan urządzeń należą teraz do Diagnostyki.
 
-Szczegóły przekazywania poleceń wybranego urządzenia odróżniają przyjęcie wywołania usługi od zgłoszenia jego celu przez Home Assistant. Potwierdzenie może oczekiwać, być zakończone, uzyskane po ponowieniu lub nieuzyskane po wyczerpaniu limitu prób. Usunięty cichy błąd pozostaje w historii **Sterowanie encją klimatu** wraz z liczbą ponowień, dzięki czemu można zobaczyć, że Velair rozwiązał rozbieżność. Zgodne zgłoszenia nie tworzą wpisu historii dla każdego zwykłego polecenia. Pobrany raport zachowuje te same dane potwierdzenia.
+W szczegółach wybranego urządzenia możesz oddzielnie sprawdzić, czy Home Assistant przyjął wywołanie usługi i czy zgłosił żądaną wartość docelową. Velair pokazuje, czy nadal czeka na potwierdzenie, czy je otrzymał od razu lub po ponowieniu, czy też upłynął czas oczekiwania bez potwierdzenia. Po wyłączeniu [automatycznego ponawiania poleceń](resilient-climate-delivery.pl.md#automatic-delivery-retries) Velair nadal rejestruje błędy i sprawdza, czy zgłoszona wartość jest zgodna z żądaną. Jeśli ponowienie usunęło rozbieżność, historia **Sterowanie encją klimatu** zawiera wpis o tym zdarzeniu wraz z liczbą ponowień. Zgodne zgłoszenia nie tworzą osobnego wpisu dla każdego zwykłego polecenia. Pobrany raport zawiera te same dane o potwierdzeniach.
 
-Odzyskiwanie działa w backendzie nawet po zamknięciu Diagnostyki. Gdy kilka niezależnych urządzeń jednocześnie zmienia blok, ponowienia wymaga tylko urządzenie nadal zgłaszające inny cel. Otwarcie lub odświeżenie tego widoku nigdy nie wysyła polecenia do urządzenia. Potwierdzone zgłoszenie świadczy o stanie w Home Assistant; nie stanowi niezależnej weryfikacji urządzenia zgłaszającego optymistyczne wartości.
+Odzyskiwanie działa w backendzie nawet po zamknięciu Diagnostyki. Gdy kilka niezależnych urządzeń jednocześnie zmienia blok, Velair ponawia polecenie tylko dla urządzenia, które nadal zgłasza inną wartość docelową i ma włączone ponawianie. Otwarcie lub odświeżenie tego widoku nigdy nie wysyła polecenia do urządzenia. Potwierdzone zgłoszenie świadczy o stanie w Home Assistant; nie stanowi niezależnej weryfikacji urządzenia zgłaszającego optymistyczne wartości.
 
 Każde zarządzane urządzenie zgłasza też niezapisywane dane o stabilizowaniu poleceń. Gdy niedawne polecenie Velair się stabilizuje, migawka Diagnostyki wymienia objęte pola sterowania. Jeśli urządzenie nie osiągnie zgodności przed ograniczonym terminem, następna świeża migawka oznacza je ostrzeżeniem `command_settling_mismatch`. Rozwiń ostrzeżenie w panelu Diagnostyki wybranego urządzenia, aby porównać oczekiwaną wartość każdego pola z wartością zgłoszoną przez termostat. Temperatury zawierają jednostkę urządzenia, tryby HVAC używają zwykłych etykiet, a brakujące wartości są jawnie oznaczone. To zapisane porównanie, nie bieżący harmonogram ani nowy odczyt. Pobrany raport zachowuje też blok `command_settling`. To dane do rozwiązywania problemów: Diagnostyka nie ponawia polecenia, nie zmienia urządzenia ani nie tworzy regulacji ręcznej. Dane są usuwane przez nowsze polecenie dla danego pola lub restart.
 

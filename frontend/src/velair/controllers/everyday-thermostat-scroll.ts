@@ -1,4 +1,5 @@
 import { cancelHorizontalDrag, endHorizontalDrag, startHorizontalDrag } from "./horizontal-drag-scroll";
+import { THERMOSTAT_EASE_OUT } from "./everyday-thermostat-motion";
 
 const CENTER_TOLERANCE = 1;
 
@@ -11,12 +12,12 @@ export class EverydayThermostatScroll {
   private layoutSignature = "";
   private width = -1;
   private selectedId?: string;
-  private pendingId?: string;
+  private motion?: Animation;
   private settleTimer?: number;
 
   constructor(private readonly onSelect: (id: string) => void) {}
 
-  update(navigation: HTMLElement | null, selectedId: string | undefined) {
+  update(navigation: HTMLElement | null, selectedId: string | undefined, animate = false) {
     if (!navigation) {
       if (this.navigation) this.disconnect();
       return;
@@ -41,14 +42,14 @@ export class EverydayThermostatScroll {
       this.layoutSignature = layoutSignature;
       this.measure(true);
     } else if (selectionChanged) {
-      this.pendingId = undefined;
       const selected = this.selectedButton();
-      if (selected && this.canScroll()) this.center(selected, "instant");
+      if (selected && this.canScroll()) this.center(selected, animate);
       this.updateArrows();
     }
   }
 
   disconnect() {
+    this.stopMotion();
     this.resize?.disconnect();
     this.resize = undefined;
     window.clearTimeout(this.settleTimer);
@@ -57,29 +58,33 @@ export class EverydayThermostatScroll {
     this.buttons = [];
     this.layoutSignature = "";
     this.width = -1;
-    this.pendingId = undefined;
+  }
+
+  stopMotion() {
+    if (!this.motion) return;
+    this.motion.cancel();
+    this.motion = undefined;
+    this.rail?.removeAttribute("data-centering");
   }
 
   choose(id: string) {
-    const button = this.buttons.find(item => item.dataset.thermostat === id);
-    if (!button || !this.canScroll() || Math.abs(this.centerOffset(button)) <= CENTER_TOLERANCE) {
-      this.select(id);
-      return;
+    if (id !== this.selectedId) this.onSelect(id);
+    else if (this.canScroll()) {
+      const selected = this.selectedButton();
+      if (selected) this.center(selected);
     }
-    this.pendingId = id;
-    this.center(button, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
   }
 
   advance(direction: -1 | 1) {
     if (!this.canScroll()) return;
-    const index = this.buttons.findIndex(button => button.dataset.thermostat === (this.pendingId ?? this.selectedId));
+    const index = this.buttons.findIndex(button => button.dataset.thermostat === this.selectedId);
     const id = this.buttons[index + direction]?.dataset.thermostat;
     if (id) this.choose(id);
   }
 
   startDrag(event: PointerEvent) {
     if (!this.canScroll()) return;
-    this.pendingId = undefined;
+    this.stopMotion();
     startHorizontalDrag(event);
   }
 
@@ -91,13 +96,13 @@ export class EverydayThermostatScroll {
   }
 
   onScroll() {
-    if (!this.rail || "onscrollend" in this.rail) return;
+    if (this.motion || !this.rail || "onscrollend" in this.rail) return;
     window.clearTimeout(this.settleTimer);
     this.settleTimer = window.setTimeout(() => this.settle(), 160);
   }
 
   settle() {
-    if (!this.canScroll() || this.rail?.classList.contains("horizontal-dragging")) return;
+    if (this.motion || !this.canScroll() || this.rail?.classList.contains("horizontal-dragging")) return;
     let nearest: HTMLButtonElement | undefined;
     let distance = Infinity;
     for (const button of this.buttons) {
@@ -107,7 +112,12 @@ export class EverydayThermostatScroll {
       distance = offset;
     }
     const id = nearest?.dataset.thermostat;
-    if (id) this.choose(id);
+    if (!id || !nearest) return;
+    if (distance > CENTER_TOLERANCE) {
+      const smooth = this.navigation?.hasAttribute("data-animate-selection")
+        && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      this.rail?.scrollBy({ left: this.centerOffset(nearest), behavior: smooth ? "smooth" : "instant" });
+    } else if (id !== this.selectedId) this.onSelect(id);
   }
 
   private measure(force = false) {
@@ -116,6 +126,7 @@ export class EverydayThermostatScroll {
     const last = this.buttons.at(-1);
     if (!navigation || !rail || !first || !last) return;
     if (!force && this.width === navigation.clientWidth) return;
+    this.stopMotion();
     this.width = navigation.clientWidth;
 
     // Measure the full row before reserving arrow space and the centering gaps.
@@ -123,23 +134,13 @@ export class EverydayThermostatScroll {
     navigation.removeAttribute("data-overflow");
     const overflows = rail.scrollWidth > rail.clientWidth + CENTER_TOLERANCE;
     navigation.toggleAttribute("data-overflow", overflows);
-    this.pendingId = undefined;
     if (overflows) {
       rail.style.setProperty("--first-thermostat-width", `${first.getBoundingClientRect().width}px`);
       rail.style.setProperty("--last-thermostat-width", `${last.getBoundingClientRect().width}px`);
       const selected = this.selectedButton();
-      if (selected) this.center(selected, "instant");
+      if (selected) this.center(selected);
     }
     rail.removeAttribute("data-measuring");
-    this.updateArrows();
-  }
-
-  private select(id: string) {
-    this.pendingId = undefined;
-    if (this.selectedId !== id) {
-      this.selectedId = id;
-      this.onSelect(id);
-    }
     this.updateArrows();
   }
 
@@ -170,7 +171,25 @@ export class EverydayThermostatScroll {
     return item.left + item.width / 2 - viewport.left - viewport.width / 2;
   }
 
-  private center(button: HTMLButtonElement, behavior: ScrollBehavior) {
-    this.rail?.scrollBy({ left: this.centerOffset(button), behavior });
+  private center(button: HTMLButtonElement, animate = false) {
+    this.stopMotion();
+    const left = this.centerOffset(button);
+    if (Math.abs(left) <= CENTER_TOLERANCE) return;
+    // Commit the native scroll position once. Only the names move during the transition.
+    this.rail?.scrollBy({ left, behavior: "instant" });
+    const names = button.parentElement;
+    if (!animate || !names?.animate) return;
+    // Native snap would follow the transformed buttons and undo the visual movement.
+    this.rail?.setAttribute("data-centering", "");
+    const motion = names.animate(
+      [{ transform: `translateX(${left}px)` }, { transform: "translateX(0px)" }],
+      { duration: 180, easing: THERMOSTAT_EASE_OUT },
+    );
+    this.motion = motion;
+    motion.onfinish = motion.oncancel = () => {
+      if (this.motion !== motion) return;
+      this.motion = undefined;
+      this.rail?.removeAttribute("data-centering");
+    };
   }
 }

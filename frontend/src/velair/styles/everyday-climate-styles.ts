@@ -54,7 +54,7 @@ export const everydayClimateStyles = css`
   }
   .content[data-offline] .thermostat-viewport { display: grid; flex: 1; }
   .content[data-offline] .everyday-status { height: 100%; }
-  .content[data-thermostat-swipe] > :is(.thermostat-viewport, .next) { touch-action: pan-y pinch-zoom; }
+  .content[data-thermostat-swipe] { touch-action: pan-y pinch-zoom; }
   .content[data-quick-boost] {
     position: relative;
     box-sizing: border-box;
@@ -85,6 +85,7 @@ export const everydayClimateStyles = css`
   }
   .thermostat-tabs [data-thermostat] {
     box-sizing: border-box;
+    transition: none;
     max-width: 100%;
     min-height: var(--choice-height);
     padding: 6px 10px;
@@ -98,7 +99,16 @@ export const everydayClimateStyles = css`
   }
   .thermostat-tabs [aria-pressed="true"] {
     border-color: color-mix(in srgb, var(--primary-text-color) 72%, var(--surface));
+    background: color-mix(in srgb, var(--primary-text-color) 7%, var(--surface));
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .thermostat-navigation[data-animate-selection] [data-thermostat] {
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+  }
+  .thermostat-names { display: contents; }
+  .thermostat-navigation[data-overflow] .thermostat-names { display: flex; flex: none; }
+  .thermostat-navigation[data-overflow] [data-thermostat] { max-width: 100cqi; }
   .thermostat-navigation[data-show-activity] .thermostat-tabs [data-thermostat] {
     display: inline-flex;
     align-items: center;
@@ -146,6 +156,7 @@ export const everydayClimateStyles = css`
   .thermostat-navigation[data-layout="scroll"] [data-thermostat] { flex: 0 0 auto; scroll-snap-align: center; }
   .thermostat-navigation[data-layout="scroll"] [data-thermostat] + [data-thermostat] { margin-inline-start: 6px; }
   .thermostat-navigation[data-overflow] .thermostat-tabs {
+    container-type: inline-size;
     --fade-direction: to right;
     --fade-start: 0px;
     --fade-end: 0px;
@@ -158,7 +169,7 @@ export const everydayClimateStyles = css`
   .thermostat-navigation[data-overflow] .thermostat-tabs:dir(rtl) { --fade-direction: to left; }
   .thermostat-navigation:has(.thermostat-previous:not(:disabled)) .thermostat-tabs { --fade-start: var(--thermostat-fade-width); }
   .thermostat-navigation:has(.thermostat-next:not(:disabled)) .thermostat-tabs { --fade-end: var(--thermostat-fade-width); }
-  .thermostat-navigation[data-overflow] .thermostat-tabs:is(.horizontal-dragging, [data-measuring]) { scroll-snap-type: none; }
+  .thermostat-navigation[data-overflow] .thermostat-tabs:is(.horizontal-dragging, [data-measuring], [data-centering]) { scroll-snap-type: none; }
   .thermostat-navigation[data-overflow] .thermostat-tabs::before,
   .thermostat-navigation[data-overflow] .thermostat-tabs::after {
     content: "";

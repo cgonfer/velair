@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.10 |
-| Letzte Synchronisierung | 2026-11-04 |
+| Referenzversion | 1.9.3-beta.20 |
+| Letzte Synchronisierung | 2026-12-25 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -24,13 +24,24 @@ Wechselt eine Entität zu `unknown` oder `unavailable`, wartet Velair, bis Home 
 
 Ein Beispiel: Ein Abwesenheitsprofil hat 17 °C angefordert, während ein Thermostat offline war. Wird vor der Wiederverbindung der Zuhause-Modus gewählt, ermittelt und übermittelt Velair die aktuelle Zuhause-Zieltemperatur statt des veralteten Befehls für 17 °C. Dasselbe gilt für Modi, temporäre Anpassung, Pause, Room Assist und die frühzeitige adaptive Vorkonditionierung.
 
-Lehnt Home Assistant einen Klimasteueraufruf ab oder nimmt ihn an, während das Klimagerät weiterhin einen anderen Zielwert meldet, unternimmt Velair in diesem Übermittlungsvorgang höchstens zwei weitere Versuche. Der erste wartet ungefähr 2 Sekunden, der zweite weitere ungefähr 10 Sekunden. Nach dem letzten angenommenen Versuch wartet Velair 5 Sekunden auf die Zielwertmeldung. Eine übereinstimmende Meldung kann die Bestätigung früher abschließen; Geräte, die den angeforderten Wert melden, benötigen keine Wiederholung.
+<a id="automatic-delivery-retries"></a>
+## Automatisches erneutes Senden
+
+Klappe unter **Einstellungen → Klimageräte und Gruppen** eine lokal gesteuerte Zone auf. Unter **Verhalten** ist **Automatisches erneutes Senden** standardmäßig aktiviert. In einer Raumgruppe gilt die Einstellung für alle Mitglieder.
+
+Deaktiviere die Option, wenn deine Zentrale Befehle bereits in eine Warteschlange stellt. Velair unternimmt dann pro neuer Anforderung genau einen Versuch, auch wenn Home Assistant den Aufruf ablehnt. Nimmt Home Assistant den Befehl an, wartet Velair bis zu 5 Sekunden auf die Bestätigung und erkennt auch spätere passende Meldungen an. Beim Deaktivieren entfallen ausstehende Wiederholungen. Ein bereits laufender Aufruf kann abgeschlossen werden. Das Speichern der Einstellung sendet keinen Befehl an das Klimagerät.
+
+War die Zone vor dem ersten Versuch offline, übermittelt Velair die aktuelle Anforderung, sobald die Verbindung wiederhergestellt ist. Hat bereits ein Versuch stattgefunden, sendet Velair die Anforderung bei deaktivierten Wiederholungen nach der Wiederverbindung nicht erneut. Bei einer Gruppe, die Befehle an alle Mitglieder sendet, erfolgt der Versuch, sobald mindestens ein Mitglied verfügbar ist. Sind Wiederholungen deaktiviert, erhalten Mitglieder, die dann noch offline sind, diese Anforderung auch später nicht.
+
+Sind Wiederholungen aktiviert und lehnt Home Assistant einen Aufruf ab oder meldet das Klimagerät weiterhin einen anderen Sollwert, unternimmt Velair für diesen Vorgang höchstens zwei weitere Versuche. Der erste erfolgt nach etwa 2 Sekunden, der zweite nach weiteren 10 Sekunden. Nach dem letzten angenommenen Versuch wartet Velair 5 Sekunden auf die Sollwertmeldung. Sobald das Gerät den angeforderten Wert meldet, ist er bestätigt und es sind keine weiteren Versuche nötig.
 
 Die Wiederherstellung erfolgt unabhängig für jede verwaltete Zone. Wechseln mehrere separate Klimageräte gleichzeitig den Block, erhält nur das Gerät mit weiterhin abweichendem Zielwert eine Wiederholung. Die anderen Geräte werden weder aufgehalten noch erneut angesteuert. Die Prüfungen verwenden die von Home Assistant gemeldeten Zustände und vorhandene Listener für Zustandsänderungen, ohne das Gerät regelmäßig abzufragen.
 
 Vor jeder Wiederholung prüft Velair die aktuelle Steuerungsabsicht erneut, einschließlich eines neuen Blocks, einer temporären Anpassung oder Pause. Eine neuere Absicht oder das Stoppen beziehungsweise Entladen von Velair verwirft veraltete ausstehende Aufgaben für dieses Klimagerät. Die Diagnose zeigt, ob die Bestätigung aussteht, vorliegt, nach einer Wiederholung wiederhergestellt wurde oder weiterhin fehlt. Ein behobener stiller Fehler bleibt ebenfalls im begrenzten Übermittlungsverlauf erhalten.
 
-Ein tatsächlicher Wechsel von nicht verfügbar zu verfügbar behält die Wiederherstellung nach Wiederverbindung bei. Steht eine Bestätigung oder Wiederherstellung bereits aus, bleiben der ursprüngliche Ablaufzeitpunkt und das Wiederholungsbudget erhalten; eine übereinstimmende Meldung kann die Bestätigung ohne einen weiteren Befehl abschließen. Andernfalls beginnt die Wiederverbindung einen neuen Übermittlungsvorgang für den aktuellen Zielwert. Normale Temperatur-, Luftfeuchtigkeits- oder Zielwertmeldungen setzen ein ausgeschöpftes Wiederholungsbudget nicht zurück. Eine verspätete Meldung, die dem angeforderten Zielwert entspricht, hebt die Abweichung auf, ohne einen weiteren Befehl zu senden.
+Bei aktivierten Wiederholungen bleiben nach einer Wiederverbindung die laufende Bestätigungsfrist und die verbleibenden Versuche erhalten. Steht weder eine Bestätigung noch ein weiterer Versuch aus, startet Velair einen neuen Übermittlungsvorgang für den aktuellen Sollwert. Normale Zustandsmeldungen setzen den Versuchszähler nicht zurück. Eine verspätete Meldung mit dem angeforderten Sollwert hebt die Abweichung auf, ohne einen weiteren Befehl auszulösen.
+
+Beim Stoppen oder Neustarten von Home Assistant bricht Velair ausstehende Wiederherstellungsaufgaben und Bestätigungstimer ab, ohne auf Geräte zu warten, die offline sind.
 
 Manuelle Temperaturaktionen werden nur einmal ausgeführt. Velair wendet eine alte manuelle Zieltemperatur nach der Wiederverbindung des Geräts nicht nachträglich an.
 

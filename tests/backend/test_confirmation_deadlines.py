@@ -48,7 +48,7 @@ class ConfirmationDeadlineTests(unittest.IsolatedAsyncioTestCase):
         self.spawn = Mock(side_effect=asyncio.create_task)
         self.hass = SimpleNamespace(states={entity: SimpleNamespace(
             state="heat", attributes={"temperature": 22, "target_temp_step": 0.5},
-        ) for entity in self.entities}, async_create_task=self.spawn)
+        ) for entity in self.entities}, async_create_background_task=self.spawn)
         self.manager = ClimateManager(self.hass)
         self.observations = []
         self.coordinator = ClimateDeliveryCoordinator(self.hass, lambda entity, status, details: self.observations.append((entity, status, details)))
@@ -151,6 +151,79 @@ class ConfirmationDeadlineTests(unittest.IsolatedAsyncioTestCase):
         self.spawn.assert_not_called()
         self.assertEqual(len(self.calls), 9)
         self.assertFalse(self.callbacks)
+
+    async def test_shutdown_fences_already_queued_deadline_and_state_callbacks(self):
+        entity = self.entities[0]
+        await self.send(entity)
+        deadline = self.clock.handles[0]
+        listener = self.callbacks[entity]
+        self.coordinator.async_begin_shutdown()
+        self.assertTrue(deadline.cancelled)
+        self.assertFalse(self.callbacks)
+        deadline.callback(*deadline.args)
+        listener(SimpleNamespace(data={}))
+        await self.send(entity, 19)
+        await self.drain()
+        self.spawn.assert_not_called()
+        self.assertEqual(self.calls, [(entity, 21.5)])
+
+    async def test_no_retry_uses_confirmation_only_deadline_and_accepts_late_reports(self):
+        entity = self.entities[0]
+        self.coordinator._retries_enabled = lambda _: False
+        await self.send(entity)
+        self.clock.advance(4.99)
+        self.assertEqual(self.observations[-1][1], "success")
+        self.clock.advance(0.01)
+        self.assertEqual(self.observations[-1][1], "unconfirmed")
+        self.assertEqual(self.observations[-1][2]["retry_count"], 0)
+        self.report(entity, 21.5)
+        self.assertEqual(self.observations[-1][1], "confirmation_confirmed")
+        self.spawn.assert_not_called()
+        self.assertEqual(self.calls, [(entity, 21.5)])
+
+    async def test_disabling_while_reconnect_waits_for_lock_prevents_replay(self):
+        entity = self.entities[0]
+        self.echo_on_apply = True
+        await self.send(entity)
+        release = asyncio.Event()
+        owner = asyncio.create_task(self.coordinator.async_serialize(entity, release.wait))
+        try:
+            await self.drain()
+            for mode in ("unavailable", "heat"):
+                self.hass.states[entity].state = mode
+                self.callbacks[entity](SimpleNamespace(data={}))
+            await self.drain()
+            self.spawn.assert_called_once()
+            self.coordinator._retries_enabled = lambda _: False
+            self.coordinator.disable_retries(entity)
+        finally:
+            release.set()
+            await owner
+        await self.drain()
+        self.assertEqual(self.calls, [(entity, 21.5)])
+        self.assertFalse(self.coordinator._tasks)
+
+    async def test_disabling_while_retry_waits_for_lock_keeps_zero_retry_count(self):
+        entity = self.entities[0]
+        await self.send(entity)
+        release = asyncio.Event()
+        owner = asyncio.create_task(self.coordinator.async_serialize(entity, release.wait))
+        try:
+            await self.drain()
+            self.clock.advance(2)
+            await self.drain()
+            self.spawn.assert_called_once()
+            self.coordinator._retries_enabled = lambda _: False
+            self.coordinator.disable_retries(entity)
+        finally:
+            release.set()
+            await owner
+        await self.drain()
+        self.clock.advance(5)
+        self.assertEqual(self.calls, [(entity, 21.5)])
+        self.assertEqual(self.observations[-1][1], "unconfirmed")
+        self.assertEqual(self.observations[-1][2]["retry_count"], 0)
+        self.assertFalse(any(status == "retrying" for _, status, _ in self.observations))
 
     async def test_echo_during_awaited_commit_confirms_without_starting_worker(self):
         entity = self.entities[0]

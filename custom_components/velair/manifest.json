@@ -4,6 +4,9 @@
   "after_dependencies": [
     "lovelace"
   ],
+  "categories": [
+    "climate"
+  ],
   "codeowners": [
     "@cgonfer"
   ],
@@ -17,5 +20,5 @@
   "issue_tracker": "https://github.com/cgonfer/velair/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.9.3-beta.19"
+  "version": "1.9.3-beta.20"
 }

@@ -321,6 +321,9 @@ class FakeHass:
     def async_create_task(self, awaitable):
         return asyncio.create_task(awaitable)
 
+    def async_create_background_task(self, awaitable, *, name):
+        return asyncio.create_task(awaitable, name=name)
+
 
 class FakeClimateManager:
     """Capture climate calls made by the scheduler."""

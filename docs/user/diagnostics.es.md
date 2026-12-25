@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](diagnostics.md) · [Español](diagnostics.es
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.16 |
-| Última sincronización | 2026-12-22 |
+| Versión de referencia | 1.9.3-beta.20 |
+| Última sincronización | 2026-12-25 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -88,7 +88,7 @@ La vista local de Diagnóstico utiliza los nombres descriptivos de los equipos d
 
 Diagnóstico no ofrece controles del programador, reintentos, reversión ni climatización. Ajustes sigue conteniendo las acciones de configuración y mantenimiento; los detalles de capacidades y estado de los equipos ahora pertenecen a Diagnóstico.
 
-Los detalles de entrega del equipo seleccionado distinguen una llamada de servicio aceptada de la comunicación de su objetivo por Home Assistant. La confirmación puede estar pendiente, confirmada, recuperada tras un reintento o sin confirmar tras alcanzar el límite de reintentos. Un fallo silencioso recuperado permanece en el historial de **Entrega al termostato** con su número de reintentos, para que puedas comprobar que Velair resolvió la discrepancia. Los informes coincidentes no añaden una entrada al historial por cada orden normal. El informe descargado conserva la misma evidencia de confirmación.
+Los detalles de entrega del equipo seleccionado distinguen entre la aceptación de una llamada de servicio y la consigna que comunica Home Assistant. La confirmación puede quedar pendiente, recibirse a tiempo o tras un reintento, o seguir sin llegar al vencer el plazo. Si desactivas los [reintentos automáticos de entrega](resilient-climate-delivery.es.md#automatic-delivery-retries), Velair sigue registrando los fallos y comprobando si el equipo comunica la consigna solicitada. Un fallo silencioso recuperado permanece en el historial de **Entrega al termostato** con su número de reintentos, para que puedas comprobar que Velair resolvió la discrepancia. Los informes coincidentes no añaden una entrada al historial por cada orden normal. El informe descargado conserva la misma evidencia de confirmación.
 
 La recuperación se ejecuta en el backend aunque Diagnóstico esté cerrado. Si varios equipos independientes cambian de bloque a la vez, solo necesita un reintento el que sigue comunicando un objetivo distinto. Abrir o actualizar esta vista nunca envía una orden al equipo. Un informe confirmado demuestra el estado comunicado por Home Assistant; no verifica de forma independiente un dispositivo que comunica valores optimistas.
 

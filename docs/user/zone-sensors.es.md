@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](zone-sensors.md) · [Español](zone-sensors.
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.16 |
-| Última sincronización | 2026-12-22 |
+| Versión de referencia | 1.9.3-beta.20 |
+| Última sincronización | 2026-12-25 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -264,7 +264,7 @@ El sensor se basa en eventos y no realiza sondeo periódico. Su estado describe 
 | --- | --- |
 | `idle` | No se ha registrado ningún resultado desde el inicio o desde que se borró la evidencia de entrega durante la ejecución. |
 | `success` | Home Assistant aceptó toda la secuencia de servicios climáticos de Velair. `retry_count` muestra si ocurrió en el intento inicial o en un reintento. |
-| `failed` | Home Assistant rechazó una llamada de servicio climático. El trabajo controlado por el programador suele continuar con recuperación limitada; una acción puntual sin recuperación puede quedar fallida sin reintentarse. |
+| `failed` | Home Assistant rechazó una llamada de climatización. Las acciones manuales puntuales y las zonas con los reintentos automáticos de entrega desactivados pueden permanecer en este estado sin que se repita el envío. |
 | `retrying` | Velair ha comenzado uno de sus reintentos limitados tras un fallo recuperable. Este estado puede ser breve. |
 | `exhausted` | Fallaron el intento inicial controlado por el programador y los dos reintentos retardados. |
 | `invalid_intent` | Durante la recuperación o el reenvío, Velair ya no pudo resolver la intención actual en un envío válido. Los errores normales de validación de servicios y configuración se rechazan antes de llegar a este estado. |
@@ -273,7 +273,7 @@ El sensor se basa en eventos y no realiza sondeo periódico. Su estado describe 
 
 La propia entidad de diagnóstico permanece disponible para que `unavailable` pueda observarse como estado. También permanece disponible durante una migración obligatoria de unidad de temperatura; la evidencia de temperatura registrada conserva la unidad capturada con ese objetivo aceptado.
 
-Actualmente Velair realiza como máximo dos reintentos retardados, aproximadamente a los 2 y 10 segundos. Estos tiempos forman parte de la recuperación, no de un contrato recomendado para automatizaciones; las automatizaciones deben reaccionar a los estados en lugar de depender de retardos exactos.
+Por defecto, Velair realiza hasta dos reintentos, tras unos 2 y 10 segundos de espera, respectivamente. Con los [reintentos automáticos de entrega](resilient-climate-delivery.es.md#automatic-delivery-retries) desactivados, cada solicitud nueva tiene un único intento y el contador de reintentos queda a cero. Las automatizaciones deben reaccionar a los estados en lugar de depender de estos plazos aproximados.
 
 <a id="delivery-diagnostic-attributes"></a>
 

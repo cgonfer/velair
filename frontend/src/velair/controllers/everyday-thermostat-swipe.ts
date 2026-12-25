@@ -30,8 +30,8 @@ export class EverydayThermostatSwipe {
     }
     const surface = event.currentTarget as HTMLElement;
     this.gesture = { pointerId, pointerType, startX: event.clientX, startY: event.clientY, surface };
-    // The mouse can only start from non-interactive content. Prevent native text selection there.
-    if (pointerType === "mouse") event.preventDefault();
+    // Prevent text selection while dragging, but keep native focus on clickable controls.
+    if (pointerType === "mouse" && !(event.target as Element).closest("button, summary")) event.preventDefault();
     // A second finger can land anywhere in the dashboard, including outside this card.
     surface.ownerDocument.addEventListener("pointerdown", this.cancelForAdditionalTouch, true);
     surface.ownerDocument.addEventListener("pointerup", this.cancelForOutsideRelease, true);

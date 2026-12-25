@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.16 |
-| Letzte Synchronisierung | 2026-12-22 |
+| Referenzversion | 1.9.3-beta.20 |
+| Letzte Synchronisierung | 2026-12-25 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -256,7 +256,7 @@ Der Sensor wird durch Ereignisse aktualisiert und fragt nichts regelmäßig ab. 
 | --- | --- |
 | `idle` | Seit dem Start oder dem Löschen der Laufzeitnachweise wurde kein Übertragungsergebnis aufgezeichnet. |
 | `success` | Home Assistant hat die vollständige Folge der Velair-Klimadienstaufrufe angenommen. `retry_count` zeigt, ob dies beim ersten Versuch oder einer Wiederholung geschah. |
-| `failed` | Home Assistant hat einen Klimadienstaufruf abgelehnt. Vom Zeitplaner verwaltete Vorgänge wechseln normalerweise zur begrenzten Wiederherstellung. Eine einmalige Aktion ohne Wiederherstellung kann ohne erneuten Versuch fehlgeschlagen bleiben. |
+| `failed` | Home Assistant hat einen Klimadienstaufruf abgelehnt. Bei einmaligen manuellen Aktionen oder in Zonen mit deaktivierten Wiederholungen kann der Fehler ohne weiteren Versuch bestehen bleiben. |
 | `retrying` | Velair hat nach einem behebbaren Fehler einen seiner begrenzten Wiederholungsversuche begonnen. Dieser Zustand kann nur kurz sichtbar sein. |
 | `exhausted` | Der erste vom Zeitplaner verwaltete Versuch und beide verzögerten Wiederholungen sind fehlgeschlagen. |
 | `invalid_intent` | Bei der Wiederherstellung oder erneuten Übertragung konnte Velair aus der aktuellen Steuerungsabsicht keinen gültigen Befehl mehr ermitteln. Normale Validierungsfehler bei Diensten und Konfigurationen werden abgewiesen, bevor dieser Zustand erreicht wird. |
@@ -265,7 +265,7 @@ Der Sensor wird durch Ereignisse aktualisiert und fragt nichts regelmäßig ab. 
 
 Die Diagnoseentität selbst bleibt verfügbar, damit `unavailable` als Zustand beobachtet werden kann. Sie bleibt auch während einer erforderlichen Migration der Temperatureinheit verfügbar. Aufgezeichnete Temperaturnachweise behalten die Einheit, die mit dem angenommenen Sollwert erfasst wurde.
 
-Velair führt derzeit höchstens zwei verzögerte Wiederholungen aus, nach ungefähr 2 und 10 Sekunden. Diese Zeiten beschreiben das Wiederherstellungsverhalten und sind keine empfohlene Schnittstelle für Automatisierungen. Automatisierungen sollten auf Zustände reagieren und sich nicht auf exakte Verzögerungen verlassen.
+Standardmäßig unternimmt Velair höchstens zwei weitere Versuche, den ersten nach etwa 2 Sekunden und den zweiten nach weiteren 10 Sekunden. Ist [Automatisches erneutes Senden](resilient-climate-delivery.de.md#automatic-delivery-retries) deaktiviert, gibt es pro neuer Anforderung nur einen Versuch und der Wiederholungszähler bleibt auf null. Die Wartezeiten beschreiben den Ablauf der Wiederherstellung. Richte Automatisierungen daher nach den Zuständen aus, ohne dich auf exakte Verzögerungen zu verlassen.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Attribute der Übertragungsdiagnose

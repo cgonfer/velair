@@ -256,7 +256,7 @@ export class VelairEverydayClimate extends LitElement {
   private syncThermostatScroll() {
     if (!this.isConnected) return;
     const navigation = this.renderRoot.querySelector<HTMLElement>('.thermostat-navigation[data-layout="scroll"]');
-    this.thermostatScroll.update(navigation, this.entityId);
+    this.thermostatScroll.update(navigation, this.entityId, !!this.thermostatChange && !this.thermostatChange.returning);
   }
 
   private syncQuickBoostHeight() {
@@ -435,6 +435,7 @@ export class VelairEverydayClimate extends LitElement {
     const scrolls = layout === "scroll";
     const showActivity = host._config.everyday_show_thermostat_activity === true;
     return html`<nav class="thermostat-navigation" data-layout=${layout} ?data-show-activity=${showActivity}
+      ?data-animate-selection=${this.thermostatTransition !== "instant"}
       aria-label=${host._t("climateCardManagedClimate")}>
       ${scrolls ? html`<button type="button" disabled class="thermostat-scroll-arrow thermostat-previous"
         aria-label=${host._t("everydayPreviousThermostat")} @click=${() => this.thermostatScroll.advance(-1)}>
@@ -449,7 +450,7 @@ export class VelairEverydayClimate extends LitElement {
         @pointercancel=${scrolls ? (event: PointerEvent) => this.thermostatScroll.finishDrag(event, true) : nothing}
         @lostpointercapture=${scrolls ? (event: PointerEvent) => this.thermostatScroll.finishDrag(event, true) : nothing}
         @click=${scrolls ? horizontalDragClickGuard : nothing}>
-        ${repeat(this.entityIds, id => id, id => {
+        <div class="thermostat-names">${repeat(this.entityIds, id => id, id => {
           const name = nameFor(id);
           const state = showActivity ? hass?.states?.[id] : undefined;
           const activity = showActivity ? this.haloDirection(state) : undefined;
@@ -460,7 +461,7 @@ export class VelairEverydayClimate extends LitElement {
             @click=${() => scrolls ? this.thermostatScroll.choose(id) : this.selectThermostat(id)}>${activity
               ? html`<span class="thermostat-activity-dot" data-thermostat-activity=${activity} aria-hidden="true"></span><span class="thermostat-tab-name">${name}</span>`
               : name}</button>`;
-        })}
+        })}</div>
       </div>
       ${scrolls ? html`<button type="button" disabled class="thermostat-scroll-arrow thermostat-next"
         aria-label=${host._t("everydayNextThermostat")} @click=${() => this.thermostatScroll.advance(1)}>
@@ -515,6 +516,7 @@ export class VelairEverydayClimate extends LitElement {
 
   private clearThermostatMotion() {
     this.thermostatMotion.stop();
+    this.thermostatScroll.stopMotion();
     this.thermostatChange = undefined;
     this.thermostatDrag = undefined;
     this.thermostatPreview = undefined;
@@ -529,14 +531,11 @@ export class VelairEverydayClimate extends LitElement {
 
   private startThermostatSwipe(event: PointerEvent) {
     const target = event.target instanceof Element ? event.target : null;
-    const surface = event.pointerType === "mouse"
-      ? target?.closest(".thermostat") && (target.closest("button.setpoint") || !target.closest(
-        ".thermostat-controls, button, a[href], input, select, textarea, label, summary, [tabindex], [contenteditable]",
-      ))
-      : target?.closest(".thermostat, .next");
     const enabled = this.entityIds.length > 1 && !this.dialog && !this.pointerDownWithOpenChoice.has(event)
       && !this.renderRoot.querySelector(".choice-picker[open]")
-      && Boolean(surface) && !target?.closest(".choice-options, .inline-help-tooltip, .quick-boost");
+      && target !== null && !target.closest(
+        ".thermostat-navigation, .quick-boost, .choice-options, .inline-help-tooltip, .overview-timeline-tap-detail",
+      );
     this.thermostatSwipe.start(event, enabled);
   }
 

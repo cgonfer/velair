@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.19 |
-| Última sincronização | 2026-12-24 |
+| Versão de referência | 1.9.3-beta.20 |
+| Última sincronização | 2026-12-25 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -184,6 +184,8 @@ As informações de preparação são separadas desse indicador de autoridade: c
 
 Em **Definições → Dispositivos de climatização e grupos**, as linhas aparecem inicialmente recolhidas. Selecione vários nomes para ver as definições em simultâneo ou utilize **Expandir todos** e **Recolher todos**. A opção **Passos da travagem Elevada** aparece quando o Room Assist está ativado nessa zona. Selecione **Reordenar** para arrastar as linhas pelas pegas ou movê-las com as setas. O Velair guarda cada movimento. Ao selecionar **Concluído**, as linhas que estavam abertas voltam a expandir-se.
 
+Se a central coloca os comandos em fila de espera, expanda a zona e desative **Novas tentativas automáticas de envio** em **Comportamento**. A opção está ativada por predefinição nas zonas controladas localmente. Os membros de um grupo de divisão partilham a mesma definição. O Velair continua a verificar a confirmação e apresenta o resultado em [Diagnóstico](diagnostics.pt-pt.md). Para saber o que acontece quando a ligação é restabelecida, consulte [Envio resiliente de comandos de climatização](resilient-climate-delivery.pt-pt.md).
+
 Quando um termóstato gerido não publica `target_temp_step`, a sua linha em **Definições** mostra **Degrau** (incremento de temperatura). O Velair usa `1` por predefinição e permite informar o incremento positivo real do aparelho. Ele memoriza o último incremento válido informado pelo Home Assistant, para que uma entidade que deixe de publicá-lo não invalide temperaturas-alvo decimais existentes. Um incremento publicado no momento sempre tem prioridade. Guardar um valor manual enquanto o atributo está ausente substitui o valor memorizado como alternativa. Se a entidade voltar a publicar um incremento, o Velair memoriza essa nova escala, embora a alternativa manual continue armazenada.
 
 Se o termóstato aceitar 68 °F, mas o Velair alterar esse valor para 68,1 °F, selecione **Comparar exemplos** em **Alinhamento do incremento de temperatura** em **Definições → Dispositivos de climatização e grupos**. **Mínimo do dispositivo** mantém o comportamento atual. **Zero** usa múltiplos do mesmo incremento. O seletor só aparece quando os resultados são diferentes. Consulte [Alinhamento do incremento de temperatura](temperature-units.pt-pt.md#temperature-step-alignment).
@@ -351,11 +353,9 @@ termóstato mais próximo do centro quando o deslocamento terminar. As setas
 permitem avançar ou recuar um termóstato de cada vez. Na disposição de várias
 linhas, selecione um termóstato premindo o respetivo nome.
 
-Em ambas as disposições, deslize o dedo para o lado sobre a temperatura, os
-controlos ou a linha do próximo evento para alternar um termóstato de cada vez.
-Um toque aciona o controlo e um gesto vertical desloca o painel. Com o rato,
-mantenha premido o botão esquerdo sobre a temperatura-alvo ou as leituras e
-arraste para o lado. O termóstato muda quando largar o botão. Quando há apenas
+Deslize o dedo para o lado ou arraste com o botão esquerdo do rato em qualquer parte do cartão, incluindo a linha temporal, os controlos, as margens e o logótipo. Largue para mudar um termóstato de cada vez. Toque ou clique num bloco da linha temporal para ver os detalhes. O gesto vertical continua a deslocar o painel. O seletor de termóstatos, o painel expandido de Reforço rápido, as janelas de contexto, os menus abertos e as caixas de diálogo mantêm os seus próprios gestos.
+
+Quando há apenas
 um termóstato, o nome fica centrado acima da temperatura-alvo por predefinição. Se o painel já mostrar o nome da divisão, desative **Mostrar nome do termóstato** em **Termostatos neste cartão** (`everyday_show_name: false`). O cartão mantém o nome personalizado e mostra sempre o seletor quando adicionar um segundo termóstato.
 
 Se o arranque demorar, o cartão mostra **A ligar ao Velair…**. Depois de carregar a programação, aguarda até oito segundos até que o primeiro termóstato do cartão informe o estado. Um termóstato desligado já conta como pronto.
@@ -376,7 +376,9 @@ Percorra pelo menos 24% da largura do corpo do cartão antes de largar para
 mudar de termóstato, ou selecione um nome para efetuar o deslizamento completo.
 Em **Deslizamento em sentidos opostos**, os dois termóstatos deslocam-se em
 direções opostas e mudam de opacidade. **Zoom suave** apresenta o termóstato
-selecionado com uma pequena variação de tamanho. **Sem animação** muda
+selecionado com uma pequena variação de tamanho.
+
+Em todas estas animações, o destaque passa para o nome da nova divisão no fim da transição. Se a lista permitir deslocamento, o nome selecionado fica centrado. Os blocos da programação e o próximo evento aparecem gradualmente, enquanto a escala de tempo permanece fixa. **Sem animação** muda
 imediatamente, tal como a preferência do dispositivo por movimento reduzido.
 Cartões guardados com **Subtil** ou **Mais visível** usam **Deslizamento por
 arrasto**. Os guardados com **Instantâneo** usam **Sem animação**.
@@ -1107,7 +1109,7 @@ O ficheiro pode conter:
 
 As exportações portáteis preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração partilhada dos grupos de divisão. As definições de zona também preservam programações opcionais de sensores do Room Assist, o nível de travagem selecionado, o número de passos da travagem Elevada por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como secções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizagem. Importações validam a configuração combinada, incluindo consumidores existentes de recursos partilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do ficheiro permanecem. Os ajustes de zona também preservam o Desligamento do equipamento e os seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis.
 
-As exportações que incluem o Regresso planeado com **Restaurar configuração anterior** usam o modelo 36 e requerem um importador compatível com esse destino. As restantes exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte da procura configurada
+As exportações que incluem uma zona com **Novas tentativas automáticas de envio** desativadas usam o modelo 37. As cópias de segurança anteriores das zonas mantêm esta opção ativada por predefinição. Nos restantes casos, as exportações que incluem o Regresso planeado com **Restaurar configuração anterior** usam o modelo 36 e requerem um importador compatível com esse destino. As restantes exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte da procura configurada
 para um fornecimento partilhado ou termóstato. Estes ficheiros requerem o Velair
 1.9.3-beta.11 ou uma versão posterior compatível. As exportações sem nenhuma destas definições usam o modelo 33, que o Velair 1.9.3-beta.9 e versões posteriores
 compatíveis podem importar. As importações antigas suportadas usam histerese

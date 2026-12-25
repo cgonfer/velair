@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](zone-sensors.md) · [Español](zone-sensors.es.m
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.16 |
-| Laatst gesynchroniseerd | 2026-12-22 |
+| Referentieversie | 1.9.3-beta.20 |
+| Laatst gesynchroniseerd | 2026-12-25 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -257,7 +257,7 @@ De sensor werkt gebeurtenisgestuurd zonder polling. De status beschrijft de laat
 | --- | --- |
 | `idle` | Sinds opstarten of wissen van runtimebewijs is geen uitkomst geregistreerd. |
 | `success` | Home Assistant accepteerde de volledige reeks klimaatservices. `retry_count` geeft eerste of herhaalpoging aan. |
-| `failed` | Home Assistant weigerde een serviceaanroep. Plannerwerk gaat normaal naar begrensd herstel; een eenmalige actie zonder herstel kan mislukt blijven. |
+| `failed` | Home Assistant heeft een serviceaanroep voor een klimaatapparaat geweigerd. Bij eenmalige handmatige acties en in zones waar automatisch opnieuw verzenden uitstaat, kan de status op `failed` blijven staan zonder nieuwe poging. |
 | `retrying` | Velair begon een begrensde herhaalpoging na een herstelbare fout. Kan kort zichtbaar zijn. |
 | `exhausted` | De eerste plannerpoging en beide uitgestelde herhaalpogingen mislukten. |
 | `invalid_intent` | Tijdens herstel kon de actuele opdracht niet meer naar een geldige overdracht worden omgezet. Normale service- en configuratiefouten worden vóór deze status geweigerd. |
@@ -266,7 +266,7 @@ De sensor werkt gebeurtenisgestuurd zonder polling. De status beschrijft de laat
 
 De diagnose-entiteit zelf blijft beschikbaar, zodat `unavailable` als status zichtbaar is. Ze blijft ook beschikbaar bij verplichte eenheidsmigratie; vastgelegde temperatuurgegevens houden de eenheid van het geaccepteerde doel.
 
-Velair probeert maximaal twee keer uitgesteld opnieuw, na ongeveer 2 en 10 seconden. Dit zijn hersteltijden, geen aanbevolen automatiseringsafspraak; reageer op statussen in plaats van exacte vertragingen.
+Standaard probeert Velair het maximaal twee keer opnieuw, eerst na ongeveer 2 seconden en dan ongeveer 10 seconden later. Staat [Automatisch opnieuw verzenden](resilient-climate-delivery.nl.md#automatic-delivery-retries) uit, dan doet Velair per nieuwe opdracht één poging en blijft het aantal herhaalpogingen nul. Deze wachttijden beschrijven het herstelproces. Laat automatiseringen op de status reageren en vertrouw niet op exacte wachttijden.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Overdrachtsdiagnose-attributen

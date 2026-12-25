@@ -178,7 +178,7 @@ def build_group_candidate(data: dict[str, Any], physical_ids: list[str], group: 
     source_zone = data["zones"][source]
     for member in group["members"]:
         if member in data["zones"]:
-            fields = [field for field in ("enabled", "schedule", "template_links", "day_layout_key", "preconditioning", "external_change_policy", "execution", "target_range_modes", "target_range_reference", "target_temp_step_override", "target_temp_step_alignment", "override", "pauses") if data["zones"][member].get(field) != source_zone.get(field)]
+            fields = [field for field in ("enabled", "schedule", "template_links", "day_layout_key", "preconditioning", "external_change_policy", "automatic_delivery_retries", "execution", "target_range_modes", "target_range_reference", "target_temp_step_override", "target_temp_step_alignment", "override", "pauses") if data["zones"][member].get(field) != source_zone.get(field)]
             if any(profile.get("zones", {}).get(member) != profile.get("zones", {}).get(source) for profile in data.get("profiles", [])):
                 fields.append("profiles")
             overrides = data.get("global_", {}).get("zone_profile_overrides", {})

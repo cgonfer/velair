@@ -474,65 +474,65 @@
       "translations": {
         "es": {
           "path": "docs/user/diagnostics.es.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/diagnostics.fr.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/diagnostics.de.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/diagnostics.it.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/diagnostics.nl.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/diagnostics.pl.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/diagnostics.pt-br.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/diagnostics.pt-pt.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/diagnostics.ru.md",
-          "sourceHash": "bc050b6520863b8e8ea53c1a8bb96b0742706fa86cba4730a1511a199d613388",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "d207f79c862eba71164a41499a2b7391dae16bb5d79d3902f97ab1284f083b72",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         }
       }
@@ -1010,65 +1010,65 @@
       "translations": {
         "es": {
           "path": "docs/user/resilient-climate-delivery.es.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/resilient-climate-delivery.fr.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/resilient-climate-delivery.de.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/resilient-climate-delivery.it.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/resilient-climate-delivery.nl.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/resilient-climate-delivery.pl.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/resilient-climate-delivery.pt-br.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/resilient-climate-delivery.pt-pt.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/resilient-climate-delivery.ru.md",
-          "sourceHash": "bb58b9054188867e5588b36ed2c932d0d55f6bedf2773714aab49c0c6f4c34ac",
-          "synchronizedAt": "2026-11-04",
-          "referenceVersion": "1.9.0-beta.10",
+          "sourceHash": "c03d1e3fd6ff1225fb27a3ed6cb76ceddfe46aad31c57c325b458041592cf263",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         }
       }
@@ -1345,65 +1345,65 @@
       "translations": {
         "es": {
           "path": "docs/user/usage.es.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/usage.fr.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/usage.de.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/usage.it.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/usage.nl.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/usage.pl.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/usage.pt-br.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/usage.pt-pt.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/usage.ru.md",
-          "sourceHash": "520fff5e1ae13c42983713ee33e3bf229839f5554c9b1a3691baa1bb8594f9cb",
-          "synchronizedAt": "2026-12-24",
-          "referenceVersion": "1.9.3-beta.19",
+          "sourceHash": "14de1fa8986718eb8c85ccd42490fbf45f4a863cac77ed148185c62e64704a3f",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         }
       }
@@ -1412,65 +1412,65 @@
       "translations": {
         "es": {
           "path": "docs/user/zone-sensors.es.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "fr": {
           "path": "docs/user/zone-sensors.fr.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "de": {
           "path": "docs/user/zone-sensors.de.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "it": {
           "path": "docs/user/zone-sensors.it.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "nl": {
           "path": "docs/user/zone-sensors.nl.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pl": {
           "path": "docs/user/zone-sensors.pl.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-br": {
           "path": "docs/user/zone-sensors.pt-br.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "pt-pt": {
           "path": "docs/user/zone-sensors.pt-pt.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         },
         "ru": {
           "path": "docs/user/zone-sensors.ru.md",
-          "sourceHash": "e1b5081f901564ef3f367d163625b4daac1948dbfc4998095295e4b0d6add646",
-          "synchronizedAt": "2026-12-22",
-          "referenceVersion": "1.9.3-beta.16",
+          "sourceHash": "1540dec8f8fff5247def2663f0702d0f9f1c6e7f4d57701c9a546f423651fb8a",
+          "synchronizedAt": "2026-12-25",
+          "referenceVersion": "1.9.3-beta.20",
           "reviewStatus": "automatic"
         }
       }

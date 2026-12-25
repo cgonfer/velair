@@ -2122,6 +2122,25 @@ export class VelairCard extends LitElement {
     }
   }
 
+  private async _saveZoneDeliveryRetries(entityId: string, enabled: boolean): Promise<void> {
+    const api = this._api();
+    if (!api || this._settingsSaving || !this._data) return;
+    this._settingsSaving = true;
+    this._error = undefined;
+    try {
+      this._applyScheduleData(await api.updateZoneDeliveryRetries({
+        entity_id: entityId,
+        automatic_delivery_retries: enabled,
+        expected_revision: this._data.configuration_revision ?? 0,
+      }));
+      this._showSuccess(this._t("automaticDeliveryRetriesSaved"));
+    } catch (error) {
+      this._error = backendErrorMessage(error, this._t("unableSaveSettings"));
+    } finally {
+      this._settingsSaving = false;
+    }
+  }
+
   private async _saveZoneTargetTempStepAlignment(entityId: string, alignment: "minimum" | "zero"): Promise<void> {
     const api = this._api();
     if (!api || this._settingsSaving || !this._data) return;

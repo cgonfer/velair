@@ -437,6 +437,13 @@ export const settingsStyles = css`
   min-width: 0;
 }
 .settings-zone-configuration .label { font-size: ${fontSize.body}; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+.settings-delivery-retries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: 25px;
+}
 .settings-zone-configuration .settings-high-braking-equivalent { text-align: end; }
 .settings-step-comparison { grid-column: 1/-1; min-width: 0; }
 .settings-step-comparison summary { cursor: pointer; color: var(--primary-color); font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; width: fit-content; }
@@ -450,6 +457,7 @@ export const settingsStyles = css`
 .settings-step-examples span:nth-child(even) { color: var(--primary-text-color); }
 
 @container zone-settings (max-width: 535px) {
+  .settings-delivery-retries { margin-inline-start: 0; }
   .settings-zone-configuration :is(.settings-external-policy, .settings-target-temp-step, .settings-reported-step,
     .settings-target-range-modes, .target-range-reference) {
     grid-template-columns: minmax(0, 1fr);

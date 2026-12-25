@@ -1267,6 +1267,15 @@ Confirm that:
   it must not expose raw error text or imply device confirmation;
 - after reloading the integration, Zone control is reconstructed while Zone
   delivery diagnostics returns to `idle` without a last accepted target;
+- in **Settings → Climates and groups → Behavior**, disable **Automatic delivery
+  retries** for one of two local zones. Confirm that a rejected command or a
+  missing target report produces one attempt there and up to three in the
+  other zone. Verify late reports still confirm the target. Reconnect a zone
+  that was offline before its first attempt and check the latest target is sent;
+- restart Home Assistant with a pending confirmation and an offline recovery.
+  Check for prompt shutdown, no late commands, and a retained switch setting.
+  Round-trip the disabled setting through portable model v37 and check that
+  earlier zone backups default to retries enabled;
 - turning Automatic scheduling off stops indefinitely and turning it on resumes
   the current schedule;
 - removing a climate through the integration options removes its generated zone

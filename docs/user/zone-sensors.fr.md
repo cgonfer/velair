@@ -8,8 +8,8 @@ Traductions: [Original en anglais](zone-sensors.md) · [Español](zone-sensors.e
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.16 |
-| Dernière synchronisation | 2026-12-22 |
+| Version de référence | 1.9.3-beta.20 |
+| Dernière synchronisation | 2026-12-25 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -255,7 +255,7 @@ Le capteur réagit aux événements sans interrogation périodique. Son état d�
 | --- | --- |
 | `idle` | Aucun résultat de transmission n’a été enregistré depuis le démarrage ou depuis l’effacement des preuves de transmission à l’exécution. |
 | `success` | Home Assistant a accepté la séquence complète de services climatiques Velair. `retry_count` indique s’il s’agissait de la tentative initiale ou d’une nouvelle tentative. |
-| `failed` | Home Assistant a rejeté un appel de service climatique. Les opérations du planificateur passent normalement à une récupération limitée ; une action ponctuelle sans mécanisme de reprise peut rester en échec sans nouvelle tentative. |
+| `failed` | Home Assistant a refusé un appel de service de climatisation. Les actions manuelles ponctuelles et les zones où les nouvelles tentatives d’envoi automatiques sont désactivées peuvent rester en échec sans nouvelle tentative. |
 | `retrying` | Velair a commencé une de ses tentatives de reprise limitées après un échec récupérable. Cet état peut être bref. |
 | `exhausted` | La tentative initiale du planificateur et les deux nouvelles tentatives différées ont échoué. |
 | `invalid_intent` | Pendant une reprise ou une nouvelle transmission, Velair n’a plus pu résoudre l’intention actuelle en transmission valide. Les erreurs normales de validation des services et configurations sont rejetées avant d’atteindre cet état. |
@@ -264,7 +264,7 @@ Le capteur réagit aux événements sans interrogation périodique. Son état d�
 
 L’entité de diagnostic elle-même reste disponible afin que `unavailable` puisse être un état observable. Elle reste aussi disponible pendant une migration requise d’unité de température ; les preuves de température enregistrées conservent l’unité capturée avec la cible acceptée.
 
-Velair effectue actuellement au plus deux nouvelles tentatives différées, après environ 2 et 10 secondes. Ces délais constituent un comportement de récupération, pas un contrat d’automatisation conseillé ; les automatisations doivent réagir aux états plutôt que dépendre des délais exacts.
+Par défaut, Velair effectue au plus deux nouvelles tentatives après des délais d’environ 2 et 10 secondes. Si les [nouvelles tentatives d’envoi automatiques](resilient-climate-delivery.fr.md#automatic-delivery-retries) sont désactivées, chaque nouvelle demande fait l’objet d’un seul envoi et le compteur de nouvelles tentatives reste à zéro. Les automatisations doivent réagir aux états sans dépendre de ces délais approximatifs.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Attributs du diagnostic de transmission

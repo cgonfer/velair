@@ -114,7 +114,7 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 36
+EXPORT_MODEL_VERSION = 37
 DEFAULT_EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
@@ -404,6 +404,7 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_apply_target_range_policy)
     websocket_api.async_register_command(hass, ws_update_zone_range_reference)
     websocket_api.async_register_command(hass, ws_update_zone_target_temp_step_alignment)
+    websocket_api.async_register_command(hass, ws_update_zone_delivery_retries)
     websocket_api.async_register_command(hass, ws_get_schedule)
     websocket_api.async_register_command(hass, ws_get_panel_navigation)
     websocket_api.async_register_command(hass, ws_update_panel_navigation)
@@ -2599,6 +2600,31 @@ async def ws_update_zone_target_temp_step_alignment(hass, connection, msg):
     connection.send_result(msg["id"], _build_schedule_response(runtime))
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/update_zone_delivery_retries",
+    vol.Required("entity_id"): cv.entity_id,
+    vol.Required("automatic_delivery_retries"): bool,
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.async_response
+async def ws_update_zone_delivery_retries(hass, connection, msg):
+    """Save automatic delivery retries for one locally controlled zone."""
+    runtime = _get_runtime(hass)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    if _reject_temperature_migration_mutation(runtime, connection, msg):
+        return
+    try:
+        await runtime["scheduler"].async_update_zone_delivery_retries(
+            msg["entity_id"], msg["automatic_delivery_retries"], msg["expected_revision"]
+        )
+    except ValueError as err:
+        _send_configuration_error(connection, msg, err)
+        return
+    connection.send_result(msg["id"], _build_schedule_response(runtime))
+
+
 ROOM_GROUP_FIELDS = {
     vol.Required("group"): dict,
     vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
@@ -2955,6 +2981,8 @@ def _build_export_payload(
         model_version = 35
     if exported_sections.get("planned_return", {}).get("destination_target") == {"kind": "previous"}:
         model_version = 36
+    if any("automatic_delivery_retries" in zone for zone in exported_sections.get("zones", {}).values()):
+        model_version = 37
     return {
         "format": EXPORT_FORMAT,
         "model_version": model_version,
@@ -3346,6 +3374,7 @@ def _export_zones(zones: dict[str, Any]) -> dict[str, Any]:
             **({"target_range_modes": list(zone["target_range_modes"])} if "target_range_modes" in zone else {}),
             **({"target_range_reference": dict(zone["target_range_reference"])} if "target_range_reference" in zone else {}),
             **({"target_temp_step_alignment": "zero"} if zone.get("target_temp_step_alignment") == "zero" else {}),
+            **({"automatic_delivery_retries": False} if zone.get("automatic_delivery_retries") is False else {}),
             "preconditioning": deepcopy(zone.get("preconditioning", {})),
             "comfort": deepcopy(zone.get("comfort", {})),
             "external_change_policy": deepcopy(
@@ -3706,6 +3735,11 @@ def _validate_portable_zone_schedules(
             if model_version < 35:
                 raise ValueError("Temperature step alignment requires portable model 35")
             validate_target_temp_step_alignment(zone["target_temp_step_alignment"])
+        if "automatic_delivery_retries" in zone:
+            if model_version < 37:
+                raise ValueError("Automatic delivery retries require portable model 37")
+            if not isinstance(zone["automatic_delivery_retries"], bool):
+                raise ValueError("automatic_delivery_retries must be a boolean")
         if "target_temp_step_override" in zone:
             try:
                 fallback_step = float(zone["target_temp_step_override"])

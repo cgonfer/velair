@@ -8,8 +8,8 @@ Traductions: [Original en anglais](diagnostics.md) · [Español](diagnostics.es.
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.16 |
-| Dernière synchronisation | 2026-12-22 |
+| Version de référence | 1.9.3-beta.20 |
+| Dernière synchronisation | 2026-12-25 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -155,7 +155,7 @@ Le diagnostic ne possède aucune commande du planificateur, de nouvelle tentativ
 de contrôle climatique. Les paramètres continuent de contenir les actions de configuration et de
 maintenance ; les détails des capacités et de l’état des appareils appartiennent désormais au diagnostic.
 
-Les détails de transmission de l’équipement sélectionné distinguent un appel de service accepté de la consigne signalée par Home Assistant. La confirmation peut être en attente, obtenue, rétablie après une nouvelle tentative ou absente après la limite de tentatives. Un échec silencieux corrigé reste dans l’historique **Envoi au thermostat**, avec son nombre de tentatives, pour montrer que Velair a résolu l’écart. Les signalements conformes n’ajoutent pas une entrée d’historique pour chaque commande normale. Le rapport téléchargé conserve les mêmes preuves de confirmation.
+Les détails d’envoi de l’équipement sélectionné distinguent l’acceptation d’un appel de service de la consigne signalée par Home Assistant. La confirmation peut être en attente, obtenue, rétablie après une nouvelle tentative ou toujours absente à l’expiration du délai. Si vous désactivez les [nouvelles tentatives d’envoi automatiques](resilient-climate-delivery.fr.md#automatic-delivery-retries), Velair continue à enregistrer les échecs et à vérifier si la consigne signalée correspond à la demande. Un échec silencieux corrigé reste dans l’historique **Envoi au thermostat**, avec son nombre de tentatives, pour montrer que Velair a résolu l’écart. Les signalements conformes n’ajoutent pas une entrée d’historique pour chaque commande normale. Le rapport téléchargé conserve les mêmes preuves de confirmation.
 
 Le rétablissement s’exécute dans le backend même lorsque Diagnostic est fermé. Si plusieurs équipements indépendants changent de bloc ensemble, seul un équipement qui continue à signaler une consigne différente nécessite une nouvelle tentative. Ouvrir ou actualiser cette vue n’envoie jamais de commande climatique. Un signalement confirmé atteste de l’état dans Home Assistant ; il ne vérifie pas de manière indépendante un appareil qui signale des valeurs optimistes.
 

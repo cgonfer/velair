@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](zone-sensors.md) · [Español](zo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.16 |
-| Ostatnia synchronizacja | 2026-12-22 |
+| Wersja odniesienia | 1.9.3-beta.20 |
+| Ostatnia synchronizacja | 2026-12-25 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -255,7 +255,7 @@ Czujnik aktualizuje się w reakcji na zdarzenia, bez okresowego odpytywania. Jeg
 | --- | --- |
 | `idle` | Nie zarejestrowano wyniku od uruchomienia integracji lub od wyczyszczenia bieżących danych o przekazywaniu poleceń. |
 | `success` | Home Assistant przyjął pełną sekwencję wywołań klimatycznych Velair. `retry_count` wskazuje, czy nastąpiło to przy pierwszej próbie, czy po ponowieniu. |
-| `failed` | Home Assistant odrzucił wywołanie usługi klimatycznej. Zadania harmonogramu zwykle przechodzą do odzyskiwania z ograniczoną liczbą prób; jednorazowe działanie bez tego mechanizmu może pozostać w stanie błędu bez ponawiania. |
+| `failed` | Home Assistant odrzucił wywołanie usługi klimatycznej. W przypadku jednorazowych poleceń ręcznych i stref z wyłączonym automatycznym ponawianiem poleceń stan błędu może się utrzymać bez kolejnych prób. |
 | `retrying` | Velair rozpoczął jedną z ograniczonej liczby ponownych prób po błędzie, po którym można wznowić działanie. Stan może być krótkotrwały. |
 | `exhausted` | Pierwsza próba zadania harmonogramu i obie opóźnione próby zakończyły się błędem. |
 | `invalid_intent` | Podczas odzyskiwania lub ponownego przekazywania poleceń Velair nie mógł już przełożyć bieżących ustawień docelowych na prawidłowe wywołanie. Zwykłe błędy walidacji usług i konfiguracji są odrzucane przed osiągnięciem tego stanu. |
@@ -264,7 +264,7 @@ Czujnik aktualizuje się w reakcji na zdarzenia, bez okresowego odpytywania. Jeg
 
 Sama encja diagnostyczna pozostaje dostępna, aby stan `unavailable` można było obserwować. Pozostaje dostępna również wtedy, gdy wymagana jest migracja jednostek temperatury; zapisane dane temperatury zachowują jednostkę z chwili przyjęcia celu.
 
-Velair wykonuje obecnie najwyżej dwie opóźnione próby, po około 2 i 10 sekundach. Te czasy opisują odzyskiwanie po błędzie, a nie zalecany kontrakt dla automatyzacji. Automatyzacje powinny reagować na stany, nie polegać na dokładnych opóźnieniach.
+Domyślnie Velair ponawia próbę najwyżej dwa razy, po około 2 sekundach i po kolejnych 10 sekundach. Gdy wyłączysz [automatyczne ponawianie poleceń](resilient-climate-delivery.pl.md#automatic-delivery-retries), dla każdego nowego żądania Velair podejmuje jedną próbę, a licznik ponowień wynosi zero. Podane czasy opisują przebieg ponawiania. W automatyzacjach reaguj na zmiany stanu, zamiast polegać na dokładnych opóźnieniach.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Atrybuty diagnostyki przekazywania

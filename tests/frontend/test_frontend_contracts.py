@@ -255,6 +255,7 @@ def _loaded_velair_integration(frontend_module):
         "homeassistant.const",
         ATTR_ENTITY_ID="entity_id",
         EVENT_CORE_CONFIG_UPDATE="core_config_updated",
+        EVENT_HOMEASSISTANT_STOP="homeassistant_stop",
         UnitOfTemperature=SimpleNamespace(CELSIUS="°C", FAHRENHEIT="°F"),
     )
     install_module(

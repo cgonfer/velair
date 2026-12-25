@@ -156,7 +156,7 @@ describe("portable preconditioning learning", () => {
     };
     const roundTrip = JSON.parse(JSON.stringify(current)) as VelairPortablePayload;
 
-    expect(PORTABLE_MODEL_VERSION).toBe(36);
+    expect(PORTABLE_MODEL_VERSION).toBe(37);
     expect(validatePortablePayload(roundTrip)).toEqual({ ok: true, sections: ["zones"] });
     expect(roundTrip.sections.zones).toEqual(current.sections.zones);
     expect(validatePortablePayload({ ...roundTrip, model_version: 13 })).toEqual({ ok: true, sections: ["zones"] });
@@ -193,6 +193,13 @@ describe("portable preconditioning learning", () => {
       } },
     } };
     expect(validatePortablePayload(withZeroAlignment)).toEqual({ ok: true, sections: ["zones"] });
+    const withoutRetries = { ...roundTrip, model_version: 37, sections: {
+      zones: { "climate.office": {
+        ...roundTrip.sections.zones?.["climate.office"],
+        automatic_delivery_retries: false,
+      } },
+    } };
+    expect(validatePortablePayload(withoutRetries)).toEqual({ ok: true, sections: ["zones"] });
     expect(validatePortablePayload({ ...roundTrip, model_version: PORTABLE_MODEL_VERSION + 1 })).toEqual({
       ok: false,
       errorKey: "invalidImportFile",

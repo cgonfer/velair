@@ -632,6 +632,7 @@ export function renderSettingsZoneOrderRow(
         <section>
           <h3><ha-icon icon="mdi:tune-variant" aria-hidden="true"></ha-icon>${host._t("zoneBehavior")}</h3>
           ${renderSettingsExternalChangePolicy(host, entityId, disabled)}
+          ${renderSettingsDeliveryRetries(host, entityId, disabled)}
         </section>
         <section>
           <h3><ha-icon icon="mdi:thermometer" aria-hidden="true"></ha-icon>${host._t("overviewZoneTemperature")}</h3>
@@ -645,6 +646,27 @@ export function renderSettingsZoneOrderRow(
         </section>` : nothing}
         ${review ?? nothing}` : nothing}
     </div>
+  </div>`;
+}
+
+function renderSettingsDeliveryRetries(host: SettingsViewHost, entityId: string, disabled: boolean) {
+  const zone = host._data?.zones[entityId];
+  if (!zone || zone.execution?.type === "external") return nothing;
+  const enabled = zone.automatic_delivery_retries ?? true;
+  const key = `delivery-retries-${entityId.replace(/[^a-z0-9_-]/gi, "-")}`;
+  const label = host._t("automaticDeliveryRetries");
+  return html`<div class="settings-delivery-retries">
+    <div class="settings-policy-heading">
+      <span class="label" id=${key}>${label}</span>
+      ${renderInlineHelp(`${key}-help`, label, host._t("automaticDeliveryRetriesHelp"))}
+    </div>
+    <ha-switch aria-labelledby=${key} .checked=${enabled} ?disabled=${disabled}
+      @change=${(event: Event) => {
+        const control = event.currentTarget as HTMLInputElement;
+        const next = control.checked;
+        control.checked = enabled;
+        if (!disabled && next !== enabled) void host._saveZoneDeliveryRetries(entityId, next);
+      }}></ha-switch>
   </div>`;
 }
 

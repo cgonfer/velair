@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](resilient-climate-delivery.md) · [Español](res
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.10 |
-| Laatst gesynchroniseerd | 2026-11-04 |
+| Referentieversie | 1.9.3-beta.20 |
+| Laatst gesynchroniseerd | 2026-12-25 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -24,13 +24,24 @@ Als een entiteit `unknown` of `unavailable` wordt, wacht Velair totdat Home Assi
 
 Stel bijvoorbeeld dat een afwezigheidsprofiel 17 °C vroeg terwijl een thermostaat offline was. Als je de thuismodus kiest voordat de verbinding wordt hersteld, bepaalt en verstuurt Velair de actuele doeltemperatuur van die modus, niet de achterhaalde opdracht voor 17 °C. Dezelfde regel geldt voor modi, tijdelijke aanpassingen, pauzes, Room Assist en vervroegde adaptieve voorconditionering.
 
-Wanneer Home Assistant een klimaataanroep weigert, of deze accepteert maar het klimaatapparaat een andere doelwaarde blijft melden, doet Velair binnen die overdrachtsepisode hooguit twee aanvullende pogingen. De eerste wacht ongeveer 2 seconden en de tweede ongeveer 10 verdere seconden. Na de laatste geaccepteerde poging wacht Velair 5 seconden op de doelwaardemelding. Een overeenkomende melding kan de bevestiging eerder afronden; apparaten die de gevraagde waarde melden hebben geen herhaalpoging nodig.
+<a id="automatic-delivery-retries"></a>
+## Automatisch opnieuw verzenden
+
+Klap onder **Instellingen → Klimaatapparaten en groepen** een lokaal aangestuurde zone uit. Onder **Gedrag** staat **Automatisch opnieuw verzenden** standaard aan. Voor alle leden van een kamergroep geldt dezelfde instelling.
+
+Zet deze optie uit als je hub opdrachten al in een wachtrij plaatst. Velair doet dan één poging per nieuwe opdracht, ook als Home Assistant de aanroep weigert. Als Home Assistant de opdracht accepteert, wacht Velair maximaal 5 seconden op bevestiging. Ook een latere melding met de juiste waarde telt als bevestiging. Als je de optie uitzet, vervallen geplande herhaalpogingen. Een lopende aanroep kan worden afgerond. Bij het opslaan van de instelling verstuurt Velair geen klimaatopdracht.
+
+Was de zone vóór de eerste poging offline, dan verstuurt Velair de actuele opdracht zodra de verbinding is hersteld. Is er al een poging gedaan en staat automatisch opnieuw verzenden uit, dan verstuurt Velair die opdracht bij het herstellen van de verbinding niet nogmaals. Bij een groep die opdrachten naar alle leden stuurt, doet Velair de poging zodra minstens één lid beschikbaar is. Als automatisch opnieuw verzenden uitstaat, ontvangen leden die op dat moment nog offline zijn die opdracht ook later niet meer.
+
+Als automatisch opnieuw verzenden aanstaat en Home Assistant een aanroep weigert of het klimaatapparaat een andere doelwaarde blijft melden, probeert Velair het voor die opdracht nog maximaal twee keer. De eerste herhaalpoging volgt na ongeveer 2 seconden en de tweede ongeveer 10 seconden later. Na de laatste geaccepteerde poging wacht Velair 5 seconden op een melding van de doelwaarde. Zodra het apparaat de gevraagde waarde meldt, is deze bevestigd en zijn er geen herhaalpogingen meer nodig.
 
 Herstel is onafhankelijk voor elke beheerde zone. Als meerdere afzonderlijke klimaatapparaten tegelijk van blok veranderen, wordt alleen het apparaat waarvan de doelwaarde blijft afwijken opnieuw aangestuurd. De andere apparaten worden niet vertraagd en ontvangen hun opdrachten niet opnieuw. Deze controles gebruiken de gemelde statussen van Home Assistant en bestaande listeners voor statuswijzigingen, zonder periodieke uitlezing van het apparaat.
 
 Voor elke herhaalpoging controleert Velair de huidige opdracht opnieuw, inclusief een nieuw blok, een tijdelijke aanpassing of pauze. Een nieuwere opdracht, het stoppen van Velair of het ontladen van de integratie annuleert verouderd lopend werk voor dat apparaat. Diagnostiek toont of de bevestiging in afwachting is, ontvangen is, na een herhaalpoging is hersteld of nog ontbreekt. Een herstelde stille fout blijft ook in de begrensde overdrachtsgeschiedenis staan.
 
-Een werkelijke overgang van niet-beschikbaar naar beschikbaar behoudt het verbindingsherstel. Als bevestiging of herstel al in afwachting is, blijven de oorspronkelijke deadline en het beschikbare aantal herhaalpogingen behouden; een overeenkomende melding kan de bevestiging afronden zonder een nieuwe opdracht. Anders begint bij het herstellen van de verbinding een nieuwe overdrachtsepisode voor de huidige doelwaarde. Gewone temperatuur-, luchtvochtigheids- of doelwaardemeldingen starten een opgebruikt aantal herhaalpogingen niet opnieuw. Een late melding die overeenkomt met de gevraagde doelwaarde heft het verschil op zonder een nieuwe opdracht te sturen.
+Als automatisch opnieuw verzenden aanstaat, blijven bij het herstellen van de verbinding de lopende bevestigingstermijn en de resterende herhaalpogingen behouden. Als er geen bevestiging of herhaalpoging meer openstaat, begint Velair opnieuw met het verzenden van de actuele doelwaarde. Gewone statusmeldingen zetten de teller voor herhaalpogingen nooit terug op nul. Een latere melding met de gevraagde waarde heft de afwijking op zonder dat Velair een nieuwe opdracht verstuurt.
+
+Als Home Assistant stopt of opnieuw opstart, annuleert Velair openstaande hersteltaken en bevestigingstimers zonder te wachten op apparaten die offline zijn.
 
 Handmatige temperatuuracties worden eenmalig uitgevoerd. Velair past een oude handmatige doeltemperatuur niet alsnog toe nadat het apparaat opnieuw verbinding heeft gemaakt.
 

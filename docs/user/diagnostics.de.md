@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.16 |
-| Letzte Synchronisierung | 2026-12-22 |
+| Referenzversion | 1.9.3-beta.20 |
+| Letzte Synchronisierung | 2026-12-25 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -77,9 +77,9 @@ Die lokale Diagnoseansicht verwendet beim Filtern die Anzeigenamen der Klimager�
 
 Die Diagnose bietet keine Bedienelemente für Zeitplaner, Wiederholungen, Rücknahmen oder Klimageräte. Konfiguration und Wartungsaktionen bleiben in den Einstellungen; Gerätefähigkeiten und Zustandsdetails gehören nun zur Diagnose.
 
-Die Übertragungsdetails des gewählten Klimageräts unterscheiden einen angenommenen Dienstaufruf davon, dass Home Assistant dessen Zielwert meldet. Die Bestätigung kann ausstehen, vorliegen, nach einer Wiederholung wiederhergestellt oder nach Erreichen der Wiederholungsgrenze unbestätigt sein. Ein behobener stiller Fehler bleibt mit seiner Wiederholungsanzahl im Verlauf **Übertragung an das Klimagerät** erhalten, damit du erkennen kannst, dass Velair die Abweichung behoben hat. Übereinstimmende Meldungen erzeugen nicht für jeden normalen Befehl einen Verlaufseintrag. Der heruntergeladene Bericht enthält dieselben Bestätigungsnachweise.
+Die Übertragungsdetails des gewählten Klimageräts unterscheiden einen angenommenen Dienstaufruf davon, dass Home Assistant dessen Zielwert meldet. Die Bestätigung kann noch ausstehen, direkt oder nach einem erneuten Versuch eintreffen oder bis zum Ablauf der Bestätigungsfrist ausbleiben. Auch wenn du [Automatisches erneutes Senden](resilient-climate-delivery.de.md#automatic-delivery-retries) deaktivierst, erfasst Velair Fehler und prüft, ob die gemeldeten Werte mit der Anforderung übereinstimmen. Ein behobener stiller Fehler bleibt mit seiner Wiederholungsanzahl im Verlauf **Übertragung an das Klimagerät** erhalten, damit du erkennen kannst, dass Velair die Abweichung behoben hat. Übereinstimmende Meldungen erzeugen nicht für jeden normalen Befehl einen Verlaufseintrag. Der heruntergeladene Bericht enthält dieselben Bestätigungsnachweise.
 
-Die Wiederherstellung läuft im Backend auch bei geschlossener Diagnose. Wechseln mehrere unabhängige Klimageräte gleichzeitig den Block, benötigt nur ein Gerät, das weiterhin einen abweichenden Zielwert meldet, eine Wiederholung. Das Öffnen oder Aktualisieren dieser Ansicht sendet niemals einen Klimabefehl. Eine bestätigte Meldung belegt den Zustand in Home Assistant; sie überprüft ein Gerät mit optimistisch gemeldeten Werten nicht unabhängig.
+Die Wiederherstellung läuft im Backend auch bei geschlossener Diagnose. Wechseln mehrere unabhängige Klimageräte gleichzeitig den Block, sendet Velair den Befehl nur dann erneut, wenn das jeweilige Gerät weiterhin einen abweichenden Zielwert meldet und Wiederholungen aktiviert sind. Das Öffnen oder Aktualisieren dieser Ansicht sendet niemals einen Klimabefehl. Eine bestätigte Meldung belegt den Zustand in Home Assistant; sie überprüft ein Gerät mit optimistisch gemeldeten Werten nicht unabhängig.
 
 Jedes verwaltete Klimagerät meldet außerdem ausschließlich zur Laufzeit verfügbare Informationen zur Stabilisierung von Befehlen. Während sich ein neuer Velair-Befehl stabilisiert, führt die Diagnose die betroffenen Steuerungsfelder in ihrer Momentaufnahme auf. Hat sich das Klimagerät bis zum begrenzten Ablaufzeitpunkt nicht angeglichen, kennzeichnet die nächste aktuelle Momentaufnahme das Gerät mit der Warnung `command_settling_mismatch`. Klappe diese Warnung im Diagnosepanel des gewählten Klimageräts auf, um den erwarteten Wert jedes betroffenen Feldes mit dem vom Thermostat gemeldeten Wert zu vergleichen. Temperaturen enthalten die Geräteeinheit, HVAC-Modi verwenden ihre üblichen Bezeichnungen und fehlende Werte werden ausdrücklich gekennzeichnet. Verwendet wird der aufgezeichnete Vergleich, nicht der aktuelle Zeitplan oder ein neuer Messwert. Der heruntergeladene Bericht enthält weiterhin den Block `command_settling`. Das sind Informationen zur Fehlerbehebung: Die Diagnose wiederholt keinen Befehl, verändert kein Klimagerät und erstellt keine manuelle Anpassung. Ein neuerer Befehl für dieses Feld oder ein Neustart löscht diese Informationen.
 

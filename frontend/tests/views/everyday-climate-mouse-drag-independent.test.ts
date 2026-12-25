@@ -160,17 +160,24 @@ describe("Everyday climate mouse drag acceptance", () => {
     selected(view, hall);
   });
 
-  it("leaves buttons, control labels, menus, selector, and timeline in charge of their own interactions", async () => {
+  it("allows dragging from closed controls without activating them and preserves menu and selector interactions", async () => {
     const { view, settle, callService, send } = await mount();
     const selectors = [
       increase, decrease, `${modeMenu} summary span`, `${commandMenu} summary ha-icon`,
-      `nav button[data-thermostat="${hall.id}"]`, ".timeline .overview-timeline-axis",
     ];
     for (const selector of selectors) {
       drag(find(view, selector), left);
+      expect(pointer(find(view, selector), "click", left)).toBe(false);
+      await settle();
+      selected(view, hall);
+      expect(view.querySelector("details[open]")).toBeNull();
+      drag(find(view, target), right);
       await settle();
       selected(view, livingRoom);
     }
+    drag(find(view, `nav button[data-thermostat="${hall.id}"]`), left);
+    await settle();
+    selected(view, livingRoom);
     expect(callService).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
 

@@ -330,6 +330,12 @@ names to see their settings together, or use **Expand all** and
 zone. Select **Reorder** to drag rows by their handles or move them with the
 arrows. Velair saves each move. **Done** reopens the rows you had expanded.
 
+If your hub queues commands, expand the zone and turn off **Automatic delivery
+retries** under **Behavior**. The switch is on by default for locally controlled
+zones. A room group shares one setting. Velair still checks for confirmation
+and shows the result in [Diagnostics](diagnostics.md). See
+[Resilient Climate Delivery](resilient-climate-delivery.md) for reconnection behavior.
+
 When a managed climate does not publish `target_temp_step`, its row in
 **Settings** shows **Temperature step**. Velair uses `1` by default and lets the
 user provide the device's actual positive step. Velair remembers the last valid
@@ -680,12 +686,15 @@ thermostat list defaults to one scrollable row.
 When the names overflow, the active thermostat sits in the center of the card.
 Swipe or drag to select the thermostat nearest the center when scrolling ends,
 or use the arrows to move one thermostat at a time. In the wrapped layout,
-select a thermostat by pressing its name in the list. In either layout, swipe
-sideways across the temperature, controls, or next-event row on a touchscreen
-to switch one thermostat at a time. A tap still activates its control, and a
-vertical swipe scrolls the dashboard. With a mouse, hold the left button over
-the target temperature or readings and drag sideways. The thermostat changes
-when you release the button. With one thermostat, its name appears centered
+select a thermostat by pressing its name in the list.
+
+Swipe sideways or drag with the left mouse button anywhere on the card,
+including the timeline, controls, margins and logo. Release to switch one
+thermostat at a time. Tap or click a timeline block to see its details.
+Vertical swipes still scroll the dashboard. The thermostat selector, expanded
+Quick Boost panel, pop-ups, open menus and dialogs keep their own gestures.
+
+With one thermostat, its name appears centered
 above the target by default. If your dashboard already shows the room name,
 turn off **Show climate name** under **Thermostats in this card**
 (`everyday_show_name: false`). The card keeps your custom name and always
@@ -712,7 +721,11 @@ With two or more thermostats, use **Transition between thermostats** next to
 thermostat follows your swipe or drag. Move at least 24% of the card body width
 before releasing to switch, or select a name for a full slide. **Cross-slide**
 fades the two thermostats as they move in opposite directions, **Gentle scale**
-brings the selected thermostat into view with a small change in scale, and
+brings the selected thermostat into view with a small change in scale.
+
+With any of these animations, the name highlight moves to the new room
+when you finish switching. A scrollable list centers the selected name.
+The schedule blocks and next event fade in while the time scale stays in place.
 **No animation** switches immediately. Velair also switches immediately when
 your device is set to reduce motion. Cards saved with **Subtle** or **More
 visible** use **Continuous drag**. Cards saved with **Instant** use **No animation**.
@@ -2183,7 +2196,9 @@ even when starting from a learning export. Imports validate the combined configu
 consumers of replaced shared resources. Presets merge by stable key: matching keys
 are replaced, while local presets absent from the file remain.
 
-Exports that include Planned Return with **Restore previous setup** use
+Exports that include a zone with **Automatic delivery retries** turned off use
+model 37. Older zone backups default to retries on.
+Otherwise, exports that include Planned Return with **Restore previous setup** use
 model 36 and require an importer that supports this destination. Other
 exports that include a zone with **Zero** alignment use model 35 and require
 an importer that supports temperature step alignment. Older zone backups

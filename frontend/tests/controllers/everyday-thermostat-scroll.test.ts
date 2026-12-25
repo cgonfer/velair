@@ -7,11 +7,11 @@ function fixture(direction: 1 | -1 = 1) {
   const nav = document.createElement("nav");
   nav.innerHTML = `
     <button class="thermostat-previous"></button>
-    <div class="thermostat-tabs">
+    <div class="thermostat-tabs"><div class="thermostat-names">
       <button data-thermostat="first">First</button>
       <button data-thermostat="second">Second</button>
       <button data-thermostat="third">Third</button>
-    </div>
+    </div></div>
     <button class="thermostat-next"></button>`;
   const rail = nav.querySelector<HTMLElement>(".thermostat-tabs")!;
   const previous = nav.querySelector<HTMLButtonElement>(".thermostat-previous")!;
@@ -44,12 +44,37 @@ describe("Everyday scrollable thermostat selector", () => {
     expect(previous.disabled).toBe(false);
     expect(next.disabled).toBe(false);
     controller.advance(1);
-    expect(scrollBy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 72 * direction }));
-    expect(didSelect).not.toHaveBeenCalled();
+    expect(didSelect).toHaveBeenCalledExactlyOnceWith("third");
+    controller.update(nav, "third");
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: 72 * direction, behavior: "instant" });
     controller.settle();
     expect(didSelect).toHaveBeenCalledExactlyOnceWith("third");
     expect(next.disabled).toBe(true);
     controller.disconnect();
+  });
+
+  it.each([1, -1] as const)("moves just the name row on committed changes and ignores its scroll events in direction %s", direction => {
+    const { nav, rail, controller, didSelect, scrollBy } = fixture(direction);
+    const names = rail.querySelector<HTMLElement>(".thermostat-names")!;
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel }));
+    Object.defineProperty(names, "animate", { value: animate });
+    controller.update(nav, "second");
+    expect(animate).not.toHaveBeenCalled();
+    controller.update(nav, "third", true);
+    expect(animate).toHaveBeenCalledWith(
+      [{ transform: `translateX(${72 * direction}px)` }, { transform: "translateX(0px)" }],
+      { duration: 180, easing: "cubic-bezier(.2,.7,.25,1)" },
+    );
+    controller.update(nav, "third");
+    controller.settle();
+    expect(didSelect).not.toHaveBeenCalled();
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(scrollBy).toHaveBeenCalledTimes(2);
+    controller.update(nav, "second", true);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    controller.disconnect();
+    expect(cancel).toHaveBeenCalledTimes(2);
   });
 
   it("snaps to the closest thermostat and publishes its selection only when centered", () => {
@@ -66,6 +91,7 @@ describe("Everyday scrollable thermostat selector", () => {
     expect(didSelect).not.toHaveBeenCalled();
     controller.settle();
     expect(didSelect).toHaveBeenCalledExactlyOnceWith("second");
+    controller.update(nav, "second");
     expect(previous.disabled).toBe(false);
     controller.disconnect();
   });

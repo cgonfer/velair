@@ -669,7 +669,7 @@ its absence when using an older backend.
     "portable_model": 36,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.19"
+    "integration": "1.9.3-beta.20"
   }
 }
 ```
@@ -1313,6 +1313,24 @@ does not modify schedule rules. A later valid entity report is remembered and
 takes priority again. The result is the full schedule response. Errors are `not_loaded`,
 `temperature_migration_required`, `operation_in_progress`, or
 `invalid_target_temp_step`.
+
+### Set automatic delivery retries
+
+```ts
+await hass.connection.sendMessagePromise({
+  type: "velair/update_zone_delivery_retries",
+  entity_id: "climate.living_room",
+  automatic_delivery_retries: false,
+  expected_revision: schedule.configuration_revision,
+});
+```
+
+The managed local zone or room group accepts a boolean. An absent field means
+`true` (up to two retries). With `false`, the first attempt remains eligible
+while offline and accepted targets still use reported-state confirmation.
+The operation checks the configuration revision and returns the full schedule
+without reapplying the target. Exports containing a zone with retries disabled
+use portable model 37. Earlier models cannot include this field.
 
 ### Set temperature step alignment
 
@@ -2376,10 +2394,10 @@ remain importable. A direct Profile target selects the Profiles dependency; a
 Mode target selects both Modes and Profiles. Partial imports are rejected if they
 would orphan a retained endpoint. Episodes and timers are not portable.
 Exports including `planned_return` with `destination_target: { kind: "previous" }`
-use model 36. Imports declaring an earlier model with this target are rejected.
+require at least model 36. Imports declaring an earlier model with this target are rejected.
 The export contains the choice only, never the episode's `previous_selection`.
-Excluding that section or using another destination preserves the existing
-model 33, 34 or 35 selection rules.
+If any exported zone disables automatic delivery retries, the export uses
+model 37 regardless of the destination.
 
 ### Per-Room Preparation Diagnostics
 
@@ -2487,8 +2505,9 @@ thermostat overrides. Its values are `hysteresis` and `thermostat_activity`. A
 supply with no selection defaults to `hysteresis`. A thermostat with no selection
 inherits its supply's source. Numeric hysteresis overrides still apply when that
 thermostat uses `hysteresis` and are preserved while it uses activity. Exports
-without these fields use model 33 unless a zone uses zero alignment (model 35)
-or the export includes the previous setup destination (model 36).
+without these fields use model 33 unless a zone uses zero alignment (model 35),
+the export includes the previous setup destination (model 36), or a zone has
+automatic delivery retries disabled (model 37).
 
 With `thermostat_activity`, the controller uses the physical climate's
 `hvac_action` for the compatible supply direction. Room groups evaluate their

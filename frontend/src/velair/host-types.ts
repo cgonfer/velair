@@ -317,6 +317,7 @@ export type VelairViewHost = {
   _saveSelectedTemplateFromLibrary(template: ScheduleTemplate): Promise<void>;
   _saveSettings(settings: Partial<PanelSettings>): Promise<void>;
   _saveExternalChangePolicy(entityId: string, policy: ExternalChangePolicy): Promise<void>;
+  _saveZoneDeliveryRetries(entityId: string, enabled: boolean): Promise<void>;
   _saveZoneTargetTempStepAlignment(entityId: string, alignment: "minimum" | "zero"): Promise<void>;
   _saveZoneTargetTempStep(entityId: string, targetTempStep: number): Promise<void>;
   _setZoneExecution(entityId: string, provider?: string): Promise<boolean>;

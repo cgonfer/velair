@@ -80,6 +80,10 @@ class PreparedConfiguration:
             configuration_revision=revision,
         )
 
+    def publish_revision(self, revision: int) -> None:
+        """Advance the revision when the saved setting leaves schedules unchanged."""
+        self._resources["configuration_revision"] = revision
+
     def snapshot(self):
         """Return a defensive copy without consulting storage or HA."""
         if self._resources is None:

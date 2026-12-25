@@ -427,6 +427,7 @@ class VelairScheduler:
         self._climate_delivery._state_provider = self.climate_state
         self._climate_delivery._entity_provider = self.physical_members
         self._climate_delivery._target_valid = lambda entity: entity in self._data["zones"]
+        self._climate_delivery._retries_enabled = self._automatic_delivery_retries
         self._climate_delivery._receipt_matcher = getattr(climate_manager, "compare_receipt", lambda _receipt: {"matches": True})
         self._climate_delivery._receipt_confirmed = getattr(climate_manager, "clear_confirmed_mismatches", lambda _receipt: None)
         self._external_execution = external_execution
@@ -551,6 +552,11 @@ class VelairScheduler:
             self, _local_schedule_occurrences, _parse_start_time, self._projection_event)
         self._comfort_projection = ComfortProjection(self, _comfort_state_freshness)
         self._prepare_runtime_projection(configuration=True, hydrate_completed=True)
+
+    def _automatic_delivery_retries(self, entity_id: str) -> bool:
+        """Only committed zone settings may change a pending delivery."""
+        committed = self._schedule_projection.configuration_data or self._data
+        return committed["zones"].get(entity_id, {}).get("automatic_delivery_retries", True)
 
     @contextmanager
     def _projection_save_scope(self, entities=None):
@@ -5164,6 +5170,46 @@ class VelairScheduler:
         from .target_policy_review import build_policy_review
         return build_policy_review(self, entity_id, target_range_modes, expected_revision, corrections)[1]
 
+    async def async_update_zone_delivery_retries(
+        self, entity_id: str, enabled: bool, expected_revision: int,
+    ) -> None:
+        """Change retry policy without reapplying or superseding the current target."""
+        if not isinstance(enabled, bool):
+            raise ValueError("automatic_delivery_retries must be a boolean")
+        requested_entity_id = entity_id
+        entity_id = self.owner_for_entity(entity_id)
+        self.ensure_managed_entity(entity_id)
+        async with self._profile_mutation_lock, self._zone_override_lock(entity_id):
+            self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
+            self._ensure_local_execution(entity_id)
+            revision = self._data.get("configuration_revision", 0)
+            if type(expected_revision) is not int or expected_revision != revision:
+                raise ConfigurationResourceError("revision_conflict", "Configuration changed; reload before saving")
+            zone = self._data["zones"][entity_id]
+            previous = zone.get("automatic_delivery_retries", _MISSING)
+            if zone.get("automatic_delivery_retries", True) == enabled:
+                return
+            if enabled:
+                zone.pop("automatic_delivery_retries", None)
+            else:
+                zone["automatic_delivery_retries"] = False
+            self._data["configuration_revision"] = revision + 1
+            try:
+                with self._projection_save_scope(entities=[]):
+                    await self._async_save_data()
+            except (asyncio.CancelledError, Exception):
+                if previous is _MISSING:
+                    zone.pop("automatic_delivery_retries", None)
+                else:
+                    zone["automatic_delivery_retries"] = previous
+                self._data["configuration_revision"] = revision
+                raise
+            self._schedule_projection.publish_delivery_retries(entity_id, enabled, revision + 1)
+            self._configuration_resources.publish_revision(revision + 1)
+            if not enabled:
+                self._climate_delivery.disable_retries(entity_id)
+            self._async_write_state()
+
     async def async_update_zone_target_temp_step_alignment(
         self, entity_id: str, target_temp_step_alignment: str, expected_revision: int,
     ) -> None:
@@ -6416,7 +6462,7 @@ class VelairScheduler:
                     raise
                 _LOGGER.warning(
                     "Room Assist restore failed for %s after preconditioning "
-                    "settings were saved; current climate intent will retry",
+                    "settings were saved",
                     entity_id,
                     exc_info=True,
                 )
@@ -7809,9 +7855,11 @@ class VelairScheduler:
                             )
                         else:
                             applied = True
-                        if not applied and self._climate_delivery.is_deferred(entity_id):
-                            if track_operation:
+                        if track_operation and not applied and self._climate_delivery.is_deferred(entity_id):
+                            if self._climate_delivery.can_redeliver(entity_id):
                                 self._mark_operation_entity_deferred(entity_id)
+                            else:
+                                self._mark_operation_entity_failed(entity_id)
                     except Exception:
                         if track_operation:
                             self._mark_operation_entity_failed(entity_id)

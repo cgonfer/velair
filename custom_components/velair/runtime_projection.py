@@ -222,6 +222,16 @@ class RuntimeScheduleProjection:
         self.configuration_data.update(block_presets=presets, configuration_revision=revision)
         self._preset_configuration = (presets, revision)
 
+    def publish_delivery_retries(self, entity_id: str, enabled: bool, revision: int) -> None:
+        """Publish only this policy while unrelated zone saves remain in flight."""
+        zone = self.configuration_data["zones"][entity_id]
+        if enabled:
+            zone.pop("automatic_delivery_retries", None)
+        else:
+            zone["automatic_delivery_retries"] = False
+        self.configuration_data["configuration_revision"] = revision
+        self._preset_configuration = (self._preset_configuration[0], revision)
+
     def _prepare_topology(self):
         owner = self.owner
         zones = owner._data["zones"]

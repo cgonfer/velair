@@ -8,8 +8,8 @@ Traduções: [Original em inglês](diagnostics.md) · [Español](diagnostics.es.
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.16 |
-| Última sincronização | 2026-12-22 |
+| Versão de referência | 1.9.3-beta.20 |
+| Última sincronização | 2026-12-25 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -75,7 +75,7 @@ A vista local de Diagnóstico utiliza os nomes legíveis dos equipamentos do Hom
 
 O Diagnóstico não tem controlos do programador, de novas tentativas, de reversão ou de climatização. As Definições continuam a conter as ações de configuração e manutenção; os detalhes sobre capacidades e funcionamento dos equipamentos pertencem agora ao Diagnóstico.
 
-Os detalhes de envio do equipamento selecionado distinguem uma chamada de serviço aceite da comunicação do respetivo alvo pelo Home Assistant. A confirmação pode estar pendente, concluída, recuperada após uma nova tentativa ou não confirmada após o limite de tentativas. Uma falha silenciosa recuperada permanece no histórico de **Entrega climática** com a contagem de tentativas, permitindo verificar que o Velair resolveu a divergência. As comunicações correspondentes não acrescentam uma entrada ao histórico por cada comando normal. O relatório transferido conserva as mesmas evidências de confirmação.
+Os detalhes de envio do equipamento selecionado distinguem a aceitação de uma chamada de serviço da confirmação do valor pelo Home Assistant. A confirmação pode estar pendente, ser recebida de imediato ou após uma nova tentativa, ou continuar em falta no fim do prazo. Se desativar as [novas tentativas automáticas de envio](resilient-climate-delivery.pt-pt.md#automatic-delivery-retries), o Velair continuará a registar as falhas e a verificar se o valor comunicado corresponde ao pedido. Uma falha silenciosa recuperada permanece no histórico de **Entrega climática** com a contagem de tentativas, permitindo verificar que o Velair resolveu a divergência. As comunicações correspondentes não acrescentam uma entrada ao histórico por cada comando normal. O relatório transferido conserva as mesmas evidências de confirmação.
 
 A recuperação é executada no backend mesmo com o Diagnóstico fechado. Se vários equipamentos independentes mudarem de bloco ao mesmo tempo, apenas aquele que continuar a comunicar um alvo diferente precisará de uma nova tentativa. Abrir ou atualizar esta vista nunca envia um comando de climatização. Uma comunicação confirmada é uma evidência do estado do Home Assistant; não verifica de forma independente um dispositivo que comunica valores otimistas.
 

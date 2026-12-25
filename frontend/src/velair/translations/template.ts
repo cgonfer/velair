@@ -1444,6 +1444,10 @@ export const translationTemplate = {
 
   "externalChangePolicySaved": "",
 
+  "automaticDeliveryRetries": "",
+  "automaticDeliveryRetriesHelp": "",
+  "automaticDeliveryRetriesSaved": "",
+
   "targetTempStepAlignment": "",
 
   "targetTempStepAlignmentHelp": "",

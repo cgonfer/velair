@@ -194,6 +194,7 @@ describe("Everyday thermostat movement presets", () => {
     pointer(target(), "pointerdown", 0, 0, kind);
     pointer(target(), "pointermove", -95.9, 0, kind);
     await ui.update();
+    expect(motion).toHaveLength(0);
     expectSelection(root, study);
     expect(get(root, preview).querySelector(".setpoint")?.textContent).toContain("25");
     expect(get(root, ".thermostat-viewport").style.getPropertyValue("--thermostat-offset")).toBe("-95.9px");
@@ -251,7 +252,7 @@ describe("Everyday thermostat movement presets", () => {
     await ui.update();
     expectSelection(ui.root, sunroom);
     expect(ui.root.querySelector(preview)).not.toBeNull();
-    expect(motion).toHaveLength(2);
+    expect(motion).toHaveLength(4);
 
     ui.card.setConfig(config("instant", "scroll"));
     await ui.update();
@@ -264,9 +265,33 @@ describe("Everyday thermostat movement presets", () => {
     motion.forEach(({ finish }) => finish());
     await ui.update();
     expectSelection(ui.root, study);
-    expect(motion).toHaveLength(2);
+    expect(motion).toHaveLength(4);
     const interactive = [...ui.root.querySelectorAll(increaseButton)].filter(button => !button.closest("[inert]"));
     expect(interactive).toHaveLength(1);
+  });
+
+  it.each(["continuous", "cross-slide", "scale"])("fades only the new schedule and event once for %s", async effect => {
+    const motion = recordMotion();
+    const ui = await mount(effect);
+    choose(ui.root, sunroom);
+    await ui.update();
+    const details = motion.filter(({ target }) => !target.matches(".thermostat"));
+    expect(details.map(({ target }) => target)).toEqual([
+      get(ui.root, ".overview-timeline-track"), get(ui.root, ".next"),
+    ]);
+    for (const { frames, effect } of details) {
+      expect(frames).toEqual([{ opacity: .65 }, { opacity: 1 }]);
+      expect(effect).toMatchObject({ duration: 160, easing: "ease-out" });
+    }
+    const count = motion.length;
+    ui.card.hass = { ...ui.hass };
+    await ui.update();
+    expect(motion).toHaveLength(count);
+    choose(ui.root, study);
+    await ui.update();
+    expect(details.every(({ cancel }) => cancel.mock.calls.length === 1)).toBe(true);
+    expectSelection(ui.root, study);
+    expect(ui.callService).not.toHaveBeenCalled();
   });
 
   it("keeps load, a live refresh and reduced-motion name or swipe selection free from motion", async () => {
