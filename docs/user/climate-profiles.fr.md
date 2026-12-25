@@ -9,8 +9,8 @@ Traductions: [Original en anglais](climate-profiles.md) · [Español](climate-pr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.2 |
-| Dernière synchronisation | 2026-10-17 |
+| Version de référence | 1.9.3-beta.19 |
+| Dernière synchronisation | 2026-12-24 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -28,14 +28,52 @@ Par exemple : Présence, Absence, Vacances, Été, Invités ou Nuit. Les profils
 <a id="default"></a>
 ## Par défaut
 
-`Default` est la sélection intégrée et correspond toujours aux programmations hebdomadaires configurées dans l’onglet Programmes. Ce n’est pas un profil enregistré : il ne peut donc être ni renommé ni supprimé.
+`default` est la sélection intégrée et correspond toujours aux programmations hebdomadaires configurées dans l’onglet Programmes. Ce n’est pas un profil enregistré : il ne peut donc être ni renommé ni supprimé.
 
 L’activation d’un autre profil n’écrase jamais ces programmations. Revenir à Par défaut applique immédiatement le bloc par défaut actif à cet instant.
+
+<a id="update-existing-mode-automations"></a>
+## Mettre à jour les automatisations de Modes existantes
+
+**Changement incompatible :** l’entité native de Mode utilise désormais des
+valeurs en minuscules pour ses options intégrées. Lors d’une mise à jour depuis
+une version utilisant `Default` et `Manual`, remplacez les références :
+
+| Ancienne valeur | Nouvelle valeur |
+| --- | --- |
+| `Default` | `default` |
+| `Manual` | `manual` |
+
+Mettez à jour les actions `select.select_option`, les déclencheurs et conditions
+d’état, les modèles, les scènes qui restaurent ces options, les comparaisons des
+tableaux de bord et les systèmes externes. Cela concerne aussi les automatisations
+créées dans l’interface de Home Assistant, pas seulement le YAML. Utilisez par
+exemple `option: default` et `is_state('select.velair_mode', 'default')` ; utilisez
+`manual` pour l’autre option intégrée. Les anciennes valeurs ne sont plus
+acceptées ni publiées comme états.
+
+Home Assistant affiche des libellés traduits, mais les actions et comparaisons
+d’état utilisent toujours `default` et `manual`, quelle que soit la langue.
+Les noms des Modes personnalisés restent exactement ceux saisis. Une carte qui
+affiche les états bruts au lieu des libellés traduits peut montrer les valeurs
+en minuscules.
+
+Velair ne réécrit pas les automatisations, les scènes ni les configurations
+externes. Conservez l’ID de l’entité ; il n’est pas nécessaire de recréer les
+Modes, les Profils ou les programmations. La modification de la valeur intégrée
+peut produire un événement de changement d’état lors de la mise à jour ; vérifiez
+les automatisations qui réagissent à tout changement d’état. Les états
+historiques restent inchangés. Les actions `velair.deactivate_profile` existantes
+continuent à fonctionner.
 
 <a id="configure-a-profile"></a>
 ## Configurer un Profil
 
 Ouvrez **Programmes**, choisissez **Planifications des Profils** et utilisez le bouton d’ajout pour créer un Profil vide. Sélectionnez-le dans la liste pour modifier sa couleur, son icône, son nom, sa description et le comportement des thermostats. L’espace de travail du Profil affiche un thermostat à la fois pour que l’éditeur complet reste utilisable sur ordinateur, tablette et mobile.
+
+**Afficher dans Configuration active** détermine si ce Profil apparaît dans le sélecteur manuel ouvert avec **Modifier**, dans le panneau et les cartes Configuration active. Désactivez-le pour les Profils généralement appliqués par des automatisations, comme une chambre d’amis individuelle. Les choix visibles suivent toujours l’ordre enregistré de la bibliothèque. Cette préférence prend effet à l’enregistrement du Profil et est partagée par tous les clients. Elle ne modifie pas la configuration active : un Profil masqué figure toujours dans le résumé **Base** ou **Exceptions** lorsqu’il est actif. Les Profils masqués restent dans la bibliothèque, l’éditeur de Modes, les destinations de Retour prévu et les entrées d’automatisation/API. Les actions et API compatibles peuvent toujours les activer ou les appliquer comme exceptions. Les Profils existants et nouveaux sont affichés par défaut.
+
+Utilisez **Monter** et **Descendre** à côté des Profils et Modes personnalisés pour organiser leurs bibliothèques. Chaque déplacement est enregistré indépendamment du brouillon ouvert. Le même ordre apparaît dans Configuration active, les Profils disponibles de l’éditeur de Modes, les destinations de Retour prévu et le sélecteur Mode natif de Home Assistant. Les choix intégrés gardent leur position. Consultez [Ordre des bibliothèques](usage.fr.md#library-order).
 
 Le nom du profil se modifie dans le titre, à côté de l’icône de crayon. Son ID d’automatisation stable apparaît directement sous le nom et dans la liste des profils, afin de pouvoir le copier dans les services, scripts et automatisations sans le confondre avec le nom d’affichage modifiable.
 
@@ -58,6 +96,8 @@ La planification par défaut inclut explicitement la zone, y compris pour valide
 Pour une zone déléguée à un contrôleur externe, les Profils et les Modes choisissent la semaine complète effective que Velair publie, plutôt que de provoquer des actions directes sur `climate.*`. **Planification par défaut** publie la semaine habituelle et **Planification du Profil** publie la semaine du Profil. Le comportement **Mettre en pause** n’est pas disponible pour une zone gérée en externe. L’éditeur du Profil ajoute les capacités du contrôleur à la validation ; un échec de publication n’annule pas la sélection enregistrée du Profil ou du Mode et n’affecte pas les zones exécutées localement. Consultez [Exécution externe des programmations](external-systems.fr.md) pour les limites actuelles des contrôleurs et le fonctionnement de la publication.
 
 Depuis un jour modifié du Profil, **Enregistrer comme modèle** enregistre uniquement un modèle réutilisable via le backend et laisse le brouillon du Profil inchangé. Pour réutiliser la sélection dans d’autres équipements gérés, sélectionnez-les dans **Autres thermostats**, puis choisissez **Cloner**. Son libellé suit la répartition : un jour, lundi–vendredi, samedi–dimanche ou tous les jours. La confirmation résume les équipements, liste les jours et identifie les zones Par défaut/Pause passant à **Planification du Profil**. Le clonage remplace uniquement les jours correspondants, conserve tous les autres jours et la répartition de destination, et reste dans le brouillon du Profil. Le clonage d’un jour vers un autre est disponible uniquement avec **Jours individuels**. Les éditeurs groupés omettent ce panneau et le raccourci de répartition ; utilisez le sélecteur **Répartition des jours** normal. Les éditeurs Par défaut et Profil utilisent le même groupe sélectionné pour copier vers d’autres thermostats. Velair valide le type de cible, le mode HVAC, les limites et le pas de température de chaque destination avant de changer le brouillon. Les options non prises en charge sont retirées. Si un bloc d’options n’a plus de contrôles compatibles, ou si une cible ou un mode est incompatible, aucune modification du brouillon n’est appliquée. Les jours clonés deviennent persistants uniquement en enregistrant le Profil.
+
+Velair vérifie tout le Profil lors de l’enregistrement. Si un thermostat impose désormais un minimum de 16 degrés et que les consignes du samedi et du dimanche sont encore à 14 degrés, corrigez les deux jours dans ce Profil. Vous pouvez enregistrer le Profil corrigé même si un autre Profil demande encore 14 degrés. Sélectionnez **Voir dans Diagnostic** pour retrouver les blocs restants.
 
 Chaque jour du profil utilise la même chronologie modifiable que les programmations par défaut et les modèles, avec glissement et redimensionnement pour ajuster les horaires. Les blocs ont une heure de début sans heure de fin distincte : le dernier bloc se poursuit au-delà de minuit et pendant les jours vides jusqu’au début d’un autre bloc. La chronologie représente la partie héritée du jour par un segment distinct non modifiable et indique le jour où ce bloc est réellement configuré. Tant qu’un Profil reste ouvert dans l’éditeur, faire passer temporairement une zone de **Planification du Profil** à **Planification par défaut** ou **Mettre en pause** conserve sa programmation hebdomadaire dans le brouillon. Choisir de nouveau **Planification du Profil** restaure ces blocs non enregistrés. Enregistrer le Profil avec Par défaut ou Pause ne conserve toutefois que ce comportement sélectionné ; la programmation masquée du brouillon n’est pas persistée. Le sélecteur de thermostat affiche les noms conviviaux et l’éditeur actif montre aussi l’ID de l’entité. Les métadonnées et programmations du Profil sont toujours enregistrées ensemble, de façon atomique ; changer de thermostat sélectionné n’enregistre pas un brouillon partiel.
 
@@ -105,7 +145,7 @@ actions:
     target:
       entity_id: select.velair_mode
     data:
-      option: Default
+      option: default
 ```
 
 Remplacez l’entité de personne et les noms visibles des Modes par ceux de votre installation Home Assistant. Si un Mode est renommé, mettez à jour les automatisations qui sélectionnent son option visible.
@@ -139,7 +179,7 @@ Utilisez le service explicite de désactivation pour revenir aux programmations 
 action: velair.deactivate_profile
 ```
 
-Omettre `profile_id` dans `velair.activate_profile` reste pris en charge pour compatibilité. Les identifiants des profils restent stables même si leur nom visible change. Une activation directe depuis le panneau ou le service règle le sélecteur natif de Mode sur `Manual`, même si le même profil était déjà actif.
+Omettre `profile_id` dans `velair.activate_profile` reste pris en charge pour compatibilité. Les identifiants des profils restent stables même si leur nom visible change. Une activation directe depuis le panneau ou le service règle le sélecteur natif de Mode sur `manual`, même si le même profil était déjà actif.
 
 <a id="modes"></a>
 ## Modes
@@ -150,6 +190,28 @@ Deux valeurs intégrées existent toujours et ne peuvent être ni renommées ni 
 
 - **Par défaut** désactive les profils et rétablit la programmation par défaut de chaque zone.
 - **Manuel** signifie qu’aucun Mode personnalisé ne contrôle actuellement l’ensemble des Profils actifs. Une activation directe de Profil entre normalement dans cet état. Il apparaît comme état actuel, mais pas comme action dans le sélecteur Velair. Sélectionnez **Par défaut** ou un Mode personnalisé pour le quitter. L’entité native Home Assistant conserve son option Manual pour compatibilité ; la sélectionner conserve les Profils actifs, mais les détache de leur Mode personnalisé.
+
+Le sélecteur conserve `base_mode_id` et `base_mode_name` pour le Mode personnalisé de base, même si une exception de zone fait apparaître **Manuel**. Utilisez l’identifiant stable dans les automatisations, par exemple `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Remplacez l’identifiant par la clé de votre Mode. Le renommage ne change que le nom affiché. Ces attributs sont absents avec Par défaut, la sélection directe de Profils ou le choix explicite de Manuel. Trois autres attributs sont disponibles en direct. Les listes et dictionnaires vides sont omis.
+
+| Attribut | Signification |
+| --- | --- |
+| `base_profile_ids` | Clés ordonnées des Profils de base, même si les exceptions remplacent toutes leurs zones. |
+| `effective_profile_ids` | Clés uniques des Profils qui gèrent au moins une zone après les exceptions, y compris ceux qui la mettent en pause ou utilisent son programme par défaut. |
+| `zone_profile_overrides` | Exceptions par identifiant de zone ou de groupe. Une clé de Profil sélectionne ce Profil, `null` sélectionne Par défaut et l’absence de clé conserve la base. |
+
+Le bureau utilise le Profil vacances, la chambre revient explicitement à Par défaut et les autres pièces gardent le programme d’hiver.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Vérifiez la présence de la clé avant de lire sa valeur pour distinguer Par défaut explicite de la sélection héritée. Pour un thermostat, même dans un groupe, consultez `profile_override` sur le [capteur de contrôle de zone](zone-sensors.fr.md#zone-control-attributes).
+
+Recorder exclut ces trois collections. L’identifiant et le nom du Mode de base restent enregistrables. Les changements en direct peuvent créer des lignes d’historique même si le sélecteur reste sur Manuel.
 
 Créez des valeurs personnalisées telles qu’Absence, Vacances ou Présence et associez chacune à un ou plusieurs Profils climatiques enregistrés. Dans **Modes**, choisissez **Nouveau mode**, saisissez le nom d’option que Home Assistant affichera, sélectionnez un ou plusieurs Profils sans zones communes et enregistrez. Sélectionner une valeur personnalisée active l’ensemble complet de façon atomique. Les Profils d’un même Mode doivent configurer des zones différentes : Velair rejette les chevauchements plutôt que d’appliquer une priorité implicite. Plusieurs Modes peuvent toutefois référencer le même profil. Les noms sont débarrassés des espaces en début et fin, limités à 255 caractères, uniques sans distinction de casse et ne peuvent utiliser ni les noms intégrés ni les états réservés `unknown` et `unavailable` de Home Assistant.
 
@@ -165,7 +227,7 @@ data:
   option: Vacation
 ```
 
-Les identifiants de Mode restent stables lorsque leur nom visible change : la sélection actuelle survit donc au renommage. Le nom d’option visible est cependant l’état de l’entité Home Assistant ; les automatisations qui référencent une option renommée ou supprimée doivent être mises à jour.
+Les identifiants de Mode restent stables lorsque leur nom visible change : la sélection actuelle survit donc au renommage. Pour les Modes personnalisés, le nom d’option visible est l’état de l’entité Home Assistant ; les automatisations qui référencent une option renommée ou supprimée doivent être mises à jour.
 
 Modifier les associations du Mode actuellement sélectionné active son nouvel ensemble de profils en une seule modification atomique. Supprimer le Mode sélectionné laisse ses profils actifs en place et règle le sélecteur sur **Manuel**. Supprimer un profil supprime aussi les Modes qui lui sont associés et retire uniquement ce profil de l’ensemble actif ; Velair revient à **Par défaut** lorsque l’ensemble devient vide.
 
@@ -249,6 +311,13 @@ Le [blueprint de sélection climatique saisonnière](blueprints/seasonal-climate
 - Room Assist suit la cible de la programmation effective du profil.
 - Le Confort environnemental reste uniquement une surveillance et n’est pas modifié.
 - Le chauffage, le refroidissement, le mode chaud/froid, les blocs d’arrêt et les commandes climatiques facultatives prises en charge fonctionnent comme dans les programmations par défaut.
+
+<a id="planned-return"></a>
+## Retour prévu
+
+Dans **Retour prévu > Absence et retour**, les deux sélecteurs acceptent Par défaut, un Mode enregistré ou un Profil enregistré. Vous pouvez utiliser directement des Profils sans créer de Modes et combiner un Profil à une extrémité avec un Mode à l’autre. Un Profil sélectionné ici remplace la base et efface les exceptions de pièce ; les pièces non couvertes suivent leurs programmes Par défaut. Pour supprimer un Profil sélectionné directement dans la routine, choisissez d’abord une autre configuration.
+
+Seul le sélecteur de retour propose [Rétablir la configuration précédente](planned-return.fr.md#restore-previous-setup). Velair prépare les pièces pour l’heure d’arrivée selon les programmations en vigueur des Profils d’origine, puis rétablit toute la sélection à votre retour, y compris les exceptions par pièce. **Par défaut** désactive les Profils actifs et efface les exceptions. Dans les deux cas, l’annulation pendant une absence confirmée rétablit la sélection précédente.
 
 <a id="restart-and-portability"></a>
 ## Redémarrage et portabilité

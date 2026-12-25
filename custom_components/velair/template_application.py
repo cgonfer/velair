@@ -3,6 +3,7 @@ from copy import deepcopy
 
 from .day_layouts import BUILTIN_DAY_LAYOUTS, validate_day_layout_key
 from .models import WEEKDAYS, validate_climate_profiles, validate_modes
+from .schedule_validation import application_scope
 from .schedule_resources import (
     ConfigurationResourceError, materialize_day, normalize_binding,
     referenced_resource, resolve_binding,
@@ -152,18 +153,25 @@ def build_template_application(scheduler, request):
                     zone["template_links"][day] = {"template_key": key, "mode": mode, **({"bindings": deepcopy(bindings)} if mode == "hours" else {})}
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             report["errors"].append(_error(error))
-    for entity in {group["entity_id"] for group in groups}:
+    for (_, entity), edit in application_scope(candidate, request).items():
         zone = target_zones[entity]
+        reports = [report for report in preview["groups"] if report["entity_id"] == entity]
+        if not reports:
+            # Applying to a Profile saves it as one unit, including its other zones.
+            try:
+                scheduler._resolved_resource_week(candidate, entity, zone, validate=True)
+            except (ValueError, KeyError, TypeError, AttributeError) as error:
+                preview["errors"].append({**_error(error), "entity_id": entity, "message": f"{entity}: {error}"})
+            continue
         for builtin in BUILTIN_DAY_LAYOUTS[layout]:
             if any((entity, day) in seen for day in builtin):
                 continue
             if any(_raw_day(zone, day) != _raw_day(zone, builtin[0]) for day in builtin[1:]):
                 preview["warnings"].append({"code": "mixed_unselected_group", "message": "Unselected days retain different schedules under the chosen layout", "entity_id": entity, "weekdays": builtin})
-        reports = [report for report in preview["groups"] if report["entity_id"] == entity]
         if any(report["requires_base"] or report["pending"] or report["errors"] for report in reports):
             continue
         try:
-            scheduler._resolved_resource_week(candidate, entity, zone, validate=True)
+            scheduler._resolved_resource_week(candidate, entity, zone, validate=True, days=edit.days)
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             for report in reports:
                 report["errors"].append(_error(error))

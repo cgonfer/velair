@@ -8,8 +8,8 @@ Traduções: [Original em inglês](pause-zone-for-open-windows.md) · [Español]
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.2 |
-| Última sincronização | 2026-10-17 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -37,7 +37,7 @@ Utilize este blueprint quando abrir uma janela ou porta deve impedir temporariam
 <a id="requirements"></a>
 ## Requisitos
 
-- Blueprint versão 1.0.0, Velair 1.6.0 ou mais recente e Home Assistant 2024.6.0 ou mais recente. O Velair 1.6.0 fornece os motivos simultâneos de pausa com responsabilidade identificada usados por este blueprint.
+- Blueprint versão 1.1.0, Velair 1.6.0 ou mais recente e Home Assistant 2024.6.0 ou mais recente. O Velair 1.6.0 fornece os motivos simultâneos de pausa com responsabilidade identificada usados por este blueprint.
 - Uma ou mais entidades de climatização já geridas pelo Velair.
 - Uma ou mais entidades `binary_sensor` com classe de dispositivo `window`, `door` ou `opening`.
 - `on` deve significar aberto e `off` fechado em todos os sensores selecionados.
@@ -85,6 +85,8 @@ Se um sensor permanecer `unknown` ou `unavailable` durante o atraso de aviso con
 Após o arranque do Home Assistant, uma execução de reconciliação faz as três verificações em ramos internos paralelos. Cada ramo verifica primeiro a sua condição agregada, aguarda a condição oposta até à duração configurada e para imediatamente se esta ocorrer. O ramo de abertura pode, portanto, pausar dispositivos enquanto o de disponibilidade aguarda. Atua apenas quando a espera termina e a verificação agregada final ainda é válida. O Home Assistant não consegue reconstruir por quanto tempo uma condição era verdadeira antes de iniciar, pelo que estes temporizadores interrompíveis recomeçam do zero. A operação normal usa os temporizadores contínuos dos acionadores por template descritos acima. Não há consultas periódicas.
 
 Execuções da automação podem sobrepor-se, portanto um evento `opened_due` não fica bloqueado enquanto o ramo inicial de disponibilidade aguarda. Esta espera ocupa apenas uma das posições limitadas de execução paralela. As ações convergem com segurança porque cada iteração de dispositivo revalida o estado agregado atual dos sensores, o Velair serializa alterações de substituição temporária por dispositivo e um acionador agregado oposto aplica a decisão posterior de pausa ou retoma quando as condições mudam.
+
+As notificações usam o idioma geral do Home Assistant quando o serviço de textos de notificação do Velair está disponível, com inglês como alternativa para traduções em falta. Sem o serviço, continuam em inglês. Volte a importar este blueprint após atualizar o Velair para ativar este comportamento; atualizar apenas a integração não substitui os blueprints já importados.
 
 <a id="safety-and-precedence"></a>
 ## Segurança e prioridades

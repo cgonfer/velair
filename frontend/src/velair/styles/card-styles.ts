@@ -1,8 +1,11 @@
 import { css } from "lit";
-import { baseStyles } from "./base-styles";
+import { fontSize, fontWeight } from "./typography";
+import { presetReferenceStyles } from "./preset-reference-styles";
+import { baseStyles, cardSurfaceStyles } from "./base-styles";
 import { comfortStyles } from "./comfort-styles";
 import { climateCardStyles } from "./climate-card-styles";
 import { diagnosticsStyles } from "./diagnostics-styles";
+import { formControlStyles } from "./form-control-styles";
 import { inlineHelpStyles } from "./inline-help-styles";
 import { loadingStyles } from "./loading-styles";
 import { noticeStyles } from "./notice-styles";
@@ -19,8 +22,10 @@ import { resourceUsageStyles } from "./resource-usage-styles";
 import { linkedHoursStyles } from "./linked-hours-styles";
 import { documentationStyles } from "./documentation-styles";
 import { plannedReturnPreparationStatusStyles } from "../views/planned-return-preparation-status";
+import { libraryOrderStyles } from "./library-order-styles";
+import { scheduleSourceStyles } from "./schedule-source-styles";
 
-export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnosticsStyles, inlineHelpStyles, loadingStyles, noticeStyles, operationStatusStyles, overviewStyles, portabilityStyles, preconditioningStyles, sensorsStyles, settingsStyles, templateStyles, timelineStyles, linkedHoursStyles, resourceUsageStyles, documentationStyles, plannedReturnPreparationStatusStyles, css`
+export const cardStyles = [baseStyles, cardSurfaceStyles, climateCardStyles, comfortStyles, diagnosticsStyles, inlineHelpStyles, loadingStyles, noticeStyles, operationStatusStyles, overviewStyles, portabilityStyles, preconditioningStyles, sensorsStyles, settingsStyles, templateStyles, timelineStyles, linkedHoursStyles, resourceUsageStyles, documentationStyles, plannedReturnPreparationStatusStyles, css`
     .temperature-migration-banner {
       align-items: start;
       background: color-mix(in srgb, var(--warning-color, #c99500) 12%, var(--card-background-color));
@@ -45,7 +50,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
 
     .temperature-migration-banner span {
       color: var(--secondary-text-color);
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       margin-top: 3px;
     }
 
@@ -109,85 +114,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       margin-top: 0;
     }
 
-    .schedule-source-selector {
-      display: grid;
-      gap: 10px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      margin-bottom: 16px;
-    }
-
-    .schedule-source-selector > button,
-    .schedule-source-option > button {
-      align-items: center;
-      background: var(--card-background-color);
-      border: 1px solid var(--divider-color);
-      border-radius: 10px;
-      color: var(--primary-text-color);
-      cursor: pointer;
-      display: grid;
-      gap: 10px;
-      grid-template-columns: 24px minmax(0, 1fr);
-      min-width: 0;
-      padding: 12px;
-      text-align: left;
-    }
-
-    .schedule-source-selector > button.active {
-      background: color-mix(in srgb, var(--primary-color) 10%, var(--card-background-color));
-      border-color: var(--primary-color);
-    }
-
-    .schedule-source-option {
-      align-items: center;
-      background: var(--card-background-color);
-      border: 1px solid var(--divider-color);
-      border-radius: 10px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 44px;
-      min-width: 0;
-      padding-right: 4px;
-    }
-
-    .schedule-source-option.active {
-      background: color-mix(in srgb, var(--primary-color) 10%, var(--card-background-color));
-      border-color: var(--primary-color);
-    }
-
-    .schedule-source-option > button {
-      background: transparent;
-      border: 0;
-      height: 100%;
-    }
-
-    .schedule-source-option > button:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: -3px;
-    }
-
-    .schedule-source-selector > button > ha-icon,
-    .schedule-source-option > button > ha-icon {
-      color: var(--primary-color);
-    }
-
-    .schedule-source-selector > button > span,
-    .schedule-source-option > button > span {
-      display: grid;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .schedule-source-selector > button small,
-    .schedule-source-option > button small {
-      color: var(--secondary-text-color);
-      font-size: 12px;
-      line-height: 1.35;
-    }
-
-    @media (max-width: 600px) {
-      .schedule-source-selector {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
+    ${scheduleSourceStyles}
 
     .schedule-zone-picker .zones {
       margin-top: 0;
@@ -226,15 +153,15 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
 
     .schedule-step-heading strong,
     .schedule-editor-heading strong {
-      font-size: 14px;
-      font-weight: 600;
+      font-size: ${fontSize.section};
+      font-weight: ${fontWeight.semibold};
       min-width: 0;
     }
 
     .schedule-editor-entity {
       color: var(--secondary-text-color);
       display: block;
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       margin-top: 2px;
     }
 
@@ -248,7 +175,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     }
 
     .schedule-editor-badges .pill {
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       line-height: 1.2;
       padding: 4px 8px;
     }
@@ -258,7 +185,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       border-color: color-mix(in srgb, var(--info-color, #039be5) 42%, var(--divider-color));
       box-shadow: none;
       color: var(--primary-text-color);
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       justify-content: flex-start;
       line-height: 1.4;
       margin-top: 10px;
@@ -301,6 +228,8 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     }
 
     .zone {
+      font-size: ${fontSize.section};
+      font-weight: ${fontWeight.semibold};
       flex: 0 0 auto;
       position: relative;
     }
@@ -345,7 +274,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .day-tab strong {
       background: color-mix(in srgb, var(--secondary-text-color) 14%, transparent);
       border-radius: 999px;
-      font-size: 11px;
+      font-size: ${fontSize.compact};
       line-height: 1;
       min-width: 18px;
       padding: 4px 6px;
@@ -361,13 +290,13 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .day-tab.joined-next::before { content: ""; position: absolute; top: 0; bottom: 0; inset-inline-end: -5px; width: 5px; background: var(--primary-color); pointer-events: none; }
     .day-conflict-list { display: grid; gap: 8px; margin-top: 12px; min-width: 0; }
     .day-conflict-heading { padding: 12px; background: color-mix(in srgb, var(--warning-color) 10%, var(--card-background-color)); border: 1px solid var(--divider-color); border-radius: 8px; }
-    .day-conflict-heading p { color: var(--secondary-text-color); font-size: 12px; line-height: 1.5; margin: 6px 0 0; }
+    .day-conflict-heading p { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.5; margin: 6px 0 0; }
     .day-conflict-row { display: grid; gap: 0; padding: 0; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 8px; min-width: 0; }
     .day-conflict-candidate-header { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-width: 0; }
     .day-conflict-title { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
     .day-conflict-days { display: flex; flex-wrap: wrap; gap: 3px; }
-    .day-conflict-days > span { font-size: 11px; font-weight: 600; line-height: 1.2; padding: 3px 6px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--primary-color) 50%, var(--divider-color)); background: color-mix(in srgb, var(--primary-color) 22%, var(--card-background-color)); color: var(--primary-text-color); }
-    .day-conflict-count { color: var(--secondary-text-color); font-size: 11px; white-space: nowrap; }
+    .day-conflict-days > span { font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; line-height: 1.2; padding: 3px 6px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--primary-color) 50%, var(--divider-color)); background: color-mix(in srgb, var(--primary-color) 22%, var(--card-background-color)); color: var(--primary-text-color); }
+    .day-conflict-count { color: var(--secondary-text-color); font-size: ${fontSize.compact}; white-space: nowrap; }
     .day-conflict-row { position: relative; }
     .day-conflict-candidate-header { padding-inline-end: 44px; }
     .day-conflict-inspector { position: absolute; inset-inline-end: 10px; top: 4px; }
@@ -376,7 +305,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .overview-timeline-readonly { cursor: inherit; pointer-events: none; }
     .overview-timeline-block.unresolved { --timeline-bg: var(--secondary-background-color); --timeline-border: var(--divider-color); }
     .day-conflict-summary { display: grid; gap: 4px; min-width: 0; }
-    .day-conflict-link { color: var(--secondary-text-color); overflow-wrap: anywhere; line-height: 1.4; font-size: 11px; }
+    .day-conflict-link { color: var(--secondary-text-color); overflow-wrap: anywhere; line-height: 1.4; font-size: ${fontSize.compact}; }
     .day-conflict-choice { display: grid; gap: 8px; padding: 12px; min-height: 44px; cursor: pointer; border-radius: 8px; }
     .day-conflict-choice[aria-disabled="true"] { cursor: wait; opacity: 0.7; }
     .day-conflict-choice:hover { background: color-mix(in srgb, var(--primary-color) 6%, var(--card-background-color)); }
@@ -385,11 +314,10 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .day-conflict-row.selected .day-conflict-choice:hover { background: transparent; }
     .group-save-summaries { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; max-width: 100%; }
     .group-save-summary-list { display: grid; gap: 6px; min-width: 0; min-height: 0; }
-    .group-save-summaries > small { color: var(--secondary-text-color); font-size: 11px; overflow-wrap: anywhere; }
-    .group-save-summary { flex: 1 1 180px; min-width: 0; max-width: 100%; font-size: 12px; line-height: 1.45; color: var(--secondary-text-color); overflow-wrap: anywhere; margin: 0; }
+    .group-save-summaries > small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; overflow-wrap: anywhere; }
+    .group-save-summary { flex: 1 1 180px; min-width: 0; max-width: 100%; font-size: ${fontSize.secondary}; line-height: 1.45; color: var(--secondary-text-color); overflow-wrap: anywhere; margin: 0; }
     .group-save-summary strong { color: var(--primary-text-color); }
-    .schedule-save-footer { align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 16px; margin-top: 20px; border-top: 1px solid var(--divider-color); justify-content: flex-end; }
-    .day-conflict-empty { color: var(--secondary-text-color); font-size: 12px; }
+    .day-conflict-empty { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
 
     .day-tabs,
     .editor {
@@ -449,8 +377,9 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       color: var(--primary-text-color);
       cursor: pointer;
       display: inline-flex;
-      font: inherit;
-      font-size: 13px;
+      font-family: inherit;
+      font-size: ${fontSize.action};
+      font-weight: ${fontWeight.medium};
       gap: 6px;
       justify-content: center;
       min-height: 34px;
@@ -630,7 +559,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .pause-progress span {
       color: var(--secondary-text-color);
       display: block;
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       line-height: 1.2;
       overflow: hidden;
       padding: 0 12px 2px;
@@ -670,7 +599,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .boost-status span {
       color: var(--secondary-text-color);
       display: block;
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       margin-top: 2px;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -707,7 +636,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     }
 
     .copy-targets:not(.wide) .check-target span {
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       line-height: 1;
     }
 
@@ -736,7 +665,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
 
     .schedule-config-helper {
       color: var(--secondary-text-color);
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       line-height: 1.35;
       margin-top: 12px;
     }
@@ -771,13 +700,13 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     }
 
     .external-switchpoint-usage strong {
-      font-size: 13px;
+      font-size: ${fontSize.section};
       line-height: 1.3;
     }
 
     .external-switchpoint-usage span {
       color: var(--secondary-text-color);
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       line-height: 1.35;
     }
 
@@ -866,7 +795,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
 
     .schedule-copy-helper {
       color: var(--secondary-text-color);
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       line-height: 1.35;
       margin-top: 14px;
     }
@@ -891,12 +820,12 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .climate-options-inline-summary.preset-link-summary { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; }
     .climate-options-inline-summary.preset-link-summary::before { display: none; }
     .preset-link-summary ha-icon { --mdc-icon-size: 14px; color: var(--primary-color); flex: 0 0 auto; }
-    .preset-link-summary strong { color: var(--primary-color); font-weight: 600; }
+    .preset-link-summary strong { color: var(--primary-color); font-weight: ${fontWeight.semibold}; }
     .preset-preview-retry { background: transparent; border: 0; color: var(--primary-color); cursor: pointer; font: inherit; padding: 2px 4px; text-decoration: underline; }
     .velair-preset-settings { border-bottom: 1px solid var(--divider-color); display: grid; gap: 8px; grid-column: 1 / -1; padding-bottom: 12px; min-width: 0; }
     .velair-preset-settings > label { display: grid; gap: 4px; }
     .device-settings-fields { border: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); grid-column: 1 / -1; margin: 0; padding: 0; min-width: 0; }
-    .advanced-climate-options-fields .device-settings-fields > legend { background: transparent; margin: 0; padding: 0 0 8px; color: var(--primary-text-color); font-size: 12px; font-weight: 600; text-transform: none; }
+    .advanced-climate-options-fields .device-settings-fields > legend { background: transparent; margin: 0; padding: 0 0 8px; color: var(--primary-text-color); font-size: ${fontSize.secondary}; font-weight: ${fontWeight.semibold}; text-transform: none; }
     .advanced-climate-options-fields > .block-command-preview { margin-top: 4px; }
 
     .draft-add-row {
@@ -958,8 +887,8 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
 
     .range-input-label {
       color: var(--secondary-text-color);
-      font-size: 9px;
-      font-weight: 600;
+      font-size: ${fontSize.rangeLabel};
+      font-weight: ${fontWeight.semibold};
       inset-inline: 4px;
       line-height: 1;
       pointer-events: none;
@@ -978,7 +907,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       box-shadow: none;
       height: 100%;
       min-width: 0;
-      padding: 13px 3px 1px;
+      padding: 15px 3px 1px;
       text-align: center;
       width: 100%;
     }
@@ -1118,38 +1047,6 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       --mdc-icon-size: 17px;
     }
 
-    .select-wrap {
-      display: block;
-      margin-top: 4px;
-      position: relative;
-    }
-
-    .select-wrap select {
-      appearance: none;
-      margin-top: 0;
-      padding-right: 24px;
-    }
-
-    .select-wrap::after {
-      border: solid var(--secondary-text-color);
-      border-radius: 1px;
-      border-width: 0 2px 2px 0;
-      content: "";
-      height: 7px;
-      pointer-events: none;
-      position: absolute;
-      right: 11px;
-      top: 50%;
-      transform: translateY(-62%) rotate(45deg);
-      transition: transform 120ms ease;
-      width: 7px;
-    }
-
-    .select-wrap:has(select:open)::after,
-    .select-wrap[open]::after {
-      transform: translateY(-28%) rotate(225deg);
-    }
-
     .editable-block .select-wrap {
       margin-top: 0;
     }
@@ -1201,8 +1098,8 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       border-radius: 999px;
       color: var(--text-primary-color);
       display: inline-flex;
-      font-size: 10px;
-      font-weight: 700;
+      font-size: ${fontSize.compact};
+      font-weight: ${fontWeight.semibold};
       height: 17px;
       justify-content: center;
       line-height: 1;
@@ -1289,8 +1186,8 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .advanced-climate-options-fields legend {
       background: var(--card-background-color);
       color: var(--secondary-text-color);
-      font-size: 10px;
-      font-weight: 700;
+      font-size: ${fontSize.compact};
+      font-weight: ${fontWeight.semibold};
       line-height: 1;
       margin-left: 4px;
       padding: 0 5px;
@@ -1304,7 +1201,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       border-top: 1px solid color-mix(in srgb, var(--primary-color) 18%, var(--divider-color));
       color: var(--secondary-text-color);
       display: block;
-      font-size: 11px;
+      font-size: ${fontSize.compact};
       grid-column: 1 / -1;
       line-height: 1.3;
       margin: -6px 0 4px;
@@ -1336,7 +1233,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       align-items: flex-start;
       display: flex;
       flex-wrap: wrap;
-      font-size: 11px;
+      font-size: ${fontSize.compact};
       gap: 3px 5px;
       grid-column: 1 / -1;
       line-height: 1.4;
@@ -1349,7 +1246,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       border-bottom: 1px solid var(--divider-color);
       color: var(--secondary-text-color);
       display: grid;
-      font-size: 12px;
+      font-size: ${fontSize.secondary};
       gap: 3px;
       grid-column: 1 / -1;
       line-height: 1.4;
@@ -1360,7 +1257,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
 
     .block-command-preview strong {
       color: var(--primary-text-color);
-      font-weight: 600;
+      font-weight: ${fontWeight.semibold};
     }
 
     .block-mode-warning {
@@ -1382,31 +1279,7 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       min-width: 0;
     }
 
-    input,
-    select,
-    .select-wrap > summary {
-      background: var(--card-background-color);
-      border: 1px solid var(--divider-color);
-      border-radius: 8px;
-      box-sizing: border-box;
-      color: var(--primary-text-color);
-      font: inherit;
-      height: 38px;
-      margin-top: 4px;
-      padding: 6px 8px;
-      width: 100%;
-    }
-
-    .select-wrap > summary {
-      margin-top: 0;
-      padding-right: 24px;
-    }
-
-    input:disabled,
-    select:disabled {
-      cursor: default;
-      opacity: 0.55;
-    }
+    ${formControlStyles}
 
     input.invalid {
       border-color: var(--error-color, #c62828);
@@ -1416,13 +1289,13 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
     .field-error {
       color: var(--error-color, #c62828);
       display: block;
-      font-size: 11px;
+      font-size: ${fontSize.compact};
       margin-top: 4px;
     }
 
     .draft-list-header {
       color: var(--secondary-text-color);
-      font-size: 11px;
+      font-size: ${fontSize.compact};
       text-transform: uppercase;
     }
 
@@ -1456,5 +1329,5 @@ export const cardStyles = [baseStyles, climateCardStyles, comfortStyles, diagnos
       color: var(--primary-text-color);
     }
 
-  `, responsiveStyles];
+  `, responsiveStyles, libraryOrderStyles, presetReferenceStyles];
 

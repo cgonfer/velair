@@ -123,7 +123,7 @@ describe("shared demand settings", () => {
     await click(element, "save");
     const name = element.shadowRoot!.querySelector<HTMLInputElement>('[data-field="name"]')!;
     const banner = element.shadowRoot!.querySelector('[data-save-error]')!;
-    expect(banner.closest(".template-detail-heading")).not.toBeNull();
+    expect(banner.closest(".draft-action-footer")).not.toBeNull();
     expect(banner.getAttribute("role")).toBe("alert");
     expect(banner.textContent).toContain("sharedDemandNameRequired");
     expect(name.getAttribute("aria-invalid")).toBe("true");
@@ -183,7 +183,7 @@ describe("shared demand settings", () => {
     await click(element, "save");
     const banners = element.shadowRoot!.querySelectorAll('[data-save-error]');
     expect(banners).toHaveLength(1);
-    expect(banners[0].closest(".template-detail-heading")).not.toBeNull();
+    expect(banners[0].closest(".draft-action-footer")).not.toBeNull();
     expect(banners[0].textContent?.trim()).toBe("Specific backend failure: storage unavailable");
     expect(element.shadowRoot!.querySelector('[aria-invalid="true"]')).toBeNull();
     expect(element.shadowRoot!.querySelector('[data-action="correct-error"]')).toBeNull();
@@ -276,6 +276,56 @@ describe("shared demand settings", () => {
     expect(send.mock.calls[0][0].groups[0]).toMatchObject({ hysteresis: 0, zones: { "climate.room": {}, "climate.office": {} } });
   });
 
+  it("saves the chosen supply source once and keeps zone hysteresis values independent of source", async () => {
+    const { element, data, send } = await setup();
+    const source = '[data-field="demand-source"]';
+    const room = '[data-zone-id="climate.room"]';
+    const office = '[data-zone-id="climate.office"]';
+    const root = element.shadowRoot!;
+    const selectValue = (selector: string) => root.querySelector<HTMLSelectElement>(selector)?.value;
+    expect(selectValue(source)).toBe("hysteresis");
+
+    await input(element, source, "thermostat_activity", "change");
+    const helpId = root.querySelector(source)!.getAttribute("aria-describedby")!;
+    expect(root.getElementById(helpId)?.textContent).toBe("sharedDemandSourceActivityHelp");
+    expect(selectValue(`${room} [data-field="zone-demand-source"]`)).toBe("inherit");
+    expect(root.querySelector("[data-hysteresis-preview]")).toBeNull();
+    expect(root.querySelector(`${office} [data-field="override"]`)).toBeNull();
+
+    await input(element, `${office} [data-field="zone-demand-source"]`, "hysteresis", "change");
+    expect(root.querySelector("[data-hysteresis-preview]")).not.toBeNull();
+    expect(root.querySelector<HTMLInputElement>(`${office} [data-field="override"]`)?.value).toBe("0.5");
+    await input(element, `${office} [data-field="inherit"]`, "inherit", "change");
+    expect(selectValue(`${office} [data-field="zone-demand-source"]`)).toBe("hysteresis");
+    expect(send).not.toHaveBeenCalled();
+
+    const saved = { ...supply(), demand_source: "thermostat_activity", zones: {
+      "climate.room": {}, "climate.office": { demand_source: "hysteresis" },
+    } } satisfies SharedSupply;
+    send.mockResolvedValueOnce({ ...data, settings: { ...data.settings, shared_demand_groups: [saved] } });
+    await click(element, "save");
+    expect(send).toHaveBeenCalledWith({ type: "velair/update_shared_demand", expected_revision: 3, groups: [saved] });
+    const reopened = await reopen(element);
+    expect(reopened.shadowRoot!.querySelector<HTMLSelectElement>(source)?.value).toBe("thermostat_activity");
+    expect(reopened.shadowRoot!.querySelector<HTMLSelectElement>(`${office} [data-field="zone-demand-source"]`)?.value).toBe("hysteresis");
+  });
+
+  it("allows an explicit thermostat activity override with compatibility guidance and preserves dormant offsets", async () => {
+    const { element, send } = await setup();
+    const office = '[data-zone-id="climate.office"]';
+    const source = `${office} [data-field="zone-demand-source"]`;
+    await input(element, source, "thermostat_activity", "change");
+    const root = element.shadowRoot!;
+    const helpId = root.querySelector(source)!.getAttribute("aria-describedby")!;
+    expect(root.getElementById(helpId)?.textContent).toBe("sharedDemandSourceActivityHelp");
+    expect(root.querySelector(`${office} [data-field="override"]`)).toBeNull();
+    expect(root.querySelector("[data-hysteresis-preview]")).not.toBeNull();
+    await click(element, "save");
+    expect(send.mock.calls[0][0].groups[0].zones["climate.office"]).toEqual({
+      demand_source: "thermostat_activity", hysteresis: 0.5,
+    });
+  });
+
   it("preserves edited drafts on backend failure and reloads saved settings when reopened", async () => {
     const { element, send } = await setup();
     send.mockRejectedValueOnce(new Error("Backend refused output"));
@@ -297,7 +347,7 @@ describe("shared demand settings", () => {
     await click(element, "save");
     expect(send).not.toHaveBeenCalled();
     expect(element.shadowRoot!.textContent).toContain("sharedDemandStale");
-    expect(element.shadowRoot!.querySelector('[data-save-error]')!.closest(".template-detail-heading")).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('[data-save-error]')!.closest(".draft-action-footer")).not.toBeNull();
   });
 
   it.each([
@@ -716,7 +766,7 @@ describe("shared demand settings", () => {
     expect(element.shadowRoot!.querySelectorAll("select").length).toBeGreaterThan(0);
     for (const select of element.shadowRoot!.querySelectorAll("select")) expect(select.parentElement!.classList.contains("select-wrap")).toBe(true);
     for (const button of element.shadowRoot!.querySelectorAll("button[data-action]")) {
-      expect(button.classList.contains(["add", "remove", "save"].includes(button.dataset.action!) ? "icon-button" : "command-button")).toBe(true);
+      expect(button.classList.contains(["add", "remove"].includes(button.dataset.action!) ? "icon-button" : "command-button")).toBe(true);
       expect(button.querySelector("ha-icon")).not.toBeNull();
     }
     const disclosure = element.shadowRoot!.querySelector<HTMLDetailsElement>('details[data-section="timing"]')!;
@@ -969,7 +1019,7 @@ describe("shared demand settings", () => {
     await click(restored, "save");
     expect(send).not.toHaveBeenCalled();
     expect(restored.shadowRoot!.textContent).toContain("sharedDemandStale");
-    expect(restored.shadowRoot!.querySelector('[data-save-error]')!.closest(".template-detail-heading")).not.toBeNull();
+    expect(restored.shadowRoot!.querySelector('[data-save-error]')!.closest(".draft-action-footer")).not.toBeNull();
   });
 
   it("publishes busy transitions and a clean state after save", async () => {
@@ -1007,8 +1057,10 @@ describe("shared demand settings", () => {
     expect(element.shadowRoot!.querySelector(".template-detail .settings-zone-row")).toBeNull();
     expect(element.shadowRoot!.querySelector<HTMLButtonElement>('[data-action="add"]')!.className).toBe("icon-button primary");
     await input(element, '[data-field="name"]', "New name");
-    expect(element.shadowRoot!.querySelector('[data-action="save"]')!.closest(".template-detail-actions")).not.toBeNull();
-    expect(element.shadowRoot!.querySelector('[data-action="save"]')!.getAttribute("aria-label")).toBe("sharedDemandSave");
+    const footer = element.shadowRoot!.querySelector(".draft-action-footer")!;
+    expect(footer.querySelectorAll('[data-action="save"]')).toHaveLength(1);
+    expect(footer.querySelector('[data-action="save"]')!.textContent?.trim()).toBe("sharedDemandSave");
+    expect(element.shadowRoot!.querySelector(".shared-demand-supply-header [data-action=save]")).toBeNull();
     expect(element.shadowRoot!.querySelector('[data-action="discard"]')).toBeNull();
   });
 
@@ -1110,12 +1162,12 @@ describe("shared demand settings", () => {
     expect(element.shadowRoot!.querySelectorAll(".shared-demand-supply-header .inline-help")).toHaveLength(1);
   });
 
-  it("keeps the top save icon disabled until edits exist and disables it again for reverted edits", async () => {
+  it("enables the footer save for edits and disables it again for reverted edits", async () => {
     const { element, send } = await setup();
     const save = () => element.shadowRoot!.querySelector<HTMLButtonElement>('[data-action="save"]')!;
     expect(save().disabled).toBe(true);
-    expect(save().closest(".template-detail-heading .template-detail-actions")).not.toBeNull();
-    expect(save().className).toBe("icon-button primary");
+    expect(save().closest(".draft-action-footer")?.parentElement?.matches(".shared-demand-supply")).toBe(true);
+    expect(save().classList.contains("draft-action-primary")).toBe(true);
     expect(save().querySelector("ha-icon")!.getAttribute("icon")).toBe("mdi:content-save");
     expect(save().parentElement!.lastElementChild).toBe(save());
     await input(element, '[data-field="name"]', "Changed");
@@ -1170,18 +1222,18 @@ describe("shared demand settings", () => {
     expect(restored.shadowRoot!.querySelector('[data-save-error]')!.textContent).toContain("Retained server failure");
   });
 
-  it("saves deletion of the final supply from the top detail action and preserves retry after failure", async () => {
+  it("saves deletion of the final supply from the footer and preserves retry after failure", async () => {
     const { element, send, data } = await setup();
     send.mockRejectedValueOnce(new Error("Deletion refused"));
     send.mockResolvedValueOnce({ ...data, settings: { ...data.settings, shared_demand_groups: [] } });
     await click(element, "remove");
     expect(element.shadowRoot!.querySelectorAll("[data-select-supply]")).toHaveLength(0);
-    expect(element.shadowRoot!.querySelector('[data-action="save"]')!.closest(".template-detail-heading .template-detail-actions")).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('[data-action="save"]')!.closest(".shared-demand-empty-state .draft-action-footer")).not.toBeNull();
     await click(element, "save");
     expect(element.shadowRoot!.querySelector('[role="alert"]')!.textContent).toContain("Deletion refused");
     expect(element.hasUnsavedChanges).toBe(true);
     expect(element.shadowRoot!.querySelectorAll('[data-save-error]')).toHaveLength(1);
-    expect(element.shadowRoot!.querySelector('[data-save-error]')!.closest(".shared-demand-empty-state")).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('[data-save-error]')!.closest(".shared-demand-empty-state .draft-action-footer")).not.toBeNull();
     await click(element, "save");
     expect(send.mock.calls[1][0]).toEqual({ type: "velair/update_shared_demand", expected_revision: 3, groups: [] });
     expect(element.hasUnsavedChanges).toBe(false);

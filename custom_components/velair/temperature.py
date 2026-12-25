@@ -38,6 +38,21 @@ def temperature_delta(value: float, source: str, target: str) -> float:
     return number * 9 / 5 if source == CELSIUS else number * 5 / 9
 
 
+def aligned_temperature_limits(
+    minimum: float, maximum: float, step: float, alignment: str,
+) -> tuple[float, float]:
+    """Return the usable interval, keeping the lower endpoint as the grid origin."""
+    if alignment == "minimum":
+        return minimum, maximum
+    if alignment != "zero" or not math.isfinite(step) or step <= 0:
+        raise ValueError("Invalid temperature step or alignment")
+    first = math.ceil(minimum / step - 1e-9)
+    last = math.floor(maximum / step + 1e-9)
+    if first > last:
+        raise ValueError("No aligned temperature fits within the device limits")
+    return round(first * step, 6), round(last * step, 6)
+
+
 def snap_temperature_to_step(
     value: float,
     minimum: float,

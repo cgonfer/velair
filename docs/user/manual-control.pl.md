@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](manual-control.md) · [Español](
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.9 |
-| Ostatnia synchronizacja | 2026-11-02 |
+| Wersja odniesienia | 1.9.3-beta.14 |
+| Ostatnia synchronizacja | 2026-12-21 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -74,6 +74,8 @@ Przy zmianie stanu każde pole jest osobno porównywane z oczekiwaniami, z uwzgl
 Niektóre urządzenia podczas obsługi jednego polecenia chwilowo wracają do starej nastawy, pokazują wartość pośrednią lub zgłaszają tryb i temperaturę w różnej kolejności. Velair stosuje krótki, ograniczony czas stabilizacji tylko dla zmienionych przez siebie pól, aby takie aktualizacje nie tworzyły fałszywego sterowania ręcznego. Odpowiedź urządzenia nie rozpoczyna tego czasu od nowa; jego termin jest ustalany po zakończeniu całej sekwencji usług Home Assistant. Zmiana wyraźnie pochodząca od użytkownika lub rozpoznawalnego innego skryptu czy automatyzacji pozostaje zewnętrzna, a zmiany po stabilizacji są obsługiwane normalnie.
 
 Jeśli anonimowej aktualizacji podczas stabilizacji nie można wiarygodnie odróżnić od dochodzenia urządzenia do oczekiwanego stanu, Velair zachowuje automatykę. Zapobiega to traktowaniu odrzuconego lub opóźnionego polecenia jako zmiany ręcznej. Stan stabilizacji znika przy restarcie. Jeśli po jej zakończeniu urządzenie nadal różni się od żądanej wartości, automatyka pozostaje aktywna, a Velair zapisuje ostrzeżenie o stabilizacji polecenia. Następny świeży raport Diagnostyki pokazuje oczekiwane i zaobserwowane wartości. Velair nie ponawia polecenia w ciemno ani nie zamienia rozbieżności w opóźnione sterowanie ręczne.
+
+Podczas niedawnego polecenia Off wysłanego przez Velair zmiana pojedynczej nastawy na minimum jawnie zgłoszone przez urządzenie jest również rozpoznawana jako opcjonalny skutek wyłączania. Minimum może nadejść przed zgłoszeniem `off`, razem z nim lub po nim, także gdy polecenie nadal trwa. Wyjątek wymaga prawidłowej granicy minimalnej i maksymalnej oraz utrzymania przez Velair zamiaru Off; nie ukrywa rozpoznawalnych działań użytkowników ani automatyzacji. Obowiązuje ten sam ograniczony czas stabilizacji, a nowsze polecenie temperatury lub trybu HVAC unieważnia starsze dowody pochodzenia. Minimum nie jest wysyłane jako polecenie ani wymagane: termostat zachowujący poprzednią nastawę nadal może normalnie potwierdzić Off. Samo zgłoszenie minimum nie potwierdza wyłączenia termostatu.
 
 Osobny wyjątek obowiązuje, gdy Velair utrzymuje urządzenie sterowane automatycznie w stanie `off`. Niektóre urządzenia zgłaszają zastępczą temperaturę docelową, na przykład `0 °C`, chociaż opublikowane minimum wynosi `5 °C`. Jeśli zmieniają się wyłącznie temperatury docelowe, a wszystkie nowe wartości znajdują się poza zakresem wyznaczonym przez minimum i maksimum jawnie zgłoszone przez urządzenie, Velair ignoruje aktualizację, także gdy nadejdzie po zakończeniu stabilizacji. Nie emituje zdarzenia zmiany zewnętrznej, nie uruchamia regulacji ręcznej ani nie przerywa wykonywania harmonogramu. Obie granice muszą być prawidłowe; jeśli którejś brakuje, działa zwykłe wykrywanie. Prawidłowe zmiany temperatury docelowej, zewnętrzne zmiany trybu HVAC, rozpoznawalne działania użytkowników lub automatyzacji oraz istniejące sesje ręczne zachowują dotychczasowe działanie.
 
@@ -384,7 +386,7 @@ Przegląd zawsze pokazuje sterowanie Velair jako automatyczny harmonogram albo s
 
 Podczas sesji przegląd pokazuje dokładną politykę zakończenia i termin pod przełącznikiem oraz utrzymywaną fizyczną nastawę lub zakres, zamiast niewysyłanego celu harmonogramu. Jeśli sesja nie może się rozpocząć, segment pozostaje widoczny z dostępnym objaśnieniem: urządzenie jest niedostępne lub wyłączone w Velair, automatyka zatrzymana, Profil wstrzymuje strefę albo inna pauza ma kontrolę. Opcja jest także zablokowana podczas nierozstrzygniętej migracji temperatur, ponieważ konfiguracja i sesje ręczne pozostają wtedy niezmienne. Wzmocnienie nie blokuje działania, bo sesja je zastępuje.
 
-Równoważna akcja także korzysta z zapisanej polityki i przyjmuje tylko `entity_id`:
+Aby użyć zapisanej polityki, wywołaj równoważną akcję, podając tylko `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -392,7 +394,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Aby uzyskać 90 minut, najpierw zapisz `for_duration` i `duration_minutes: 90` przez `velair.set_external_change_policy`, potem wywołaj tę akcję. Odrzuca ona urządzenia niezarządzane, wyłączone, `unknown` i `unavailable` oraz zablokowane globalnym zatrzymaniem, pauzą Profilu lub niezależną pauzą strefy. Wzmocnienie zostaje zastąpione. Ogrzewanie, chłodzenie, `off`, pojedyncze temperatury i zakresy `heat_cool` są przechwytywane tą samą szeregowaną ścieżką.
+Na karcie do codziennej obsługi w funkcji Szybkie wzmocnienie możesz też wybrać **∞**. Karta wysyła wtedy konkretną wartość docelową. Regulacja ręczna trwa do wznowienia harmonogramu lub ustawienia czasu. Zapisana polityka pozostaje bez zmian. Warunki bezpiecznej zmiany wartości docelowej opisuje [specyfikacja usług](../developer/api.md).
+
+Aby utrzymać ustawienie przez 90 minut zgodnie z zapisaną polityką, najpierw zapisz `for_duration` i `duration_minutes: 90` przez `velair.set_external_change_policy`, potem wywołaj tę akcję. Odrzuca ona urządzenia niezarządzane, wyłączone, `unknown` i `unavailable` oraz zablokowane globalnym zatrzymaniem, pauzą Profilu lub niezależną pauzą strefy. Wzmocnienie zostaje zastąpione. Ogrzewanie, chłodzenie, `off`, pojedyncze temperatury i zakresy `heat_cool` są przechwytywane tą samą szeregowaną ścieżką.
 
 <a id="resume-with-a-service"></a>
 ## Wznowienie usługą

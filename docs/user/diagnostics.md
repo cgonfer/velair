@@ -22,6 +22,18 @@ configuration, functions, and device and sensors. It includes:
 - Room Assist, Adaptive Preconditioning, Comfort, and explicitly associated
   sensors.
 
+When a thermostat reports limits that exclude a saved target, **Schedule issues**
+lists the zone, Default or Profile, day, start time, target and supported range.
+Matching days share a row. A block with two out-of-range targets counts once.
+Velair checks saved settings, including inactive Profiles, and leaves out
+unavailable devices and unconfirmed limits. The list clears as the saved
+targets or the reported limits change.
+
+Choose **Edit schedule** to open the affected day. If a shared preset or a fully
+linked template supplies the target, use **Edit preset** or **Edit template**.
+Review the other linked blocks before saving. For a link that shares only
+hours, edit the climate settings in the destination schedule.
+
 Successful `velair.set_hvac_mode` calls appear as a manual, mode-only accepted
 delivery. They include the selected HVAC mode but no invented temperature.
 Validation failures do not replace the previous accepted evidence, and physical
@@ -168,7 +180,9 @@ and health details now belong to Diagnostics.
 
 The selected climate's delivery details distinguish an accepted service call
 from its target being reported by Home Assistant. Confirmation can be pending,
-confirmed, recovered after a retry, or unconfirmed after the retry limit. A
+confirmed, recovered after a retry, or unconfirmed after the confirmation
+period. If you turn off [automatic delivery retries](resilient-climate-delivery.md#automatic-delivery-retries),
+Velair still records failures and checks for matching reports. A
 recovered silent failure remains in the **Climate delivery** history with its
 retry count, so you can see that Velair resolved the discrepancy. Matching
 reports do not add a history entry for every normal command. The downloaded

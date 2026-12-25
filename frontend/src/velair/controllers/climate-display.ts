@@ -1,4 +1,4 @@
-import { controlUnitState, controlUnitId, controlUnitName } from "../domain/control-units";
+import { controlUnitState, controlUnitId, controlUnitName, controlUnitZone } from "../domain/control-units";
 import {
   climateCapabilities,
   climateFanModeOptions,
@@ -7,8 +7,7 @@ import {
   climateSupportedModes,
   climateSwingHorizontalModeOptions,
   climateSwingModeOptions,
-  entityTemperatureLimits,
-  entityTemperatureStep,
+  entityTemperatureGrid,
   uniqueKnownHvacModes,
 } from "../domain/climate";
 import { entityDiagnosticState } from "../domain/entity-diagnostics";
@@ -27,7 +26,6 @@ import {
   formatTemperatureLimit,
   commonTemperatureStep,
 } from "../domain/settings";
-import { DEFAULT_TARGET_TEMP_STEP } from "../constants";
 import type { SupportedLanguage } from "../translations";
 import type { BlockDraftSource, EntityDiagnostic, HassState, HomeAssistant, ScheduleEvent, ScheduleResponse } from "../types";
 
@@ -64,9 +62,14 @@ export function entityTemperatureLimitsForHost(
   host: ClimateDisplayHost,
   entityId?: string,
 ): [number, number] {
-  return entityTemperatureLimits(
+  return temperatureGridForHost(host, entityId).limits;
+}
+
+function temperatureGridForHost(host: ClimateDisplayHost, entityId?: string) {
+  return entityTemperatureGrid(
     entityId ? controlUnitState(host._data, host.hass, controlUnitId(host._data, entityId)) : undefined,
     host._temperatureUnit(entityId),
+    entityId ? controlUnitZone(host._data, entityId) : undefined,
   );
 }
 
@@ -93,21 +96,7 @@ export function temperatureStep(
 }
 
 export function entityTemperatureStepForHost(host: ClimateDisplayHost, entityId?: string): number | undefined {
-  const published = entityTemperatureStep(
-    entityId ? controlUnitState(host._data, host.hass, controlUnitId(host._data, entityId)) : undefined,
-    host._temperatureUnit(entityId),
-  );
-  if (published !== undefined) return published;
-  const zone = entityId ? host._data?.zones?.[entityId] : undefined;
-  for (const fallback of [
-    zone?.last_reported_target_temp_step,
-    zone?.target_temp_step_override,
-  ]) {
-    if (typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 0.001) {
-      return fallback;
-    }
-  }
-  return DEFAULT_TARGET_TEMP_STEP;
+  return temperatureGridForHost(host, entityId).step;
 }
 
 export function entityExists(host: ClimateDisplayHost, entityId: string): boolean {
@@ -237,7 +226,11 @@ export function formatTemperatureForHost(
   return formatTemperature(value, host._temperatureUnit(entityId));
 }
 
-export function formatEventActionForHost(host: ClimateDisplayHost, event: ScheduleEvent): string {
+export function formatEventActionForHost(
+  host: ClimateDisplayHost,
+  event: ScheduleEvent,
+  formatTemperature: (value: number, entityId?: string) => string = (value, entityId) => host._formatTemperature(value, entityId),
+): string {
   return formatEventAction(
     event,
     {
@@ -246,7 +239,7 @@ export function formatEventActionForHost(host: ClimateDisplayHost, event: Schedu
       deviceControlled: host._t("deviceControlled"),
       climateOptionsOnly: host._t("climateOptionsOnly"),
     },
-    (value, entityId) => host._formatTemperature(value, entityId),
+    formatTemperature,
   );
 }
 

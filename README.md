@@ -3,7 +3,7 @@ Climate automation that adapts to your life.
 
 [Explore Velair on the project website](https://cgonfer.github.io/velair/)
 
-[![Version](https://img.shields.io/badge/version-1.9.2-blue?style=for-the-badge)](https://github.com/cgonfer/velair/releases)
+[![Version](https://img.shields.io/badge/version-1.9.3--beta.20-blue?style=for-the-badge)](https://github.com/cgonfer/velair/releases)
 [![Last commit](https://img.shields.io/github/last-commit/cgonfer/velair?style=for-the-badge)](https://github.com/cgonfer/velair/commits/main/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Community%20Forum-blue?logo=home-assistant&style=for-the-badge)](https://community.home-assistant.io/t/velair-local-first-climate-scheduling-for-home-assistant-climates/1015394)
 [![HACS](https://img.shields.io/badge/HACS-default-41BDF5?style=for-the-badge)](https://www.hacs.xyz/docs/use/repositories/dashboard/)
@@ -34,10 +34,10 @@ Set up your normal week once. When plans change, switch to another Mode, boost o
 - [Room groups](docs/user/room-groups.md) give several climates in one room shared
   scheduling and preconditioning while keeping individual observations and Comfort.
 - Optional Adaptive Preconditioning and Room Assist for earlier starts and separate room-temperature sensors, with an optional weekly sensor-reference schedule.
-- Optional [Supply control](docs/user/shared-climate-supply.md): control a shared heating or cooling switch using estimated room demand, with supply-wide hysteresis and per-thermostat overrides.
+- Optional [Supply control](docs/user/shared-climate-supply.md): control a shared heating or cooling switch using hysteresis or reported thermostat activity, with per-thermostat overrides.
 - Optional [Planned Return](docs/user/planned-return.md): confirm whole-home absence and prepare for weekly or one-off arrivals, with current control context in Overview and Diagnostics.
 - Environmental Comfort and air-quality readings, with optional outdoor comparisons and ventilation guidance. These are observations; Velair does not open windows or adjust the climate based on them.
-- See what Velair is doing in Overview, investigate problems in Diagnostics, or add a card for one climate to your dashboard.
+- See what Velair is doing in Overview, investigate problems in Diagnostics, or control one or more thermostats from your dashboard.
 - Home Assistant entities, services, events, and blueprints for automations. Compatible external controllers can also receive published schedules.
 
 Velair's interface is available in English, Spanish, German, French, Italian,
@@ -65,13 +65,16 @@ Velair is available in the default HACS store and can also be installed manually
   <summary>Manual installation</summary>
 
   <br>
-  Download `velair-custom-component-<version>.zip` from the latest GitHub release and extract it so Home Assistant has:
+  Download `velair.zip` from the [GitHub release](https://github.com/cgonfer/velair/releases).
+  Create `custom_components/velair/` in your Home Assistant configuration directory
+  if needed. Extract the ZIP contents directly into that folder. Check that the
+  manifest is at this path:
 
   ```text
-  <home_assistant_config>/custom_components/velair
+  <home_assistant_config>/custom_components/velair/manifest.json
   ```
 
-  Restart Home Assistant and add Velair from **Settings > Devices & services**.
+  Restart Home Assistant. For a new installation, add Velair from **Settings > Devices & services**.
 
   See the [installation guide](docs/user/installation.md) for repository-checkout and development-build instructions.
 </details>
@@ -103,7 +106,11 @@ Home Assistant and reload the browser or Home Assistant companion app.
 If you manage resources in YAML, follow the
 [YAML resource instructions](docs/user/installation.md#resources-managed-in-yaml).
 
-In an editable dashboard, add a manual card for one Velair-managed climate:
+Choose **Climate: Everyday use** in the Velair card editor to switch between
+managed thermostats and use Manual, Boost and Pause from your dashboard. See the
+[Everyday climate card guide](docs/user/usage.md#everyday-climate-card) for configuration.
+
+For **Climate: Technical view**, add a manual card for one Velair-managed climate:
 
 ```yaml
 type: custom:velair-card

@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 from . import helpers
 
@@ -33,6 +33,7 @@ def _load_integration_init():
 
     config_entries.ConfigEntry = ConfigEntry
     ha_const.EVENT_CORE_CONFIG_UPDATE = "core_config_updated"
+    ha_const.EVENT_HOMEASSISTANT_STOP = "homeassistant_stop"
     core.Event = object
     typing_module = _module(
         "homeassistant.helpers.typing",
@@ -43,7 +44,6 @@ def _load_integration_init():
         EntityRegistry=object,
         async_get=lambda _hass: None,
     )
-    ha_helpers.entity_registry = entity_registry_module
     dependencies = {
         "custom_components.velair.api": _module(
             "custom_components.velair.api", async_setup_api=AsyncMock()
@@ -106,7 +106,8 @@ def _load_integration_init():
         module = importlib.util.module_from_spec(spec)
         module.__package__ = "custom_components.velair"
         sys.modules[spec.name] = module
-        spec.loader.exec_module(module)
+        with patch.object(ha_helpers, "entity_registry", entity_registry_module, create=True):
+            spec.loader.exec_module(module)
         return module
     finally:
         for name, old_module in previous.items():

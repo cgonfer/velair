@@ -8,8 +8,8 @@ Traductions: [Original en anglais](pause-zone-for-open-windows.md) · [Español]
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.2 |
-| Dernière synchronisation | 2026-10-17 |
+| Version de référence | 1.9.3-beta.7 |
+| Dernière synchronisation | 2026-12-03 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -37,7 +37,7 @@ Utilisez ce blueprint lorsque l’ouverture d’une fenêtre ou porte doit empê
 <a id="requirements"></a>
 ## Prérequis
 
-- Version 1.0.0 du blueprint, Velair 1.6.0 ou ultérieur et Home Assistant 2024.6.0 ou ultérieur. Velair 1.6.0 fournit les motifs de pause simultanés avec identifiant de propriétaire utilisés par ce blueprint.
+- Version 1.1.0 du blueprint, Velair 1.6.0 ou ultérieur et Home Assistant 2024.6.0 ou ultérieur. Velair 1.6.0 fournit les motifs de pause simultanés avec identifiant de propriétaire utilisés par ce blueprint.
 - Un ou plusieurs équipements climatiques déjà gérés par Velair.
 - Une ou plusieurs entités `binary_sensor` avec la classe d’appareil `window`, `door` ou `opening`.
 - `on` doit signifier ouvert et `off` fermé pour chaque contact sélectionné.
@@ -85,6 +85,8 @@ Si un contact reste `unknown` ou `unavailable` pendant le délai d’avertisseme
 Après le démarrage de Home Assistant, une exécution de réconciliation effectue les trois vérifications dans des branches internes parallèles. Chaque branche vérifie d’abord sa condition agrégée, attend la condition opposée au plus pendant le délai configuré et s’arrête immédiatement si cette condition opposée apparaît. La branche d’ouverture peut ainsi mettre les équipements en pause pendant que la branche de disponibilité attend. Elle agit uniquement à l’expiration de l’attente et si une dernière vérification agrégée réussit encore. Home Assistant ne peut pas reconstruire depuis combien de temps une condition était vraie avant le démarrage ; ces temporisations interruptibles recommencent donc à zéro. Le fonctionnement normal utilise ensuite les temporisations continues des déclencheurs décrites ci-dessus. Il n’y a pas d’interrogation périodique.
 
 Les exécutions d’automatisation peuvent se chevaucher : un événement `opened_due` n’est donc pas bloqué pendant l’attente de la branche de disponibilité au démarrage. Cette attente n’occupe qu’un emplacement parallèle parmi le nombre limité. Les actions convergent de façon sûre car chaque itération climatique revalide l’état agrégé actuel des contacts, Velair sérialise les modifications de dérogation par équipement et un déclencheur agrégé opposé applique la décision ultérieure de pause ou de reprise lorsque les conditions changent.
+
+Les notifications utilisent la langue générale de Home Assistant lorsque le service de texte de notification de Velair est disponible, avec repli sur l’anglais pour les traductions manquantes. Sans ce service, elles restent en anglais. Réimportez ce blueprint après la mise à jour de Velair pour activer ce comportement ; la mise à jour de l’intégration seule ne remplace pas les blueprints importés.
 
 <a id="safety-and-precedence"></a>
 ## Sécurité et priorités

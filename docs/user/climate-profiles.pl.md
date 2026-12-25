@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](climate-profiles.md) · [Español
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.2 |
-| Ostatnia synchronizacja | 2026-10-17 |
+| Wersja odniesienia | 1.9.3-beta.19 |
+| Ostatnia synchronizacja | 2026-12-24 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -31,12 +31,47 @@ Przykłady to obecność, nieobecność, wakacje, lato, goście lub sen. Ogrzewa
 
 Aktywacja innego Profilu nigdy nie nadpisuje tych harmonogramów. Powrót do harmonogramów domyślnych od razu stosuje domyślny blok obowiązujący w danej chwili.
 
+<a id="update-existing-mode-automations"></a>
+## Aktualizacja istniejących automatyzacji Trybów
+
+**Zmiana niezgodna wstecz:** natywna encja Trybu używa teraz małych liter w
+wartościach wbudowanych opcji. Przy aktualizacji z wersji używającej `Default`
+i `Manual` zmień odwołania:
+
+| Poprzednia wartość | Nowa wartość |
+| --- | --- |
+| `Default` | `default` |
+| `Manual` | `manual` |
+
+Zaktualizuj akcje `select.select_option`, wyzwalacze i warunki stanu, szablony,
+sceny przywracające te opcje, porównania w pulpitach oraz systemy zewnętrzne.
+Dotyczy to także automatyzacji utworzonych w interfejsie Home Assistant, a nie
+tylko w YAML. Używaj na przykład `option: default` oraz
+`is_state('select.velair_mode', 'default')`; dla drugiej wbudowanej opcji używaj
+`manual`. Poprzednie wartości nie są już akceptowane ani publikowane jako stany.
+
+Home Assistant wyświetla przetłumaczone etykiety, ale akcje i porównania stanu
+zawsze używają `default` i `manual`, niezależnie od języka. Nazwy własnych Trybów
+pozostają dokładnie takie, jak je wpisano. Karta wyświetlająca surowe stany
+zamiast przetłumaczonych etykiet może pokazywać wartości małymi literami.
+
+Velair nie przepisuje automatyzacji użytkownika, scen ani konfiguracji
+zewnętrznych. Zachowaj ID encji; nie trzeba odtwarzać Trybów, Profili ani
+harmonogramów. Zmiana wbudowanej wartości podczas aktualizacji może wygenerować
+zdarzenie zmiany stanu; sprawdź automatyzacje reagujące na każdą zmianę stanu.
+Stany historyczne pozostają bez zmian. Istniejące akcje
+`velair.deactivate_profile` nadal działają.
+
 <a id="configure-a-profile"></a>
 ## Konfiguracja Profilu
 
 Otwórz **Harmonogramy**, przejdź do harmonogramów Profili i dodaj pusty Profil. Wybierz go z listy, aby edytować kolor, ikonę, nazwę, opis i zachowanie termostatów. Edytor pokazuje jeden termostat naraz, dzięki czemu pozostaje wygodny na komputerze, tablecie i telefonie. Nazwę zmienisz przyciskiem z ołówkiem w nagłówku. Stały identyfikator automatyzacji pod nazwą i na liście można kopiować do usług lub skryptów; nie należy mylić go z edytowalną nazwą.
 
 Ikony podaje się jako klucze MDI, np. `mdi:briefcase-outline`. Edytor wyświetla kolorowy podgląd, odnośnik do przeszukiwalnego katalogu Material Design Icons i komunikat przy nieprawidłowym formacie `mdi:icon-name`. Opis może mieć do 500 znaków; licznik pokazuje, ile pozostało. Nowe i istniejące Profile mają zapisany kolor, który można zmienić selektorem lub wartością `#RRGGBB`. Nieprawidłowy kolor uniemożliwia zapis. Kolor jest częścią eksportu, a Default używa stałego koloru.
+
+**Pokaż w aktywnej konfiguracji** określa, czy Profil pojawia się w ręcznym wyborze otwieranym przez **Zmiana**, zarówno w panelu, jak i kartach aktywnej konfiguracji. Wyłącz dla Profili zwykle stosowanych przez automatyzacje, np. pojedynczych pokoi gościnnych. Zapisana kolejność biblioteki nadal dotyczy widocznych opcji. Preferencja działa po zapisaniu Profilu i jest wspólna dla wszystkich klientów. Nie zmienia aktywnej konfiguracji: ukryty Profil nadal pojawia się w **Bazie** lub **Wyjątkach**, gdy jest aktywny. Ukryte Profile pozostają w bibliotece, edytorze Trybów, celach Planowanego powrotu i wejściach automatyzacji/API. Obsługiwane akcje i API nadal mogą je aktywować lub stosować jako wyjątki. Istniejące i nowe Profile są domyślnie widoczne.
+
+Użyj **Przesuń w górę** i **Przesuń w dół** obok Profili oraz niestandardowych Trybów, aby uporządkować biblioteki. Każde przesunięcie zapisuje się niezależnie od otwartego szkicu. Ta sama kolejność pojawia się w aktywnej konfiguracji, dostępnych Profilach edytora Trybów, celach Planowanego powrotu i natywnym selektorze Trybu Home Assistant. Wbudowane opcje zachowują pozycje. Zobacz [Kolejność w bibliotekach](usage.pl.md#library-order).
 
 Każdy wiersz Profilu ma oddzielną prawą kolumnę działań: ustawienie bazy, zastosowanie wyjątku, usunięcie. Przy małej szerokości pozostają obok nazwy. Przyciski mają przezroczyste tło i odstęp od krawędzi; aktywność wskazuje ikona i kolor. Opis jest widoczny, a pod nim kompaktowe etykiety **Baza** i **Wyjątek** pokazują bieżące użycie. Nieużywane Profile nie mają etykiet, a ikona bazy pozostaje neutralna, dopóki Profil nie należy do bazy. Profil używany tylko jako wyjątek podświetla warstwy, a nie bazę. Całkowicie nadpisana baza zachowuje tożsamość bazy. To stan wyboru, nie pracy urządzenia. Wiersz otwiera edytor; działania aktywacji i wyjątków nie zmieniają wyboru edycji. Potwierdzone usunięcie edytowanego Profilu zamyka jego edytor.
 
@@ -56,6 +91,8 @@ Harmonogram domyślny jawnie obejmuje strefę, także przy walidacji nakładania
 Dla stref obsługiwanych przez system zewnętrzny Profile i Tryby wybierają cały tydzień do opublikowania, zamiast bezpośrednio sterować `climate.*`. Harmonogram domyślny oznacza zwykły tydzień, a harmonogram Profilu — tydzień alternatywny; Pauza nie jest dostępna. Edytor uwzględnia także ograniczenia sterownika zewnętrznego. Błąd publikacji nie cofa wybranego Profilu i nie wpływa na lokalne strefy. Zobacz [systemy zewnętrzne](external-systems.pl.md).
 
 Zapisanie dnia Profilu jako szablonu zapisuje tylko szablon w backendzie, bez zmiany szkicu Profilu. Aby skopiować dzień do innych encji, wybierz docelowe termostaty w oknie klonowania dnia i potwierdź operację. Potwierdzenie podsumowuje wybrane cele i wskazuje strefy, które przejdą z harmonogramu domyślnego lub Pauzy na harmonogram Profilu. Klonowanie do innych termostatów obejmuje wybrane dni: jeden dzień, poniedziałek–piątek, sobotę–niedzielę lub cały tydzień. Potwierdzenie wymienia dni i strefy przechodzące na harmonogram Profilu. Zachowuje inne dni oraz układ celu i pozostaje częścią szkicu. Klonowanie między dniami jest dostępne tylko przy **Poszczególne dni**; edytory grup nie mają tego panelu ani skrótu zmiany układu, więc użyj zwykłego selektora. Harmonogramy domyślne i Profile kopiują ten sam zakres grupy do innych termostatów. Przed zmianą Velair sprawdza typ, tryb HVAC, limity temperatury i krok nastawy wszystkich celów oraz usuwa nieobsługiwane opcje. Jeśli blok utraci wszystkie opcje lub cel bądź tryb okaże się niezgodny, żaden szkic nie zostanie zmieniony. Zmiany trafiają do backendu dopiero po zapisaniu całego Profilu.
+
+Przy zapisie Velair sprawdza cały Profil. Jeśli termostat wymaga teraz co najmniej 16 stopni, a na sobotę i niedzielę w tym Profilu nadal ustawiono 14 stopni, popraw oba dni. Możesz zapisać poprawiony Profil, nawet jeśli w innym Profilu nadal ustawiono 14 stopni. Wybierz **Zobacz w diagnostyce**, aby znaleźć pozostałe bloki.
 
 Oś dnia działa tak samo jak w harmonogramach domyślnych i szablonach: bloki można przeciągać i zmieniać ich rozmiar. Blok ma godzinę rozpoczęcia, ale nie ma osobnej godziny zakończenia. Ostatni blok obowiązuje przez północ i puste dni aż do rozpoczęcia następnego. Odziedziczony fragment jest pokazany oddzielnie, wskazuje dzień źródłowy i nie można go tu edytować. Tymczasowe przełączenie z harmonogramu Profilu na harmonogram domyślny lub Pauzę zachowuje szkic tygodnia; powrót przywraca jego bloki. Zapisanie harmonogramu domyślnego lub Pauzy zachowuje jedynie wybrane zachowanie, bez ukrytego szkicu. Lista termostatów pokazuje przyjazne nazwy, a aktywny edytor także identyfikator encji. Metadane i harmonogramy zapisują się razem, w jednej operacji; przełączenie termostatu nie zapisuje częściowych zmian.
 
@@ -103,7 +140,7 @@ actions:
     target:
       entity_id: select.velair_mode
     data:
-      option: Default
+      option: default
 ```
 
 Zastąp osobę i widoczne nazwy własnymi. Po przemianowaniu Trybu popraw odwołujące się automatyzacje.
@@ -151,6 +188,28 @@ Dwa Tryby są wbudowane. Nie można zmienić ich nazw ani ich usunąć:
 - **Domyślny** dezaktywuje Profile i przywraca harmonogram domyślny każdej strefy.
 - **Ręczny** oznacza brak niestandardowego Trybu sterującego aktywnymi Profilami. Bezpośredni Profil zwykle go wybiera. To stan, nie działanie selektora Velair. Aby zakończyć ten stan, wybierz Default lub Tryb niestandardowy. Natywna encja HA zachowuje opcję Manual dla zgodności; wybór zachowuje Profile, odłączając Tryb niestandardowy.
 
+Selektor zachowuje `base_mode_id` i `base_mode_name` dla niestandardowego Trybu bazowego także wtedy, gdy wyjątek strefy powoduje wyświetlenie wartości **Ręczny**. W automatyzacjach używaj stałego identyfikatora, np. `{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`. Zastąp identyfikator kluczem swojego Trybu. Zmiana nazwy dotyczy tylko wyświetlanego tekstu. Oba atrybuty są pomijane przy wyborze Domyślny, bezpośrednim wyborze profili lub jawnym wyborze Ręczny. Trzy dodatkowe atrybuty są dostępne na żywo. Puste listy i mapy są pomijane.
+
+| Atrybut | Znaczenie |
+| --- | --- |
+| `base_profile_ids` | Uporządkowane klucze profili bazowych, nawet gdy wyjątki zastępują wszystkie ich strefy. |
+| `effective_profile_ids` | Unikatowe klucze profili zarządzających po uwzględnieniu wyjątków co najmniej jedną strefą, również tych, które ją wstrzymują lub stosują jej domyślny harmonogram. |
+| `zone_profile_overrides` | Wyjątki według identyfikatora strefy lub grupy. Klucz profilu wybiera dany profil, `null` wybiera Domyślny, a brak wpisu oznacza dziedziczenie wyboru bazowego. |
+
+Gabinet używa profilu urlopowego, sypialnia ma jawnie wybraną opcję Domyślny, a pozostałe pokoje zachowują plan zimowy.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Przed odczytem sprawdź obecność klucza, aby odróżnić jawny wybór Domyślny od dziedziczenia. Dla pojedynczego termostatu, także w grupie, sprawdź `profile_override` w [czujniku sterowania strefą](zone-sensors.pl.md#zone-control-attributes).
+
+Recorder pomija te trzy kolekcje. Identyfikator i nazwa Trybu bazowego mogą być rejestrowane. Zmiany atrybutów na żywo mogą tworzyć wpisy w historii również w stanie Ręczny.
+
 Utwórz np. Away/Vacation/Home z jednym lub kilkoma Profilami. Nowy Tryb wymaga nazwy opcji Home Assistant i niepokrywającego się zestawu Profili. Po zapisaniu wybór aktywuje cały zestaw w jednej operacji. Nakładające się strefy są odrzucane, a nie rozstrzygane ukrytym priorytetem. Kilka Trybów może korzystać z jednego Profilu. Z nazw usuwa się skrajne spacje. Mają do 255 znaków, są unikatowe bez uwzględniania wielkości liter i nie mogą być nazwami wbudowanymi ani `unknown` lub `unavailable`.
 
 Aktywna konfiguracja oddziela **Bazę** i **Wyjątki** oraz wskazuje, czy bazą jest Tryb, Profil, kilka Profili czy ustawienia domyślne. Wybierz **Zmiana**, aby wybrać Tryb lub grupę Profili. Wiersz Profilu ustanawia go jako całą bazę; ikona warstw stosuje tylko jego skonfigurowane strefy jako wyjątki. Manual pozostaje stanem natywnego selektora HA, nie nazwą bazy w panelu. Wybór Trybu aktywuje przypisane Profile jako bazę. Bezpośredni Profil zastępuje bazę i ustawia natywny selektor na Manual. Wiersze Trybów zachowują ikony i kolory Profili.
@@ -165,7 +224,7 @@ data:
   option: Vacation
 ```
 
-ID Trybu nie zmienia się po zmianie nazwy, więc aktywny wybór zostaje zachowany. Widoczna nazwa jest jednak stanem HA: automatyzacje zmienionych/usuniętych opcji wymagają poprawy.
+ID Trybu nie zmienia się po zmianie nazwy, więc aktywny wybór zostaje zachowany. W przypadku własnych Trybów widoczna nazwa jest stanem HA: automatyzacje zmienionych/usuniętych opcji wymagają poprawy.
 
 Zmiana przypisań aktywnego Trybu zmienia cały zestaw Profili w jednej operacji. Usunięcie aktywnego Trybu zachowuje aktywne Profile i przełącza wybór na Manual. Usunięcie Profilu usuwa także przypisane do niego Tryby oraz tylko ten Profil z aktywnego zestawu. Jeśli zestaw stanie się pusty, Velair wraca do Default.
 
@@ -247,6 +306,13 @@ Wybór zapisuje się razem, ale urządzenia reagują w różnych chwilach lub zg
 - Room Assist podąża za temperaturą docelową efektywnego harmonogramu Profilu.
 - Komfort otoczenia nadal wyłącznie monitoruje i pozostaje bez zmian.
 - Ogrzewanie, chłodzenie, heat/cool, bloki Off i obsługiwane dodatkowe opcje urządzenia działają tak samo jak w harmonogramach domyślnych.
+
+<a id="planned-return"></a>
+## Planowany powrót
+
+W sekcji **Planowany powrót > Nieobecność i powrót** w obu polach możesz wybrać Domyślne, zapisany Tryb lub zapisany Profil. Możesz korzystać z Profili bez tworzenia Trybów albo wybrać Profil w jednym polu, a Tryb w drugim. Wybrany tutaj Profil zastępuje bazę i usuwa wyjątki dla pomieszczeń. Pomieszczenia poza Profilem korzystają ze swoich harmonogramów domyślnych. Profil wybrany bezpośrednio w rutynie możesz usunąć dopiero po wybraniu w niej innej konfiguracji.
+
+Tylko w polu powrotu dostępna jest też opcja [Przywróć poprzednią konfigurację](planned-return.pl.md#restore-previous-setup). Velair przygotowuje pomieszczenia na godzinę powrotu zgodnie z aktualnymi harmonogramami pierwotnych Profili, a przy powrocie przywraca cały wybór wraz z wyjątkami dla pomieszczeń. Opcja **Domyślne** wyłącza aktywne Profile i usuwa wyjątki. W obu przypadkach anulowanie powrotu podczas potwierdzonej nieobecności przywraca poprzedni wybór.
 
 <a id="restart-and-portability"></a>
 ## Restart i przenoszenie

@@ -95,7 +95,7 @@ describe("public day clone controls preserve references", () => {
     if (zone.behavior !== "schedule") throw Error("Expected schedule");
     expect(zone.schedule.tuesday).toEqual([]);
     expect(zone.template_links?.tuesday).not.toBe(zone.template_links?.monday);
-    view.shadowRoot!.querySelector<HTMLButtonElement>(".template-detail-heading .template-detail-actions button")!.click();
+    view.shadowRoot!.querySelector<HTMLButtonElement>(".profile-workspace-save button")!.click();
     await vi.waitFor(() => expect(send.mock.calls.some(([message]) => message.type === "velair/set_profile")).toBe(true));
     const saved = send.mock.calls.find(([message]) => message.type === "velair/set_profile")![0];
     expect(saved.profile.zones["climate.source"].template_links.tuesday).toEqual(link);

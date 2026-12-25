@@ -54,9 +54,10 @@ export default defineConfig({
     trace: "off",
     video: "off",
   },
+  // Select applicable gestures before execution. Release checks require every collected case to run.
   projects: [
-    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
+    { name: "desktop", grepInvert: /@(mobile|touch)-only\b/, use: { viewport: { width: 1440, height: 900 } } },
     { name: "mobile", testIgnore: ["**/restart.spec.mjs", "**/calibration.spec.mjs", "**/control.spec.mjs", "**/editing.spec.mjs"], use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
-    { name: "tablet", testIgnore: ["**/restart.spec.mjs", "**/calibration.spec.mjs", "**/control.spec.mjs", "**/editing.spec.mjs"], use: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
+    { name: "tablet", grepInvert: /@mobile-only\b/, testIgnore: ["**/restart.spec.mjs", "**/calibration.spec.mjs", "**/control.spec.mjs", "**/editing.spec.mjs"], use: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
   ],
 });

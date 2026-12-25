@@ -2762,7 +2762,7 @@ class VelairSchedulerSavedScheduleTest(_PreparedSchedulerFixture, unittest.Isola
             [("set_temperature", self.entity_id, 21.0, True, "heat")],
         )
 
-    async def test_expired_boost_restores_previous_state_for_keep_block(self) -> None:
+    async def test_expired_boost_applies_keep_target_with_previous_mode(self) -> None:
         previous_state = {"hvac_mode": "cool", "temperature": 19}
         self.data["zones"][self.entity_id]["schedule"]["tuesday"] = [
             {
@@ -2784,7 +2784,7 @@ class VelairSchedulerSavedScheduleTest(_PreparedSchedulerFixture, unittest.Isola
 
         self.assertEqual(
             self.climate.calls,
-            [("restore_state", self.entity_id, previous_state)],
+            [("set_temperature", self.entity_id, 21.0, True, "cool")],
         )
 
     async def test_expired_boost_applies_current_turn_off_block(self) -> None:
@@ -2889,6 +2889,69 @@ class VelairSchedulerSavedScheduleTest(_PreparedSchedulerFixture, unittest.Isola
             ),
             self.hass.bus.events,
         )
+
+    async def test_global_pause_resumes_the_current_block_across_midnight(self) -> None:
+        local_time = timezone(timedelta(hours=2))
+        started = datetime(2026, 5, 19, 23, 58, tzinfo=local_time)
+        expires = started + timedelta(minutes=15)
+        other_zone_expires = started + timedelta(minutes=10)
+        other_zone = "climate.bedroom"
+        self.data["zones"][other_zone] = deepcopy(self.data["zones"][self.entity_id])
+        self.hass.states[other_zone] = self.hass.states[self.entity_id]
+        self.data["zones"][self.entity_id]["schedule"]["wednesday"] = [
+            {"start": "00:00", "action": ACTION_SET_TEMPERATURE, "temperature": 20, "hvac_mode": "heat"},
+            {"start": "00:05", "action": ACTION_SET_TEMPERATURE, "temperature": 22, "hvac_mode": "heat"},
+        ]
+        now = started
+        with (
+            patch.object(scheduler_module.dt_util, "now", side_effect=lambda: now),
+            patch.object(scheduler_module.dt_util, "as_local", side_effect=lambda value: value.astimezone(local_time)),
+            patch.object(scheduler_module, "async_track_point_in_time", return_value=Mock()) as track_timer,
+        ):
+            await self.scheduler.async_pause_zone(other_zone, until=other_zone_expires.isoformat())
+            await self.scheduler.async_set_mode(MODE_PAUSED, paused_until=expires.isoformat())
+
+            now = other_zone_expires
+            _, callback, deadline = track_timer.call_args.args
+            self.assertEqual(deadline, now)
+            await callback(deadline)
+            self.assertEqual(self.scheduler.mode, MODE_PAUSED)
+            self.assertEqual(self.climate.calls, [])
+
+            now = expires
+            _, callback, deadline = track_timer.call_args.args
+            self.assertEqual(deadline, now)
+            await callback(deadline.astimezone(timezone.utc))
+            await callback(deadline.astimezone(timezone.utc))
+
+        self.assertEqual(self.scheduler.mode, MODE_AUTO)
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity_id, 22, True, "heat")])
+
+    async def test_global_pause_resumes_after_the_repeated_hour_rolls_back(self) -> None:
+        madrid = ZoneInfo("Europe/Madrid")
+        started = datetime(2026, 10, 25, 2, 20, tzinfo=madrid, fold=0)
+        expires = datetime(2026, 10, 25, 2, 50, tzinfo=madrid, fold=0)
+        called_at = datetime(2026, 10, 25, 2, 10, tzinfo=madrid, fold=1)
+        self.data["zones"][self.entity_id]["schedule"]["sunday"] = [
+            {"start": "01:00", "action": ACTION_SET_TEMPERATURE, "temperature": 22, "hvac_mode": "heat"},
+        ]
+        now = started
+        with (
+            patch.object(scheduler_module.dt_util, "now", side_effect=lambda: now),
+            patch.object(scheduler_module.dt_util, "as_local", side_effect=lambda value: value.astimezone(madrid)),
+            patch.object(scheduler_module, "async_track_point_in_time", return_value=Mock()) as track_timer,
+        ):
+            await self.scheduler.async_set_mode(MODE_PAUSED, paused_until=expires.isoformat())
+            _, callback, deadline = track_timer.call_args.args
+            self.assertEqual(deadline.astimezone(timezone.utc), expires.astimezone(timezone.utc))
+            self.assertEqual(self.climate.calls, [])
+
+            now = called_at
+            await callback(deadline.astimezone(timezone.utc))
+            await callback(deadline.astimezone(timezone.utc))
+
+        self.assertEqual(self.scheduler.mode, MODE_AUTO)
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity_id, 22, True, "heat")])
 
     async def test_manual_temperature_can_fire_service_automation_event(self) -> None:
         await self.scheduler.async_set_temperature(
@@ -3148,7 +3211,7 @@ class VelairSchedulerSavedScheduleTest(_PreparedSchedulerFixture, unittest.Isola
             ],
         )
 
-    async def test_cancel_boost_restores_previous_state_for_keep_block(self) -> None:
+    async def test_cancel_boost_applies_keep_target_with_previous_mode(self) -> None:
         previous_state = {"hvac_mode": "cool", "temperature": 19}
         self.climate.snapshots[self.entity_id] = previous_state
         self.data["zones"][self.entity_id]["schedule"]["tuesday"] = [
@@ -3169,7 +3232,7 @@ class VelairSchedulerSavedScheduleTest(_PreparedSchedulerFixture, unittest.Isola
 
         self.assertEqual(
             self.climate.calls[-1],
-            ("restore_state", self.entity_id, previous_state),
+            ("set_temperature", self.entity_id, 21.0, True, "cool"),
         )
 
     async def test_cancel_boost_is_idempotent_without_active_boost(self) -> None:
@@ -4663,6 +4726,7 @@ class VelairSchedulerSavedScheduleTest(_PreparedSchedulerFixture, unittest.Isola
         )
 
     async def test_start_can_apply_current_schedule_when_enabled(self) -> None:
+        self.hass.states[self.entity_id].attributes["supported_features"] = 1
         self.data["zones"][self.entity_id]["schedule"]["tuesday"] = [
             {
                 "start": "17:00",
@@ -8024,6 +8088,12 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
         self.assertEqual(
             dismisses,
             [
+                (
+                    "persistent_notification",
+                    "dismiss",
+                    {"notification_id": "velair_boost_limit_climate_salon"},
+                    True,
+                ),
                 (
                     "persistent_notification",
                     "dismiss",
@@ -12058,7 +12128,9 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
                     reason="test_failure",
                 )
 
-        self.assertEqual(self.scheduler._room_sensor_assist_states, {})
+        self.assertEqual(set(self.scheduler._room_sensor_assist_states), {self.entity_id})
+        retained = self.scheduler._room_sensor_assist_states[self.entity_id]
+        self.assertEqual(retained.effective_control_intent, {"source": "retiring", "valid": False})
         dismiss_ids = {
             call[2]["notification_id"]
             for call in self.hass.services.calls
@@ -12378,7 +12450,14 @@ class VelairSchedulerZoneRuntimeStatusTest(_PreparedSchedulerFixture, unittest.T
     def test_preconditioning_precedes_scheduled_and_exposes_interval(self) -> None:
         self.scheduler._get_active_zone_override = Mock(return_value=None)
         now = scheduler_module.dt_util.now()
-        event = SimpleNamespace(temperature=21.0, when=now - timedelta(minutes=30), target_when=now + timedelta(minutes=30))
+        event = scheduler_module.ClimateEvent(
+            entity_id=self.entity_id,
+            temperature=21.0,
+            when=now - timedelta(minutes=30),
+            target_when=now + timedelta(minutes=30),
+            weekday="tuesday",
+            start="18:30",
+        )
         self.scheduler.get_active_target_event = Mock(return_value=event)
         self.scheduler._iter_current_events = Mock(return_value=[SimpleNamespace(temperature=20.0, target_when=None)])
         result = self.read_scheduler(self.scheduler, '_zone_runtime_status',self.entity_id)

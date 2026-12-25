@@ -5,6 +5,7 @@ import { render } from "lit";
 import type { VelairViewHost } from "../../src/velair/host-types";
 import { renderClimateCard } from "../../src/velair/views/climate-card-view";
 import { VelairCard } from "../../src/velair/components/velair-card-element";
+import { EVERYDAY_CLIMATE_PAUSE_ID } from "../../src/velair/constants";
 
 describe("climate card actions", () => {
   it("updates scalar and range targets plus published HVAC modes only during Manual adjustment", async () => {
@@ -178,6 +179,31 @@ describe("climate card actions", () => {
     card["_updateClimateCardPause"]("indefinite", true);
     await card["_runClimateCardService"]("pause", "climate.office");
     expect(callService).toHaveBeenCalledWith("velair", "pause_zone", { entity_id: "climate.office", action: "none" });
+  });
+
+  it("resumes only the Everyday pause while preserving Technical view service calls", async () => {
+    const callService = vi.fn().mockResolvedValue(undefined);
+    const card = document.createElement("velair-climate-card-actions-test") as VelairCard & Record<string, any>;
+    const entityId = "climate.office";
+    card.hass = { callService, connection: { sendMessagePromise: vi.fn(), subscribeMessage: vi.fn() }, states: {} } as never;
+    card["_loadSchedule"] = vi.fn().mockResolvedValue(undefined);
+    const options = { pauseId: EVERYDAY_CLIMATE_PAUSE_ID };
+
+    card["_openClimateCardPause"](entityId);
+    card["_updateClimateCardPause"]("durationMinutes", "35");
+    await card["_runClimateCardService"]("pause", entityId, options);
+    await card["_runClimateCardService"]("resume", entityId, options);
+    await card["_runClimateCardService"]("resume", entityId);
+
+    expect(callService).toHaveBeenNthCalledWith(1, "velair", "pause_zone", {
+      entity_id: entityId, action: "none", duration_minutes: 35, pause_id: EVERYDAY_CLIMATE_PAUSE_ID,
+    });
+    expect(callService).toHaveBeenNthCalledWith(2, "velair", "resume_zone", {
+      entity_id: entityId, apply_current_schedule: true, pause_id: EVERYDAY_CLIMATE_PAUSE_ID,
+    });
+    expect(callService).toHaveBeenNthCalledWith(3, "velair", "resume_zone", {
+      entity_id: entityId, apply_current_schedule: true, resume_all: true,
+    });
   });
 
   it("toggles Boost and Pause panes from the same action and keeps them mutually exclusive", () => {

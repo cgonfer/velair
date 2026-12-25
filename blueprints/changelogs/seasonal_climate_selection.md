@@ -1,5 +1,11 @@
 # Seasonal climate selection blueprint changelog
 
+## 1.2.0 - Velair 1.9.3-beta.7
+
+- Use Home Assistant's general language for diagnostic notifications when Velair's notification text service is available, with English fallback for missing translations.
+- Retain the existing language selection as a fallback when that service is unavailable. Generic actions still work without Velair.
+
+
 ## 1.1.0 - Velair 1.9.0-beta.4
 
 - Confirm a continuous winter, mild-weather, or summer range instead of an unchanged temperature value. Updates within the range preserve the original deadline.

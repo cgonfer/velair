@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.4 |
-| Letzte Synchronisierung | 2026-10-21 |
+| Referenzversion | 1.9.3-beta.7 |
+| Letzte Synchronisierung | 2026-12-03 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -40,7 +40,7 @@ Die Blueprints sind nach ihren englischen Namen alphabetisch aufgeführt.
 
 Führe gewählte Home-Assistant-Aktionen aus, wenn eine zusammengefasste Anwesenheitsentität zu „anwesend“ oder „abwesend“ wechselt. Die Aktionen können einen Velair-Modus wählen, ein Profil aktivieren oder Velair mit dem übrigen Zuhause koordinieren. Eine verzögerte Benachrichtigung meldet, wenn die Anwesenheitsinformation nicht verfügbar ist.
 
-**Version:** 1.0.0 · **Voraussetzung:** Home Assistant 2024.6.0+
+**Version:** 1.1.0 · **Voraussetzung:** Home Assistant 2024.6.0+
 
 <p>
   <a href="blueprints/home-away-from-occupancy.de.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Dokumentation für Zuhause und Abwesend anhand der Anwesenheit öffnen"></a>
@@ -54,7 +54,7 @@ Führe gewählte Home-Assistant-Aktionen aus, wenn eine zusammengefasste Anwesen
 
 Pausiere ein oder mehrere von Velair verwaltete Klimageräte, solange mindestens ein ausgewähltes Fenster oder eine Tür offen ist. Setze ihre Zeitpläne anschließend nur dort fort, wo die Automation weiterhin für die aktive Pause zuständig ist. Eine verzögerte Home-Assistant-Benachrichtigung nennt nicht verfügbare Kontakte und betroffene Thermostate.
 
-**Version:** 1.0.0 · **Voraussetzung:** Home Assistant 2024.6.0+ und Velair 1.6.0+
+**Version:** 1.1.0 · **Voraussetzung:** Home Assistant 2024.6.0+ und Velair 1.6.0+
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.de.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Dokumentation für das Pausieren einer Zone bei offenen Fenstern öffnen"></a>
@@ -68,9 +68,9 @@ Pausiere ein oder mehrere von Velair verwaltete Klimageräte, solange mindestens
 
 Führe konfigurierbare Aktionen für Winter, mildes Wetter oder Sommer einmal aus, nachdem die Temperatur für eine positive Verzögerungsdauer in einem neuen saisonalen Bereich geblieben ist; anfangs sind das 30 Minuten. Änderungen innerhalb dieses Bereichs behalten den Ablaufzeitpunkt bei und wiederholen die Aktionen nicht. Im normalen Aktionseditor wählst du Velair-Modi oder andere Home-Assistant-Aktionen. Ungültige Messwerte erzeugen sofort eine Benachrichtigung; beim Start wird die Diagnose geprüft, ohne eine Saison auszuwählen.
 
-Diagnosebenachrichtigungen unterstützen dieselben Sprachen wie Velair. Die Sprache wird im Blueprint ausdrücklich gewählt.
+Diagnosebenachrichtigungen verwenden die allgemeine Sprache von Home Assistant, wenn Velairs Benachrichtigungstextdienst verfügbar ist. Die Sprachauswahl des Blueprints bleibt als Fallback ohne diesen Dienst erhalten.
 
-**Version:** 1.1.0 · **Voraussetzung:** Home Assistant 2024.6.0+ · **Kategorie:** Temperatur / saisonale Automation
+**Version:** 1.2.0 · **Voraussetzung:** Home Assistant 2024.6.0+ · **Kategorie:** Temperatur / saisonale Automation
 
 <p>
   <a href="blueprints/seasonal-climate-selection.de.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Dokumentation für die saisonale Auswahl der Klimasteuerung öffnen"></a>
@@ -94,9 +94,13 @@ Diagnosebenachrichtigungen unterstützen dieselben Sprachen wie Velair. Die Spra
 
 Jede Blueprint-Seite beschreibt ihre Voraussetzungen, Konfiguration, ein Beispiel, Sicherheitsverhalten, Grenzen und Schritte zur Fehlerbehebung.
 
+- Diagnosebenachrichtigungen verwenden bei verfügbarem Velair-Benachrichtigungstextdienst die allgemeine Sprache von Home Assistant, mit Englisch als Fallback bei fehlenden Übersetzungen. Ohne den Dienst bleiben Fenster- und Anwesenheitswarnungen Englisch; saisonale Warnungen verwenden die eingestellte Fallback-Sprache.
+
 <a id="versions-and-updates"></a>
 ## Versionen und Aktualisierungen
 
 Blueprints haben eigene semantische Versionen, unabhängig von der Velair-Integration. Die Importlinks folgen bewusst der fortlaufenden Version auf `main`. Importiere dieselbe URL erneut, wenn du eine kompatible Aktualisierung für eine bestehende Automation möchtest. Home Assistant aktualisiert importierte Blueprints nicht automatisch.
+
+Importiere die Blueprints erneut und verwende eine Velair-Version mit `velair.get_notification_text`, um die automatische Benachrichtigungssprache zu aktivieren.
 
 Aktualisierungen innerhalb von Version 1 behalten bestehende Eingabenamen bei; neue Eingaben erhalten einen Standardwert. Eine inkompatible Änderung wird unter einem neuen Dateinamen und einer neuen Hauptversion veröffentlicht, während die bisherige URL verfügbar bleibt. Velair untersucht oder migriert weder Home-Assistant-Automationen noch `.storage`-Daten. **Kontrolle übernehmen** macht eine Automation unabhängig, beendet aber auch den Bezug späterer Blueprint-Aktualisierungen.

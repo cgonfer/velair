@@ -73,7 +73,9 @@ export function climateCardWindows(hass: HomeAssistant | undefined, entityIds: s
 
 export function numericEntityState(hass: HomeAssistant | undefined, entityId?: string): number | undefined {
   if (!entityId) return undefined;
-  const value = Number(hass?.states?.[entityId]?.state);
+  const state = hass?.states?.[entityId]?.state;
+  if (typeof state !== "string" || !state.trim()) return undefined;
+  const value = Number(state);
   return Number.isFinite(value) ? value : undefined;
 }
 

@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](room-groups.md) · [Español](room-groups.es.md)
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.6 |
-| Laatst gesynchroniseerd | 2026-11-08 |
+| Referentieversie | 1.9.3-beta.9 |
+| Laatst gesynchroniseerd | 2026-12-08 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -40,7 +40,7 @@ De groep is een besturingseenheid binnen Velair, geen nieuwe Home Assistant-enti
 3. Kies een lid waarvan de gemelde kamertemperatuur de eigen temperatuur van de groep vertegenwoordigt. Dit maakt het apparaat geen eigenaar. Stel een optionele externe temperatuursensor in bij **Room Assist**, zoals bij een onafhankelijk apparaat.
 4. Kies verzending naar alle leden of naar één lid waarvan de installatie opdrachten al aan de andere apparaten doorgeeft.
 5. Kies de bestaande lidconfiguratie bij **Configuratie overnemen van**. Exporteer eerst je huidige configuratie als herstelkopie; neem ook **Voorconditioneringsleren** op als je kalibratie wilt bewaren.
-6. De opslagknop bovenaan opent **Groepswijzigingen controleren**. Er is nog niets toegepast. Lees de verschillen en de melding over opnieuw leren en kies **Bevestigen en opslaan** of **Terug naar bewerken**. Validatie- en opslagfouten blijven in dit proces zichtbaar, zodat je het concept kunt aanpassen en opnieuw proberen.
+6. Kies **Groepswijzigingen controleren** onderaan de editor. Tijdens het bewerken van een concept blijft de knop zichtbaar, ook als de onderkant van de editor buiten beeld staat. Lees de configuratieverschillen en de melding over het wissen van de leergegevens. Kies daarna **Bevestigen en opslaan** of **Terug naar bewerken**. Validatie- en opslagfouten blijven in dit scherm zichtbaar, zodat je het concept kunt aanpassen en het opnieuw kunt proberen.
 
 <a id="configuration-fields"></a>
 ### Configuratievelden
@@ -83,7 +83,7 @@ Comfort blijft individueel: paneel en kaarten tonen elk fysiek apparaat met eige
 
 **Volgende gebeurtenissen** toont elk apparaat met de groep onder zijn naam, overeenkomstig de individuele rijen in **Tijdlijn van vandaag**. De leden tonen dezelfde gezaghebbende groepsgebeurtenis; Velair maakt geen aparte backend-gebeurtenissen of schema's. Selecteer een apparaatnaam om het groepsschema op de weekdag van de gebeurtenis te openen, inclusief een eigen profielschema als dat de bron is. Geplande terugkeer gebruikt het schema van de bestemmingsmodus. Dit werkt ook vanuit een dashboardkaart voor volgende gebeurtenissen. Een filter op één lid toont alleen dat lid; een groepsfilter toont alle leden.
 
-Selecteer een groep in de lijst om deze in het aangrenzende detailpaneel te bewerken, zoals bij Sjablonen en Toevoerregeling. De samenvatting vermeldt leden, temperatuurbron, ontvangers en gedeelde besturings- en voorbereidingsstatus. De kopactie controleert en bewaart wijzigingen. Verwijderen gebeurt via de groepslijst en vereist bevestiging. Veldhulp verklaart de keuzes; ontbrekende verplichte gegevens worden tijdens controle genoemd. De status beschrijft tijdens bewerken de opgeslagen groep totdat de gecontroleerde wijzigingen zijn bewaard.
+Selecteer een groep in de lijst om deze in het aangrenzende detailpaneel te bewerken, zoals bij Sjablonen en Toevoerregeling. De samenvatting vermeldt leden, temperatuurbron, ontvangers en gedeelde besturings- en voorbereidingsstatus. Met de knop onderaan de editor controleer je de wijzigingen en sla je ze op. Verwijderen gebeurt via de groepslijst en vereist bevestiging. Veldhulp verklaart de keuzes; ontbrekende verplichte gegevens worden tijdens controle genoemd. De status beschrijft tijdens bewerken de opgeslagen groep totdat de gecontroleerde wijzigingen zijn bewaard.
 
 Diagnostiek scheidt apparaatbewijs van de gezamenlijke kamerintentie. Een geslaagde Home Assistant-serviceaanroep bewijst geen klepbeweging of warmtestroom. Bij één gekozen ontvanger beweert Velair niet dat het de overige leden rechtstreeks heeft aangestuurd.
 
@@ -125,6 +125,8 @@ Deze Handmatig/Automatisch-besturing staat los van de modus **Handmatig** bij di
 ## Weergavevolgorde
 
 Verplaats groepen en onafhankelijke apparaten met de bestaande volgorderegelaars in Instellingen. Een nieuwe groep neemt eerst de positie van zijn vroegste lid. Orden leden in het detailpaneel bij Kamergroepen. Overzicht vouwt de groep uit in opeenvolgende individuele items in die volgorde; schemakeuzes tonen één groepsitem. Het backend bewaart beide volgorden.
+
+De bibliotheek **Kamergroepen** biedt ook **Omhoog verplaatsen** en **Omlaag verplaatsen**. Hiermee verplaats je groepen binnen dezelfde opgeslagen eenheidsvolgorde: onafhankelijke klimaatapparaten behouden hun plaats, terwijl de groepen hun posities uitwisselen. Het resultaat wordt gedeeld met Instellingen en andere eenheidsweergaven. Een verplaatsing wordt direct opgeslagen, onafhankelijk van openstaande wijzigingen in groepsleden of configuratie.
 
 De ledenlijst toont alleen geselecteerde apparaten. Nieuwe worden achteraan toegevoegd zonder de bestaande volgorde te veranderen. Gebruik pijlen om te ordenen en verwijderen om een lid weg te halen. Lange lijsten kunnen volledig worden uitgeklapt. Lidmaatschapswijzigingen worden pas na controleren en opslaan toegepast.
 

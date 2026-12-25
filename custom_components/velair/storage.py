@@ -14,14 +14,19 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN
 from .models import (
     DEFAULT_ROOM_SENSOR_ASSIST_DEADBAND,
+    DEFAULT_SCHEDULE_TEMPLATES,
+    DEFAULT_TARGET_TEMP_STEP,
+    ScheduleTemplateData,
     SchedulerData,
     normalize_schedule_data,
+    normalize_schedule_templates,
     serialize_schedule_data,
 )
 from .temperature import (
     CELSIUS,
     FAHRENHEIT,
     absolute_temperature,
+    aligned_temperature_limits,
     normalize_temperature_unit,
     rate_per_degree,
     snap_temperature_to_step,
@@ -419,6 +424,16 @@ def _round_fahrenheit_defaults(data: dict[str, Any]) -> None:
             preconditioning["fallback_minutes_per_degree"] = 14.0
 
 
+def sample_template_variants() -> list[ScheduleTemplateData]:
+    """Return original, converted, and rounded versions of the sample templates."""
+    celsius = normalize_schedule_templates(DEFAULT_SCHEDULE_TEMPLATES)
+    fahrenheit = {"templates": deepcopy(celsius)}
+    _convert_scheduler_temperatures(fahrenheit, CELSIUS, FAHRENHEIT)
+    converted = deepcopy(fahrenheit["templates"])
+    _round_fahrenheit_defaults(fahrenheit)
+    return [*celsius, *converted, *fahrenheit["templates"]]
+
+
 def _nearest_step(value: float, step: float, anchor: float = 0.0) -> float:
     """Round a value to the nearest positive step using half-up semantics."""
     count = math.floor(((float(value) - anchor) / step) + 0.5 + 0.000000001)
@@ -432,6 +447,7 @@ def _entity_target_grid(
     *,
     source_unit: str | None = None,
     fallback_step: float | None = None,
+    alignment: str = "minimum",
 ) -> tuple[float, float, float | None]:
     """Return safe limits and the published or configured target step."""
     default_limits = (41.0, 95.0) if unit == FAHRENHEIT else (5.0, 35.0)
@@ -469,6 +485,9 @@ def _entity_target_grid(
         # while persisted fallback steps were converted with the data already.
         if step is not None and step_is_published:
             step = temperature_delta(step, source_unit, unit)
+    if alignment == "zero":
+        step = step or DEFAULT_TARGET_TEMP_STEP
+        minimum, maximum = aligned_temperature_limits(minimum, maximum, step, alignment)
     return minimum, maximum, step
 
 
@@ -486,6 +505,7 @@ def _template_target_step(
     *,
     source_unit: str | None = None,
     fallback_steps: dict[str, float] | None = None,
+    alignments: dict[str, str] | None = None,
 ) -> tuple[float, float | None]:
     """Return the combined minimum and step used by frontend validation."""
     default_minimum = 41.0 if unit == FAHRENHEIT else 5.0
@@ -498,6 +518,7 @@ def _template_target_step(
             unit,
             source_unit=source_unit,
             fallback_step=(fallback_steps or {}).get(entity_id),
+            alignment=(alignments or {}).get(entity_id, "minimum"),
         )
         for entity_id in entity_ids
     ]
@@ -525,17 +546,29 @@ def _snap_migrated_editable_temperatures(
     hass: HomeAssistant,
     *,
     source_unit: str | None = None,
+    current_zones: dict[str, Any] | None = None,
 ) -> None:
     """Normalize migrated editable fields while preserving learning precision."""
     zones = data.get("zones")
-    entity_ids = list(zones) if isinstance(zones, dict) else []
+    grid_zones = zones if isinstance(zones, dict) else {}
+    # A profiles-only import still needs the target grid of the retained zone.
+    # The retained fallback step is already in the destination unit.
+    if current_zones and any(
+        zone.get("target_temp_step_alignment") == "zero"
+        for zone in current_zones.values()
+    ):
+        grid_zones = {**current_zones, **grid_zones}
+    alignments = {
+        entity_id: zone.get("target_temp_step_alignment", "minimum")
+        for entity_id, zone in grid_zones.items() if isinstance(zone, dict)
+    }
     fallback_steps = {
         entity_id: float(
             zone["last_reported_target_temp_step"]
             if "last_reported_target_temp_step" in zone
             else zone["target_temp_step_override"]
         )
-        for entity_id, zone in (zones.items() if isinstance(zones, dict) else [])
+        for entity_id, zone in grid_zones.items()
         if isinstance(zone, dict)
         and isinstance(
             zone.get(
@@ -547,10 +580,11 @@ def _snap_migrated_editable_temperatures(
     }
     _template_minimum, template_step = _template_target_step(
         hass,
-        entity_ids,
+        list(grid_zones),
         unit,
         source_unit=source_unit,
         fallback_steps=fallback_steps,
+        alignments=alignments,
     )
     templates = data.get("templates")
     if isinstance(templates, list):
@@ -581,6 +615,7 @@ def _snap_migrated_editable_temperatures(
                     unit,
                     source_unit=source_unit,
                     fallback_step=fallback_steps.get(entity_id),
+                    alignment=alignments.get(entity_id, "minimum"),
                 )
                 target_step = step or 0.1
                 schedule = profile_zone.get("schedule")
@@ -616,6 +651,7 @@ def _snap_migrated_editable_temperatures(
             unit,
             source_unit=source_unit,
             fallback_step=fallback_steps.get(entity_id),
+            alignment=alignments.get(entity_id, "minimum"),
         )
 
         def snap_target(mapping: Any, key: str) -> None:
@@ -639,6 +675,18 @@ def _snap_migrated_editable_temperatures(
         if isinstance(override, dict):
             for key in ("temperature", "target_temp_low", "target_temp_high"):
                 snap_target(override.get("previous_state"), key)
+
+        pending = zone.get("pending_boost_return")
+        ended_boost = pending.get("boost") if isinstance(pending, dict) else None
+        if isinstance(ended_boost, dict):
+            snapshot = ended_boost.get("previous_state")
+            snapshots = [snapshot]
+            if isinstance(snapshot, dict) and isinstance(snapshot.get("group_members"), dict):
+                snapshots.extend(snapshot["group_members"].values())
+            for key in ("temperature", "target_temp_low", "target_temp_high"):
+                snap_target(ended_boost, key)
+                for saved in snapshots:
+                    snap_target(saved, key)
 
         comfort = zone.get("comfort")
         if isinstance(comfort, dict):
@@ -693,28 +741,35 @@ def _convert_scheduler_temperatures(
             if isinstance(schedule, dict):
                 for blocks in schedule.values():
                     _convert_blocks(blocks, source, target)
-            override = zone.get("override")
-            if isinstance(override, dict):
+            pending = zone.get("pending_boost_return")
+            ended_boost = pending.get("boost") if isinstance(pending, dict) else None
+            for override in (zone.get("override"), ended_boost):
+                if not isinstance(override, dict):
+                    continue
                 for key in ("temperature", "target_temp_low", "target_temp_high"):
                     if isinstance(override.get(key), (int, float)):
                         override[key] = round(absolute_temperature(override[key], source, target), 6)
-            previous_state = override.get("previous_state") if isinstance(override, dict) else None
-            if isinstance(previous_state, dict):
-                snapshots = [previous_state]
-                members = previous_state.get("group_members")
-                if isinstance(members, dict):
-                    snapshots.extend(item for item in members.values() if isinstance(item, dict))
-                for snapshot in snapshots:
-                    for key in ("temperature", "target_temp_low", "target_temp_high"):
-                        if isinstance(snapshot.get(key), (int, float)):
-                            snapshot[key] = round(
-                                absolute_temperature(snapshot[key], source, target), 6
-                            )
+                previous_state = override.get("previous_state")
+                if isinstance(previous_state, dict):
+                    snapshots = [previous_state]
+                    members = previous_state.get("group_members")
+                    if isinstance(members, dict):
+                        snapshots.extend(item for item in members.values() if isinstance(item, dict))
+                    for snapshot in snapshots:
+                        for key in ("temperature", "target_temp_low", "target_temp_high"):
+                            if isinstance(snapshot.get(key), (int, float)):
+                                snapshot[key] = round(
+                                    absolute_temperature(snapshot[key], source, target), 6
+                                )
             pre = zone.get("preconditioning")
             if isinstance(pre, dict):
                 for key in (
                     "minimum_delta_temperature",
+                    "heating_setpoint_offset",
+                    "cooling_setpoint_offset",
                     "room_sensor_assist_deadband",
+                    "room_sensor_assist_minimum_margin",
+                    "room_sensor_assist_withdrawal_margin",
                     "room_sensor_assist_max_delta",
                 ):
                     if isinstance(pre.get(key), (int, float)):
@@ -802,6 +857,12 @@ def _convert_scheduler_temperatures(
             for history in directions.values():
                 if not isinstance(history, dict):
                     continue
+                # Portable model 28 tags describe the control rule, not an
+                # absolute target. Internal learning has no such metadata.
+                if isinstance(history.get("setpoint_offset"), (int, float)):
+                    history["setpoint_offset"] = round(
+                        temperature_delta(history["setpoint_offset"], source, target), 6
+                    )
                 for observation in history.get("observations", []):
                     if not isinstance(observation, dict):
                         continue
@@ -821,7 +882,8 @@ def _convert_scheduler_temperatures(
 
 
 def convert_portable_temperature_data(
-    data: dict[str, Any], source: str, target: str, hass: HomeAssistant | None
+    data: dict[str, Any], source: str, target: str, hass: HomeAssistant | None,
+    *, current_zones: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Convert selected portable sections to the active HA temperature grid."""
     converted = deepcopy(data)
@@ -829,6 +891,6 @@ def convert_portable_temperature_data(
         _convert_scheduler_temperatures(converted, source, target)
     if hass is not None:
         _snap_migrated_editable_temperatures(
-            converted, target, hass, source_unit=source
+            converted, target, hass, source_unit=source, current_zones=current_zones
         )
     return converted

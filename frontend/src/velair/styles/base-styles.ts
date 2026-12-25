@@ -1,12 +1,56 @@
 import { css } from "lit";
+import { fontSize, fontWeight, typographyBase } from "./typography";
+import { draftActionFooterStyles } from "./draft-action-footer-styles";
+import { everydayAvailabilityStyles } from "./everyday-availability-styles";
+
+export const compactCommandHeight = css`34px`;
+export const touchCommandHeight = css`44px`;
+
+export const cardSurfaceStyles = css`
+  .card {
+    box-sizing: border-box;
+    color: var(--primary-text-color);
+    container-type: inline-size;
+    max-width: 100%;
+    min-width: 0;
+    padding: 16px;
+    position: relative;
+  }
+
+  .card:has(> :is(velair-everyday-climate, .everyday-connection)) {
+    padding: 0;
+  }
+
+  .card:has(> velair-everyday-climate) > :not(velair-everyday-climate) {
+    margin-inline: 12px;
+  }
+
+  @media (max-width: 600px) {
+    ha-card:not(:has(velair-everyday-climate, .everyday-connection)) {
+      --ha-card-background: transparent;
+      --ha-card-border-width: 0;
+      --ha-card-box-shadow: none;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .card {
+      padding: 0;
+    }
+  }
+`;
 
 export const baseStyles = css`
+  ${typographyBase}
+  ${everydayAvailabilityStyles}
+  ${draftActionFooterStyles}
   .entity-name-identity { display: grid; gap: 2px; min-width: 0; text-align: inherit; }
   .entity-name-context {
     display: block;
     color: var(--secondary-text-color);
-    font-size: 0.8rem;
-    font-weight: 400;
+    font-size: ${fontSize.secondary};
+    font-weight: ${fontWeight.regular};
     line-height: 1.3;
     overflow-wrap: anywhere;
     white-space: normal;
@@ -24,16 +68,6 @@ export const baseStyles = css`
   :host(.timeline-resizing),
   :host(.timeline-resizing) * {
     cursor: ew-resize !important;
-  }
-
-  .card {
-    box-sizing: border-box;
-    color: var(--primary-text-color);
-    container-type: inline-size;
-    max-width: 100%;
-    min-width: 0;
-    padding: 16px;
-    position: relative;
   }
 
   .card-scrim {
@@ -92,9 +126,10 @@ export const baseStyles = css`
   }
 
   .section-label {
+    font-size: ${fontSize.section};
     color: var(--primary-text-color);
     display: block;
-    font-weight: 600;
+    font-weight: ${fontWeight.semibold};
   }
 
   h2,
@@ -104,13 +139,13 @@ export const baseStyles = css`
   }
 
   h2 {
-    font-size: 20px;
-    font-weight: 600;
+    font-size: ${fontSize.page};
+    font-weight: ${fontWeight.semibold};
   }
 
   h3 {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: ${fontSize.heading};
+    font-weight: ${fontWeight.semibold};
   }
 
   .subtle,
@@ -118,7 +153,7 @@ export const baseStyles = css`
   .empty,
   .event span {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
   }
 
   .icon-button,
@@ -168,6 +203,12 @@ export const baseStyles = css`
     background: var(--primary-color);
     border-color: var(--primary-color);
     color: var(--text-primary-color);
+  }
+
+  .command-button.secondary {
+    background: var(--secondary-background-color);
+    border-color: var(--divider-color);
+    color: var(--primary-text-color);
   }
 
   .command-button.success {
@@ -220,12 +261,14 @@ export const baseStyles = css`
   }
 
   .command-button.compact {
-    min-height: 34px;
+    font-size: ${fontSize.action};
+    font-weight: ${fontWeight.medium};
+    min-height: ${compactCommandHeight};
     padding: 4px 10px;
   }
 
   @media (any-pointer: coarse) {
     .command-button,
-    .command-button.compact { min-height: 44px; }
+    .command-button.compact { min-height: ${touchCommandHeight}; }
   }
 `;

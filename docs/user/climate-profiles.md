@@ -23,12 +23,41 @@ times, targets, and HVAC modes.
 
 ## Default
 
-`Default` is the built-in selection and always means the weekly schedules
+`default` is the built-in selection and always means the weekly schedules
 configured in the Schedules tab. It is not a stored profile, so it cannot be
 renamed or deleted.
 
 Activating another profile never overwrites those schedules. Returning to
 Default immediately applies the default block that is active at that time.
+
+## Update Existing Mode Automations
+
+**Breaking change:** the native Mode entity now uses lowercase values for its
+built-in options. Update references when upgrading from a version that uses
+`Default` and `Manual`:
+
+| Previous value | New value |
+| --- | --- |
+| `Default` | `default` |
+| `Manual` | `manual` |
+
+Update `select.select_option` actions, state triggers and conditions, templates,
+scenes that restore these options, dashboard comparisons, and external systems.
+This includes automations created through Home Assistant's UI, not only YAML.
+For example, use `option: default` and
+`is_state('select.velair_mode', 'default')`; use `manual` for the other built-in
+option. The old values are no longer accepted or reported.
+
+Home Assistant displays translated labels, but actions and state comparisons
+always use `default` and `manual`, regardless of the display language. Custom
+Mode names remain exactly as entered. A card that displays raw states instead
+of translated labels may show the lowercase values.
+
+Velair does not rewrite user automations, scenes, or external configurations.
+Keep the existing entity ID; there is no need to recreate Modes, Profiles, or
+schedules. The update can produce a state-change event when the built-in value
+changes; check automations that react to any state change. Historical states
+remain unchanged. Existing `velair.deactivate_profile` actions still work.
 
 ## Configure A Profile
 
@@ -51,6 +80,18 @@ values are highlighted and cannot be saved. The color is included in portable
 exports. The built-in Default selection keeps
 its fixed color.
 
+**Show in Active setup** controls whether this Profile appears in the manual
+chooser opened with **Change**, in both the panel and Active setup cards. Turn
+it off for Profiles normally applied by automations, such as individual guest
+rooms. The saved library order still applies to the visible choices. This
+preference takes effect when the Profile is saved and is shared by all clients.
+It does not change the active setup: a hidden Profile still appears in the
+**Base** or **Exceptions** summary whenever it is active. Hidden Profiles remain
+in the Profile library, Mode editor, Planned Return targets, and automation/API
+inputs. Supported Profile actions and APIs can still activate them or apply
+them as exceptions.
+Existing and newly created Profiles are shown by default.
+
 Each Profile row keeps its actions in a separate right-hand column: set as
 base, apply as a zone exception, then delete. Actions remain beside the name
 at narrow widths instead of wrapping below it. The buttons have transparent
@@ -63,6 +104,12 @@ overridden base still retains its base identity. These states describe saved
 selection, not whether a thermostat is currently running. Selecting the row
 opens its editor; activation and exception actions do not change the editing
 selection. Confirming deletion of the edited Profile clears that editor.
+
+Use **Move up** and **Move down** beside Profiles and custom Modes to arrange
+their libraries. Each move is saved independently of the open editing draft.
+The same order appears in Active setup, the Mode editor's available Profiles,
+Planned Return targets and the native Home Assistant Mode selector. Built-in
+choices retain their positions. See [Library order](usage.md#library-order).
 
 For each managed climate, choose one behavior:
 
@@ -150,6 +197,11 @@ controls unsupported by each destination climate. If an option-only block has
 no supported controls left, or a target or mode is incompatible, none of the
 draft changes. Cloned days are persisted only when the Profile is saved.
 
+Velair checks the entire Profile when you save it. If a thermostat now requires
+at least 16 degrees, correct both Saturday and Sunday in that Profile if both
+still request 14. You can save the corrected Profile even if another Profile
+still requests 14. Choose **View in Diagnostics** to find the remaining blocks.
+
 Each profile day uses the same editable timeline as default schedules and
 templates, including drag and resize interactions for adjusting block times.
 Schedule blocks have a start time but no separate end time, so the last block
@@ -220,7 +272,7 @@ actions:
     target:
       entity_id: select.velair_mode
     data:
-      option: Default
+      option: default
 ```
 
 Replace the person entity and visible Mode names with those used in the Home
@@ -297,7 +349,7 @@ action: velair.deactivate_profile
 Omitting `profile_id` from `velair.activate_profile` remains supported for
 compatibility. Profile identifiers are stable even if the visible profile name
 changes. A direct activation from the panel or service sets the native Mode
-selector to `Manual`, including when the same profile was already active.
+selector to `manual`, including when the same profile was already active.
 
 ## Modes
 
@@ -306,7 +358,8 @@ decision layer. Velair owns a native `select.velair_mode` entity so the
 values used by automations can be managed from the Modes tab without creating
 another Home Assistant helper.
 
-Two built-in values always exist and cannot be renamed or deleted:
+Two built-in values always exist and cannot be renamed or deleted. The labels
+below are translated; their raw values are `default` and `manual`:
 
 - **Default** deactivates profiles and restores each zone's default schedule.
 - **Manual** means that no custom Mode currently controls the active Profile
@@ -315,6 +368,44 @@ Two built-in values always exist and cannot be renamed or deleted:
   a custom Mode to leave it. The native Home Assistant entity retains its
   Manual option for compatibility; selecting it keeps the active Profiles but
   detaches them from their custom Mode.
+
+When a zone exception makes the selector show **Manual**, the selector still
+exposes the household Mode in `base_mode_id` and `base_mode_name`. These
+attributes also appear when the custom Mode is active without exceptions.
+Use the stable ID in automations, for example
+`{{ state_attr('select.velair_mode', 'base_mode_id') == 'winter' }}`.
+Replace the example ID with your Mode's key. Renaming a Mode changes only
+its display name. Both attributes are absent for Default, direct Profile
+selection and explicit Manual selection.
+
+The Mode selector exposes three additional live attributes for automations.
+Empty lists and maps are omitted.
+
+| Attribute | Meaning |
+| --- | --- |
+| `base_profile_ids` | Ordered keys of Profiles in the base selection, even if exceptions replace all their zones. |
+| `effective_profile_ids` | Unique keys of Profiles that own at least one zone after exceptions, including Profiles that pause a zone or use its Default schedule. |
+| `zone_profile_overrides` | Explicit exceptions keyed by zone or room group ID. A Profile key selects that Profile. A `null` value explicitly selects Default. A missing key inherits the base. |
+
+For example, the office can use a holiday Profile while the bedroom explicitly
+uses Default and the other rooms keep the winter routine.
+
+```yaml
+base_profile_ids: [winter]
+effective_profile_ids: [winter, holiday]
+zone_profile_overrides:
+  climate.office: holiday
+  climate.bedroom: null
+```
+
+Test membership before reading a value to distinguish an explicit Default
+from an inherited selection. For a single thermostat, including a member
+of a room group, check `profile_override` on its
+[Zone control sensor](zone-sensors.md#zone-control-attributes).
+
+Recorder excludes these three collections from history. The base Mode ID
+and name remain recordable. Changes to live attributes can still create
+state rows even when the selector continues to show Manual.
 
 Create custom values such as Away, Vacation, or Home and map each one to one or
 more stored Climate Profiles. In **Modes**, choose **New mode**, enter the
@@ -350,8 +441,8 @@ data:
 ```
 
 Mode identifiers remain stable when their visible names change, so the current
-selection survives a rename. The visible option name is the Home Assistant
-entity state, however, so automations that refer to a renamed or deleted option
+selection survives a rename. For custom Modes, the visible option name is the
+Home Assistant entity state, so automations that refer to a renamed or deleted option
 must be updated.
 
 Remapping the currently selected mode activates its new profile set as one
@@ -524,6 +615,21 @@ presence rules: another stable reading can replace a manually selected Away Mode
 - Environmental Comfort remains monitoring-only and is not changed.
 - Heating, cooling, heat/cool, Off blocks, and supported optional climate
   controls work the same way as in default schedules.
+
+## Planned Return
+
+In **Planned return > Away and return**, both selectors accept Default, a saved
+Mode, or a saved Profile. You can use Profiles directly without creating Modes,
+and mix a Profile at one endpoint with a Mode at the other. A Profile selected
+here replaces the base and clears room exceptions; rooms outside it follow their
+Default schedules. Directly referenced Profiles cannot be deleted until the
+routine selects another setup.
+
+Only the return selector also offers [Restore previous setup](planned-return.md#restore-previous-setup).
+It prepares the original Profiles' current schedules for the arrival time and
+restores the full selection, including room exceptions, when you return.
+Choosing **Default** clears active Profiles and exceptions. Cancelling during
+a confirmed absence restores the previous selection for either choice.
 
 ## Restart And Portability
 

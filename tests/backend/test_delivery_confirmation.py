@@ -17,7 +17,7 @@ class DeliveryConfirmationTests(unittest.IsolatedAsyncioTestCase):
         self.entity = "climate.room"
         self.hass = SimpleNamespace(
             states={self.entity: SimpleNamespace(state="cool", attributes={"temperature": 25, "target_temp_step": 0.5})},
-            async_create_task=asyncio.create_task,
+            async_create_background_task=asyncio.create_task,
         )
         self.manager = ClimateManager(self.hass)
         self.events = []

@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](diagnostics.md) · [Español](diagnostics.es.
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.0-beta.10 |
-| Ultima sincronizzazione | 2026-11-04 |
+| Versione di riferimento | 1.9.3-beta.20 |
+| Ultima sincronizzazione | 2026-12-25 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -27,6 +27,10 @@ Mostra lo stato attuale del pianificatore e una striscia orizzontale compatta de
 - modalità e profili effettivi, intento di esecuzione calcolato, incrementi e pause;
 - ultimo obiettivo di controllo accettato da Home Assistant, errore di invio e stato limitato dei nuovi tentativi;
 - Room Assist, precondizionamento adattivo, Comfort e sensori esplicitamente associati.
+
+Se una temperatura obiettivo salvata non rientra nei limiti indicati dal termostato, **Problemi di programmazione** mostra la zona, la programmazione predefinita o il Profilo, il giorno, l’ora di inizio, l’obiettivo e l’intervallo consentito. I giorni con gli stessi dati sono raggruppati in un’unica riga. Un blocco con due obiettivi fuori intervallo viene conteggiato una sola volta. Velair controlla le impostazioni salvate, inclusi i Profili inattivi, ed esclude i dispositivi non disponibili e i limiti non confermati. I problemi scompaiono man mano che le modifiche agli obiettivi salvati o ai limiti segnalati li risolvono.
+
+Scegli **Modifica programmazione** per aprire il giorno interessato. Se l’obiettivo proviene da un preset condiviso o da un modello interamente collegato, scegli **Modifica preset** o **Modifica modello**. Controlla gli altri blocchi collegati prima di salvare. Se il collegamento condivide solo gli orari, modifica le impostazioni climatiche nella programmazione di destinazione.
 
 Le chiamate riuscite a `velair.set_hvac_mode` compaiono come invio manuale accettato di sola modalità. Includono la modalità HVAC scelta senza inventare una temperatura. Gli errori di validazione non sostituiscono le informazioni accettate precedenti e gli errori di invio fisico non pubblicano un evento di obiettivo riuscito.
 
@@ -69,9 +73,9 @@ La vista locale Diagnostica usa i nomi descrittivi Home Assistant dei dispositiv
 
 La diagnostica non contiene controlli del pianificatore, nuovi tentativi, annullamento delle modifiche o controlli climatici. Le impostazioni continuano a contenere configurazione e manutenzione; i dettagli di capacità e stato dei dispositivi appartengono ora alla diagnostica.
 
-I dettagli di invio del dispositivo selezionato distinguono una chiamata di servizio accettata dall’obiettivo riportato da Home Assistant. La conferma può essere in attesa, ottenuta, ripristinata dopo un nuovo tentativo o assente dopo il limite di tentativi. Un errore silenzioso risolto rimane nella cronologia **Invio all'entità climatica** con il numero di tentativi, così puoi vedere che Velair ha risolto la discrepanza. Le segnalazioni corrispondenti non aggiungono una voce di cronologia per ogni comando normale. Il rapporto scaricato conserva le stesse informazioni di conferma.
+I dettagli di invio del dispositivo selezionato distinguono una chiamata di servizio accettata dall’obiettivo riportato da Home Assistant. La conferma può essere in attesa, arrivare subito o dopo un nuovo tentativo, oppure mancare allo scadere del tempo previsto. Anche se disattivi [Ripeti invio automaticamente](resilient-climate-delivery.it.md#automatic-delivery-retries), Velair registra gli errori e verifica che il valore segnalato corrisponda a quello richiesto. Un errore silenzioso risolto rimane nella cronologia **Invio all'entità climatica** con il numero di tentativi, così puoi vedere che Velair ha risolto la discrepanza. Le segnalazioni corrispondenti non aggiungono una voce di cronologia per ogni comando normale. Il rapporto scaricato conserva le stesse informazioni di conferma.
 
-Il ripristino viene eseguito nel backend anche con Diagnostica chiusa. Se più dispositivi indipendenti cambiano blocco insieme, solo quello che continua a riportare un obiettivo diverso richiede un nuovo tentativo. Aprire o aggiornare questa vista non invia mai un comando climatico. Una segnalazione confermata dimostra lo stato di Home Assistant; non verifica in modo indipendente un dispositivo che riporta valori ottimistici.
+Il ripristino viene eseguito nel backend anche con Diagnostica chiusa. Se più dispositivi indipendenti cambiano blocco insieme, Velair ripete l’invio solo se il dispositivo continua a segnalare un valore diverso da quello richiesto e i nuovi tentativi sono attivi. Aprire o aggiornare questa vista non invia mai un comando climatico. Una segnalazione confermata dimostra lo stato di Home Assistant; non verifica in modo indipendente un dispositivo che riporta valori ottimistici.
 
 Ogni dispositivo gestito segnala anche informazioni di assestamento dei comandi presenti solo in esecuzione. Mentre un comando Velair recente si stabilizza, Diagnostica elenca i campi di controllo interessati nell’istantanea. Se il dispositivo non converge entro il termine limitato, la successiva istantanea aggiornata lo segnala con un avviso `command_settling_mismatch`. Espandi l’avviso nel pannello Diagnostica del dispositivo selezionato per confrontare il valore atteso di ogni campo con quello riportato dal termostato. Le temperature includono l’unità del dispositivo, le modalità HVAC usano le etichette normali e i valori mancanti sono indicati esplicitamente. Il confronto usa i dati registrati, non la programmazione attuale o una nuova lettura. Il rapporto scaricato conserva anche il blocco `command_settling`. Sono informazioni per risolvere problemi: Diagnostica non riprova il comando, non cambia il dispositivo e non crea una regolazione manuale. Le informazioni vengono cancellate da un nuovo comando per quel campo o da un riavvio.
 

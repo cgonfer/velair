@@ -8,8 +8,8 @@ Traduções: [Original em inglês](manual-control.md) · [Español](manual-contr
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.9 |
-| Última sincronização | 2026-11-02 |
+| Versão de referência | 1.9.3-beta.14 |
+| Última sincronização | 2026-12-21 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -91,6 +91,8 @@ Quando a entidade muda, o Velair correlaciona cada campo alterado com essas expe
 Alguns dispositivos informam vários valores enquanto processam um comando. Podem voltar brevemente a um alvo antigo, publicar um intermediário ou informar modo e temperatura fora de ordem. O Velair mantém um período curto e limitado de estabilização apenas para campos que alterou, evitando que essas atualizações criem incorretamente Ajuste manual. O período não recomeça a cada resposta; é finalizado quando a sequência completa de serviços retorna. Uma alteração claramente originada por usuário do Home Assistant ou por outro script/automação identificável continua externa; alterações posteriores à estabilização são tratadas normalmente.
 
 Quando uma atualização anônima na estabilização não pode ser distinguida da convergência do dispositivo, o Velair mantém conservadoramente o controle Automático. Isso evita transformar um comando rejeitado ou atrasado em falso Ajuste manual. O estado de estabilização só existe durante a execução e é removido ao reiniciar. Se o dispositivo ainda divergir do valor solicitado ao terminar, mantém Automático e registra um aviso de estabilização. A próxima visão atualizada do Diagnóstico mostra o aviso, com valores esperados e observados no relatório. O Velair não repete cegamente o comando nem transforma a divergência em Ajuste manual atrasado.
+
+Durante um comando recente de desligamento do Velair, a redefinição de um alvo escalar para o mínimo explicitamente informado pelo dispositivo também é reconhecida como um possível efeito do desligamento. O mínimo pode chegar antes, junto ou depois do estado `off`, inclusive enquanto o comando ainda está em execução. Essa exceção exige limites mínimo e máximo válidos e que a intenção atual do Velair continue sendo desligar; não oculta ações identificáveis de usuários ou automações. Usa o mesmo período limitado de estabilização, e um comando mais recente de alvo ou modo HVAC encerra a validade das evidências anteriores. O mínimo não é enviado nem exigido: um termostato que mantém o alvo anterior ainda pode confirmar normalmente o desligamento. Informar apenas o mínimo não confirma que o termostato desligou.
 
 Uma exceção separada se aplica enquanto o Velair mantém um dispositivo sob agendamento automático em `off`. Alguns dispositivos informam uma temperatura-alvo de substituição, como `0 °C` quando o mínimo publicado é `5 °C`. Se apenas os alvos mudarem e todos os novos valores estiverem fora do mínimo e do máximo informados explicitamente pelo dispositivo, o Velair ignora a atualização, inclusive quando ela chega após a estabilização. Não emite um evento de alteração externa, não inicia um ajuste manual nem interrompe a execução do agendamento. Ambos os limites devem ser válidos; se algum estiver ausente, a detecção habitual permanece ativa. Alterações válidas dos alvos, alterações externas do modo HVAC, ações identificáveis de usuários ou automações e sessões manuais existentes mantêm o comportamento habitual.
 
@@ -418,7 +420,7 @@ A Visão geral sempre mostra o **Controle Velair** como **Agendamento automátic
 
 Quando o Ajuste manual está ativo, a Visão geral mostra sua política de encerramento e o horário de término exatos abaixo do seletor. Ela exibe o alvo físico preservado, seja uma temperatura única ou uma faixa nativa, em vez do alvo da programação que está temporariamente sem efeito. Quando o controle manual não pode ser iniciado, sua opção permanece visível com uma explicação acessível: a climatização pode estar indisponível ou desabilitada, a Programação automática pode estar parada, um Perfil ativo pode pausar a zona ou outra pausa da zona pode deter o controle. A opção também fica desabilitada enquanto uma migração dos dados de temperatura não tiver sido concluída, pois o Velair mantém a configuração e as sessões de controle manual inalteradas até o fim da migração. Um Reforço não impede essa ação, porque o ajuste manual o substitui.
 
-A ação equivalente também usa a política salva e aceita apenas `entity_id`:
+Para usar a política salva, execute a ação equivalente apenas com `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -426,7 +428,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Para preservar o estado por 90 minutos, primeiro salve `for_duration` e `duration_minutes: 90` com `velair.set_external_change_policy` e depois execute essa ação. A ação explícita rejeita entidades de climatização não gerenciadas, desabilitadas, `unknown` ou `unavailable`, além daquelas bloqueadas por uma parada global, pela Pausa de um Perfil ativo ou por uma pausa independente da zona. Um Reforço ativo é substituído. Aquecimento, resfriamento, `off`, temperaturas únicas e faixas nativas `heat_cool` são capturados pelo mesmo fluxo de entrega, que processa as operações em sequência.
+No cartão de uso cotidiano, o Reforço rápido também oferece **∞**. Esta opção envia uma temperatura-alvo explícita e mantém o ajuste manual até retomar a programação ou mudar para um temporizador. A política salva permanece inalterada. Consulte o [contrato do serviço](../developer/api.md) para saber como evitar substituir alterações de temperatura-alvo feitas entretanto.
+
+Para preservar o estado por 90 minutos com a política salva, primeiro salve `for_duration` e `duration_minutes: 90` com `velair.set_external_change_policy` e depois execute essa ação. A ação explícita rejeita entidades de climatização não gerenciadas, desabilitadas, `unknown` ou `unavailable`, além daquelas bloqueadas por uma parada global, pela Pausa de um Perfil ativo ou por uma pausa independente da zona. Um Reforço ativo é substituído. Aquecimento, resfriamento, `off`, temperaturas únicas e faixas nativas `heat_cool` são capturados pelo mesmo fluxo de entrega, que processa as operações em sequência.
 
 <a id="resume-with-a-service"></a>
 ## Retomar o controle por um serviço

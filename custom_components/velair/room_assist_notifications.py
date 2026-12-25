@@ -7,6 +7,7 @@ import logging
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
+from .notification_text import async_get_notification_text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,19 +30,15 @@ async def async_notify_room_assist_limit(
     """Create or replace the persistent notification for an active limit."""
     boundary = "maximum" if limited_by == "maximum" else "minimum"
     try:
+        text = await async_get_notification_text(hass, f"room_assist_{boundary}")
         await hass.services.async_call(
             "persistent_notification",
             "create",
             {
                 "notification_id": notification_id(entity_id),
-                "title": "Velair Room Assist target limited",
-                "message": (
-                    f"Room Assist has reached the {boundary} target supported by "
-                    f"`{entity_id}`. It requested {requested}; the supported limit is "
-                    f"{limit}, so Velair applied {applied}. Further correction is "
-                    "limited until "
-                    "the readings return within the thermostat's supported range. "
-                    "[Open Velair](/velair)."
+                "title": text["title"],
+                "message": text["message"].format(
+                    entity_id=entity_id, requested=requested, limit=limit, applied=applied
                 ),
             },
             blocking=True,

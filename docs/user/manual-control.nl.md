@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](manual-control.md) · [Español](manual-control.
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.9 |
-| Laatst gesynchroniseerd | 2026-11-02 |
+| Referentieversie | 1.9.3-beta.14 |
+| Laatst gesynchroniseerd | 2026-12-21 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -91,6 +91,8 @@ Bij een entiteitswijziging koppelt Velair elk veranderd veld aan deze verwachtin
 Sommige apparaten melden tijdens één opdracht meerdere waarden: kort een ouder doel, een tussenwaarde of modus en temperatuur in andere volgorde. Velair gebruikt een korte begrensde stabilisatieperiode voor uitsluitend gewijzigde velden, zodat die updates niet onterecht een handmatige aanpassing maken. De periode begint bij een echo niet opnieuw en wordt definitief vastgesteld nadat de hele servicereeks terugkeert. Een duidelijk door een gebruiker of andere herkenbare automatisering/script veroorzaakte wijziging blijft extern; na stabilisatie geldt normale detectie.
 
 Als een anonieme update tijdens stabilisatie niet betrouwbaar van apparaatverwerking te onderscheiden is, behoudt Velair voorzichtig automatische besturing. Zo wordt een geweigerde of vertraagde eigen opdracht geen valse handmatige aanpassing. De stabilisatiestatus is runtimegebonden en wordt bij herstart gewist. Wijkt het apparaat na afloop nog af, dan blijft besturing automatisch en wordt een stabilisatiewaarschuwing vastgelegd. De volgende nieuwe Diagnose-momentopname toont verwacht en waargenomen resultaat. Velair herhaalt niet blind en maakt geen uitgestelde handmatige aanpassing.
+
+Tijdens een recent Off-commando van Velair wordt ook het terugzetten van één doeltemperatuur naar het expliciet door het apparaat gemelde minimum herkend als een mogelijk gevolg van uitschakelen. Het minimum kan vóór, tegelijk met of na de `off`-melding binnenkomen, ook terwijl de opdracht nog loopt. Deze uitzondering vereist geldige minimum- en maximumgrenzen en dat de actuele besturingsintentie van Velair Off blijft; herkenbare gebruikers- of automatiseringsacties worden niet verborgen. Dezelfde begrensde stabilisatieperiode geldt, en een nieuwere doel- of HVAC-opdracht trekt het oudere bewijs in. Het minimum wordt niet opgedragen of vereist: een thermostaat die zijn vorige doel behoudt kan het Off-commando nog steeds normaal bevestigen. Alleen een minimummelding bevestigt niet dat de thermostaat is uitgeschakeld.
 
 Een afzonderlijke uitzondering geldt zolang Velair een automatisch bestuurd klimaatapparaat in `off` houdt. Sommige apparaten melden een vervangende doeltemperatuur, bijvoorbeeld `0 °C` terwijl het gepubliceerde minimum `5 °C` is. Als alleen doeltemperaturen veranderen en alle nieuwe waarden buiten het expliciet door het apparaat gemelde minimum en maximum liggen, negeert Velair de update, ook wanneer die na de stabilisatieperiode binnenkomt. Er wordt geen externe-wijzigingsgebeurtenis verstuurd, geen handmatige aanpassing gestart en de uitvoering van het schema wordt niet onderbroken. Beide grenzen moeten geldig zijn; ontbreekt er één, dan blijft de gebruikelijke detectie actief. Geldige doelwijzigingen, externe HVAC-moduswijzigingen, herkenbare gebruikers- of automatiseringsacties en bestaande handmatige sessies behouden hun gebruikelijke gedrag.
 
@@ -416,7 +418,7 @@ Overzicht toont altijd **Velair-bediening** met **Automatische planning** en **H
 
 Bij handmatige besturing toont Overzicht precies het eindbeleid en vervalmoment en het behouden fysieke doel/bereik in plaats van het verborgen schemadoel. Als handmatig niet kan starten, blijft de keuze zichtbaar met toegankelijke reden: onbeschikbaar/uitgeschakeld apparaat, gestopte automatische planning, actief pauzerend profiel of andere zonepauze. Ook onopgeloste temperatuurmigratie schakelt dit uit, omdat handmatige configuratie en perioden tot voltooiing onveranderlijk blijven. Een tijdelijke aanpassing blokkeert niet, want deze wordt vervangen.
 
-De equivalente actie gebruikt opgeslagen beleid en accepteert alleen `entity_id`:
+Roep de bijbehorende actie aan met alleen `entity_id` om het opgeslagen beleid te gebruiken.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -424,7 +426,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Bewaar eerst `for_duration` en `duration_minutes: 90` via `velair.set_external_change_policy` voor een aanpassing van 90 minuten. De expliciete actie weigert onbeheerde, uitgeschakelde, `unknown`/`unavailable`-apparaten en apparaten met globale stop, profielpauze of onafhankelijke zonepauze. Een actieve tijdelijke aanpassing wordt vervangen. Verwarmen, koelen, `off`, enkele doelen en oorspronkelijke bereiken worden via dezelfde opeenvolgende overdracht vastgelegd.
+Op de kaart voor dagelijks gebruik kun je bij Snelle aanpassing ook **∞** kiezen. Zo stuur je een expliciete doeltemperatuur en blijft de handmatige aanpassing actief totdat je het schema hervat of naar een timer overschakelt. Het opgeslagen beleid blijft ongewijzigd. Zie de [servicebeschrijving](../developer/api.md) voor de beveiliging tegen gelijktijdige wijzigingen van de doeltemperatuur.
+
+Bewaar eerst `for_duration` en `duration_minutes: 90` via `velair.set_external_change_policy` en roep vervolgens deze actie aan voor een aanpassing van 90 minuten volgens het opgeslagen beleid. De expliciete actie weigert onbeheerde, uitgeschakelde, `unknown`/`unavailable`-apparaten en apparaten met globale stop, profielpauze of onafhankelijke zonepauze. Een actieve tijdelijke aanpassing wordt vervangen. Verwarmen, koelen, `off`, enkele doelen en oorspronkelijke bereiken worden via dezelfde opeenvolgende overdracht vastgelegd.
 
 <a id="resume-with-a-service"></a>
 ## Hervatten via een service

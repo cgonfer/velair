@@ -1,11 +1,13 @@
-import { controlUnitIds, controlUnitZone, filteredPhysicalClimateIds } from "../domain/control-units";
+import { controlUnitIds, controlUnitZone, everydayClimateEntityIds, filteredPhysicalClimateIds } from "../domain/control-units";
 import { html, nothing } from "lit";
 import type { VelairViewHost } from "../host-types";
 import type { ScheduleResponse, ScheduleZone, VelairCardView } from "../types";
 import type { ActiveSetupControls } from "../types";
 import { VELAIR_LOADING_ICON_URL } from "../constants";
 import { incompatibleScheduleTargetCount } from "../domain/schedule-compatibility";
+import { everydayThermostatTransition } from "../domain/everyday-climate";
 import { renderNoticeStack } from "./notice-view";
+import { renderEverydayConnection } from "./everyday-availability";
 import { operationStatusIsVisible, renderOperationStatus } from "./operation-status-view";
 import { renderComfortView, type ComfortViewOptions } from "./comfort-view";
 import {
@@ -32,6 +34,9 @@ type CardContentHost = VelairViewHost;
 
 export function renderCardContent(host: CardContentHost) {
   const view = host._effectiveView();
+  if (view === "climate-everyday" && (!host._data || host._snapshotStatus)) {
+    return html`<ha-card><div class="card" data-view=${view}>${renderEverydayConnection(host)}</div></ha-card>`;
+  }
   const showOperationStatus = !host._hasExternalConfig || view === "active-setup";
   const zoneIds = host._orderedZoneIds(controlUnitIds(host._data));
   const visibleZoneIds = host._visibleZoneIds(host._data?.configured_entities ?? []);
@@ -170,6 +175,17 @@ function renderViewContent(
 
   if (view === "climate") {
     return renderClimateCard(host, selectedEntity);
+  }
+
+  if (view === "climate-everyday") {
+    return html`<velair-everyday-climate
+      .host=${host}
+      .hass=${host.hass}
+      .data=${host._data}
+      .entityIds=${everydayClimateEntityIds(host._data, host._config)}
+      .thermostatTransition=${everydayThermostatTransition(host._config.everyday_thermostat_transition)}
+      .now=${host._currentTimelineNow()}
+    ></velair-everyday-climate>`;
   }
 
   if (view === "modes" || view === "profiles") {

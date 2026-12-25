@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 
 type OpenCause = "focus" | "hover" | "click";
 type ActiveHelp = {
@@ -16,7 +16,7 @@ const gestureAnchors = new WeakSet<HTMLElement>();
 const suppressedClicksUntil = new WeakMap<HTMLElement, number>();
 
 function tooltipFor(button: HTMLElement): HTMLElement | null {
-  const id = button.getAttribute("aria-controls");
+  const id = button.getAttribute("aria-controls") ?? button.getAttribute("aria-describedby");
   const root = button.getRootNode();
   if (id && "querySelectorAll" in root) {
     return [...(root as ParentNode).querySelectorAll<HTMLElement>(".inline-help-tooltip")].find((tooltip) => tooltip.id === id) ?? null;
@@ -61,7 +61,7 @@ function scheduleHover(event: PointerEvent): void {
   cancelHover();
   pendingHover = { button, timer: window.setTimeout(() => {
     pendingHover = undefined;
-    if (button.isConnected && tooltip.isConnected && !gestureAnchors.has(button)) showTooltip(button, "hover");
+    if (button.isConnected && tooltip.isConnected && !gestureAnchors.has(button)) showInlineHelp(button, "hover");
     else if (!activeHelp) detachGlobalListeners();
   }, HOVER_DELAY_MS) };
   attachGlobalListeners();
@@ -105,7 +105,7 @@ function hideTooltip(tooltip: HTMLElement): void {
   const button = activeHelp?.tooltip === tooltip
     ? activeHelp.button
     : tooltip.parentElement?.querySelector<HTMLButtonElement>(".inline-help");
-  button?.setAttribute("aria-expanded", "false");
+  if (button && button.localName !== "summary") button.setAttribute("aria-expanded", "false");
   if (activeHelp?.tooltip === tooltip) {
     activeHelp = undefined;
     if (!pendingHover) detachGlobalListeners();
@@ -158,6 +158,9 @@ function positionTooltip(button: HTMLElement, tooltip: HTMLElement): void {
   // Respect the reading-width cap as well as the available viewport space.
   tooltip.style.maxWidth = `min(var(--inline-help-max-width, 260px), ${availableWidth}px)`;
   tooltip.style.maxHeight = `${availableHeight}px`;
+  // A transformed dialog can give a fixed tooltip its own coordinate origin.
+  tooltip.style.left = "0px";
+  tooltip.style.top = "0px";
   const tooltipRect = tooltip.getBoundingClientRect();
   const maxLeft = Math.max(
     viewport.left + VIEWPORT_MARGIN,
@@ -178,8 +181,9 @@ function positionTooltip(button: HTMLElement, tooltip: HTMLElement): void {
     : above >= viewport.top + VIEWPORT_MARGIN
       ? above
       : Math.min(Math.max(below, viewport.top + VIEWPORT_MARGIN), maxTop);
-  tooltip.style.left = `${left}px`;
-  tooltip.style.top = `${mobile ? Math.min(Math.max(top, viewport.top + VIEWPORT_MARGIN), maxTop) : top}px`;
+  const clampedTop = mobile ? Math.min(Math.max(top, viewport.top + VIEWPORT_MARGIN), maxTop) : top;
+  tooltip.style.left = `${left - tooltipRect.left}px`;
+  tooltip.style.top = `${clampedTop - tooltipRect.top}px`;
 }
 
 function repositionActive(): void {
@@ -220,14 +224,14 @@ function attachGlobalListeners(): void {
   listenersAttached = true;
 }
 
-function showTooltip(button: HTMLElement, cause: OpenCause): void {
+export function showInlineHelp(button: HTMLElement, cause: OpenCause = "click"): void {
   cancelHover();
   const tooltip = tooltipFor(button);
   if (!tooltip) return;
   if (activeHelp?.tooltip !== tooltip) closeActive();
   tooltip.dataset.openCause = cause;
   tooltip.classList.add("visible");
-  button.setAttribute("aria-expanded", "true");
+  if (button.localName !== "summary") button.setAttribute("aria-expanded", "true");
   activeHelp = { button, tooltip };
   attachGlobalListeners();
   positionTooltip(button, tooltip);
@@ -237,7 +241,7 @@ function showTooltip(button: HTMLElement, cause: OpenCause): void {
 export const inlineHelpAnchorHandlers = {
   focus: (event: FocusEvent) => {
     const anchor = event.currentTarget as HTMLElement;
-    if (!gestureAnchors.has(anchor)) showTooltip(anchor, "focus");
+    if (!gestureAnchors.has(anchor)) showInlineHelp(anchor, "focus");
   },
   focusout: (event: FocusEvent) => {
     const anchor = event.currentTarget as HTMLElement;
@@ -254,7 +258,7 @@ export const inlineHelpAnchorHandlers = {
     if ((suppressedClicksUntil.get(anchor) ?? 0) > Date.now()) return;
     const tooltip = tooltipFor(anchor);
     if (tooltip?.classList.contains("visible") && tooltip.dataset.openCause === "click") hideTooltip(tooltip);
-    else showTooltip(anchor, "click");
+    else showInlineHelp(anchor);
   },
   keydown: (event: KeyboardEvent) => {
     if (event.key === "Escape") { handleGlobalKeyDown(event); return; }
@@ -285,9 +289,9 @@ export function dismissInlineHelpAnchor(event: Event): void {
   anchor.addEventListener("dragend", finish, { once: true });
 }
 
-export function renderInlineHelpTooltip(id: string, anchorId: string, text: string | readonly string[], layout?: "default" | "constrained") {
-  const blocks = typeof text === "string" ? undefined : text;
-  return html`<span id=${id} class=${`inline-help-tooltip${layout === "constrained" ? " constrained" : ""}`} role="tooltip" aria-labelledby=${anchorId}
+export function renderInlineHelpTooltip(id: string, anchorId: string | undefined, text: string | readonly string[] | TemplateResult, layout?: "default" | "constrained") {
+  const blocks: readonly string[] | undefined = Array.isArray(text) ? text : undefined;
+  return html`<span id=${id} class=${`inline-help-tooltip${layout === "constrained" ? " constrained" : ""}`} role="tooltip" aria-labelledby=${anchorId ?? nothing}
     @pointerleave=${(event: PointerEvent) => leaveTooltip(event.currentTarget as HTMLElement, event.relatedTarget)}
   >${blocks ? html`<span class="inline-help-tooltip-content">${blocks.map((block) => html`<span class="inline-help-tooltip-block" role="paragraph">${block}</span>`)}</span>` : text}</span>`;
 }
@@ -302,14 +306,14 @@ function handleClick(event: MouseEvent): void {
     hideTooltip(tooltip);
     return;
   }
-  showTooltip(button, "click");
+  showInlineHelp(button);
 }
 
 export function renderInlineHelp(
   id: string,
   label: string,
   text: string | readonly string[],
-  options: { icon?: string; layout?: "default" | "constrained"; appearance?: "default" | "overlay" } = {},
+  options: { icon?: string; layout?: "default" | "constrained"; appearance?: "default" | "overlay"; content?: TemplateResult } = {},
 ) {
   const buttonId = `${id}-trigger`;
   return html`
@@ -322,7 +326,7 @@ export function renderInlineHelp(
         aria-controls=${id}
         aria-describedby=${id}
         aria-expanded="false"
-        @focus=${(event: FocusEvent) => showTooltip(event.currentTarget as HTMLButtonElement, "focus")}
+        @focus=${(event: FocusEvent) => showInlineHelp(event.currentTarget as HTMLButtonElement, "focus")}
         @focusout=${(event: FocusEvent) => {
           const button = event.currentTarget as HTMLButtonElement;
           cancelHover(button);
@@ -341,7 +345,7 @@ export function renderInlineHelp(
         @keydown=${handleGlobalKeyDown}
         @click=${handleClick}
       >
-        ${options.appearance === "overlay" ? nothing : html`<ha-icon icon=${options.icon ?? "mdi:information-outline"}></ha-icon>`}
+        ${options.content ?? (options.appearance === "overlay" ? nothing : html`<ha-icon icon=${options.icon ?? "mdi:information-outline"}></ha-icon>`)}
       </button>
       ${renderInlineHelpTooltip(id, buttonId, text, options.layout)}
     </span>

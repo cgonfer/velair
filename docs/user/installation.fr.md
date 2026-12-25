@@ -9,8 +9,8 @@ Traductions: [Original en anglais](installation.md) · [Español](installation.e
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.6 |
-| Dernière synchronisation | 2026-10-28 |
+| Version de référence | 1.9.3-beta.16 |
+| Dernière synchronisation | 2026-12-22 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -48,11 +48,13 @@ exporter d’abord une copie de référence si nécessaire.
 
 L’installation manuelle n’est normalement nécessaire que si vous n’utilisez pas HACS ou souhaitez tester une compilation provenant de GitHub Actions ou de GitHub Release.
 
-Les fichiers de version incluent `velair-custom-component-<version>.zip`. Extrayez-le pour obtenir ce dossier :
+Téléchargez `velair.zip` depuis la [page des versions sur GitHub](https://github.com/cgonfer/velair/releases). Dans le répertoire de configuration de Home Assistant, créez le dossier `custom_components/velair/` si nécessaire. Extrayez le contenu du ZIP directement dans ce dossier et vérifiez que `manifest.json` se trouve à cet emplacement :
 
 ```text
-<home_assistant_config>/custom_components/velair
+<home_assistant_config>/custom_components/velair/manifest.json
 ```
+
+Si le ZIP d’une ancienne version contient déjà un dossier `velair/`, extrayez ce dossier dans `custom_components/`.
 
 Pour une copie du dépôt, copiez :
 

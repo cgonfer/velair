@@ -1,6 +1,32 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const settingsStyles = css`
+.sensor-ids-maintenance-action { margin: 8px 0 12px; min-width: 0; }
+.sensor-ids-review-trigger.help-community-link { background: none; box-sizing: border-box; cursor: pointer; font: inherit; grid-template-columns: 18px minmax(0, 1fr); text-align: start; width: 100%; }
+.sensor-ids-review-trigger.help-community-link:focus-visible { border-radius: 6px; outline-offset: -2px; }
+.sensor-ids-review-trigger > span { min-width: 0; }
+.documentation-dialog.sensor-ids-dialog { width: min(680px, calc(100vw - 32px)); }
+.sensor-ids-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.sensor-ids-dialog .documentation-dialog-header, .sensor-ids-dialog .documentation-dialog-footer { flex-shrink: 0; }
+.sensor-ids-dialog-body { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+.sensor-ids-rows { display: grid; gap: 8px; padding: 4px 0 12px; }
+.sensor-ids-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 8px; padding: 8px; border: 1px solid var(--divider-color); border-radius: 8px; }
+.sensor-ids-row input { min-width: 16px; min-height: 20px; }
+.sensor-ids-row > span { min-width: 0; overflow-wrap: anywhere; }
+.sensor-ids-row strong, .sensor-ids-row small { display: block; }
+.sensor-ids-row small { color: var(--secondary-text-color); margin: 4px 0; }
+.sensor-ids-dialog code { font-size: ${fontSize.secondary}; white-space: normal; overflow-wrap: anywhere; }
+.sensor-ids-map { align-items: center; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); min-width: 0; }
+.sensor-ids-map code { min-width: 0; }
+.sensor-ids-arrow { --mdc-icon-size: 18px; color: var(--secondary-text-color); display: inline-flex; height: 18px; justify-self: start; width: 18px; }
+@media (max-width: 600px) {
+  .sensor-ids-map { grid-template-columns: minmax(0, 1fr); }
+  .sensor-ids-arrow { transform: rotate(90deg); }
+}
+.sensor-ids-dialog .documentation-dialog-footer { justify-content: flex-end; padding-top: 12px; }
+.sensor-ids-dialog .documentation-dialog-footer > .command-button { width: auto; }
+
 .settings-view {
   display: grid;
   gap: 12px;
@@ -51,7 +77,7 @@ export const settingsStyles = css`
 .settings-temperature-copy > p,
 .temperature-migration-action p {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   margin: 4px 0 0;
 }
 
@@ -60,7 +86,7 @@ export const settingsStyles = css`
   background: var(--card-background-color);
   border: 1px solid var(--divider-color);
   border-radius: 999px;
-  font-size: 16px;
+  font-size: ${fontSize.heading};
   padding: 7px 12px;
 }
 
@@ -118,8 +144,8 @@ export const settingsStyles = css`
 
 .external-system-zone-identity strong {
   color: var(--primary-text-color);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: ${fontSize.section};
+  font-weight: ${fontWeight.semibold};
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,7 +159,7 @@ export const settingsStyles = css`
 
 .external-system-zone-select select {
   box-sizing: border-box;
-  font-size: 14px;
+  font-size: ${fontSize.body};
   margin: 0;
   min-height: 40px;
   width: 100%;
@@ -163,7 +189,7 @@ export const settingsStyles = css`
 
 .maintenance-item strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -190,24 +216,14 @@ export const settingsStyles = css`
   width: auto;
 }
 
-.section-label {
-  color: var(--primary-text-color);
-  display: block;
-  font-weight: 600;
-}
-
 .settings-zone-order p,
 .settings-help .section-heading p,
 .settings-maintenance p,
 .settings-reset p,
 .settings-startup p {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   margin: 4px 0 0;
-}
-
-.settings-zone-order > .section-heading {
-  grid-template-columns: 36px minmax(0, 1fr);
 }
 
 .settings-zone-list {
@@ -259,7 +275,7 @@ export const settingsStyles = css`
 
 .external-controller-conditions summary strong,
 .external-controller-conditions .settings-section-heading strong {
-  font-size: 14px;
+  font-size: ${fontSize.section};
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -290,7 +306,7 @@ export const settingsStyles = css`
 .external-controller-conditions ul {
   color: var(--secondary-text-color);
   display: grid;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 4px;
   margin: 0;
   padding-left: 20px;
@@ -300,7 +316,7 @@ export const settingsStyles = css`
   align-items: start;
   background: var(--card-background-color);
   border: 1px solid var(--divider-color);
-  border-radius: 8px;
+  border-radius: 12px;
   display: grid;
   gap: 8px;
   grid-template-columns: minmax(0, 1fr);
@@ -343,32 +359,113 @@ export const settingsStyles = css`
   min-width: 0;
 }
 
-.settings-zone-configuration {
-  align-items: start;
+.settings-zone-toolbar,
+.settings-zone-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-zone-actions { margin-inline-start: auto; justify-content: flex-end; }
+.settings-zone-actions .command-button {
+  width: auto;
+  flex: 0 1 auto;
+  margin: 0;
+  background: var(--card-background-color);
+  gap: 6px;
+  font-size: ${fontSize.action};
+  font-weight: ${fontWeight.medium};
+}
+.settings-zone-actions .command-button ha-icon { --mdc-icon-size: 17px; }
+.settings-zone-actions .command-button[aria-pressed=true] {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.settings-zone-toggle {
+  background: transparent;
+  border: none;
+  padding: 3px 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.settings-zone-toggle ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; }
+.settings-zone-toggle:is(:hover, [aria-expanded=true]) ha-icon { color: var(--primary-color); }
+.settings-zone-toggle:focus-visible, .settings-zone-actions button:focus-visible, .settings-step-comparison summary:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.settings-zone-identity { overflow-wrap: anywhere; line-height: 1.4; }
+.settings-zone-identity strong { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
+.settings-zone-summary { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
+.settings-zone-identity .pill { justify-self: start; }
+
+.settings-zone-configuration:not([hidden]) { display: grid; min-width: 0; padding-inline: 5px; }
+.settings-zone-configuration > section:not(.target-range-review) {
   display: grid;
-  gap: 12px 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  min-width: 0;
+  gap: 8px;
+  border-top: 1px solid var(--divider-color);
+  padding-block: 12px;
+}
+.settings-zone-configuration > section:last-child { padding-bottom: 4px; }
+.settings-zone-configuration > section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: ${fontSize.section};
+  font-weight: ${fontWeight.semibold};
+  margin: 0;
+}
+.settings-zone-configuration > section > h3 ha-icon { --mdc-icon-size: 17px; color: var(--primary-color); }
+.settings-zone-configuration :is(.settings-external-policy, .settings-target-temp-step, .settings-reported-step,
+  .settings-target-range-modes, .target-range-reference) {
+  display: grid;
+  gap: 6px 10px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(215px, 44%);
+  margin-inline-start: 25px;
   min-width: 0;
 }
-
-.settings-zone-configuration > .settings-external-policy,
-.settings-zone-configuration > .settings-target-temp-step,
-.settings-zone-configuration > .settings-target-range-modes,
-.settings-zone-configuration > .target-range-reference {
-  align-items: start;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
-  row-gap: 4px;
+.settings-zone-configuration .label { font-size: ${fontSize.body}; color: var(--secondary-text-color); overflow-wrap: anywhere; }
+.settings-delivery-retries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: 25px;
 }
+.settings-zone-configuration .settings-high-braking-equivalent { text-align: end; }
+.settings-step-comparison { grid-column: 1/-1; min-width: 0; }
+.settings-step-comparison summary { cursor: pointer; color: var(--primary-color); font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; width: fit-content; }
+.settings-step-comparison .settings-step-examples {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--secondary-background-color);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.settings-step-examples span:nth-child(even) { color: var(--primary-text-color); }
 
-@supports not (grid-template-rows: subgrid) {
-  .settings-zone-configuration > .settings-external-policy,
-  .settings-zone-configuration > .settings-target-temp-step,
-  .settings-zone-configuration > .settings-target-range-modes,
-  .settings-zone-configuration > .target-range-reference {
-    grid-row: auto;
-    grid-template-rows: minmax(24px, auto) auto;
+@container zone-settings (max-width: 535px) {
+  .settings-delivery-retries { margin-inline-start: 0; }
+  .settings-zone-configuration :is(.settings-external-policy, .settings-target-temp-step, .settings-reported-step,
+    .settings-target-range-modes, .target-range-reference) {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline-start: 0;
   }
+  .settings-step-comparison .settings-step-examples { grid-template-columns: minmax(0, 1fr); }
+  .settings-zone-configuration .settings-high-braking-equivalent { text-align: start; }
+  .settings-zone-actions .command-button { padding-inline: 7px; gap: 4px; }
 }
 
 .settings-row-actions { align-items: center; display: flex; gap: 2px; }
@@ -399,7 +496,7 @@ export const settingsStyles = css`
   min-height: 24px;
 }
 
-.settings-policy-heading .label { font-size: 12px; }
+.settings-field > .label, .settings-policy-heading .label { font-size: ${fontSize.body}; }
 .settings-zone-configuration .settings-policy-heading .inline-help-wrapper,
 .settings-zone-configuration .settings-policy-heading .documentation-help {
   height: 24px;
@@ -437,9 +534,21 @@ export const settingsStyles = css`
   width: 100%;
 }
 
+.settings-step-examples {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  margin-top: 6px;
+  color: var(--secondary-text-color);
+  font-size: ${fontSize.secondary};
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.settings-step-alignment .select-wrap select,
 .settings-external-policy .select-wrap select {
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: ${fontSize.body};
   height: 100%;
   margin: 0;
   min-width: 0;
@@ -465,7 +574,7 @@ export const settingsStyles = css`
   box-sizing: border-box;
   box-shadow: none;
   flex: 1 1 auto;
-  font-size: 12px;
+  font-size: ${fontSize.body};
   height: 100%;
   margin: 0;
   min-width: 0;
@@ -481,7 +590,7 @@ export const settingsStyles = css`
 
 .settings-policy-duration span {
   color: var(--secondary-text-color);
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   padding-inline-end: 7px;
 }
 
@@ -505,7 +614,7 @@ export const settingsStyles = css`
   color: var(--primary-text-color);
   flex: 1 1 auto;
   font: inherit;
-  font-size: 12px;
+  font-size: ${fontSize.body};
   height: 100%;
   margin: 0;
   min-width: 0;
@@ -521,18 +630,20 @@ export const settingsStyles = css`
 
 .settings-target-temp-step-control span {
   color: var(--secondary-text-color);
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   padding-inline-end: 7px;
 }
 
 .settings-target-temp-step { display: grid; gap: 4px; min-width: 0; }
+.settings-high-braking-content { display: grid; gap: 4px; min-width: 0; }
+.settings-high-braking-equivalent { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; overflow-wrap: anywhere; }
 
 .target-range-dropdown.select-wrap { margin: 0; min-width: 0; }
 .target-range-dropdown > .target-range-trigger {
   align-items: center;
   cursor: pointer;
   display: flex;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   height: 44px;
   list-style: none;
   min-width: 0;
@@ -560,48 +671,47 @@ export const settingsStyles = css`
 .target-range-options .checkbox-label { display: flex; gap: 10px; margin: 0; min-height: 44px; padding: 0 8px; }
 .target-range-options .checkbox-label input { accent-color: var(--primary-color); flex: 0 0 auto; margin: 0; width: 18px; }
 .target-range-options .checkbox-label span { min-width: 0; overflow-wrap: anywhere; }
-.target-range-diagnostic { color: var(--warning-color, var(--primary-text-color)); font-size: 12px; overflow-wrap: anywhere; }
+.target-range-diagnostic { color: var(--warning-color, var(--primary-text-color)); font-size: ${fontSize.secondary}; overflow-wrap: anywhere; }
 .target-range-diagnostic > span { align-items: center; display: inline-flex; gap: 4px; }
 
-.target-range-review { display: grid; font-family: inherit; font-weight: 400; gap: 12px; min-width: 0; }
+.target-range-review { display: grid; font-family: inherit; font-weight: ${fontWeight.regular}; gap: 12px; min-width: 0; }
 .target-review-heading { align-items: start; display: grid; gap: 4px 8px; grid-template-columns: 22px minmax(0, 1fr) auto; }
 .target-review-heading > ha-icon { --mdc-icon-size: 22px; color: var(--primary-color); }
-.target-review-heading h3 { font-size: 14px; font-weight: 600; line-height: 1.4; margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.target-review-heading p { color: var(--secondary-text-color); font-size: 12px; font-weight: 400; grid-column: 2 / -1; line-height: 1.5; margin: 0; }
-.target-review-heading > .pill { font-size: 11px; grid-column: 3; grid-row: 1; justify-self: end; }
+.target-review-heading h3 { font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; line-height: 1.4; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.target-review-heading p { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; font-weight: ${fontWeight.regular}; grid-column: 2 / -1; line-height: 1.5; margin: 0; }
+.target-review-heading > .pill { font-size: ${fontSize.compact}; grid-column: 3; grid-row: 1; justify-self: end; }
 .target-review-counts, .target-review-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.target-review-counts { font-size: 11px; }
-.target-review-counts > strong { color: var(--secondary-text-color); font-weight: 500; }
+.target-review-counts { font-size: ${fontSize.compact}; }
+.target-review-counts > strong { color: var(--secondary-text-color); font-weight: ${fontWeight.medium}; }
 .target-review-navigation, .target-review-pagination { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .target-review-next-pending { margin-inline-start: auto; }
-.target-review-navigation > span, .target-review-pagination > span { color: var(--secondary-text-color); font-size: 12px; }
+.target-review-navigation > span, .target-review-pagination > span { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
 .target-review-groups, .target-review-days, .target-review-blocks, .target-review-day-editor { display: grid; gap: 8px; min-width: 0; }
 .target-review-group { background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 0 10px; }
 .target-review-group > summary, .target-review-day > summary { gap: 8px; }
-.target-review-group > summary > .pill, .target-review-day > summary > .pill { flex: 0 0 auto; font-size: 11px; white-space: normal; }
+.target-review-group > summary > .pill, .target-review-day > summary > .pill { flex: 0 0 auto; font-size: ${fontSize.compact}; white-space: normal; }
 .target-review-day > summary > .target-review-ready { background: color-mix(in srgb, var(--success-color, #43a047) 12%, transparent); border: 1px solid color-mix(in srgb, var(--success-color, #43a047) 45%, var(--divider-color)); color: color-mix(in srgb, var(--success-color, #43a047) 40%, var(--primary-text-color)); }
 .target-review-days { margin-bottom: 10px; }
 .target-review-day { border-top: 1px solid var(--divider-color); min-width: 0; }
 .target-review-day-editor { gap: 12px; padding: 4px 0 12px; }
 .target-review-block { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 8px; display: grid; gap: 8px; min-width: 0; padding: 10px; }
 .target-review-block.invalid { border-color: color-mix(in srgb, var(--warning-color, #f9a825) 55%, var(--divider-color)); }
-.target-review-block > header { align-items: center; display: flex; flex-wrap: wrap; font-size: 12px; gap: 6px; }
+.target-review-block > header { align-items: center; display: flex; flex-wrap: wrap; font-size: ${fontSize.secondary}; gap: 6px; }
 .target-review-block-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); min-width: 0; }
 .target-review-block-fields label { display: grid; gap: 4px; min-width: 0; }
-.target-review-block-fields select, .target-review-block-fields input { font-size: 13px; height: 44px; margin: 0; min-width: 0; }
-.target-review-block-fields .label { font-size: 11px; }
+.target-review-block-fields select, .target-review-block-fields input { font-size: ${fontSize.body}; height: 44px; margin: 0; min-width: 0; }
+.target-review-block-fields .label { font-size: ${fontSize.compact}; }
 .target-review-block-fields .select-wrap { margin: 0; }
 .target-review-block-fields input[aria-invalid="true"] { border-color: var(--error-color); }
 .target-review-block .target-format-action { justify-self: start; }
-.target-review-guidance { align-items: start; color: var(--secondary-text-color); display: flex; font-size: 12px; gap: 6px; line-height: 1.5; margin: 0; }
+.target-review-guidance { align-items: start; color: var(--secondary-text-color); display: flex; font-size: ${fontSize.secondary}; gap: 6px; line-height: 1.5; margin: 0; }
 .target-review-guidance > ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); flex: 0 0 18px; }
 .target-review-guidance.warning > ha-icon { color: var(--warning-color); }
 .target-review-guidance.error > ha-icon { color: var(--error-color); }
-.target-review-other-climates p, .target-review-other-climates ul { color: var(--secondary-text-color); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.target-review-other-climates p, .target-review-other-climates ul { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; font-weight: ${fontWeight.regular}; line-height: 1.5; }
 .target-review-other-climates ul { margin: 0 0 8px; padding-inline-start: 18px; }
 .target-review-actions { border-top: 1px solid var(--divider-color); padding-top: 12px; }
 .target-review-actions .command-button { flex: 1 1 150px; white-space: normal; }
-.target-review-actions .command-button.secondary { background: var(--secondary-background-color); border-color: var(--divider-color); color: var(--primary-text-color); }
 
 @media (max-width: 600px) {
   .target-review-heading { grid-template-columns: 20px minmax(0, 1fr) auto; }
@@ -612,23 +722,12 @@ export const settingsStyles = css`
   .target-review-pagination > span { order: -1; width: 100%; }
 }
 
-@media (max-width: 600px) {
-  .settings-zone-configuration { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px), (any-pointer: coarse) {
   .settings-zone-header { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px; }
   .settings-drag-handle { height: 44px; width: 44px; }
   .settings-row-actions .icon-button { height: 44px; width: 44px; }
-}
-
-.settings-zone-identity strong,
-.settings-zone-identity span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-zone-identity span {
-  color: var(--secondary-text-color);
-  font-size: 12px;
+  .settings-step-comparison summary { padding-block: 12px; }
+  .settings-zone-configuration :is(.settings-policy-controls, .settings-target-temp-step-control) :is(input, select) { font-size: ${fontSize.touch}; }
 }
 
 .settings-entity-status.ok {
@@ -667,7 +766,7 @@ export const settingsStyles = css`
   align-items: center;
   color: var(--secondary-text-color);
   display: inline-flex;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 4px;
   min-width: 0;
 }
@@ -699,7 +798,7 @@ export const settingsStyles = css`
   border-radius: 999px;
   color: var(--primary-text-color);
   display: inline-flex;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1;
   padding: 5px 8px;
   white-space: nowrap;
@@ -748,10 +847,10 @@ export const settingsStyles = css`
   .external-system-zone { align-items: stretch; grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (pointer: coarse) {
+@media (pointer: fine) and (min-width: 601px) {
   .settings-policy-controls > .select-wrap,
   .settings-policy-duration,
-  .settings-target-temp-step-control { height: 44px; }
+  .settings-target-temp-step-control { height: 37px; }
 }
 
 

@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -83,6 +84,38 @@ def component_digest(source: Path) -> str:
     return digest.hexdigest()
 
 
+def extract_component_archive(source: Path, target: Path) -> None:
+    """Validate all paths before unpacking either release layout into the integration folder."""
+    with zipfile.ZipFile(source) as archive:
+        files = archive.infolist()
+        if not files or len(files) > 5000 or sum(item.file_size for item in files) > 100_000_000:
+            raise ValueError("Invalid integration archive size")
+        # Older releases wrap the files in velair/. Baselines may be renamed on download.
+        wrapped = "velair/manifest.json" in archive.namelist()
+        if wrapped and source.name == "velair.zip":
+            raise ValueError("velair.zip must have manifest.json at its root")
+        members = {}
+        for item in files:
+            path = PurePosixPath(item.filename)
+            if (not path.parts or path.is_absolute() or ".." in path.parts or "\\" in item.orig_filename
+                    or ":" in item.filename or path.as_posix() != item.filename.rstrip("/")
+                    or (path.parts[0] == "velair") != wrapped):
+                raise ValueError("Unsafe integration archive path")
+            if stat.S_IFMT(item.external_attr >> 16) not in (0, stat.S_IFREG, stat.S_IFDIR):
+                raise ValueError("Integration archive contains a special file")
+            relative = path.relative_to("velair") if wrapped else path
+            if not item.is_dir():
+                if not relative.parts or relative in members:
+                    raise ValueError("Invalid or duplicate integration archive member")
+                members[relative] = item
+        if not {PurePosixPath("manifest.json"), PurePosixPath("frontend/velair-card.js")} <= members.keys():
+            raise ValueError("Integration archive is incomplete")
+        for relative, item in members.items():
+            destination = target / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(archive.read(item))
+
+
 def copy_component(source: Path, target: Path) -> None:
     if source.is_dir():
         if not (source / "manifest.json").is_file():
@@ -91,26 +124,10 @@ def copy_component(source: Path, target: Path) -> None:
             raise HarnessError("Component directory must not contain symlinks")
         shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     elif source.is_file() and zipfile.is_zipfile(source):
-        with zipfile.ZipFile(source) as archive:
-            files = archive.infolist()
-            if len(files) > 5000 or sum(item.file_size for item in files) > 250_000_000:
-                raise HarnessError("Component archive exceeds extraction limits")
-            for item in files:
-                name = PurePosixPath(item.filename)
-                if "\\" in item.filename or any(":" in part for part in name.parts) or name.is_absolute() or ".." in name.parts or not name.parts or name.parts[0] != "velair" or (item.external_attr >> 16) & 0o170000 == 0o120000:
-                    raise HarnessError("Component archive contains an unsafe path")
-            for item in files:
-                relative = PurePosixPath(item.filename).parts[1:]
-                if not relative:
-                    continue
-                destination = target.joinpath(*relative)
-                if item.is_dir():
-                    destination.mkdir(parents=True, exist_ok=True)
-                else:
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    destination.write_bytes(archive.read(item))
-        if not (target / "manifest.json").is_file():
-            raise HarnessError("Component archive has no velair/manifest.json")
+        try:
+            extract_component_archive(source, target)
+        except (ValueError, zipfile.BadZipFile) as error:
+            raise HarnessError(str(error)) from error
     else:
         raise HarnessError("Component must be an integration directory or ZIP")
 

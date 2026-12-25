@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.1 |
-| Letzte Synchronisierung | 2026-10-11 |
+| Referenzversion | 1.9.3-beta.15 |
+| Letzte Synchronisierung | 2026-12-21 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -27,7 +27,19 @@ Bei der Ersteinrichtung erstellt Velair Zeitpläne, integrierte Vorlagen, Komfor
 
 Zieltemperaturen werden anhand des Minimums, Maximums und wirksamen Temperaturschritts jedes verwalteten Klimageräts geprüft. Stellt Home Assistant `target_temp_step` bereit, verwendet Velair diesen Wert direkt. Andernfalls zeigen die Einstellungen den wirksamen Ersatzwert: den letzten gültigen, von der Entität gemeldeten Schritt, den gespeicherten manuellen Wert der Zone oder `1`, wenn keiner davon vorliegt. Du kannst ihn auf die tatsächliche Schrittweite des Geräts setzen. Speichern bei fehlendem Attribut löscht die zuvor gemerkte Meldung, ohne Zeitplanregeln zu ändern. Eine spätere gültige Meldung hat wieder Vorrang und wird erneut gespeichert. Eine Entität mit inkonsistenten Angaben kann daher bestehende Zeitpläne mit Dezimalwerten nicht allein dadurch ungültig machen, dass sie das Attribut auslässt.
 
-Das Raster gültiger Zieltemperaturen beginnt bei der vom Klimagerät angegebenen Mindesttemperatur, nicht bei null. Dadurch bleiben die tatsächlichen Sollwerte des Geräts in Celsius und Fahrenheit erhalten, auch wenn dessen Minimum kein genaues Vielfaches der Schrittweite ist.
+<a id="temperature-step-alignment"></a>
+## Ausgangspunkt der Temperaturschritte
+
+Suche unter **Einstellungen → Klimageräte und Gruppen** das Thermostat oder die Raumgruppe. **Ausgangspunkt der Temperaturschritte** erscheint, wenn die beiden Optionen unterschiedliche Sollwerte ergeben. Vergleiche die Beispiele mit den Werten, die dein Thermostat akzeptiert.
+
+| Ausgangspunkt | Beispiel mit 44,6 °F Mindesttemperatur und 0,5 °F Schrittweite |
+| --- | --- |
+| **Geräteminimum** (Standard) | 67,6 → 68,1 → 68,6 °F |
+| **Null** | 67,5 → 68 → 68,5 °F |
+
+Behalte **Geräteminimum** bei, wenn die Sollwerte bereits stimmen. Wähle **Null**, wenn das Thermostat in diesem Beispiel ganze und halbe Grad akzeptiert, Velair aber 68 °F in 68,1 °F ändert. Die Schrittweite bleibt gleich. Beide Optionen halten die Gerätegrenzen ein. Bei **Null** ist hier 45 °F der erste wählbare Sollwert.
+
+Beende vor dem Wechsel eine laufende temporäre oder manuelle Anpassung. Sobald du bestätigst, passt Velair die Sollwerte in Zeitplänen und Profilen der Zone an die nächstgelegenen unterstützten Werte an. Gemeinsame Vorlagen und Presets werden bei jeder Verwendung angepasst. Die Originale bleiben unverändert. In einer Raumgruppe gilt derselbe Ausgangspunkt für alle Geräte, die Befehle erhalten. Beim Zurückwechseln wird der frühere Ausgangspunkt auf die aktuellen Sollwerte angewendet. Exportiere vorher deine Konfiguration, wenn du die ursprünglichen Werte exakt wiederherstellen möchtest.
 
 <a id="existing-stored-data"></a>
 ## Bereits gespeicherte Daten

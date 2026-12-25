@@ -1,7 +1,8 @@
 import { renderInlineHelp } from "./inline-help";
 import { renderOverviewTimelineGraphic, overviewTimelineGraphicClasses, type TimelineGraphic } from "./timeline-block-graphic";
 import { timelineBlocksFromScheduleBlocks } from "../domain/timeline";
-import type { ScheduleBlock } from "../types";
+import { blockPresetColor } from "../domain/preset-colors";
+import type { ScheduleBlock, ScheduleResponse } from "../types";
 import { html, nothing } from "lit";
 import type { TranslationKey } from "../translations";
 import { BUILTIN_DAY_LAYOUTS, resolveDayLayout, selectedDayGroup, groupScheduleCandidates, schedulePresentationFingerprint, dayGroupLabel } from "../domain/day-layouts";
@@ -56,10 +57,11 @@ export function renderGroupSaveSummary(host: LayoutHost & { _weekdayName(day: st
   return html`<p class="group-save-summary">${options.zoneName ? html`<strong>${options.zoneName}</strong><span aria-hidden="true"> · </span>` : nothing}${host._t("dayGroupApplySummary", { source: host._weekdayName(options.sourceDay), days: dayGroupLabel(options.days, day => host._weekdayName(day), host._t("allDays")) })}</p>`;
 }
 
-export type ConflictPreviewBlock = { start: string; time: string; description: string; details?: string[]; presetLabel?: string; graphic?: TimelineGraphic; block?: ScheduleBlock };
+export type ConflictPreviewBlock = { start: string; time: string; description: string; details?: string[]; presetKey?: string; presetLabel?: string; graphic?: TimelineGraphic; block?: ScheduleBlock };
 
 /** Read-only candidates: comparison never edits a draft or adds inherited blocks. */
 export function renderDayScheduleConflict(host: DayTabsHost, options: {
+  data?: Pick<ScheduleResponse, "block_presets">;
   days: string[]; selectedDay?: string; disabled?: boolean; help?: string; fingerprint(day: string): string; blockCount(day: string): number; linkLabel?(day: string): string | undefined;
   blocks(day: string): ConflictPreviewBlock[]; emptyMessage?(day: string): string | undefined;
   onChoose(day: string): boolean | void;
@@ -105,7 +107,14 @@ export function renderDayScheduleConflict(host: DayTabsHost, options: {
         <div class="day-conflict-summary" id=${`${groupId}-${candidateIndex}-summary`}>
           ${dependencies && (similar || options.linkLabel?.(sourceDay)) ? html`<small class="day-conflict-link">${dependencies}</small>` : similar ? html`<small class="day-conflict-link">${host._t("dayGroupIndependent")}</small>` : nothing}
           ${blocks.length ? html`<div class="day-conflict-preview" role="img" aria-label=${`${host._t("timeline")}: ${dayNames}`}><div class="timeline-hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><div class="overview-timeline-track day-conflict-timeline">
-            ${timeline.map((segment) => { const item = blocks[segment.index]; const width = Math.min(segment.width, 100 - segment.left); return html`<div aria-hidden="true" class=${`${overviewTimelineGraphicClasses(item.block, segment.left, width)} overview-timeline-readonly`} style=${`left:${segment.left}%;width:${width}%`} title=${`${item.time} · ${item.description}`}>${renderOverviewTimelineGraphic(item.graphic?.label ?? item.description, item.graphic?.mode)}</div>`; })}
+            ${timeline.map((segment) => {
+              const item = blocks[segment.index];
+              const width = Math.min(segment.width, 100 - segment.left);
+              const color = blockPresetColor(options.data, item.presetKey);
+              return html`<div aria-hidden="true" class=${`${overviewTimelineGraphicClasses(item.block, segment.left, width)} overview-timeline-readonly`}
+                data-preset-color=${color ?? nothing} style=${`left:${segment.left}%;width:${width}%;${color ? `--velair-preset-color: ${color};` : ""}`}
+                title=${`${item.time} · ${item.description}`}>${renderOverviewTimelineGraphic(item.graphic?.label ?? item.description, item.graphic?.mode)}</div>`;
+            })}
           </div></div>` : html`<span class="day-conflict-empty">${options.emptyMessage?.(sourceDay) ?? host._t("dayGroupNoOwnBlocks")}</span>`}
         </div></div>
           <span class="day-conflict-inspector">${renderInlineHelp(`${groupId}-${candidateIndex}-inspection`, `${host._t("dayGroupDetails")}: ${dayNames}`, inspection)}</span>

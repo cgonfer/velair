@@ -8,8 +8,8 @@ Traductions: [Original en anglais](temperature-units.md) · [Español](temperatu
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.1 |
-| Dernière synchronisation | 2026-10-11 |
+| Version de référence | 1.9.3-beta.15 |
+| Dernière synchronisation | 2026-12-21 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -27,7 +27,19 @@ Lors de la première configuration, Velair crée les programmations, les modèle
 
 Les consignes sont validées par rapport au minimum, au maximum et au pas effectif de température de chaque appareil géré. Velair utilise directement `target_temp_step` lorsque Home Assistant le fournit. Sinon, Paramètres affiche la valeur de repli effective : le dernier pas valide signalé par cette entité, la valeur manuelle enregistrée pour la zone, ou `1` si aucune des deux n’existe. Vous pouvez définir le pas réel de l’appareil. L’enregistrer lorsque l’attribut est absent efface la valeur observée mémorisée, sans changer les règles des programmations. Un nouveau pas valide signalé devient prioritaire et est de nouveau mémorisé ; une entité incohérente ne peut donc pas invalider les programmations décimales existantes simplement en omettant cet attribut.
 
-La grille des consignes valides commence à la température minimale publiée par l’appareil, et non à zéro. Cela préserve ses consignes réelles en Celsius comme en Fahrenheit, y compris lorsque son minimum n’est pas un multiple exact de son pas.
+<a id="temperature-step-alignment"></a>
+## Alignement du pas de température
+
+Ouvrez **Réglages → Équipements et groupes** et recherchez le thermostat ou le groupe de pièce. **Alignement du pas de température** apparaît lorsque les deux options donnent des consignes différentes. Comparez les exemples aux valeurs acceptées par votre thermostat.
+
+| Alignement | Exemple avec un minimum de 44,6 °F et un pas de 0,5 °F |
+| --- | --- |
+| **Minimum de l’appareil** (par défaut) | 67,6 → 68,1 → 68,6 °F |
+| **Zéro** | 67,5 → 68 → 68,5 °F |
+
+Conservez **Minimum de l’appareil** si vos consignes sont déjà correctes. Choisissez **Zéro** si, dans cet exemple, le thermostat accepte les degrés entiers et les demi-degrés mais que Velair remplace 68 °F par 68,1 °F. Le pas reste le même et les deux options respectent les limites de l’appareil. Avec **Zéro**, la première consigne disponible ici est de 45 °F.
+
+Terminez tout Forçage ou réglage manuel en cours avant de changer d’option. À la confirmation, Velair ajuste les consignes de la programmation et des profils de la zone aux valeurs prises en charge les plus proches. Les modèles et préréglages partagés sont adaptés à chaque utilisation sans modifier les originaux. Dans un groupe de pièce, tous les appareils qui reçoivent les commandes utilisent le même alignement. Revenir à l’option précédente applique cet alignement aux consignes actuelles. Exportez d’abord votre configuration si vous devez retrouver les valeurs d’origine exactes.
 
 <a id="existing-stored-data"></a>
 ## Données déjà enregistrées

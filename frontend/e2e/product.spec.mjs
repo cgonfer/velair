@@ -42,6 +42,17 @@ test("panel navigation and critical surfaces fit the viewport", action("panel.na
       const card = await openPanel(page, route);
       await assertFitsViewport(card, page);
       await expect(card.locator(".notice.error")).toHaveCount(0);
+      if (route === "/settings") {
+        const title = card.locator(".settings-zone-toolbar .section-label");
+        const name = card.locator(".settings-zone-title strong").first();
+        const summary = card.locator(".settings-zone-summary").first();
+        for (const label of [title, name]) {
+          await expect(label).toHaveCSS("font-size", "14px");
+          await expect(label).toHaveCSS("font-weight", "600");
+        }
+        await expect(summary).toHaveCSS("font-size", "12px");
+        await expect(summary).toHaveCSS("font-weight", "400");
+      }
     }
   });
 });
@@ -61,6 +72,14 @@ for (const [index, kind] of ["heat", "cool", "range"].entries()) {
       const expected = structuredClone((await api.call({ type: "velair/get_schedule" })).zones[entity].schedule.monday);
       expected[0][kind === "range" ? "target_temp_low" : "temperature"] = kind === "range" ? 19.5 : 21.5;
       const card = await test.step("schedule.open", () => openSchedule(page, entity));
+      if (kind === "range") {
+        const labels = card.locator(".editable-block").first().locator(".range-input-label");
+        await expect(labels).toHaveCount(2);
+        for (const label of await labels.all()) {
+          await expect(label).toHaveCSS("font-size", testInfo.project.name === "mobile" ? "8px" : "9px");
+          await expect(label).toHaveCSS("font-weight", "600");
+        }
+      }
       const target = card.locator(".editable-block input.temperature-input").first();
       await test.step("schedule.change-temperature", async () => {
         await useControl(target, testInfo);
@@ -131,20 +150,20 @@ test("a profile schedule applies to a climate and returns to the base schedule",
     const profiles = await test.step("profile.create", async () => {
       const card = await openPanel(page, "/schedules/profiles");
       const profiles = card.locator("velair-profiles-view");
-      await profiles.locator('button[title="New profile"]').click();
+      await useControl(profiles.locator('button[title="New profile"]'), testInfo);
       const previousKeys = new Set(before.profiles.map(profile => profile.key));
-      await expect.poll(async () => {
-        created = (await api.call({ type: "velair/get_schedule" })).profiles.find(profile => !previousKeys.has(profile.key));
-        return Boolean(created);
-      }).toBe(true);
       const name = profiles.getByRole("textbox", { name: "Profile name", exact: true });
-      await expect(name).toHaveValue(created.name);
+      await expect(name).toBeVisible();
+      const afterAdd = await api.call({ type: "velair/get_schedule" });
+      expect(afterAdd.profiles.filter(profile => !previousKeys.has(profile.key))).toEqual([]);
       await name.fill("Quality browser profile");
-      await useControl(profiles.locator('.profile-group-save-actions button[title="Save"]'), testInfo);
+      await useControl(profiles.getByRole("button", { name: "Save Profile", exact: true }), testInfo);
       await expect.poll(async () => {
         const response = await api.call({ type: "velair/get_schedule" });
-        return response.profiles.find(profile => profile.key === created.key)?.name;
+        created = response.profiles.find(profile => !previousKeys.has(profile.key));
+        return created?.name;
       }).toBe("Quality browser profile");
+      await expect(name).toHaveValue("Quality browser profile");
       return profiles;
     });
     await test.step("profile.edit-schedule", async () => {
@@ -253,6 +272,42 @@ test("committed frontend registers and controls a real Lovelace climate card", a
     });
   } finally {
     await api.call({ type: "velair/resume_automatic_control", entity_id: state.climate_entities[0] });
+    if (dashboard) await api.call({ type: "lovelace/dashboards/delete", dashboard_id: dashboard.id });
+    api.close();
+  }
+});
+
+test("the Everyday thermostat halo keeps its full height during a drag", async ({ page }) => {
+  const api = await connect(state);
+  const [first, second] = state.climate_entities;
+  const urlPath = "quality-everyday";
+  let dashboard;
+  try {
+    dashboard = await api.call({ type: "lovelace/dashboards/create", url_path: urlPath, title: "Velair Everyday", mode: "storage", show_in_sidebar: false, require_admin: true });
+    await api.call({ type: "lovelace/config/save", url_path: urlPath, config: { views: [{ title: "Everyday", path: "quality", cards: [{
+      type: "custom:velair-card", view: "climate-everyday", entities: [first, second],
+      everyday_thermostat_transition: "continuous",
+    }] }] } });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(`/${urlPath}/quality`, { waitUntil: "domcontentloaded" });
+    const viewport = page.locator("velair-everyday-climate .thermostat-viewport");
+    const setpoint = viewport.locator(".setpoint").first();
+    await expect(setpoint).toBeVisible({ timeout: 45_000 });
+    const { x, y, width, height } = await setpoint.boundingBox();
+    const startX = x + width / 2;
+    const startY = y + height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(startX - 40, startY, { steps: 4 });
+      await expect(viewport).toHaveAttribute("data-thermostat-motion", "");
+      await expect(viewport.locator(".thermostat-preview")).toBeVisible();
+      await expect(viewport).toHaveCSS("overflow-x", "clip");
+      await expect(viewport).toHaveCSS("overflow-y", "visible");
+    } finally {
+      await page.mouse.up();
+    }
+  } finally {
     if (dashboard) await api.call({ type: "lovelace/dashboards/delete", dashboard_id: dashboard.id });
     api.close();
   }

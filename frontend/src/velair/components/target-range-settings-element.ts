@@ -1,4 +1,5 @@
 import { controlUnitState } from "../domain/control-units";
+import { fontSize, fontWeight } from "../styles/typography";
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -18,12 +19,23 @@ import type { TargetRangeReviewDay as ReviewDay } from "../domain/target-range-r
 
 const REVIEW_GROUPS_PER_PAGE = 5;
 
+export interface ZoneRowOptions {
+  control?: TemplateResult | typeof nothing;
+  review?: TemplateResult | typeof nothing;
+  busy?: boolean;
+  expanded?: boolean;
+  reordering?: boolean;
+  toggle?: () => void;
+}
+
 /** Settings are drafts until the backend validates and atomically commits the review. */
 export class VelairTargetRangeSettings extends LitElement {
   @property({ attribute: false }) host?: VelairViewHost;
   @property({ attribute: false }) data?: ScheduleResponse;
   @property({ attribute: false }) zoneIds?: string[];
-  @property({ attribute: false }) renderRow?: (entityId: string, index: number, total: number, control: unknown, review: unknown, busy: boolean) => TemplateResult;
+  @property({ attribute: false }) renderRow?: (entityId: string, index: number, total: number, options: ZoneRowOptions) => TemplateResult;
+  @state() private _expandedZones = new Set<string>();
+  @state() private _reordering = false;
   @state() private _openEntity = "";
   @state() private _summaryFits: Record<string, boolean> = {};
   private _summaryObserver?: ResizeObserver;
@@ -42,7 +54,7 @@ export class VelairTargetRangeSettings extends LitElement {
   private _previewDrafts = new Map<string, string>();
   private _draftDays = new Map<string, ReviewDay>();
   static styles = [cardStyles, css`
-    :host { display: block; min-width: 0; }
+    :host { display: block; min-width: 0; container: zone-settings / inline-size; }
     .checkbox-label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-inline-end: 16px; }
     .checkbox-label input { width: auto; }
     .target-range-review p { overflow-wrap: anywhere; }
@@ -51,9 +63,9 @@ export class VelairTargetRangeSettings extends LitElement {
     .settings-target-range-controls { align-self: start; display: grid; gap: 4px; min-width: 0; }
     .target-range-reference label { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
     .target-range-reference label > span:first-child { max-width: 100%; overflow-wrap: anywhere; }
-    .target-range-mode-label { color: var(--secondary-text-color); font-size: 12px; font-weight: 400; }
+    .target-range-mode-label { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; font-weight: ${fontWeight.regular}; }
     .target-range-reference .select-wrap { flex: 1 1 12rem; min-width: 0; margin-top: 0; }
-    .target-range-reference select { width: 100%; height: 44px; font-size: 12px; }
+    .target-range-reference select { width: 100%; height: 44px; font-size: ${fontSize.body}; }
     .target-range-reference p { margin: 0; overflow-wrap: anywhere; color: var(--secondary-text-color); }
 
   `];
@@ -540,13 +552,60 @@ export class VelairTargetRangeSettings extends LitElement {
     </section>`;
   }
 
+  private _toggleZone(entityId: string) {
+    const expanded = new Set(this._expandedZones);
+    if (!expanded.delete(entityId)) expanded.add(entityId);
+    this._expandedZones = expanded;
+    this._openEntity = "";
+  }
+
+  private _zoneToolbar(ids: string[]) {
+    const host = this.host!;
+    const anyOpen = ids.some(id => this._expandedZones.has(id));
+    const busy = this._busy || host._settingsSaving;
+    return html`<header class="settings-zone-toolbar">
+      <span class="section-label">${host._t("zoneOrder")}</span>
+      ${ids.length > 1 ? html`<div class="settings-zone-actions">
+        ${this._reordering ? nothing : html`<button type="button" class="command-button compact secondary"
+          ?disabled=${busy} @click=${() => {
+            this._openEntity = "";
+            this._expandedZones = new Set(anyOpen ? [] : ids);
+          }}>
+          <ha-icon aria-hidden="true" icon=${anyOpen ? "mdi:unfold-less-horizontal" : "mdi:unfold-more-horizontal"}></ha-icon>
+          <span>${host._t(anyOpen ? "zoneCollapseAll" : "zoneExpandAll")}</span>
+        </button>`}
+        <button type="button" class="command-button compact secondary" aria-pressed=${String(this._reordering)}
+          ?disabled=${busy || Boolean(this._modes)} @click=${() => {
+            this._openEntity = "";
+            this._reordering = !this._reordering;
+          }}>
+          ${this._reordering ? html`<ha-icon icon="mdi:check" aria-hidden="true"></ha-icon>`
+            : html`<ha-icon icon="mdi:sort" aria-hidden="true"></ha-icon>`}
+          <span>${host._t(this._reordering ? "zoneOrderDone" : "zoneReorder")}</span>
+        </button>
+      </div>` : nothing}
+    </header>`;
+  }
+
+  protected willUpdate() {
+    const ids = this.zoneIds ?? Object.keys(this.data?.zones ?? {});
+    if (ids.length < 2) this._reordering = false;
+    for (const id of this._expandedZones) {
+      if (!ids.includes(id)) this._expandedZones.delete(id);
+    }
+  }
+
   protected render() {
     if (!this.host || !this.data) return nothing;
     const entityIds = this.zoneIds ?? Object.keys(this.data.zones);
-    return html`<div class="settings-zone-list">${repeat(entityIds, (entityId) => entityId, (entityId, index) => {
-      const control = html`${this._policyControl(entityId)}${this._referenceControl(entityId)}`;
+    return html`${this.renderRow ? this._zoneToolbar(entityIds) : nothing}
+    <div class="settings-zone-list">${repeat(entityIds, (entityId) => entityId, (entityId, index) => {
+      const expanded = !this._reordering && this._expandedZones.has(entityId);
+      const control = expanded || !this.renderRow ? html`${this._policyControl(entityId)}${this._referenceControl(entityId)}` : nothing;
       const review = this._entityId === entityId ? this._renderReview() : nothing;
-      return this.renderRow ? this.renderRow(entityId, index, entityIds.length, control, review, this._busy)
+      return this.renderRow ? this.renderRow(entityId, index, entityIds.length, {
+        control, review, busy: this._busy, expanded, reordering: this._reordering, toggle: () => this._toggleZone(entityId),
+      })
         : html`<div class="settings-zone-row"><strong>${this.host!._friendlyEntityName(entityId)}</strong>${control}${review}</div>`;
     })}</div>
     ${this._modes && !entityIds.includes(this._entityId) ? html`<section class="target-range-orphan-review"><p class="warning">${this.host._t("targetRangeStale")}</p>${this._renderReview()}</section>` : nothing}`;

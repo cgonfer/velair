@@ -8,8 +8,8 @@ Traduções: [Original em inglês](zone-sensors.md) · [Español](zone-sensors.e
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.1 |
-| Última sincronização | 2026-10-11 |
+| Versão de referência | 1.9.3-beta.20 |
+| Última sincronização | 2026-12-25 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -26,6 +26,23 @@ O Velair cria dois sensores de contexto para cada entidade `climate.*` gerenciad
 Eles descrevem camadas diferentes. Uma zona pode estar em controle automático enquanto o último envio ficou indisponível ou falhou; nenhum substitui o outro.
 
 O sensor separado **Condição ambiental** disponibiliza `derived_metrics` habilitados e a lista ordenada `insights`, apenas durante a execução, quando Conforto está habilitado. As informações contêm `code`, `kind`, `tone` e `metrics` de apoio; são apenas informativas e nunca executam ações. Consulte [Conforto ambiental](comfort.pt-br.md#comfort-insights). Com comparação externa opcional, o mesmo sensor também disponibiliza `outdoor`, com leituras de origem, umidades absolutas interna e externa explícitas, qualidade independente e oportunidade ou contrapartida semântica de ventilação. O Velair não cria entidades intermediárias para leituras individuais. Cria um sensor enumerado separado **Oportunidade de ventilação** para o resumo de automação calculado pelo backend descrito abaixo.
+
+<a id="comfort-history"></a>
+## Histórico do Conforto
+
+Quando estas entidades estão incluídas no Recorder do Home Assistant, seus estados principais continuam sendo registrados. Para limitar o crescimento do banco de dados, o Velair registra apenas estes atributos personalizados do Conforto junto aos estados:
+
+| Sensor | Atributos personalizados mantidos no novo histórico do Recorder |
+| --- | --- |
+| Condição ambiental | `data_quality`, `data_issues` |
+| Oportunidade de ventilação | `reason`, `blocked_by` |
+| Qualidade do ar | `availability` |
+
+Outros atributos do Conforto, incluindo `comfort_zone`, `derived_metrics`, `outdoor`, referências de fontes e análises, continuam disponíveis ao vivo com os nomes e a estrutura originais. Modelos e automações ainda podem reagir às mudanças, mas não conseguem recuperar esses detalhes dos novos registros históricos. Os metadados padrão de entidades do Home Assistant não são afetados.
+
+Esta política se aplica aos modelos de Conforto Simples, Guiado e personalizado sensível à temperatura, incluindo métricas opcionais e comparação externa. Não altera o registro das entidades de origem de temperatura, umidade ou CO2, que continua seguindo sua configuração do Recorder.
+
+O histórico existente não é reescrito nem excluído. A mudança reduz o crescimento futuro; registros antigos continuam sujeitos à retenção e manutenção configuradas no Home Assistant, portanto atualizar não reduz imediatamente o arquivo do banco de dados.
 
 <a id="environmental-condition"></a>
 ## Condição ambiental
@@ -161,12 +178,12 @@ Atributos incluem `evaluation_scope`, `potential_effects`, `blocked_by`, `reason
 Para um dispositivo como `climate.living_room`, uma nova entrada no registro normalmente usa um ID como:
 
 ```text
-sensor.velair_ventilation_opportunity_living_room
-sensor.velair_control_living_room
-sensor.velair_delivery_diagnostics_living_room
+sensor.velair_living_room_ventilation_opportunity
+sensor.velair_living_room_control
+sensor.velair_living_room_delivery_diagnostics
 ```
 
-São IDs sugeridos, não uma API permanente. O Home Assistant pode acrescentar um sufixo para evitar conflitos, e usuários podem renomear entidades. Selecione pelos IDs reais do seu registro. O nome mostrado usa o nome amigável do dispositivo; o ID sugerido usa o identificador de objeto da entidade. Nome e área do dispositivo de serviços do Velair não fazem parte dele.
+São IDs de entidade sugeridos, não uma API permanente. O Home Assistant pode acrescentar um sufixo para evitar conflitos, e usuários podem renomear uma entidade. Selecione entidades pelos IDs reais do seu registro do Home Assistant. O nome exibido usa o nome amigável do dispositivo de climatização gerenciado, enquanto a base do ID inicial usa o identificador de objeto da entidade de climatização e a finalidade do sensor. O Home Assistant aplica a essa base suas regras configuradas de nomenclatura de dispositivos e áreas. Os IDs já registrados são preservados, inclusive IDs personalizados. Administradores podem revisá-los opcionalmente em **Configurações → Manutenção → Revisar IDs de entidade dos sensores**; consulte o [guia de uso](usage.pt-br.md#sensor-entity-ids) antes de renomear IDs usados por automações ou outros consumidores.
 
 <a id="zone-control"></a>
 ## Controle da zona
@@ -189,13 +206,58 @@ O sensor permanece disponível durante uma migração necessária de unidade por
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required` ou alternativa defensiva `unknown`. |
 | `schedule_source` | `default` para Padrão, `profile` para programação efetiva de Perfil ou `profile_pause` quando o Perfil pausa a zona. |
 | `profile_id` / `profile_name` | ID estável e nome do Perfil responsável, quando aplicável. |
+| `profile_override` | Verdadeiro para uma exceção explícita de zona ou grupo, inclusive Padrão. Ausente quando a zona herda a seleção de base. |
 | `mode_id` / `mode_name` | ID estável e nome do Modo selecionado, quando personalizado. |
+| `preset_key` / `preset_name` | Chave estável e nome exibido da predefinição climática do Velair que determina o objetivo programado local atual, quando aplicável. São independentes do `preset_mode` nativo do termostato. |
 | `manual_source` | Só em `manual`: `explicit` para seleção direta, `external_change` para mudança externa detectada no dispositivo ou alternativa defensiva `other`. |
 | `manual_started_at` | Horário de início do Ajuste manual atual. |
 | `manual_until` | Expiração planejada, se prevista pela política; pode estar ausente em ajuste sem prazo. |
 | `manual_policy` | Só em `manual`: `until_next_block`, `for_duration`, `until_resumed` ou alternativa defensiva `unknown`. |
 
 Atributos opcionais são omitidos quando não se aplicam. Por exemplo, uma entidade `automatic` não tem `manual_source` ou `manual_until`.
+
+`profile_override` pode ser registrado e aparece em cada membro do grupo com exceção, mesmo que o perfil escolhido seja o mesmo da base. A seleção explícita de Padrão inclui o indicador sem `profile_id`. Verifique com `{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`. O seletor de modo mostra em tempo real os IDs dos perfis de base e efetivos e o mapa completo de exceções.
+
+Os atributos da predefinição são opcionais por cômodo e por bloco. Um bloco
+com configurações diretas não tem esses atributos, mesmo que sua temperatura
+coincida com a de uma predefinição salva. Durante o Pré-condicionamento
+adaptativo, eles identificam o bloco futuro em preparação, inclusive quando a
+temperatura-alvo é atingida mais cedo e o contexto da preparação é mantido.
+Os ajustes do Room Assist não mudam essa identificação. Predefinições com
+a ação `Off` também mantêm sua identificação.
+
+Durante a preparação do Retorno planejado, a predefinição vem da programação
+de destino, seja a Padrão ou a de um Perfil, inclusive quando o destino é
+selecionado por meio de um Modo. A programação de ausência selecionada no
+momento é independente dessa escolha. Se o bloco de destino tiver configurações
+diretas, os atributos da predefinição ficam ausentes.
+
+Os atributos ficam ausentes durante o Reforço, o Ajuste manual, pausas, parada
+ou desativação da programação, execução externa ou quando não é possível
+determinar a configuração. Quando a programação normal é retomada, o Velair
+volta a determinar a predefinição do bloco atual. A identificação descreve a
+intenção de controle do Velair. A aceitação do objetivo pelo dispositivo e o
+cumprimento físico desse objetivo são independentes.
+
+Use `preset_key` nas condições de automação. Renomear uma predefinição atualiza
+`preset_name` sem alterar a chave. Substitua ambos os valores do exemplo
+pelo ID da entidade e pela chave da predefinição da sua instalação.
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Os dois atributos são cadeias de texto curtas, mantidas no histórico do
+Recorder quando o sensor é gravado. Eles não incluem a configuração da
+predefinição, a telemetria de temperatura nem um registro de data e hora que
+muda periodicamente. Reavaliar o mesmo contexto de controle mantém esses
+valores. O Velair determina a predefinição ativa sem salvar um registro separado.
+
+**Visão geral** usa a mesma predefinição atual no marcador do objetivo.
+**Próximos eventos** e a preparação do **Retorno planejado** identificam o
+respectivo bloco futuro ou de destino. Esses elementos da interface funcionam
+sem novos sensores, consultas periódicas, registros persistentes da
+predefinição ou atributos do sensor de Conforto.
 
 Estado de controle e estado de execução são separados intencionalmente. Por exemplo:
 
@@ -218,7 +280,7 @@ O sensor é acionado por eventos, sem consultas periódicas. Seu estado descreve
 | --- | --- |
 | `idle` | Nenhum resultado registrado desde iniciar ou limpar as evidências. |
 | `success` | O Home Assistant aceitou toda a sequência de serviços. `retry_count` distingue tentativa inicial e repetição. |
-| `failed` | O Home Assistant rejeitou uma chamada. Trabalho do agendador normalmente segue para recuperação limitada; uma ação única sem resiliência pode permanecer falha sem repetir. |
+| `failed` | O Home Assistant rejeitou uma chamada de climatização. Ações manuais pontuais e zonas com as novas tentativas automáticas de envio desativadas podem permanecer nesse estado sem outra tentativa. |
 | `retrying` | O Velair iniciou uma tentativa limitada após falha recuperável; pode ser breve. |
 | `exhausted` | A tentativa inicial do agendador e ambas as repetições adiadas falharam. |
 | `invalid_intent` | Na recuperação ou reenvio, a intenção atual não pôde ser resolvida para um envio válido. Erros normais de validação de serviços/configuração são rejeitados antes deste estado. |
@@ -227,7 +289,7 @@ O sensor é acionado por eventos, sem consultas periódicas. Seu estado descreve
 
 A própria entidade permanece disponível para tornar `unavailable` observável. Também permanece durante migração necessária da unidade; a evidência térmica mantém a unidade capturada com o alvo aceito.
 
-O Velair faz atualmente no máximo duas repetições adiadas, após aproximadamente 2 e 10 segundos. Esses tempos são comportamento de recuperação, não um contrato recomendado para automações; reaja aos estados, sem depender de atrasos exatos.
+Por padrão, o Velair faz até duas novas tentativas, após esperas de cerca de 2 e 10 segundos, respectivamente. Com as [novas tentativas automáticas de envio](resilient-climate-delivery.pt-br.md#automatic-delivery-retries) desativadas, cada nova solicitação tem uma única tentativa e o contador de novas tentativas fica em zero. Configure as automações para reagir aos estados, sem depender de intervalos exatos.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Atributos do diagnóstico de entrega
@@ -263,7 +325,7 @@ A automação abaixo notifica somente após esgotar as tentativas limitadas. Sub
 alias: Velair living room delivery exhausted
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 actions:
   - action: persistent_notification.create
@@ -279,8 +341,8 @@ Esta condição por template verifica se o Velair tem controle automático atual
 ```yaml
 condition: template
 value_template: >-
-  {{ is_state('sensor.velair_control_living_room', 'automatic')
-     and state_attr('sensor.velair_control_living_room', 'runtime_state')
+  {{ is_state('sensor.velair_living_room_control', 'automatic')
+     and state_attr('sensor.velair_living_room_control', 'runtime_state')
          == 'scheduled' }}
 ```
 

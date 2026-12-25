@@ -113,6 +113,18 @@ When an anonymous update during settling cannot be distinguished reliably from
 device convergence, Velair conservatively keeps Automatic control. This avoids
 turning a rejected or delayed Velair command into a false Manual adjustment.
 The settling state is runtime-only and is cleared on restart.
+
+During a recent Velair Off command, a scalar target reset to the device's
+explicitly reported minimum is also recognized as an optional effect of turning
+off. The minimum may arrive before, together with, or after the `off` report,
+including while the command is still running. This exception requires valid
+minimum and maximum limits and Velair's current intent to remain Off; it does
+not hide identifiable user or automation actions. It uses the same bounded
+settling period, and a newer target or HVAC command retires the older evidence.
+The minimum is not commanded or required: a thermostat that retains its previous
+target can still confirm the Off command normally. A minimum report alone does
+not confirm that the thermostat has switched off.
+
 If the climate still differs from the requested value when settling ends,
 Velair keeps Automatic control and records a runtime command-settling warning.
 The next fresh Diagnostics snapshot exposes the warning; its report payload
@@ -560,7 +572,7 @@ is unresolved, because Velair keeps Manual-control configuration and sessions
 immutable until the migration finishes. A Boost does not block the action
 because the hold replaces it.
 
-The equivalent action also uses the saved policy and accepts only `entity_id`:
+Call the equivalent action with just `entity_id` to use the saved policy.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -568,7 +580,12 @@ data:
   entity_id: climate.living_room
 ```
 
-To create a 90-minute hold, first save `for_duration` and `duration_minutes: 90`
+The Everyday card also offers **∞** in Quick Boost. This choice sends an
+explicit target and keeps Manual adjustment active until you resume the
+schedule or switch to a timer. It leaves the saved policy unchanged.
+See the [service contract](../developer/api.md) for guarded target changes.
+
+To create a 90-minute hold using the saved policy, first save `for_duration` and `duration_minutes: 90`
 with `velair.set_external_change_policy`, then call this action. The explicit
 action rejects unmanaged, disabled, `unknown`, or `unavailable` climates,
 and climates blocked by a global stop, active Profile Pause, or independent

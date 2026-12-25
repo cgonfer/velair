@@ -120,6 +120,7 @@ def validate_scenario(scenario: dict, plan: dict, phase: str = "household") -> N
         "planned-return": ("arrival_at", "planned_return_destination"),
         "profiles": ("profile_key", "profile_name", "schedule_entity"),
         "climate-card": ("dashboard_path",), "sensors-holding": ("holding_name", "holding_entity"),
+        "everyday-climate": ("everyday_dashboard_path", "holding_name"),
         "comfort": ("comfort_name",), "active-setup": ("mode_name",),
         "external-settings": ("external_name",),
     }

@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.2 |
-| Ostatnia synchronizacja | 2026-11-12 |
+| Wersja odniesienia | 1.9.3-beta.20 |
+| Ostatnia synchronizacja | 2026-12-25 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -22,6 +22,17 @@ Ten poradnik opisuje Velair z perspektywy użytkownika Home Assistant.
 
 Używaj [Grup pomieszczeń](room-groups.pl.md), gdy kilka urządzeń steruje jednym pokojem. Grupa ma jeden harmonogram, przypisanie profilu i model uczenia; przegląd nadal pokazuje urządzenia indywidualnie. Skład ustawisz na karcie Grupy pomieszczeń, a kolejność w Ustawieniach.
 
+<a id="library-order"></a>
+## Kolejność w bibliotekach
+
+Użyj przycisków **Przesuń w górę** i **Przesuń w dół** obok zapisanych pozycji, aby uporządkować Profile, niestandardowe Tryby, Szablony, Presety klimatyczne, Grupy pomieszczeń i wspólne źródła zasilania. Przyciski są widoczne dopiero przy co najmniej dwóch zapisanych pozycjach; nowe szkice nie są liczone i nie mają strzałek. Sterowanie jest dostępne na telefonie, tablecie i komputerze. Każde przesunięcie jest zapisywane od razu, niezależnie od oczekujących zmian w edytorze zasobu. Odrzucenie szkicu zachowuje zapisaną kolejność.
+
+Selektory używają kolejności odpowiedniej biblioteki, w tym aktywna konfiguracja, Profile w Trybach, szablony i presety harmonogramów, cele Planowanego powrotu oraz wybór zasilania w edytorze karty. Wbudowane opcje zachowują pozycje. Nowe Profile, niestandardowe Tryby, Szablony, presety i źródła trafiają na koniec; zmiana nazwy zachowuje pozycję.
+
+Grupy pomieszczeń współdzielą kolejność jednostek skonfigurowaną w Ustawieniach. Przesunięcie grupy w bibliotece zmienia względną kolejność grup w innych widokach jednostek, zachowując pozycje niezależnych urządzeń. Nowa grupa początkowo zajmuje pozycję najwcześniejszego członka. Kolejność członków w grupie pozostaje osobnym ustawieniem.
+
+Velair zapisuje kolejność i udostępnia ją wszystkim przeglądarkom. Uwzględnij **Ustawienia** podczas eksportu i importu kopii, aby przenieść preferencje bibliotek. Import samych zasobów zachowuje zgodne lokalne preferencje kolejności.
+
 <a id="climate-name-display"></a>
 
 ## Wyświetlanie nazw urządzeń klimatycznych
@@ -32,14 +43,44 @@ Opcja **Obecne nazwy z kontekstem obszaru** zachowuje te nazwy i dodaje osobno w
 
 Gdy kontekst obszaru lub urządzenia nie pozwala odróżnić powtarzających się nazw, identyfikator encji pozostaje dostępny jako odniesienie. Opcje natywnych list rozwijanych pokazują kontekst w tym samym wierszu. Własne nazwy kart i nazwy Grup pomieszczeń zachowują pierwszeństwo. Velair zapisuje tę preferencję i współdzieli ją między przeglądarkami i kartami; zmienisz ją w Ustawieniach panelu bocznego. Nie zmienia ona nazw encji Home Assistant, ich identyfikatorów, harmonogramów ani poleceń klimatycznych. Starsze wersje Home Assistant zachowują istniejące nazwy, gdy uporządkowane metadane nazw nie są dostępne.
 
+<a id="sensor-entity-ids"></a>
+## Identyfikatory encji czujników
+
+Początkowe identyfikatory nowych czujników Velair opierają się na identyfikatorze źródłowej encji klimatycznej i przeznaczeniu czujnika. Home Assistant stosuje własne reguły nazewnictwa i rozwiązuje konflikty z zajętymi identyfikatorami. Dzięki temu urządzenia o tej samej widocznej nazwie mogą otrzymać rozróżnialne identyfikatory czujników. Nazwy czujników pozostają przetłumaczone tak jak dotąd.
+
+Istniejące czujniki zachowują identyfikatory zapisane w rejestrze, także własne identyfikatory użytkownika. Zmiana opcji **Wyświetlanie nazw urządzeń klimatycznych**, import Ustawień ani restart nie zmieniają tych identyfikatorów.
+
+Administratorzy mogą otworzyć **Ustawienia → Konserwacja → Sprawdź identyfikatory encji czujników**, aby przejrzeć istniejące czujniki. Przegląd pokazuje źródłowe urządzenie klimatyczne oraz obecny i proponowany identyfikator, również dla czujników bez przyrostka liczbowego i wyłączonych czujników diagnostycznych. Nic nie jest wybierane automatycznie. Wybierz żądane zmiany i potwierdź zmianę identyfikatorów; możesz też zamknąć przegląd bez wprowadzania zmian. Odświeżenie przeglądu usuwa zaznaczenia. Zmienioną lub nieaktualną propozycję trzeba ponownie sprawdzić przed zastosowaniem.
+
+Zmiana identyfikatora encji może wymagać aktualizacji automatyzacji, pulpitów, szablonów i odwołań zewnętrznych. Sprawdź te odwołania przed potwierdzeniem; Velair nie gwarantuje ich przepisania. Ta operacja nie zmienia nazw czujników, ich wewnętrznych identyfikatorów, ustawień ani poleceń klimatycznych. Jeśli operacja zbiorcza się nie powiedzie, Velair próbuje przywrócić poprzednie identyfikatory i zgłasza zmiany, które pozostały.
+
 <a id="panel-navigation-and-direct-links"></a>
 ## Nawigacja panelu i bezpośrednie odnośniki
 
-Panel boczny zmienia adres przy przełączaniu kart lub podsekcji Harmonogramów i Szablonów. Odświeżenie albo otwarcie skopiowanego adresu przywraca sekcję. Przyciski Wstecz i Dalej przeglądarki również uwzględniają tę nawigację.
+**Przegląd** jest zawsze dostępny jako karta. Jeśli karty nie mieszczą się na ekranie, przesuń lub przewiń pasek kart w poziomie. Przycisk **Więcej** pozostaje w nagłówku Velair i otwiera okno nad bieżącą sekcją. Wybierz skrót, aby otworzyć sekcję i zamknąć okno. W przeglądarkach bez obsługi okien modalnych **Więcej** otwiera od razu pełny edytor menu.
+
+W oknie wybierz **Dostosuj menu**, aby otworzyć pełny katalog sekcji i wybrać, co pojawi się na pasku kart i w menu **Więcej**. Wybierz pustą kratkę obok sekcji bez karty, aby dodać skrót. Wypełniona kratka oznacza, że skrót jest w menu. Wybierz ją ponownie, aby go usunąć. Pinezka umożliwia wybranie **Pokaż jako kartę** lub **Ukryj kartę**. Wypełniona pinezka oznacza, że sekcja ma kartę. Przy pierwszej wizycie w edytorze na telefonie krótka wskazówka wyjaśnia działanie pinezek. Jeśli nowa karta znajduje się poza widoczną częścią paska, Velair potwierdza jej dodanie.
+
+Dla grup **Harmonogramy i profile** oraz **Szablony i presety** pinezka ze strzałką otwiera menu. Możesz pokazać jedną sekcję, obie na wspólnej karcie lub żadną. Znacznik wyboru wskazuje każdą sekcję dostępną z paska kart. Gdy obie sekcje mają wspólną kartę, w opcji **Po otwarciu karty** wybierz, która sekcja ma się pojawić jako pierwsza. Obie możesz też otworzyć bezpośrednio z edytora menu.
+
+Ustawienia nawigacji są zapisywane dla Twojego konta w danej instalacji Home Assistant. Przy aktualizacji Velair zachowuje dotychczasowe karty, ich kolejność i wygląd. Przy pierwszej aktualizacji do wersji z konfigurowalnymi kartami Velair zaczyna od karty Harmonogramy i dodaje karty już skonfigurowanych funkcji. Nowe konta zaczynają od karty Harmonogramy. Wszystkie opcjonalne karty można ukryć.
+
+Początkowo menu **Więcej** zawiera wszystkie sekcje bez karty. Krótkie listy pokazują skróty bezpośrednio, a dłuższe używają tych samych kategorii co katalog. Jeśli na przykład na pasku kart pokazujesz tylko **Domyślne harmonogramy**, w menu **Więcej** znajdziesz **Harmonogramy profili**. Wspólna karta **Harmonogramy i profile** obejmuje obie sekcje. Po zmianie skrótów w menu **Więcej** Velair zapisuje wybór, nawet jeśli lista jest pusta. Opcja **Dostosuj menu** jest zawsze dostępna w oknie. Przypięcie wybranego skrótu ukrywa go w menu **Więcej**, dopóki jest dostępny na pasku kart. Po odpięciu skrót wraca do menu.
+
+W edytorze menu wybierz **Dostosuj menu „Więcej”…**, aby uporządkować skróty lub zmienić przycisk w nagłówku. Kolejność **Automatyczna** odpowiada kolejności w katalogu i grupuje dłuższe listy według kategorii. Wybierz **Własna** i użyj strzałek, aby ułożyć listę bez grup. Powrót do opcji **Automatyczna** zachowuje własną kolejność na później. W ustawieniu **Format przycisku** porównaj opcje **Ikona i tekst** i **Tylko ikona** na podglądzie nagłówka. Zmiany zapisują się od razu na Twoim koncie i zachowują wybrane skróty.
+
+Wybierz **Dostosuj karty…** w edytorze menu. Dla każdej widocznej karty, również **Przeglądu**, możesz wybrać **Ikona i tekst**, **Tylko ikona** lub **Tylko tekst**. Zmieniaj kolejność kart za pomocą **Przesuń w górę** i **Przesuń w dół**. Każda zmiana zapisuje się natychmiast. Nowo pokazana karta trafia na koniec. Ukrycie karty pozostawia pozostałe w tej samej kolejności. Zmiana z jednej sekcji na obie w tej samej grupie lub odwrotnie zachowuje pozycję karty.
+
+W tym samym oknie wybierz **Przywróć karty**, aby podejrzeć i przywrócić ustawienia domyślne konta. Przywrócone zostaną karty **Przegląd** i **Harmonogramy**, kolejność i wygląd kart oraz sekcja otwierana jako pierwsza w każdej grupie. Wybrane skróty w menu **Więcej** zostają zachowane. Potem możesz wrócić do otwartego edytora i dalej pracować nad szkicem.
+
+Jeśli Velair po aktualizacji wyświetli krótkie wprowadzenie, możesz je zamknąć i otworzyć później przez **Zmiany w menu**. **Przejrzyj karty** otwiera edytor menu i kończy wprowadzenie. Aby wyłączyć je dla swojego konta, zaznacz **Nie pokazuj ponownie** przed wybraniem **Pomiń**.
+
+Panel boczny zmienia adres URL po otwarciu sekcji, zmianie podsekcji lub otwarciu edytora menu. Otwarcie i zamknięcie menu **Więcej** pozostawia adres bez zmian. Odświeżenie strony lub otwarcie skopiowanego adresu przywraca daną sekcję. Przyciski Wstecz i Dalej w przeglądarce uwzględniają te przejścia.
 
 | Sekcja | Ścieżka |
 | --- | --- |
 | Przegląd | `/velair` |
+| Edytor menu | `/velair/more` |
 | Harmonogramy: Domyślne | `/velair/schedules/default` |
 | Harmonogramy: Profile | `/velair/schedules/profiles` |
 | Tryby | `/velair/modes` |
@@ -108,7 +149,7 @@ Strefa może wybrać reakcję na zmianę HVAC/nastawy poza Velair, np. z karty H
 
 Po oddaniu sterowania Przegląd wybiera regulację ręczną w stałym wyborze automatyczne/ręczne. Regulacja ręczna różni się od Trybu Velair **Ręczny**. Tryb opisuje sposób wyboru Profili, a Regulacja ręczna — to, kto obecnie steruje jedną encją klimatu. Wznowienie stosuje aktywny Profil, harmonogram domyślny lub inny bieżący zamiar. Niezależne powody pauzy nadal obowiązują.
 
-Przegląd wybiera automatyczny harmonogram, gdy steruje Velair. Wybierz regulację ręczną, aby zachować stan bez wcześniejszej zmiany urządzenia; korzysta z zapisanej polityki ręcznej. Jeśli zapisana jest polityka **Zachowaj sterowanie automatyczne**, jawne przejście do Regulacji ręcznej utrzymuje ją do wznowienia, bez zmiany zapisanego ustawienia. `velair.enter_manual_adjustment` wykonuje to samo: przejmuje bieżący stan ogrzewania, chłodzenia, wyłączenia lub zakresu i przyjmuje tylko identyfikator encji.
+Przegląd wybiera automatyczny harmonogram, gdy steruje Velair. Wybierz regulację ręczną, aby zachować stan bez wcześniejszej zmiany urządzenia; korzysta z zapisanej polityki ręcznej. Jeśli zapisana jest polityka **Zachowaj sterowanie automatyczne**, jawne przejście do Regulacji ręcznej utrzymuje ją do wznowienia, bez zmiany zapisanego ustawienia. Wywołaj `velair.enter_manual_adjustment` z samym identyfikatorem encji klimatu, aby zgodnie z zapisaną polityką przejąć bieżący stan ogrzewania, chłodzenia, wyłączenia lub zakresu obsługiwanego przez urządzenie.
 
 Przy polityce **Zachowaj sterowanie automatyczne** Room Assist przelicza i ponownie stosuje obowiązującą temperaturę docelową. Przy polityce ręcznej oddaje sterowanie bez przywracania zaplanowanej korekty. Obsługuje pojedyncze cele i zakresy.
 
@@ -120,7 +161,13 @@ Podczas epizodu Planowanego powrotu Przegląd pokazuje kompaktowe podsumowanie d
 
 Objęte zmianą encje pokazują fioletowy wskaźnik Planowanego powrotu, gdy backend zgłasza bieżące sterowanie nieobecnością lub przygotowaniem do przyjazdu. Zwykły stan działania, Profil i informacje Room Assist pozostają widoczne. Przyszłe godziny przygotowania są prognozą, a nie sygnałem aktywnego sterowania. Regulacja ręczna, Wzmocnienie, niezależne Pauzy, zatrzymany harmonogram i wykonywanie zewnętrzne zachowują pierwszeństwo. Encja, która pod niestandardowym Trybem nieobecności po prostu zachowuje harmonogram domyślny, nie otrzymuje wskaźnika nieobecności. Wskaźnik opisuje zamiar sterowania, a nie dowodzi udanego przekazania polecenia czy osiągnięcia temperatury docelowej.
 
+W sekcji **Ustawienia → Urządzenia klimatyczne i grupy** wiersze są początkowo zwinięte. Wybierz kilka nazw, aby wyświetlić ich ustawienia jednocześnie, lub użyj opcji **Rozwiń wszystkie** i **Zwiń wszystkie**. Opcja **Kroki silnego hamowania** pojawia się po włączeniu Room Assist w danej strefie. Wybierz **Zmień kolejność**, aby przeciągać wiersze za uchwyty lub przesuwać je strzałkami. Velair zapisuje każde przesunięcie. Po wybraniu **Gotowe** wcześniej otwarte wiersze rozwiną się ponownie.
+
+Jeśli centrala umieszcza polecenia w kolejce, rozwiń strefę i w części **Działanie** wyłącz opcję **Automatyczne ponawianie poleceń**. Domyślnie ta opcja jest włączona dla stref sterowanych lokalnie. Grupa pomieszczeń ma jedno wspólne ustawienie. Velair nadal sprawdza potwierdzenia i pokazuje wyniki w sekcji [Diagnostyka](diagnostics.pl.md). Zobacz, [jak Velair przekazuje polecenia po przywróceniu połączenia](resilient-climate-delivery.pl.md).
+
 Gdy zarządzana encja klimatu nie publikuje `target_temp_step`, jej wiersz w **Ustawieniach** pokazuje krok temperatury. Velair domyślnie używa `1`; możesz podać rzeczywisty dodatni krok urządzenia. Velair pamięta ostatni prawidłowy krok zgłoszony przez Home Assistant, więc zniknięcie atrybutu nie unieważnia istniejących nastaw dziesiętnych. Bieżący publikowany krok zawsze ma pierwszeństwo. Ręczny zapis kroku przy brakującym atrybucie zastępuje zapamiętaną wartość zastępczą. Jeśli urządzenie później znowu opublikuje krok, Velair go zapamięta, zachowując jednocześnie skonfigurowaną wartość ręczną.
+
+Jeśli termostat akceptuje 68 °F, ale Velair zmienia tę wartość na 68,1 °F, wybierz **Porównaj przykłady** w ustawieniu **Punkt odniesienia kroku temperatury** w sekcji **Ustawienia → Urządzenia klimatyczne i grupy**. **Minimum urządzenia** zachowuje dotychczasowe działanie. **Zero** wykorzystuje wielokrotności tego samego kroku. Wybór pojawia się tylko wtedy, gdy wyniki się różnią. Zobacz [Punkt odniesienia kroku temperatury](temperature-units.pl.md#temperature-step-alignment).
 
 **Diagnostyka** udostępnia migawkę harmonogramu i stref tylko do odczytu, ograniczoną historię bieżącego działania oraz raport JSON oczyszczony z danych wrażliwych, który można dołączyć do zgłoszenia. Nie prowadzi odpytywania i nie korzysta z Recorder. Historię przechowuje tylko w pamięci. Na komputerze można zmieniać szerokość kolumn dziennika w bieżącej sesji; odświeżenie przywraca ich domyślny układ. Na telefonie dziennik korzysta z kompaktowego układu dostosowanego do ekranu.
 
@@ -137,15 +184,16 @@ Velair tworzy trwałe encje uzupełniające chwilowe zdarzenia:
 - **Stan harmonogramu**: bezczynność, zaplanowanie, nadpisanie lub pauza, z globalnym trybem i końcem pauzy. Szczegóły przyszłych zdarzeń/nadpisań są w osobnych czujnikach, bez duplikowania Recorder.
 - **Stan diagnostyki**: diagnostyczny czujnik wyliczeniowy `ok`, `warning`, `error`; zwarte atrybuty stanu harmonogramu, liczby zdrowych/ostrzegawczych/błędnych urządzeń, problemów i kodów. Daje bieżący stan pulpitom i automatyzacjom bez surowych wyjątków.
 - **Aktywna temperatura docelowa**: osobny czujnik każdej encji pokazuje temperaturę docelową zarządzaną przez Velair, z uwzględnieniem Wzmocnienia i wcześniej rozpoczętych bloków, w jednostce danej encji klimatu. Przy zakresie pojedyncza wartość stanu jest niedostępna; korzystaj z atrybutów `target_temp_low` i `target_temp_high`.
+- **Harmonogram strefy** działa zgodnie z planem tygodniowym także podczas pauz, zmian ręcznych i Wzmocnienia. Wykorzystaj [bieżący blok i następną zmianę](sensors.pl.md#zone-schedule) na pulpicie lub w osobnym sterowniku.
 - **Warunki otoczenia**: osobny czujnik każdej encji opisuje warunki w pomieszczeniu, np. komfortowo, zimno, wilgotno albo gorąco i wilgotno. Udostępnia jakość danych i identyfikatory źródeł, bez kopiowania oryginalnych odczytów temperatury i wilgotności.
 - **Możliwość wentylacji**: osobny czujnik każdej encji ostrożnie ocenia, czy powietrze zewnętrzne może przybliżyć warunki w pomieszczeniu do zakresu Komfortu. Ma charakter wyłącznie obserwacyjny: nie otwiera okien ani nie steruje urządzeniami.
 - **Jakość powietrza**: osobny czujnik każdej encji przedstawia niezależną ocenę CO2: dobrą jakość, podwyższony poziom, złą jakość, niedostępność albo brak monitorowania.
 - **Nadpisanie strefy**: brak nadpisania, aktywne wzmocnienie lub pauza.
-- **Sterowanie strefą**: osobny czujnik każdej encji wskazuje lokalne sterowanie `automatic`, Regulację ręczną albo zewnętrznego dostawcę. Atrybuty opisują kontekst harmonogramu, Profilu, Trybu i Regulacji ręcznej.
+- **Sterowanie strefą**: osobny czujnik każdej encji wskazuje lokalne sterowanie `automatic`, Regulację ręczną albo zewnętrznego dostawcę. Atrybuty opisują kontekst harmonogramu, Profilu, Trybu i Regulacji ręcznej. Jawny wyjątek profilu dodaje `profile_override: true`.
 - **Diagnostyka dostarczania strefy**: osobny, domyślnie wyłączony czujnik każdej encji pokazuje ostatni wynik przekazania polecenia, przechowywany tylko podczas bieżącego działania, oraz cel, którego pełną sekwencję wywołań przyjął Home Assistant. Nie ujawnia surowych błędów ani nie potwierdza fizycznego działania urządzenia.
 - **Początek przygotowania wstępnego**: pokazuje godzinę następnego lub aktualnie aktywnego bloku rozpoczynanego wcześniej. Atrybuty podają godzinę komfortu, wyprzedzenie, kierunek, źródło modelu, temperaturę docelową i tryb HVAC.
 - **Room Assist**: bieżący stan i zwarty kontekst celu bez powielania oryginalnych odczytów.
-- **Automatyczny harmonogram** i **Tryb**: encje sterujące. Wyłączenie harmonogramu zatrzymuje go bezterminowo, włączenie wznawia. Niestandardowy Tryb aktywuje przypisane Profile, **Domyślny** usuwa aktywny zestaw. **Ręczny** oznacza brak niestandardowego Trybu sterującego zestawem, zwykle po bezpośredniej aktywacji; jest pokazywany, nie oferowany jako działanie. Dla czasowej pauzy użyj `velair.pause`.
+- **Automatyczny harmonogram** i **Tryb**: encje sterujące. Wyłączenie harmonogramu zatrzymuje go bezterminowo, włączenie wznawia. Niestandardowy Tryb aktywuje przypisane Profile, **Domyślny** usuwa aktywny zestaw. **Ręczny** oznacza, że żaden niestandardowy Tryb nie opisuje całego obowiązującego zestawu profili. Przy wyjątkach dla stref Tryb bazowy pozostaje w `base_mode_id` i `base_mode_name`. Atrybuty dostępne na żywo pokazują też identyfikatory profili bazowych i obowiązujących oraz ewentualne wyjątki. Velair wyświetla ten stan bez udostępniania go jako działania. Dla czasowej pauzy użyj `velair.pause`.
 
 Encje wykorzystują migawki backendu i aktualizacje dyspozytora, bez odpytywania HA. Zdarzenia służą przejściom; encje odczytywaniu bieżącego stanu. Room Assist może skorygować cel po przyjęciu; jego czujnik daje kontekst korekty. [Informacje o czujnikach](sensors.pl.md) mają pełną listę, a [Czujniki sterowania i przekazywania](zone-sensors.pl.md) szczegółowe kontrakty sterowania, Komfortu, wietrzenia i poleceń.
 
@@ -170,13 +218,20 @@ grid_options:
 
 Lista następnych zdarzeń w Przeglądzie i karty zdarzeń pokazują następną prognozowaną zmianę sterowania każdej strefy, w tym szacowane przygotowanie i przyjazd podczas potwierdzonego powrotu. Wspólny zwarty układ to nazwa/źródło/godziny/akcja/HVAC, bez podtytułu stanu pod nazwą. Końcowa ikona informacji wyjaśnia fazę oraz Tryb przybycia, wstrzymanie i bieżące odniesienie tygodniowe, gdy powrót ma pierwszeństwo. Pomoc działa przez najechanie, fokus lub dotyk. Wstrzymanie wyjaśnia blokady, a nie obiecuje zablokowanego startu. Czujniki następnego zdarzenia i widoki tygodniowego wyprzedzenia zachowują znaczenie tygodniowe. Prognoza nie zmienia wykonania harmonogramu i nie potwierdza dostarczenia polecenia.
 
-Przegląd stref korzysta z kompaktowych kart dostosowanych do szerokości ekranu, które opisują bieżące działania Velair i urządzeń. Gdy encja udostępnia prawidłowe `hvac_action`, główny stan podsumowania opiera się na zgłaszanym ogrzewaniu, chłodzeniu, osuszaniu, pracy wentylatora, bezczynności, wyłączeniu, rozgrzewaniu lub odszranianiu. Następnie podsumowanie wyjaśnia kontekst harmonogramu, Regulacji ręcznej, Wzmocnienia, Pauzy, przygotowania albo wyłączonej automatyki, wraz z trybem HVAC i czasem. Nie powtarza aktywności urządzenia w osobnym wskaźniku. Bez prawidłowego `hvac_action` pokazuje własny stan Velair, nie wyciągając wniosków o fizycznym działaniu urządzenia.
+Przegląd stref korzysta z kompaktowych kart dostosowanych do szerokości ekranu, które opisują bieżące działania Velair i urządzeń. Gdy encja udostępnia prawidłowe `hvac_action`, główny stan podsumowania opiera się na zgłaszanym ogrzewaniu, chłodzeniu, osuszaniu, pracy wentylatora, bezczynności, wyłączeniu, rozgrzewaniu lub odszranianiu. Następnie podsumowanie wyjaśnia kontekst harmonogramu, Regulacji ręcznej, Wzmocnienia, Pauzy, przygotowania albo wyłączonej automatyki, wraz z trybem HVAC i czasem. Nie powtarza aktywności urządzenia w osobnym wskaźniku. Bez prawidłowego `hvac_action` włączony tryb ogrzewania lub chłodzenia jest widoczny jako żądany, z informacją **Brak zgłoszonej aktywności**. Zgłoszenie wyłączenia ma pierwszeństwo przed nieaktualną aktywnością. Przy znanej przyczynie nagłówek pokazuje **Wył. · Room Assist**, **Wył. · Sterowanie ręczne** lub **Wył. · Harmonogram**. W przeciwnym razie pojawia się **Wył.** z informacją, że nie ustalono przyczyny. Gdy Room Assist wyłącza urządzenie, Velair pokazuje próg ponownego włączenia, jeśli jest dostępny. Ochrona minimalnego czasu pracy lub postoju wyświetla **Oczekiwanie na wyłączenie** albo **Oczekiwanie na ponowne włączenie** z pozostałym czasem do najbliższej możliwej aktualizacji sterowania. Zgłoszone ogrzewanie lub chłodzenie pozostaje widoczne w trakcie oczekiwania. Czas dotyczy ochrony przed zmianą zadanego trybu i nie określa pracy sprężarki ani pewnego momentu rozruchu.
 
-Najpierw widoczne są nazwa i identyfikator encji, a następnie Profil oraz uporządkowane wskaźniki Room Assist, Komfortu, jakości powietrza i danych. W bardzo szerokich kartach mieszczą się w nagłówku obok podsumowania. Na wąskich ekranach, także w telefonie i Lovelace, nazwa i stan są obok siebie, a wskaźniki zajmują wiersz poniżej na całej szerokości. Wskaźniki Profilu, powrotu, Room Assist i Komfortu/powietrza/danych mają kompaktową typografię i podział ikony/etykiety oraz wartości. Powrót ma przygaszony fiolet; komfort rozróżnia normalność, informację, ostrzeżenie i błąd. Długie wartości mogą być skrócone wizualnie dla stałej wysokości; pełny tekst jest dostępny przez najechanie, fokus lub dotyk. Podsumowanie ma spójną ikonę, czytelną hierarchię tekstu i subtelny akcent stanu, bez stałej etykiety nagłówka ani ozdobnej ramki. Przy aktywnym lub utrzymującym cel Room Assist grupuje temperaturę (odczyt encji i czujnika pokojowego), nastawę (encja i harmonogram) oraz kierunek korekty. Pomija brakujące wartości. Neutralne wskaźniki są dyskretne, a kolor ostrzegawczy jest używany tylko wtedy, gdy stan wymaga uwagi.
+Najpierw widoczne są nazwa i identyfikator encji, a następnie Profil oraz uporządkowane wskaźniki Room Assist, Komfortu, jakości powietrza i danych. W bardzo szerokich kartach mieszczą się w nagłówku obok podsumowania. Na wąskich ekranach, także w telefonie i Lovelace, nazwa i stan są obok siebie, dopóki pozwala na to szerokość karty. Gdy karta jest za wąska, stan pojawia się pod nazwą. Wskaźniki profilu i komfortu zajmują pod nimi całą szerokość. Wskaźniki Profilu, powrotu, Room Assist i Komfortu/powietrza/danych mają kompaktową typografię i podział ikony/etykiety oraz wartości. Powrót ma przygaszony fiolet; komfort rozróżnia normalność, informację, ostrzeżenie i błąd. Długie wartości mogą być skrócone wizualnie dla stałej wysokości; pełny tekst jest dostępny przez najechanie, fokus lub dotyk. Podsumowanie ma spójną ikonę, czytelną hierarchię tekstu i subtelny akcent stanu, bez stałej etykiety nagłówka ani ozdobnej ramki. Przy aktywnym lub utrzymującym cel Room Assist grupuje temperaturę (odczyt encji i czujnika pokojowego), nastawę (encja i harmonogram) oraz kierunek korekty. Pomija brakujące wartości. Neutralne wskaźniki są dyskretne, a kolor ostrzegawczy jest używany tylko wtedy, gdy stan wymaga uwagi.
+
+Gdy aktualny cel pochodzi z zapisanego presetu Velair, **Przegląd** pokazuje obok niego neutralną ikonę termometru. Ikona oznacza preset z biblioteki i jest niezależna od natywnego trybu presetu urządzenia. W Diagnostyce **Aktywna konfiguracja** grupuje nazwę i klucz, który można zaznaczyć do użycia w automatyzacjach, pod etykietą **Preset Velair**. Bloki z ustawieniami wpisanymi bezpośrednio nie mają ikony presetu, nawet gdy ich temperatura odpowiada zapisanemu presetowi. Wzmocnienie, Regulacja ręczna, pauzy i wykonywanie zewnętrzne nie zachowują presetu poprzedniego bloku harmonogramu.
+
+**Następne wydarzenia** i **Planowany powrót** pokazują tę samą ikonę obok każdego przyszłego celu lub działania. Ich preset może różnić się od obecnie aktywnego. Zakres ma jedną ikonę dla obu granic. Karta termostatu nie pokazuje ikony presetu Velair.
+
+Najedź na ikonę, dotknij jej lub ustaw na niej fokus klawiaturą, aby otworzyć standardową pomoc kontekstową z treścią **Preset: pełna nazwa**. Wielkość ikony dostosowuje się do sąsiedniego celu. Przy ikonie nie ma nazwy ani podkreślenia po najechaniu. Naciśnij Escape lub kliknij poza pomocą, aby ją zamknąć. Gdy skorygowana nastawa pomieszczenia w grupie różni się od nominalnego celu presetu, pomoc podaje także ten cel nominalny. Przy celach z wyłączeniem, samym trybem lub samymi opcjami obok ikony widać odpowiednie działanie. W Diagnostyce nazwa jest skracana do najwyżej 24 widocznych znaków wraz z wielokropkiem. Pełny klucz do automatyzacji można zaznaczyć pod nazwą. Pomoc pokazuje pełną nazwę. Sposób wyświetlania nie zmienia zapisanej nazwy ani klucza.
 
 Karta Lovelace obsługuje `view`:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -233,9 +288,9 @@ type: custom:velair-card
 view: planned-return
 ```
 
-Przy zwykłym oczekującym wyjściu wiersz zegara wyjaśnia sprawdzanie pustego domu i pokazuje termin backendu w lokalnym czasie Home Assistant. Tryb nieobecności włącza się po potwierdzeniu, jeśli wszystkie źródła nadal wskazują nieobecność. Wcześniej nie ma bieżącego odliczania ani osi wyjścia. Z **Zastosuj tryb Nieobecność teraz** Nieobecność i oś czasu zaczynają się natychmiast; potwierdzenie wyjścia osobno odblokowuje automatyczny powrót na podstawie obecności, a zaplanowane przygotowanie i przybycie pozostają aktywne.
+Przy zwykłym oczekującym wyjściu wiersz zegara wyjaśnia sprawdzanie pustego domu i pokazuje termin backendu w lokalnym czasie Home Assistant. Konfiguracja nieobecności jest stosowana po potwierdzeniu, jeśli wszystkie źródła nadal wskazują nieobecność. Wcześniej nie ma bieżącego odliczania ani osi wyjścia. Z **Zastosuj konfigurację nieobecności teraz** Nieobecność i oś czasu zaczynają się natychmiast; potwierdzenie wyjścia osobno odblokowuje automatyczny powrót na podstawie obecności, a zaplanowane przygotowanie i przybycie pozostają aktywne.
 
-Edytor wizualny nazywa ten widok **Planowany powrót**. Karta pokazuje tylko kompaktowe kontrolki jednorazowego powrotu. W prawym górnym rogu nagłówka podaje liczby źródeł wskazujących obecność, nieobecność lub stan nieznany. Zapisane opóźnienie potwierdzenia nieobecności jest widoczne w tym miejscu tylko przed potwierdzeniem aktywnej nieobecności. Jeśli nie zapisano źródeł obecności, te wskaźniki są pomijane: **Zaplanuj powrót** jawnie potwierdza wyjście i od razu włącza Tryb nieobecności, bez czekania. Zapisany przyjazd nadal wyznacza przygotowanie i aktywację konfiguracji docelowej, ale bez źródeł Velair nie może wykryć fizycznego powrotu. Skonfigurowane źródła o stanie nieznanym lub niedostępnym nadal powodują zwykłe oczekiwanie, chyba że wybrano **Zastosuj tryb Nieobecność teraz**, a rutyna tygodniowa wymaga źródeł obecności.
+Edytor wizualny nazywa ten widok **Planowany powrót**. Karta pokazuje tylko kompaktowe kontrolki jednorazowego powrotu. W prawym górnym rogu nagłówka podaje liczby źródeł wskazujących obecność, nieobecność lub stan nieznany. Zapisane opóźnienie potwierdzenia nieobecności jest widoczne w tym miejscu tylko przed potwierdzeniem aktywnej nieobecności. Jeśli nie zapisano źródeł obecności, te wskaźniki są pomijane: **Zaplanuj powrót** jawnie potwierdza wyjście i od razu stosuje konfigurację nieobecności, bez czekania. Zapisany przyjazd nadal wyznacza przygotowanie i aktywację konfiguracji docelowej, ale bez źródeł Velair nie może wykryć fizycznego powrotu. Skonfigurowane źródła o stanie nieznanym lub niedostępnym nadal powodują zwykłe oczekiwanie, chyba że wybrano **Zastosuj konfigurację nieobecności teraz**, a rutyna tygodniowa wymaga źródeł obecności.
 
 Ustaw przyszłą datę i godzinę powrotu przed wyjściem albo gdy jesteś już poza domem. Podczas aktywnego epizodu dostępne są tylko anulowanie i zmiana przyjazdu. Anulowanie zatrzymuje automatykę powrotu i po potwierdzonym wyjściu lub natychmiastowej ręcznej Nieobecności przywraca poprzedni wybór Trybu i Profili, nawet przed potwierdzeniem monitorowanego wyjścia. Zwykłe oczekujące potwierdzenie nie zmienia wyboru. Przykładowo zacznij od Comfort z pięciominutowym opóźnieniem: anulowanie po dwóch minutach pozostawia Comfort, a anulowanie po zastosowaniu Away przywraca Comfort i jego pierwotne Profile. Zobacz [przykłady anulowania](planned-return.pl.md#cancelling-a-return-examples), w tym rozpoczęcie bez czujników, zmiany przyjazdu i jawny wybór Trybów. Po zakończeniu lub anulowaniu powrotu karta pokazuje nowy formularz daty i godziny, nawet jeśli źródła nadal wskazują nieobecność wszystkich domowników. **Zaplanuj powrót** pozostaje widoczny, ale jest niedostępny, gdy brakuje zapisanej konfiguracji lub dostępnego harmonogramu.
 
@@ -251,10 +306,187 @@ Każdy kwalifikujący się termostat adaptacyjny ma kolorowy punkt przygotowania
 
 Wstrzymane, gotowe, niedostępne i działające tylko przy przybyciu pomieszczenia nie otrzymują punktów. Punkt spoza granicy wyjścia pozostaje na krawędzi, ale podpowiedź zachowuje rzeczywistą godzinę. Oś mierzy upływ czasu, a nie postęp temperaturowy lub fizyczną pracę HVAC. Brak szacunku nie oznacza wyłączonego przygotowania: podpowiedzi wyjaśniają znany stan bez wymyślania czasu. Edycja przybycia zachowuje zaakceptowaną projekcję; Wstecz przywraca zapisany przyjazd. Anulowanie i zmiana przybycia pozostają dostępne.
 
+<a id="everyday-climate-card"></a>
+### Karta termostatu do codziennej obsługi
+
+W edytorze karty Velair wybierz **Termostat: obsługa na co dzień**. Każda z pięciu sekcji podsumowuje bieżące ustawienia. Otwarcie sekcji zamyka poprzednią. Najpierw otwórz **Termostaty w tej karcie**, aby wybrać urządzenia do wyświetlenia i ustalić ich kolejność. W sekcji **Sterowanie i zachowanie** ustaw uprawnienia, przyciski temperatury i akcje. W sekcji **Informacje i wskaźniki** wybierz, co wyświetlać, a na końcu sekcji uporządkuj ikony. Sekcje **Harmonogram** i **Wygląd** obejmują oś czasu, następne zdarzenie, tło i stopkę. Informacje o czcionkach i kolorach znajdziesz w sekcji [Wygląd karty do codziennej obsługi z card-mod](#styling-everyday-with-card-mod).
+
+Domyślnie po otwarciu karty wybrany jest pierwszy termostat z listy. Gdy są co najmniej dwa termostaty, lista domyślnie mieści się w jednym przewijanym wierszu. Jeśli nazwy nie mieszczą się na karcie, aktywny termostat znajduje się pośrodku. Przesuń listę gestem lub przeciągnij ją. Po zatrzymaniu przewijania wybrany zostanie termostat najbliżej środka. Strzałki pozwalają przechodzić o jeden termostat w przód lub w tył. W układzie wielowierszowym wybierz termostat, naciskając jego nazwę.
+
+Przesuń palcem w bok lub przeciągnij myszą z wciśniętym lewym przyciskiem w dowolnym miejscu karty, także na osi czasu, elementach sterujących, marginesach lub logo. Po uniesieniu palca lub zwolnieniu przycisku przełączysz się o jeden termostat. Dotknij lub kliknij blok na osi czasu, aby zobaczyć szczegóły. Przesunięcie palcem w pionie nadal przewija pulpit. Lista wyboru termostatu, rozwinięty panel **Szybkie wzmocnienie**, wyskakujące okna, otwarte menu i okna dialogowe zachowują własne gesty.
+
+Przy jednym termostacie jego nazwa domyślnie wyświetla się pośrodku nad temperaturą docelową. Jeśli pulpit już pokazuje nazwę pomieszczenia, wyłącz **Pokaż nazwę termostatu** w sekcji **Termostaty w tej karcie** (`everyday_show_name: false`). Karta zachowa nadaną przez Ciebie nazwę i po dodaniu drugiego termostatu zawsze będzie pokazywać listę wyboru.
+
+Jeśli uruchamianie trwa dłużej, karta pokazuje **Łączenie z Velair…**. Po wczytaniu harmonogramu czeka do ośmiu sekund na zgłoszenie stanu przez pierwszy termostat na karcie. Wyłączony termostat również jest uznawany za gotowy.
+
+Gdy termostat jest niedostępny, nadal możesz wybrać inne pomieszczenie. Karta ukrywa sterowanie i odczyty niedostępnego pomieszczenia, ale pokazuje znaną oś czasu i nadchodzące zdarzenie. Sterowanie wraca automatycznie po ponownym połączeniu termostatu. Jeśli sam Velair jest niedostępny lub pierwsze żądanie trwa ponad dziesięć sekund, wybierz **Spróbuj ponownie**, aby ponownie pobrać harmonogram.
+
+Przy co najmniej dwóch termostatach włącz **Pokazuj aktywność obok nazw termostatów**, aby widzieć stan każdego z nich bez wybierania go. Kropki korzystają z tych samych zgłoszeń aktywności co poświata temperatury. Domyślnie ogrzewanie i rozgrzewanie są pomarańczowe, chłodzenie niebieskie, a bezczynność szara. Kropka z samym obrysem oznacza, że termostat jest wyłączony lub niedostępny.
+
+Przy co najmniej dwóch termostatach opcja **Przejście między termostatami** znajduje się obok ustawienia **Układ listy termostatów**. Przy domyślnym **Przesuwaniu za gestem** sąsiedni termostat przesuwa się wraz z ruchem palca lub myszy. Przed zwolnieniem przesuń co najmniej 24% szerokości treści karty, aby zmienić termostat, lub wybierz nazwę, aby wyświetlić pełne przesunięcie. Przy **Przesuwaniu z przenikaniem** termostaty przesuwają się w przeciwnych kierunkach, a widoki płynnie przechodzą jeden w drugi. **Delikatne skalowanie** pokazuje wybrany termostat z niewielką zmianą rozmiaru.
+
+W każdej z tych animacji po zakończeniu przełączania podświetlenie przenosi się na nazwę nowego pomieszczenia. Na przewijanej liście wybrana nazwa pojawia się pośrodku. Bloki harmonogramu i następne zdarzenie pojawiają się stopniowo, a skala czasu pozostaje na miejscu.
+
+**Bez animacji** przełącza natychmiast. Tak samo działa ustawienie ograniczenia ruchu na urządzeniu. Karty zapisane wcześniej z ustawieniem **Subtelne** lub **Bardziej widoczne** używają ustawienia **Przesuwanie za gestem**, a karty z ustawieniem **Natychmiastowe** używają opcji **Bez animacji**.
+
+W sekcji **Nazwy termostatów na tej karcie** możesz nadać każdemu termostatowi krótszą nazwę.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_show_thermostat_activity: true
+everyday_thermostat_names:
+  climate.living_room: Living room
+everyday_humidity_entities:
+  climate.living_room: sensor.living_room_humidity
+```
+
+Duża liczba pokazuje temperaturę docelową. Mniejsze liczby pokazują temperaturę zgłaszaną przez wybrany termostat i odczyt wilgotności. W sekcji **Temperatura, wilgotność i Komfort** otwórz **Czujniki wilgotności**. Ustawienie **Źródło wilgotności** domyślnie ma wartość **Automatyczny** dla każdego termostatu. Jeśli Komfort monitoruje jego wilgotność, karta używa odczytu Komfortu, również gdy Komfort korzysta ze źródła zapasowego. W pozostałych przypadkach karta używa wilgotności zgłaszanej przez termostat. Opcja **Automatyczny** wyświetla nazwę i identyfikator encji źródła. Identyfikator wybranego źródła znajduje się nad listą z podpisem **Źródło**, obok nazwy termostatu, gdy karta pokazuje ich kilka. Przycisk informacji obok ustawienia **Źródło wilgotności** wyjaśnia zasady wyboru.
+
+Wybierz czujnik Home Assistant, aby korzystać z niego na tej karcie. Wcześniejszy wybór czujnika ma pierwszeństwo, dopóki nie przywrócisz opcji **Automatyczny**. Jeśli źródło nie dostarcza użytecznego odczytu, karta pokazuje kreskę.
+
+Jeśli dla termostatu włączono Komfort, w wierszu odczytów pojawia się kolorowa ikona sofy. Najedź na nią lub dotknij jej, aby zobaczyć bieżący stan Komfortu. W sekcji **Temperatura, wilgotność i Komfort** wybierz widoczne odczyty i zdecyduj, czy wyświetlić ikonę Komfortu. W sekcji **Wskaźniki stanu** możesz włączyć wyświetlanie wskaźników Room Assist, przygotowania wstępnego, błędów i aktywnych odstępstw od harmonogramu. Najedź na wskaźnik lub dotknij go, aby zobaczyć szczegóły. Ikony pojawiają się, gdy dana funkcja jest włączona dla wybranego termostatu i ma stan do wyświetlenia.
+
+Otwórz **Okna i drzwi** i w ustawieniu **Widok okien** wybierz **Brak**, **Otwarte okna**, **Zamknięte okna** albo **Otwarte i zamknięte okna**. Otwórz **Skonfiguruj czujniki otwarcia**, aby wybrać czujniki okien lub drzwi dla każdego termostatu. Opcja **Brak** ukrywa listę i zachowuje wybór. Czujniki z obszaru termostatu w Home Assistant pojawiają się jako pierwsze, wraz z nazwą, obszarem i identyfikatorem encji. Karta pokazuje ikonę i licznik dla każdej włączonej grupy, do której pasują czujniki. Najedź na ikonę lub dotknij jej, aby zobaczyć ich nazwy. Niedostępne czujniki nie są uwzględniane w żadnym liczniku. Wskaźniki mają charakter informacyjny. Termostat może wstrzymać oddzielna automatyzacja lub [schemat pauzy przy otwartych oknach](blueprints/pause-zone-for-open-windows.pl.md).
+
+W sekcji **Informacje i wskaźniki** wybierz **Układ informacji**, aby rozmieścić odczyty i wskaźniki w wierszach dla wszystkich termostatów na karcie. Domyślnie temperatura, wilgotność, Komfort i włączone liczniki okien zajmują pierwszy wiersz. Pozostałe wskaźniki pojawiają się poniżej. Tryb termostatu pozostaje obok przycisku **Sterowanie**, o ile nie zmienisz ustawienia **Wyświetlanie trybu**.
+
+Edytor pokazuje przykłady włączonych elementów, więc możesz ustawić położenie ostrzeżenia lub wzmocnienia, nawet gdy jest nieaktywne. Przeciągnij element lub wybierz go, aby pod podglądem pojawiły się strzałki do przesuwania. Możesz też użyć strzałek na klawiaturze. Naciśnij Esc lub wybierz przycisk zamykania, aby zakończyć przesuwanie.
+
+**Dodaj wiersz** tworzy pusty wiersz. Usuń go przyciskiem zamykania. Zaznacz element i wybierz **Połącz wiersze**, aby połączyć jego wiersz z poprzednim. Pierwszy wiersz łączy się z drugim. **Przywróć** resetuje kolejność bez zmiany widoczności elementów ani sposobu wyświetlania trybu. Ukryte elementy zachowują pozycje po ponownym włączeniu. Na pulpicie elementy przechodzą do kolejnego wiersza, gdy brakuje miejsca, a puste wiersze znikają.
+
+Poświata za temperaturą docelową odpowiada aktywności zgłaszanej przez wybrany termostat. Kolor ogrzewania lub chłodzenia znika, gdy termostat jest bezczynny albo nie zgłasza aktywności. Wskaźnik i godzina zakończenia wzmocnienia pozostają widoczne również w stanie bezczynności.
+
+W sekcji **Wygląd** włącz opcję **Animuj tło**, aby wyświetlać powolne fale ciepła podczas ogrzewania i unoszące się płatki śniegu podczas chłodzenia. Animacja jest domyślnie wyłączona i uwzględnia preferencję ograniczenia ruchu na urządzeniu. Bursztynowa poświata podczas pauzy pozostaje nieruchoma.
+
+Przycisk **Sterowanie** domyślnie udostępnia opcje **Ręczny**, **Wzmocnienie** i **Pauza**. W sekcji **Sterowanie i zachowanie** otwórz **Menu sterowania**, wybierz akcje, dodaj skrypty Home Assistant i ustal ich kolejność w menu. Dla akcji skryptu możesz ustawić nazwę, ikonę, kolor i opcjonalne potwierdzenie. Gdy włączono jedną akcję, jej przycisk zastępuje przycisk **Sterowanie**. Przy kilku akcjach przycisk **Sterowanie** otwiera menu. Jednokolorowe logo Velair znajduje się pośrodku u dołu karty. Włącz opcję **Otwieraj panel Velair za pomocą logo u dołu karty** w sekcji **Wygląd**, aby logo otwierało panel. Ta opcja jest domyślnie wyłączona.
+
+Sterowanie ręczne, wzmocnienie i pauza otwierają okno nad pulpitem, także gdy karta znajduje się w oknie podręcznym Bubble Card. Na niskim ekranie pola można przewijać wewnątrz okna, a tytuł i przyciski pozostają widoczne. Listy rozwijane otwierają się nad formularzem. Ich pozycje można przewijać niezależnie.
+
+Dla wzmocnienia i pauzy na określony czas podaj czas trwania w godzinach lub minutach. Wybierz **Stała wartość zadana**, aby podać temperaturę docelową, albo **Zmiana względna**, aby podnieść lub obniżyć bieżącą temperaturę docelową urządzenia. W termostacie z zakresem temperatur wzmocnienie względne przesuwa obie granice jednocześnie.
+
+W sekcji **Sterowanie i zachowanie** w ustawieniu **Przyciski temperatury (+ i −)** wybierz zachowanie przycisków na tej karcie. Mogą otwierać Wzmocnienie lub Szybkie wzmocnienie, nawet jeśli akcja Wzmocnienie jest ukryta w **Menu sterowania**. Domyślna opcja to **Zgodnie z ustawieniami termostatu**. W trybie automatycznym przyciski stosują zasady [regulacji zewnętrznych](#external-adjustments-and-manual-adjustment). Gdy reguła dopuszcza regulację, uruchamia się sterowanie ręczne. W przypadku **Zachowaj sterowanie automatyczne** przyciemnione przyciski podpowiadają, gdzie zmienić regułę.
+
+Jeśli można rozpocząć nowe wzmocnienie, **Otwórz Wzmocnienie** otwiera okno z proponowaną wartością zadaną przy dowolnej regule regulacji zewnętrznych. Wybierz czas trwania i kliknij **Zastosuj**.
+
+Opcja **Otwórz Szybkie wzmocnienie na karcie** pokazuje pod przyciskami termostatu proponowaną temperaturę i czas trwania, który możesz zmienić. Wybierz sposób w ustawieniu **Stosowanie zmian**.
+
+- **Ręcznie** to opcja domyślna. Dostosuj proponowaną temperaturę przyciskami **+** i **−**, a następnie wybierz **Zastosuj**, aby potwierdzić, lub **Odrzuć**, aby wrócić do bieżącej wartości docelowej.
+- **Automatycznie** wysyła jedną zmianę domyślnie sześć sekund po ostatniej korekcie. W polu **Czas oczekiwania przed zastosowaniem (sekundy)** wpisz liczbę całkowitą nie mniejszą niż 3. Pozostaw pulpit otwarty do końca odliczania. Odliczanie zatrzymuje się podczas przesuwania suwaka lub edycji pola czasu. Okrąg na przycisku **Zastosuj** pokazuje pozostały czas. Dotknij przycisku **Zastosuj**, aby od razu potwierdzić zmianę, lub **Cofnij**, aby ją anulować. Oba przyciski pozostają dostępne po zwinięciu panelu. Dotknij temperatury docelowej lub naciśnij **Esc**, aby zwinąć panel bez przerywania odliczania. Proponowana temperatura pozostaje widoczna wraz z proponowaną godziną zakończenia lub oznaczeniem **Ręczny ∞**. Dotknij podsumowania, aby ponownie otworzyć panel bez rozpoczynania odliczania od nowa. Przywrócenie obu pierwotnych wartości również anuluje oczekującą zmianę. Samo otwarcie panelu nigdy nie uruchamia wzmocnienia.
+
+Dopóki karta pozostaje otwarta, każdy termostat zachowuje własną oczekującą zmianę. Przejście do innego pomieszczenia lub otwarcie innego elementu sterowania nie zatrzymuje odliczania. Gdy licznik dojdzie do zera, Velair zastosuje zmianę na pierwotnym termostacie. Przy ręcznym potwierdzaniu wróć do tego termostatu i wybierz **Zastosuj** lub **Odrzuć**. Jeśli termostat dołączy do grupy pomieszczenia, opuści ją lub zmieni się skład grupy, karta odrzuci oczekującą zmianę. Sama zmiana kolejności tych samych urządzeń zachowuje zmianę i odliczanie.
+
+Po otwarciu **Sterowanie → Wzmocnienie** okno przejmuje oczekującą temperaturę i czas, jeśli są zgodne. Zamknięcie okna zachowuje szybką zmianę. Potwierdzenie innej akcji dla tego termostatu zastępuje oczekującą zmianę.
+
+Po pomyślnej zmianie automatycznej otwarty panel krótko pokazuje **Zastosowano**, a następnie zwija się do aktywnego wskaźnika. Jeśli panel był już zwinięty, wskaźnik pojawia się od razu. W razie błędu panel otwiera się, aby można było przeczytać komunikat i wybrać **Spróbuj ponownie** lub **Cofnij**.
+
+W sekcji **Opcje czasu trwania** ustawienie **Tylko na określony czas** zachowuje dotychczasowy suwak. Aby udostępnić oba warianty, wybierz **Domyślnie na określony czas, zezwalaj na ∞** albo **Domyślnie ∞, zezwalaj na ustawienie czasu**. Pierwszy zaznaczony punkt po prawej to maksymalny czas. Przeciągnij suwak poza ten punkt lub dotknij **∞**, aby włączyć bezterminową regulację ręczną. Podczas edycji ponownie dotknij **∞**, aby przywrócić poprzedni czas, lub cofnij suwak do wartości czasowej. Czas trwania i opóźnienie zastosowania są niezależne.
+
+**Ręczny ∞** utrzymuje wybraną temperaturę lub zakres do wznowienia sterowania automatycznego, także przy opcji **Zachowaj sterowanie automatyczne**. Polityka zmian zewnętrznych termostatu pozostaje bez zmian. Dotknij wskaźnika, aby edytować ustawienie, lub kwadratowego przycisku zatrzymania, aby wznowić bieżący harmonogram. Gdy opcja ∞ jest włączona, możesz przełączać się bezpośrednio między wzmocnieniem a jawnie wybraną bezterminową regulacją ręczną. Pozostałe regulacje ręczne zachowują zwykłe sterowanie bezpośrednie.
+
+Przy włączonej opcji **Automatycznie** lub ∞ możesz nadal używać **+** i **−** podczas wzmocnienia. Zmiana samej temperatury zachowuje dokładną godzinę zakończenia. Nowy czas trwania liczy się od zaakceptowania zmiany przez Velair. Jeśli na przykład wzmocnienie kończy się o 21:30, podniesienie temperatury o 21:15 nie zmieni godziny zakończenia 21:30. Dotknij kwadratowego przycisku zatrzymania, aby anulować aktywne wzmocnienie. Podczas edycji oś czasu i **Koniec bieżącego wzmocnienia** nadal pokazują potwierdzone wzmocnienie do czasu zaakceptowania zmiany przez Velair.
+
+W ustawieniu **Sposób wyświetlania** opcja **Nakładka** jak dotąd chwilowo zasłania odczyty i oś czasu. Wybierz **Panel rozwijany**, aby pozostały widoczne. Dotknij temperatury docelowej, aby otworzyć Szybkie wzmocnienie bez jej zmiany. Dotknij jej ponownie lub naciśnij **Esc**, aby zwinąć panel. Przy opcji **Ręcznie** i niezapisanych zmianach karta pokazuje bieżącą wartość docelową nad przyciskiem **Oczekuje** z proponowaną temperaturą i czasem trwania lub ∞. Przy zmianie samej temperatury aktywnego wzmocnienia czas oznacza pozostały czas. Przy nieprawidłowym czasie pojawia się napis **Oczekujące zmiany**. Dotknij przycisku, aby sprawdzić i zastosować lub odrzucić zmianę.
+
+Przy opcji **Panel rozwijany** lub **Automatycznie** w polu **Zamknij po okresie bezczynności** wpisz całkowitą liczbę sekund od 1 do 300. Domyślnie jest to 10 sekund. Wybierz **Nigdy**, aby wyłączyć licznik. Odznaczenie opcji **Nigdy** przywraca 10 sekund. Czas jest odliczany, gdy propozycja jest prawidłowa i nie ma oczekujących zmian. Wpisywanie wartości lub przesuwanie suwaka wstrzymuje odliczanie. Nawet przy opcji **Nigdy** panel zwija się po udanej zmianie automatycznej. Zamknięcie panelu nie przerywa zastosowanego wzmocnienia.
+
+Ustaw **Początkowy czas trwania** karty w godzinach i minutach. Gdy domyślnie wybrano ∞, **Domyślny czas trwania licznika** określa czas proponowany po powrocie do ustawienia czasowego. Każde nowe odliczanie czasu trwania zaczyna się od skonfigurowanej wartości, domyślnie godziny. Karta ogranicza wartość początkową do zakresu suwaka bez zaokrąglania do jego kroku. Możesz więc zacząć od 45 minut przy kroku 10 minut.
+
+Ustaw minimum, maksimum i krok suwaka Szybkiego wzmocnienia w całych minutach. Pozostaw minimum puste dla opcji **Automatyczny**. Suwak zaczyna się od jednego kroku lub od maksimum, jeśli jest mniejsze. Domyślnie obejmuje od 10 do 240 minut z krokiem 10 minut. Ręcznie można wpisać nawet 1 minutę. Istniejące karty z minimum równym zero używają opcji **Automatyczny**.
+
+Dodatnie minimum obowiązuje zarówno dla suwaka, jak i dla wpisanych czasów. Przy minimum 5, kroku 10 i maksimum 32 suwak oferuje 5, 15, 25 i 32 minuty. Równe granice ustalają stały czas i wyłączają pola czasu początkowego. Dotknij jednej z liczb w polu czasu, aby ją zaznaczyć i wpisać dokładny czas, np. **1 godz. 25 min**. Klawisze **↑** i **↓** zmieniają aktywne pole o godzinę lub minutę. **Dalej** lub **Enter** przenosi z godzin do minut. Wpisane czasy mogą wypadać między krokami suwaka. Czas zerowy lub spoza zakresu uniemożliwia zarówno ręczne, jak i automatyczne zastosowanie zmiany.
+
+Przy celu 21 °C i kroku 0,5 °C przycisk **+** proponuje na przykład 21,5 °C. Jeśli termostat używa zakresu 20–24 °C, przycisk **+** obok dolnej wartości proponuje 20,5–24 °C. Przyciski uwzględniają krok i granice termostatu. Trwające wzmocnienie możesz edytować za pomocą jego wskaźnika. Kwadratowy przycisk na tym samym wskaźniku kończy je od razu.
+
+Wybierz nazwę lub godzinę zakończenia aktywnej pauzy na karcie codziennej, aby otworzyć jej okno. Czerwony kwadrat kończy pauzę tej karty lub przywraca sterowanie automatyczne po regulacji ręcznej. Jeśli nadal trwa inna pauza, wskaźnik pozostaje widoczny. Przycisk zatrzymania na karcie nie kończy pauz innych automatyzacji.
+
+W sekcji **Sterowanie i zachowanie** otwórz **Tryb termostatu** i wybierz **Wyświetlanie trybu**.
+
+- **Obok przycisków sterowania** zachowuje bieżący tryb obok przycisku **Sterowanie**. To ustawienie domyślne nowych i istniejących kart. Strzałka pojawia się, gdy można otworzyć selektor.
+- **Jako wskaźnik** umieszcza ikonę trybu obok odczytów. Dotknij jej lub najedź na nią, aby sprawdzić tryb i zgłaszaną aktywność. Przesuń ikonę w sekcji **Układ informacji**. Karta pamięta jej położenie po zmianie sposobu wyświetlania.
+- **Ukryty** usuwa tryb z widoku głównego. Karta nadal informuje, kiedy termostat jest wyłączony, niedostępny lub sterowany zewnętrznie.
+
+Bez selektora karta wyśrodkowuje pozostały przycisk, a przy braku akcji pomija cały wiersz sterowania. Zmiana wyświetlania zachowuje uprawnienia. Bezpośrednio poniżej wybierz **Uprawnienia do sterowania**.
+
+- **Tylko podgląd** (`everyday_mode_control: view`) pokazuje odczyty i stan. Z karty nie można zmienić temperatury, przełączyć trybu ani rozpocząć lub zakończyć regulacji.
+- **Tylko temperatura** (`everyday_mode_control: temperature`) pozwala zmieniać temperaturę docelową w aktywnym trybie skonfigurowanymi przyciskami temperatury, również z użyciem Szybkiego wzmocnienia i ∞. Polityka regulacji termostatu nadal obowiązuje. Gdy termostat jest wyłączony, dotknij zablokowanego przycisku temperatury, aby uzyskać pomoc. W grupie pomieszczenia wszystkie urządzenia muszą być włączone w tym samym trybie. Karta ukrywa zmianę trybu, pauzę i własne skrypty. Zakończenie regulacji temperatury przywraca sterowanie według harmonogramu, co może zmienić tryb.
+- **Pełne sterowanie** (domyślnie, `everyday_mode_control: change`) udostępnia **Dozwolone tryby poszczególnych termostatów**. Odznacz tryby do wykluczenia. Termostaty w grupie pomieszczenia mają wspólne ustawienia. Po zmianie poziomu uprawnień wykluczenia pozostają zapisane na wypadek powrotu do pełnego sterowania.
+
+Istniejące karty z `everyday_mode_control: show` zachowują dotychczasowe działanie. Opcja **Tylko pokazuj (starsza opcja)** blokuje zmiany trybu i nowe wzmocnienia, ale bezpośrednia regulacja temperatury może nadal być dostępna. Wybierz **Tylko podgląd**, aby wyłączyć ją również. Te ustawienia dotyczą tej karty. Pozostałe elementy sterowania Home Assistant działają niezależnie.
+
+Przy pełnym sterowaniu wybór dotyczy również Wzmocnienia i jego skrótu **+** i **−**. Jeśli ograniczysz tryby, wzmocnienie wymaga dozwolonego trybu. Gdy bieżący tryb jest wykluczony, karta nadal go pokazuje. W oknie Wzmocnienia wybierz dozwolony tryb. Jeśli wykluczono tryb **Wyłączony**, pauza nie zmienia trybu urządzenia. Przy ograniczonych trybach karta ukrywa skrypty niestandardowe, gdyż mogą samodzielnie zmieniać tryb. Zakończenie pauzy lub wzmocnienia albo powrót do trybu automatycznego nadal może przywrócić aktywny harmonogram.
+
+Przy opcji **Zachowaj sterowanie automatyczne** wybranie innego trybu w głównym selektorze pokazuje, jak włączyć **Regulację ręczną** albo zmienić regułę pod pozycją **Korekty zewnętrzne**. Bieżący tryb pozostaje aktywny. Aby tymczasowo zmienić tryb przy tej regule, otwórz **Wzmocnienie**, wybierz obsługiwany tryb i określ czas trwania. Gdy reguła zezwala na korekty, wybranie ogrzewania lub chłodzenia w trybie automatycznym otwiera tymczasową zmianę z nazwą trybu w tytule i podglądem godziny wznowienia harmonogramu. W grupie pomieszczeń ręczne korekty korzystają ze sterowania grupą. Odczyty pochodzą z wybranego termostatu.
+
+Oś czasu pokazuje harmonogram obowiązujący dzisiaj. Dłoń na jednolicie złotym bloku oznacza regulację ręczną. Pasiasty blok z ikoną pauzy oznacza wstrzymanie harmonogramu. Zmiana bezterminowa zaczyna się w chwili aktywacji i trwa również po północy aż do wznowienia. Wskaźnik **∞** i podpis **Do czasu wznowienia** odróżniają ją od zmiany czasowej. Wybierz blok, aby sprawdzić początek i koniec zmiany. Wąskie bloki zachowują ikonę.
+
+Otwórz **Harmonogram**, aby niezależnie ustawić oś czasu i następne zdarzenie. Wyłącz **Pokazuj bieżącą godzinę**, aby ukryć linię bieżącej godziny wraz z etykietą. Znacznik jest domyślnie włączony. Ustawienie **Etykiety bloków na osi czasu** oferuje **Temperatura**, **Tryb** i **Temperatura i tryb**. Przy wyświetlaniu obu informacji w wąskich blokach pierwszeństwo ma temperatura docelowa. Bloki bez wartości zadanej pokazują swoją akcję. Wybierz blok, aby zobaczyć jego godziny, akcję, wskazany tryb HVAC i wartość zadaną, jeśli są dostępne. Gdy cała temperatura się nie mieści, etykieta jest ukrywana. Wybierz blok, aby zobaczyć pełną wartość.
+
+W ustawieniu **Kolory osi czasu** wybierz dla tej karty **Według presetu** albo **Według temperatury**. Domyślna opcja nowych kart to **Według presetu**. Blok używa [koloru swojego presetu klimatycznego](linked-schedules.pl.md#block-presets), jeśli go ustawiono, a w przeciwnym razie używa standardowych kolorów Velair. **Według temperatury** używa kolorów zakresów tej karty. Karty, na których zakresy temperatur były już włączone, nadal z nich korzystają. Przełączenie na **Według presetu** zachowuje zapisane zakresy do późniejszego użycia.
+
+Po wybraniu opcji **Według temperatury** otwórz **Zakresy temperatur** i przypisz kolory do maksymalnie 12 zakresów. Sąsiednie zakresy mają wspólną granicę. Wartość zadana równa granicy należy do niższego zakresu. Przy granicy 17 °C wartość 17 °C przyjmuje kolor niższego zakresu, a 17,5 °C kolor kolejnego. **Dodaj zakres** dzieli istniejący zakres w miejscu nowej granicy. Przy usuwaniu przed potwierdzeniem zobaczysz połączony zakres i jego kolor. Wybierz jeden kolor na zakres. Próbka obok selektora pokazuje obramowanie i wypełnienie w bieżącym motywie. Bloki zaplanowane i bloki wzmocnienia używają tych samych zakresów temperatur. Para wartości zadanych przyjmuje kolor zakresu, gdy obie wartości się w nim mieszczą. Błyskawica oznacza wzmocnienie. Regulacje ręczne i pauzy zachowują własne kolory.
+
+Podsumowanie wskazuje, kiedy skończy się czasowe odstępstwo od harmonogramu oraz jakie ustawienia Velair spodziewa się zastosować po jego zakończeniu, jeśli można to ustalić.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### Wygląd karty do codziennej obsługi z card-mod
+
+Możesz zmienić krój pisma i kolory jednej karty do codziennej obsługi bez zmiany motywu pulpitu. Aby skorzystać z przykładów, zainstaluj i wczytaj [card-mod](https://github.com/thomasloven/lovelace-card-mod) w Home Assistant. Sam Velair działa również bez tego dodatku.
+
+**Popraw czytelność odczytów na telefonie.** Otwórz edytor kodu karty. W przypadku istniejącej karty skopiuj tylko sekcję `card_mod` z takim samym wcięciem jak `view`. W nowej karcie zastąp `climate.living_room` identyfikatorem swojego termostatu.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+Bieżące odczyty będą większe, a cyfry temperatury docelowej cieńsze. `10cqi` odpowiada 10% wewnętrznej szerokości karty. Funkcja `clamp()` ogranicza wynik do przedziału od 28 do 42 pikseli. Przy termostacie z dwiema temperaturami docelowymi spróbuj najpierw pominąć `target-size`, aby Velair zachował mniejszy układ dla zakresu.
+
+**Dopasuj kolory do pulpitu.** Ustaw stały kolor dla każdej aktywności i pozwól Home Assistant wybrać kolor akcji podczas zmiany motywu.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Aby połączyć przykłady, wklej wiersze z kolorami do pierwszego bloku `ha-card { ... }`. Użyj tylko jednego klucza `card_mod` na kartę. W ten sam sposób dodaj dowolne zmienne z poniższej tabeli, kończąc każdy wiersz średnikiem. Usuń wiersz, aby przywrócić wartość domyślną. Po zmianie rozmiarów tekstu lub kolorów sprawdź najwęższą kolumnę pulpitu oraz jasny i ciemny motyw.
+
+| Zmienna | Co zmienia |
+| --- | --- |
+| `--velair-everyday-name-size` | Rozmiar czcionki nazwy pomieszczenia w nagłówku lub nazw na liście wyboru termostatu |
+| `--velair-everyday-name-weight` | Grubość czcionki tych nazw |
+| `--velair-everyday-target-size` | Rozmiar cyfr temperatury docelowej, w tym obu wartości zakresu. Jednostka skaluje się wraz z nimi |
+| `--velair-everyday-target-weight` | Grubość czcionki temperatury docelowej i jej jednostki |
+| `--velair-everyday-target-color` | Zwykły kolor tekstu temperatury docelowej. Podgląd szybkiego wzmocnienia używa koloru wzmocnienia |
+| `--velair-everyday-reading-size` | Rozmiar bieżącej temperatury, wilgotności i wskaźników w wierszach informacyjnych |
+| `--velair-everyday-heat-color` | Poświata ogrzewania, kropki aktywności oraz ikony ogrzewania i temperatury |
+| `--velair-everyday-cool-color` | Poświata chłodzenia, kropki aktywności oraz ikony chłodzenia i wilgotności |
+| `--velair-everyday-boost-color` | Wskaźniki wzmocnienia, podgląd szybkiego wzmocnienia, suwak, odliczanie i domyślny kolor wzmocnienia na osi czasu |
+| `--velair-everyday-accent-color` | Wyróżnienia akcji, takie jak odcień przycisku **Zastosuj** i ikona następnego zdarzenia |
+
+Do określenia rozmiarów użyj długości CSS, np. `18px` lub `1.125rem`, do grubości czcionki liczb bez jednostek, np. `400` lub `700`, a do kolorów wartości kolorów CSS lub zmiennych motywu. Velair miesza poświaty i tła przycisków z tłem karty. Oś czasu zachowuje kolory przypisane do presetów lub zakresów temperatur.
+
 <a id="climate-status-and-control-card"></a>
 ### Karta stanu i sterowania encją
 
-Użyj `view: climate`, aby wyświetlić kompaktową kartę jednej zarządzanej encji `climate.*`. Karta korzysta z kolorów i powierzchni motywu Home Assistant oraz dostosowuje się do motywu jasnego i ciemnego oraz ekranów telefonu, tabletu i komputera.
+W edytorze karty wybierz **Termostat: widok techniczny** lub użyj `view: climate`, aby wyświetlić kompaktową kartę jednej zarządzanej encji `climate.*`. Karta korzysta z kolorów i powierzchni motywu Home Assistant oraz dostosowuje się do motywu jasnego i ciemnego oraz ekranów telefonu, tabletu i komputera.
 
 Łączy zgłaszaną temperaturę, wilgotność, HVAC i `hvac_action` z bieżącym sterowaniem Velair. Używa tej samej efektywnej osi dnia, ikony i koloru Profilu co Przegląd. Informacje o Trybie, Profilu, Komforcie, Room Assist i przygotowaniu pojawiają się tylko wtedy, gdy te funkcje są skonfigurowane i mają znaczenie dla bieżącego stanu. Encja zewnętrzna pokazuje dostawcę i publikację zamiast funkcji lokalnych lub działań encji. Opcjonalny jednorazowy powrót steruje domem niezależnie od sterowania wybranej encji.
 
@@ -327,7 +559,7 @@ Oś czasu i Room Assist używają tych samych grafik co panel Velair. Na wąskic
 
 Ustawienie `climate_preconditioning_display` działa analogicznie. Przyjęte przygotowanie na powrót jest odróżnione od wyprzedzenia tygodniowego: stan pomieszczenia, szacowany początek, cel przyjazdu i powód. Opisuje zapisany powrót oraz zamiar sterowania, nie fizyczną pracę. Osadzony jednorazowy powrót pokazuje tylko kwalifikujący się punkt wybranego termostatu z nazwą i szacowanym początkiem w legendzie, bez znaczników przygotowania. Gdy brak bieżącego punktu, krótkie wyjaśnienie stanu/powodu zastępuje oś. Przyjazd pozostaje edytowalny, anulowanie dostępne, a działania obejmują cały dom. Oś mierzy czas do przyjazdu, nie postęp cieplny. Nagłówek zachowuje stan zaplanowanego lub aktywnego przygotowania, a drugi wiersz może pokazywać temperaturę docelową i godzinę rozpoczęcia. Widok samego wykresu pokazuje tylko stan nad rozwijanym podglądem. Obie grafiki są domyślnie zwinięte; opcja początkowego rozwinięcia jest dostępna tylko po wybraniu widoku z wykresem. Tytuł osi czasu oraz znaczniki aktywnego Profilu i Trybu mają niezależne ustawienia widoczności. Znaczniki Trybu i Profilu mają mniejszą wysokość, dostosowaną do karty. Ręczna zmiana rozwinięcia jest zachowywana w bieżącej sesji.
 
-Wzmocnienie otwiera formularz obsługiwanych opcji encji i usługi: pojedynczej temperatury lub zakresu, czasu trwania, trybu HVAC, wentylatora, presetu, oscylacji, oscylacji poziomej i wilgotności. Pauza pozwala wybrać czas trwania albo wstrzymanie bezterminowe oraz pozostawienie urządzenia w obecnym stanie albo jego wyłączenie. Karta nie udostępnia `pause_id`, ponieważ to pole służy powodom Pauzy tworzonym przez automatyzacje. Jeśli Pauza może należeć do innego właściciela lub obejmować inny powód, karta otwiera Velair zamiast usuwać ją bez wyraźnej decyzji. Z karty można też wznowić automatykę po Regulacji ręcznej. Lokalne działania Velair nie są dostępne dla stref wykonywanych zewnętrznie. Wzmocnienie oraz Pauzę i Wznowienie można niezależnie ukrywać i przesuwać na liście razem z własnymi skrótami skryptowymi. Ich działanie, etykiety, ikony i formularze dostarcza Velair i nie można ich konfigurować.
+Wzmocnienie otwiera formularz w karcie dla bezwzględnej temperatury docelowej lub zakresu oraz opcji obsługiwanych przez encję klimatu: czasu trwania, trybu HVAC, wentylatora, presetu, oscylacji, oscylacji poziomej i wilgotności. Pauza pozwala wybrać czas trwania albo wstrzymanie bezterminowe oraz pozostawienie urządzenia w obecnym stanie albo jego wyłączenie. Karta nie udostępnia `pause_id`, ponieważ to pole służy powodom Pauzy tworzonym przez automatyzacje. Jeśli Pauza może należeć do innego właściciela lub obejmować inny powód, karta otwiera Velair zamiast usuwać ją bez wyraźnej decyzji. Z karty można też wznowić automatykę po Regulacji ręcznej. Lokalne działania Velair nie są dostępne dla stref wykonywanych zewnętrznie. Wzmocnienie oraz Pauzę i Wznowienie można niezależnie ukrywać i przesuwać na liście razem z własnymi skrótami skryptowymi. Ich działanie, etykiety, ikony i formularze dostarcza Velair i nie można ich konfigurować.
 
 Lista działań może także zawierać wybrane przez użytkownika encje `script.*` Home Assistant. Każdy skrót ma nazwę lokalną dla karty, ikonę MDI, kolor i opcjonalne potwierdzenie. Velair zapisuje w karcie Lovelace tylko te ustawienia prezentacji i uruchamia wybraną encję przez `script.turn_on`; sam skrypt, jego uprawnienia i działania nadal należą do Home Assistant. Karta nie przyjmuje dowolnego JavaScript, szablonów, danych usług ani osadzonych sekwencji działań. Skróty skryptowe muszą więc działać bez wymaganych pól wejściowych. Wymagane wartości zdefiniuj wewnątrz skryptu Home Assistant albo zapewnij tam wartości domyślne.
 
@@ -485,6 +717,13 @@ Bieżąca konfiguracja pozostaje bez zmian, dopóki polityka i poprawki nie mog�
 
 Wybranie dwóch nastaw dla Ogrzewania, Chłodzenia lub Auto nie włącza Room Assist ani adaptacyjnego przygotowania. Termiczne wspomaganie zakresów pozostaje ograniczone do Ogrzewania/chłodzenia; Planowany powrót stosuje nominalny cel przy przyjeździe.
 
+<a id="repairing-saved-temperatures"></a>
+## Poprawianie zapisanych temperatur
+
+Jeśli dopuszczalny zakres się zmieni, w sekcji **Harmonogramy** wybierz **Zobacz w diagnostyce**. W sekcji [Problemy z harmonogramem](diagnostics.pl.md) sprawdzisz, skąd pochodzi każda zapisana temperatura docelowa i jaki zakres akceptuje termostat. Nawet po udanym zapisie Velair może pokazać liczbę bloków, które nadal wymagają poprawy w innych miejscach.
+
+W harmonogramie domyślnym popraw wybrany dzień lub grupę dni. W Profilu przed zapisem popraw wszystkie wymagające tego bloki danego Profilu. Wspólne presety muszą być zgodne z każdym termostatem, który z nich korzysta. Sterowniki zewnętrzne otrzymują cały tydzień, więc przed publikacją harmonogram na cały tydzień musi być prawidłowy. Przy uruchomieniu Velair pomija lokalne temperatury docelowe spoza zakresu i nie wysyła ich do urządzeń.
+
 <a id="timeline-editing"></a>
 ## Edycja osi czasu
 
@@ -498,6 +737,8 @@ Oś wizualizuje 24 godziny wybranego dnia.
 ## Przygotowanie temperatury
 
 Obsługę nieobecności opartą na obecności domowników, z wcześniej skonfigurowanymi przyjazdami tygodniowymi lub jednorazowymi, opisuje [Planowany powrót](planned-return.pl.md). Skonfiguruj rutynę na karcie **Planowany powrót**. Jej bieżący stan pokazuje stany poszczególnych źródeł i pozwala zmieniać jednorazowy przyjazd bez edycji zapisanego tygodnia. **Zaplanuj powrót** może czekać na potwierdzone wyjście z jednorazową godziną nawet wtedy, gdy automatyczna rutyna tygodniowa jest wyłączona. Bez zapisanych źródeł obecności jawne rozpoczęcie od razu stosuje Tryb nieobecności; zwykłe przygotowanie i zapisany przyjazd nadal są realizowane.
+
+Na powrót wybierz [Przywróć poprzednią konfigurację](planned-return.pl.md#restore-previous-setup), aby przygotować pomieszczenia zgodnie z harmonogramami sprzed wyjścia, z uwzględnieniem wyjątków dla pomieszczeń. Opcja **Domyślne** wyłącza aktywne Profile i stosuje harmonogram domyślny każdego pomieszczenia. W obu przypadkach pauzy i wzmocnienia w pomieszczeniach kończą się o pierwotnie ustalonej godzinie.
 
 Przygotowanie pozwala wcześniej zastosować temperaturę docelową komfortu dla jednej zarządzanej encji klimatu. Po włączeniu traktuje godzinę bloku jako godzinę, o której ma panować komfort, i adaptacyjnie stosuje blok wcześniej, zachowując pierwotną godzinę komfortu w danych zdarzenia. Jeśli przeliczenie nastąpi już w oknie przygotowania, Velair stosuje blok od razu, o ile nadal potrzebne jest ogrzewanie lub chłodzenie.
 
@@ -530,7 +771,11 @@ Osobny czujnik jest przydatny przy TRV/termostacie blisko grzejnika, nawiewu lub
 
 Room Assist jest zaawansowaną opcją wymagającą czujnika temperatury w pomieszczeniu, ale nie wymaga adaptacyjnego przygotowania temperatury. Dla bloku o stałym trybie `heat` lub `cool` i niezerowej strefie nieczułości Velair traktuje jej dolną i górną granicę jako progi przełączania. Zachowuje jedną fazę działania, dopóki osobny czujnik pokojowy nie osiągnie przeciwnej granicy, a następnie odwraca kierunek. Stałe ogrzewanie zaczyna bezpiecznie w kierunku dolnej granicy, a stałe chłodzenie — górnej. Maksymalna różnica wspomagania ogranicza korektę ze znakiem względem aktualnie aktywnej granicy. Strefa nieczułości `0` zachowuje poprzednie działanie korekty ze znakiem wokół środkowej temperatury docelowej. Pojedyncze cele `auto` i `heat_cool` zachowują takie neutralne działanie, a natywne zakresy `heat_cool` — stabilny pas utrzymania. Velair nie zmusza więc automatycznego urządzenia do aktywnego przechodzenia na przemian między ogrzewaniem i chłodzeniem.
 
-Strefa nieczułości ma domyślnie `0.3 °C` lub `1 °F`, obsługuje krok `0.1` stopnia od `0` do `5 °C` lub `9 °F` i zaczyna obowiązywać od razu po zapisaniu. Maksymalna różnica wspomagania ma domyślnie `2 °C` lub `4 °F`; można ją ustawiać z krokiem `0.1` stopnia do `10 °C` lub `18 °F`. Widoczna temperatura lub zakres harmonogramu pozostają bez zmian. Nadal obowiązują dopasowanie do kroku nastawy, ochrona zaplanowanych wartości i fizyczne limity urządzenia. Faza istnieje tylko w czasie działania i zaczyna od nowa po zmianie bloku, celu lub trybu, wyczyszczeniu stanu Room Assist albo przeładowaniu integracji. Velair wpływa na urządzenie przez nastawę; nie może ominąć jego histerezy, ochrony sprężarki ani minimalnego czasu pracy. Użyj bloku Off, gdy potrzebujesz jawnego wyłączenia.
+Strefa nieczułości ma domyślnie `0.3 °C` lub `1 °F`, obsługuje krok `0.1` stopnia od `0` do `5 °C` lub `9 °F` i zaczyna obowiązywać od razu po zapisaniu. Maksymalna różnica wspomagania ma domyślnie `2 °C` lub `4 °F`; można ją ustawiać z krokiem `0.1` stopnia do `10 °C` lub `18 °F`. Widoczna temperatura lub zakres harmonogramu pozostają bez zmian. Nadal obowiązują dopasowanie do kroku nastawy, ochrona zaplanowanych wartości i fizyczne limity urządzenia. Faza istnieje tylko w czasie działania i zaczyna od nowa po zmianie bloku, celu lub trybu, wyczyszczeniu stanu Room Assist albo przeładowaniu integracji. Zwykły Room Assist działa przez nastawę i nie może ominąć oprogramowania urządzenia. Użyj bloku `Off` do zaplanowanego zatrzymania lub włącz Wyłączanie urządzenia dla jawnego wyłączenia na istniejącym progu wycofania.
+
+Ustawienia Room Assist są w grupach **Kiedy żądać i wycofywać**, **Reakcja termostatu**, **Ochrona i aktualizacje** i **Wyłączanie urządzenia**, z podsumowaniami zapisanych wartości. Zwykłe kontrolki zapisują od razu. **Zrozum i wypróbuj** otwiera osobny szkic i ograniczony ilustrowany cykl ogrzewania/chłodzenia z tymi samymi obliczeniami. Nic nie jest wysyłane ani zapisywane przed **Zastosuj zmiany**; przykład nie przewiduje fizycznego czasu ogrzewania/chłodzenia. Zobacz [przykład z objaśnieniami](room-assist.pl.md#understand-and-try) dla porównania, dziedziczenia, efektywnego opóźnienia i obsługiwanych odniesień stałych zakresów.
+
+Opcjonalne [Wyłączanie urządzenia](room-assist.pl.md#equipment-shutdown) używa tych samych progów histerezy do wysłania `off` po ustaniu zapotrzebowania i przywrócenia aktualnie zaplanowanego ogrzewania/chłodzenia i celu po jego powrocie. Domyślnie jest wyłączone, a oba minimalne czasy trybów wynoszą zero sekund. Wymaga dodatniej strefy nieczułości, prawidłowego zewnętrznego odniesienia, jawnego bloku ogrzewania/chłodzenia i zgłaszanej obsługi wyłączenia. Wykres oddziela żądaną akcję i oczekującą ochronę od [Sterowania zasilaniem](shared-climate-supply.pl.md#equipment-shutdown), którego oczekiwania biegną równolegle bez dodatkowego cyklu termicznego.
 
 Velair używa jednostki temperatury skonfigurowanej w Home Assistant, bez osobnego wyboru Celsjusza albo Fahrenheita. Ustawienia pokazują ją tylko do odczytu, aby można było sprawdzić bieżące działanie. Zmieniaj ją w ustawieniach systemu jednostek Home Assistant. Nowe harmonogramy, wbudowane szablony, progi Komfortu, limity Room Assist i domyślne parametry adaptacyjnego przygotowania są fizycznie równoważne w obu jednostkach. Odczyty z osobnych czujników temperatury są przeliczane przed porównaniem z temperaturą docelową encji klimatu.
 
@@ -538,13 +783,17 @@ Velair zapisuje wartości związane z temperaturą bez przeliczania, w jednostce
 
 Jednorazowa aktualizacja z opublikowanych wersji Velair zapisujących wyłącznie Celsjusza przebiega inaczej. Jeśli Home Assistant już używa Fahrenheita, Velair bez pytania uznaje dawne dane za zapisane w Celsjuszu, pozostawia harmonogram zatrzymany i kieruje do **Zresetuj Velair**. Reset usuwa dawną konfigurację i atomowo tworzy nowe ustawienia domyślne w Fahrenheitach. Po tej aktualizacji kolejne zmiany jednostki Home Assistant korzystają z pełnego jawnego przeliczenia opisanego wyżej, z zachowaniem danych.
 
-Eksporty przenośnego modelu v26 zachowują surowe wartości i podają ich jednostkę. Wcześniejsze wersje Velair nie potrafią importować eksportów v26; do ich odtworzenia użyj wersji obsługującej ten model. Starsze obsługiwane pliki, w tym v4, v5, v8 i v9, nadal można importować. Import przelicza wybrane dane związane z temperaturą, jeśli jednostka pliku różni się od bieżącej jednostki Home Assistant. Starsze pliki bez jednostki są interpretowane jako Celsjusz, ponieważ wszystkie opublikowane wersje Velair, które tworzyły te pliki, zapisywały wartości w Celsjuszu. Eksport pozostaje dostępny, gdy harmonogram jest zatrzymany na czas aktualizacji jednostki. Dzięki temu możesz zachować kopię odniesienia przed resetem i zaimportować ją później.
+Eksporty przenośnego modelu v33 zachowują surowe wartości i podają ich jednostkę. Wcześniejsze wersje Velair nie potrafią importować eksportów v33; do ich odtworzenia użyj wersji obsługującej ten model. Starsze obsługiwane pliki, w tym v4, v5, v8 i v9, nadal można importować. Import przelicza wybrane dane związane z temperaturą, jeśli jednostka pliku różni się od bieżącej jednostki Home Assistant. Starsze pliki bez jednostki są interpretowane jako Celsjusz, ponieważ wszystkie opublikowane wersje Velair, które tworzyły te pliki, zapisywały wartości w Celsjuszu. Eksport pozostaje dostępny, gdy harmonogram jest zatrzymany na czas aktualizacji jednostki. Dzięki temu możesz zachować kopię odniesienia przed resetem i zaimportować ją później.
 
 Jeśli urządzenie było niedostępne podczas migracji lub importu, Velair sprawdza jego limity i efektywny krok temperatury po odzyskaniu dostępności. Prawidłowy `target_temp_step` ma pierwszeństwo przed ostatnim zgłoszonym i ręcznym zastępczym. Panel ostrzega o niezgodnych celach do edycji przed użyciem. Pełne zasady w [Jednostkach temperatury i migracji](temperature-units.pl.md).
 
-Przy włączonym Room Assist karta pokazuje kompaktową bieżącą skalę temperatury, gdy aktywny jest zarządzany blok temperatury. Dla pojedynczego celu oznacza temperaturę z harmonogramu, odczyt czujnika pokojowego, nastawę urządzenia i odczyt jego termometru. Neutralny kreskowany pas wskazuje dolną i górną granicę strefy nieczułości. Dla stałego `heat` lub `cool` stan pokazuje również, czy sterowanie zmierza ku dolnej czy górnej granicy; dla pojedynczych celów automatycznych pas pozostaje neutralnym marginesem. Przy natywnym zakresie rozciąga się od dolnej zaplanowanej granicy pomniejszonej o strefę nieczułości do górnej powiększonej o tę strefę. Osobne nawiasy nadal pokazują pełny zakres zaplanowany i zastosowany, a jeden łącznik ich środków wskazuje przesunięcie całego zakresu ze znakiem. Odczyty pokojowy i urządzenia pozostają osobnymi znacznikami. Dla skonfigurowanego stałego zakresu ogrzewania lub chłodzenia pas oznacza zamiast tego wybraną wartość odniesienia minus i plus strefa nieczułości.
+Przy włączonym wspomaganiu czujnikiem pokojowym wykres rozdziela **Pokój**, **Cel**, **Urządzenie** i **Nastawę** w zwartych etykietach połączonych prostopadle ze swoimi pozycjami temperatury. Rozwiń etykietę, aby zobaczyć szczegóły. Widok **Normalny** pokazuje bieżące żądanie, następny efektywny próg i ewentualny dodatek przygotowania; **Szczegółowy** dodaje różnicę temperatury pokoju, łączną korektę i dodatek już uwzględniony w tej sumie. Opisy leżą na liniach pomiarów, jeśli jest miejsce, lub poniżej nich. Ciągła strzałka oznacza zapotrzebowanie, a przerywana wskazuje próg wznowienia podczas oczekiwania. Żadna nie oznacza zmierzonego trendu czujnika ani fizycznej pracy HVAC.
 
-Pełna tłumaczona legenda pozostaje wyśrodkowana względem przedstawionej strefy nieczułości, także gdy pas jest węższy od etykiety. Zerowa strefa usuwa powierzchnię pasa i jest opisana wprost. Ukrycie `show_room_assist_deadband` ukrywa razem ustawienie, pas i legendę. Wartości pochodzą ze stanów Home Assistant i bieżącego stanu Velair; nie są zapisywane jako nowa historia. Bez aktywnego zarządzanego bloku temperatury karta pokazuje oczekiwanie zamiast wartości zastępczych. Jeśli czujnik wybrano, ale wspomaganie jest wyłączone, karta pokazuje, że czujnik jest zapisany, lecz nie bierze udziału w działaniu.
+Cienki kreskowany pasek nad osią pokazuje nominalny pas regulacji z legendą poniżej. Efektywne progi hamowania pozostają osobne. Natywny zakres `heat_cool` kreskuje jedynie zewnętrzne marginesy Room Assist. Dla stałego zakresu ogrzewania lub chłodzenia pasek otacza zamiast tego wybraną nastawę odniesienia. Osobne nawiasy pokazują pełne pasy nominalne i zastosowane; widok **Szczegółowy** mierzy ich wspólne przesunięcie ze znakiem, jeśli jest niezerowe. Zerowa strefa nieczułości nie rysuje kreskowania, a legenda pokazuje zero. Ukrycie `show_room_assist_deadband` ukrywa ustawienie, pasek i legendę.
+
+Wykres pokazuje zapotrzebowanie tylko raz na plakietce stanu, a próg zatrzymania lub wznowienia obok strzałki. **Wyjaśnienie** otwiera zwięzły opis kontekstu pod wykresem bez powtarzania tych etykiet ani odczytów temperatur. **Dane techniczne** grupują nastawy urządzenia, granice regulacji oraz źródło i czas w tym samym obszarze. Jednocześnie otwarty jest tylko jeden widok szczegółów. Ponowne wybranie przycisku lub Escape zamyka go; te elementy prezentacji nie zmieniają zapotrzebowania. Zgodne etapy obliczenia, żądania i zastosowania mają jedną wartość z zachowaniem wszystkich nazw etapów. Różne wartości, dowody dotyczące nastawy odniesienia zakresu i limity przygotowania pozostają osobne. Odczyty pozostają na wykresie, a grupy dodatku przygotowania lub ochrony pojawiają się tylko wtedy, gdy są istotne.
+
+Nieznane zapotrzebowanie pozostaje nieznane. Wartości pochodzą z Home Assistant i stanu działania Velair, bez nowej historii. Bez aktywnego zarządzanego bloku temperatury karta pokazuje oczekiwanie. Wybrany czujnik przy wyłączonym wspomaganiu pozostaje zapisany i jest oznaczony jako nieaktywny.
 
 Room Assist działa na podstawie zdarzeń. Velair nie odpytuje temperatur. Nasłuchuje tylko skonfigurowanego czujnika pokojowego i encji klimatu, gdy wspomaganie jest aktywne. Grupuje zmiany według ustawienia **Opóźnienie odświeżenia** urządzenia, dopasowuje tymczasowe nastawy do efektywnego kroku — publikowanego, ostatnio zgłoszonego lub skonfigurowanego — i ignoruje przesunięcia mniejsze od tego kroku. Przywraca rzeczywistą temperaturę harmonogramu, gdy zostanie wstrzymany harmonogram lub strefa, zacznie się Wzmocnienie, blok wyłączy urządzenie, czujnik przestanie dostarczać użyteczne dane albo funkcja zostanie wyłączona. Wyczyszczenie bieżącego stanu usuwa także fazę histerezy stałego trybu. Jeśli adaptacyjne przygotowanie rozpoczęło już przyszły blok wcześniej, Room Assist podąża za tym przyszłym celem do zaplanowanej godziny komfortu, zamiast wracać do poprzedniego bloku.
 
@@ -635,7 +884,7 @@ Sterowanie globalne:
 - zatrzymanie wyłącza automatyczne wykonywanie bezterminowo;
 - wznowienie przywraca automatyczne wykonywanie harmonogramu.
 
-Podczas pauzy Przegląd pokazuje pozostały czas i postęp. Czasy pauzy/Wzmocnienia są w minutach; formularz HA pozwala do 10 080 minut, siedmiu dni.
+Podczas pauzy Przegląd pokazuje pozostały czas i postęp. Po jej zakończeniu Velair stosuje aktualnie obowiązujący blok dla każdej strefy sterowanej automatycznie. Niezależne pauzy stref pozostają aktywne. Czasy pauzy/Wzmocnienia są w minutach; formularz HA pozwala do 10 080 minut, siedmiu dni.
 
 Pauza strefy przez usługi dotyczy jednej encji; reszta działa. Wznowienie stosuje aktywny teraz blok, jeśli istnieje; inaczej nie zmienia encji.
 
@@ -655,19 +904,23 @@ Wzmocnienie jest dostępne w usługach, skryptach, automatyzacjach i pulpitach b
 - poleceniem głosowym;
 - z preferowanym trybem HVAC.
 
-Po wygaśnięciu:
+Po wygaśnięciu lub anulowaniu Wzmocnienia Velair rozpatruje daną strefę w tej kolejności:
 
 1. Jeśli aktywny blok ma jawny tryb HVAC, Velair stosuje zaplanowaną temperaturę docelową.
 2. Jeśli aktywny blok wyłącza urządzenie, Velair je wyłącza.
-3. Jeśli nie ma aktywnego bloku, Velair przywraca zapamiętany stan urządzenia.
-4. Blok `Keep` również przywraca zapamiętany stan, ponieważ nie określa nowego trybu HVAC po zakończeniu nadpisania.
+3. Jeśli nie ma aktywnego bloku, Velair przywraca stan przechwycony przed Wzmocnieniem.
+4. Jeśli aktywny blok temperatury używa `Keep`, Velair stosuje jego bieżącą temperaturę lub pełny zakres, używając trybu HVAC zapisanego przed Wzmocnieniem. Przywraca zapisane opcje urządzenia, chyba że bieżący blok wybiera inną wartość. Jeśli zapisanym trybem był wyłączony, Keep jak zwykle używa pierwszego zgodnego trybu innego niż wyłączony. Niezgodne lub brakujące zapisane tryby są zgłaszane jako błędy przekazania polecenia, a nie zgadywane.
 
-Velair nie wymyśla celu ogrzewania/chłodzenia bez jawnego określenia.
+Na przykład urządzenie w trybie Chłodzenie przy 24 °C może tymczasowo otrzymać Wzmocnienie w trybie Ogrzewanie przy 22 °C. Jeśli w chwili zakończenia Wzmocnienia aktywny jest blok Keep przy 20 °C, Velair wraca do Chłodzenia przy 20 °C, bez wcześniejszego wysyłania starych 24 °C. Bloki tylko temperatury, jawnego trybu, tylko trybu, tylko opcji i Wyłączone zachowują dotychczasowe działanie. Ta zasada dotyczy wyłącznie powrotu i nie zmienia Keep podczas zwykłego stosowania harmonogramu.
+
+Velair zapisuje oczekujący powrót przed usunięciem Wzmocnienia. Jeśli Home Assistant uruchomi się ponownie przed potwierdzeniem przekazania polecenia, powrót zostanie wznowiony z użyciem obowiązującego wtedy bloku, nawet gdy **Zastosuj aktywny harmonogram po uruchomieniu** jest wyłączone. Kończy to już rozpoczęty powrót; nie włącza ponownie Wzmocnienia ani nie stosuje harmonogramów wszystkich stref. Tymczasowa niedostępność urządzenia korzysta z dotychczasowego odzyskiwania przekazania poleceń. Nowe sterowanie ręczne, Wzmocnienie, pauza, zmiana Profilu lub Trybu Velair albo wyłączenie lub ponowne przypisanie strefy zastępuje poprzedni powrót.
 
 <a id="startup-behavior"></a>
 ## Zachowanie przy uruchomieniu
 
 Domyślnie Velair po uruchomieniu Home Assistant odtwarza zapisany stan harmonogramu bez wymuszania nastaw urządzeń. Włącz w Ustawieniach stosowanie aktywnego harmonogramu po uruchomieniu, jeśli chcesz od razu zastosować bieżący blok podczas działania automatyki. Blok rozpoczęty we wcześniejszym dniu nadal obowiązuje do następnego bloku w tygodniu. Aktywne Wzmocnienia są respektowane.
+
+Niedokończony powrót ze Wzmocnienia jest odzyskiwany niezależnie od tego ustawienia, jak opisano w sekcji [Boost](#boost).
 
 <a id="automation-blueprints"></a>
 ## Blueprinty automatyzacji
@@ -695,7 +948,11 @@ Ustawienia eksportują/importują wersjonowany JSON zawierający:
 - definicje Profili;
 - definicje Trybów.
 
-Bieżący model eksportu 26 zachowuje oba powiązania szablonów, odwołania presetów, zależności nadrzędnego przygotowania, polityki formatów i odniesień, własność grup pomieszczeń i wspólną konfigurację. Ustawienia stref zachowują również opcjonalne harmonogramy czujników Room Assist, niezależnie od harmonogramów temperatury i profili. Przyjęte kotwice wykonania nadrzędnego pozostają lokalne. Eksport harmonogramów lub profili automatycznie dołącza wymagane szablony i presety jako dodatkowe sekcje. Przy danych grup dołączane są wymagane grupy, harmonogramy i profile, także przy eksporcie uczenia. Import sprawdza łączną konfigurację, w tym istniejących użytkowników zastępowanych zasobów. Presety są scalane po stałym kluczu: zgodne zastępowane, nieobecne lokalne zachowane. Dawne kopie nadal można importować; starsze wersje Velair nie importują modelu 26. Zachowaj kopię z poprzedniej wersji, jeśli może być potrzebny powrót do niej. Zobacz [przykład kopii](linked-schedule-examples.pl.md#back-up-the-whole-setup).
+Eksport zachowuje oba powiązania szablonów, odwołania presetów, zależności nadrzędnego przygotowania, polityki formatów i odniesień, własność grup pomieszczeń i wspólną konfigurację. Ustawienia stref zachowują również opcjonalne harmonogramy czujników Room Assist, wybrany poziom hamowania, liczbę kroków silnego hamowania dla każdej strefy oraz osobne minimalne marginesy żądania/wycofania i opcjonalne ograniczenie celu harmonogramu, niezależnie od harmonogramów temperatury i profili. Przyjęte kotwice wykonania nadrzędnego pozostają lokalne. Eksport harmonogramów lub profili automatycznie dołącza wymagane szablony i presety jako dodatkowe sekcje. Przy danych grup dołączane są wymagane grupy, harmonogramy i profile, także przy eksporcie uczenia. Import sprawdza łączną konfigurację, w tym istniejących użytkowników zastępowanych zasobów. Presety są scalane po stałym kluczu: zgodne zastępowane, nieobecne lokalne zachowane. Ustawienia strefy zachowują też Wyłączanie urządzenia i minimalne czasy pracy/postoju niezależnie od harmonogramów termicznych i Profili.
+
+Jeśli eksport zawiera strefę z wyłączoną opcją **Automatyczne ponawianie poleceń**, Velair używa modelu 37. Dla stref ze starszych kopii zapasowych ponawianie jest domyślnie włączone.
+
+W przeciwnym razie eksport zawierający Planowany powrót z opcją **Przywróć poprzednią konfigurację** używa modelu 36 i wymaga importera obsługującego ten cel. W pozostałych przypadkach eksport zawierający strefę z opcją **Zero** jako punktem odniesienia kroku temperatury używa modelu 35 i wymaga importera obsługującego to ustawienie. Starsze kopie zapasowe stref korzystają z opcji **Minimum urządzenia**. W pozostałych przypadkach eksport używa modelu 34, jeśli zawiera skonfigurowane źródło zapotrzebowania wspólnego zasilania lub termostatu. Takie pliki wymagają Velair 1.9.3-beta.11 lub zgodnej nowszej wersji. Eksport bez żadnego z tych ustawień używa modelu 33. Można go zaimportować w Velair 1.9.3-beta.9 i zgodnych nowszych wersjach. Starsze obsługiwane importy używają histerezy, jeśli źródła zapotrzebowania nie skonfigurowano. Jeśli brakuje ustawień Wyłączania urządzenia, funkcja pozostaje wyłączona, a oba czasy minimalne wynoszą zero. Zachowaj eksport z poprzedniej wersji na wypadek powrotu do niej. Zobacz [przykład kopii zapasowej](linked-schedule-examples.pl.md#back-up-the-whole-setup).
 
 Podczas importu możesz wybrać sekcje do nadpisania. Import zastępuje wybrane dane, więc najpierw wykonaj eksport, jeśli potrzebujesz punktu odzyskania. Definicje Profili i Trybów są przenośne, ale ich aktywny wybór nie jest. Velair zachowuje aktywne identyfikatory Profili, które nadal istnieją, i wraca do harmonogramów domyślnych tylko wtedy, gdy żaden z nich nie pozostał.
 
@@ -715,7 +972,7 @@ Ustawienia pokazują:
 - wersję zapisu/modelu;
 - wersję integracji.
 
-Reset usuwa zapisane dane Velair: harmonogramy, szablony, preferencje panelu, Wzmocnienia i Pauzy, polityki zmian zewnętrznych i Regulacje ręczne, ustawienia Komfortu i Room Assist, przygotowanie temperatury wraz z uczeniem oraz zachowanie przy uruchomieniu. Odtwarza ustawienia domyślne zarządzanych encji odpowiednie dla bieżącej jednostki temperatury. Osobno zapisywane preferencje kategorii Diagnostyki i bieżący dziennik działania nie są częścią resetu. Velair prosi o potwierdzenie przed jego wykonaniem.
+Reset usuwa zapisane dane harmonogramów Velair, w tym harmonogramy, szablony, ustawienia wyświetlania stref, aktywne Wzmocnienia i Pauzy, zasady zmian zewnętrznych dla poszczególnych encji i aktywne Regulacje ręczne, ustawienia Komfortu i Room Assist, ustawienia i dane uczenia adaptacyjnego przygotowania temperatury oraz zachowanie przy uruchomieniu. Odtwarza wartości domyślne dla obecnie zarządzanych encji z uwzględnieniem bieżącej jednostki temperatury. Zaznaczenie kategorii w Diagnostyce i bieżący dziennik działania pozostają dostępne. Ustawienia nawigacji pozostają zapisane na Twoim koncie Home Assistant. Aby przywrócić domyślne karty, wybierz **Przywróć karty** w edytorze menu. Velair prosi o potwierdzenie przed zresetowaniem danych harmonogramów.
 
 <a id="services"></a>
 ## Usługi
@@ -753,7 +1010,7 @@ Aktualizuje zapisany wspólny preset przy użyciu stałego `preset_key`. Aktuali
 <a id="velairactivate_profile"></a>
 ### `velair.activate_profile`
 
-Aktywuje jeden zapisany Profil klimatyczny i od razu stosuje jego zachowanie obowiązujące w danej chwili. Zastępuje cały aktywny zestaw Profili; strefy nieobjęte wybranym Profilem wracają do swoich harmonogramów domyślnych. Użyj stałego identyfikatora Profilu pokazywanego przez Velair, a nie jego nazwy, którą można edytować. Bezpośrednia aktywacja ustawia wybór Trybu na `Manual`. Pominięcie `profile_id` nadal przywraca harmonogramy domyślne dla zgodności z wcześniejszymi automatyzacjami; w nowych używaj jawnie `velair.deactivate_profile`.
+Aktywuje jeden zapisany Profil klimatyczny i od razu stosuje jego zachowanie obowiązujące w danej chwili. Zastępuje cały aktywny zestaw Profili; strefy nieobjęte wybranym Profilem wracają do swoich harmonogramów domyślnych. Użyj stałego identyfikatora Profilu pokazywanego przez Velair, a nie jego nazwy, którą można edytować. Bezpośrednia aktywacja ustawia wybór Trybu na `manual`. Pominięcie `profile_id` nadal przywraca harmonogramy domyślne dla zgodności z wcześniejszymi automatyzacjami; w nowych używaj jawnie `velair.deactivate_profile`.
 
 ```yaml
 action: velair.activate_profile
@@ -845,12 +1102,47 @@ data:
 
 Przed zastosowaniem Wzmocnienia Velair zapisuje stan urządzenia, który można potem przywrócić. Odrzuca Wzmocnienie, gdy encja jest niedostępna i nie można bezpiecznie zapamiętać tego stanu.
 
+Domyślnie rozpoczęcie wzmocnienia wymaga `duration_minutes` i zastępuje istniejące wzmocnienie. Aby uniknąć nadpisania cudzej zmiany, użyj opcjonalnego pola `expected_boost_start`.
+
+- Wyślij ciąg `"none"` i czas trwania, aby rozpocząć tylko wtedy, gdy nie ma aktywnego wzmocnienia.
+- Aby edytować istniejące wzmocnienie, przekaż dokładny ciąg `started_at` z `active_overrides` w odpowiedzi Velair z harmonogramem. Pomiń `duration_minutes`, aby zachować pierwotny termin zakończenia, lub podaj nowy czas trwania, aby go zmienić. Pominięty tryb HVAC i opcje urządzenia pozostają bez zmian. Przed kolejną edycją odczytaj zaktualizowane `started_at`.
+
+Velair odrzuca nieaktualną zmianę, jeśli wzmocnienie wygasło, zostało anulowane lub zastąpione. Każde wzmocnienie nadal ma określony czas zakończenia.
+
 Wzmocnienie z zakresem korzysta z `target_temp_low` i `target_temp_high` zamiast `temperature`, zgodnie z tymi samymi zasadami co `velair.set_temperature`.
+
+Zamiast `temperature` lub zakresu temperatur docelowych można podać `temperature_offset`. Velair odczytuje bieżącą temperaturę docelową zgłaszaną przez urządzenie przed usunięciem korekt Room Assist lub przygotowania, jednorazowo dodaje przesunięcie ze znakiem i uruchamia zwykłe Wzmocnienie ze stałą temperaturą docelową. Nie korzysta z celu harmonogramu ani nie podąża za jego zmianami. Przesunięcie używa jednostki temperatury skonfigurowanej w Home Assistant, również w grupach urządzeń o różnych jednostkach natywnych: wartość ujemna obniża temperaturę docelową, a dodatnia ją podnosi, także podczas chłodzenia.
+
+Na przykład, aby obniżyć bieżącą temperaturę docelową urządzenia o trzy stopnie:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Aby zamiast tego podnieść ją o dwa stopnie:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Jeśli obliczona temperatura docelowa przekracza efektywne limity encji klimatu w Velair, względne Wzmocnienie używa najbliższej obsługiwanej temperatury i podaje żądaną temperaturę, zastosowaną temperaturę oraz osiągnięty limit w jednym trwałym powiadomieniu Home Assistant. Zwykłe zaokrąglenie do kroku temperatury urządzenia nie powoduje takiego ostrzeżenia. Na przykład `28 °C + 5 °C` przy maksimum `30 °C` uruchamia Wzmocnienie na `30 °C`. W przypadku zakresów obie granice przesuwają się razem, zachowując szerokość: `20–24 °C + 3 °C` przy maksimum `25 °C` daje `21–25 °C`. Przesunięcie całkowicie zablokowane przez limit nadal uruchamia Wzmocnienie z niezmienioną temperaturą docelową.
+
+Względne Wzmocnienie wymaga prawidłowej zgłaszanej temperatury docelowej oraz zgodnego formatu celu i trybu HVAC. Brakujący, nieprawidłowy lub niedostępny stan jest odrzucany; Velair nie zastępuje go temperaturą pokojową ani celem harmonogramu. Grupy wymagają wspólnej zgłaszanej temperatury docelowej urządzeń. Nowe wywołanie usługi ponownie odczytuje cel i może kumulować przesunięcia; ponowienia wysyłania i ponowne uruchomienia wykorzystują zapisaną bezwzględną temperaturę docelową. Czas trwania, anulowanie, zastępowanie i powrót działają tak samo jak przy innych Wzmocnieniach. Formularze panelu i karty nadal przyjmują bezwzględne temperatury docelowe.
+
+Powiadomienie o limicie jest tworzone po zaakceptowaniu ograniczonego Wzmocnienia przez Home Assistant; błąd powiadomienia nie blokuje sterowania klimatem. Ostrzeżenie kończy się wraz ze swoim Wzmocnieniem lub po jego pomyślnym zastąpieniu. Uruchomienie integracji usuwa stare ostrzeżenia bez ponownego obliczania przesunięcia ani odtwarzania ostrzeżenia. Zdarzenie `boost_started` jak zwykle zgłasza wynikową bezwzględną temperaturę docelową.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`
 
-Anuluje aktywne Wzmocnienie przed upływem jego czasu. Powrót przebiega tak samo jak przy zwykłym wygaśnięciu: Velair stosuje aktywny cel wyraźnie określony w harmonogramie, jeśli taki istnieje. W przeciwnym razie, także przy bloku `Keep`, przywraca zapisany stan urządzenia, w tym obsługiwane opcje urządzenia. Wywołanie bez aktywnego Wzmocnienia nie ma skutku.
+Anuluje aktywne Wzmocnienie przed upływem jego czasu. Powrót przebiega tak samo jak przy zwykłym wygaśnięciu: blok temperatury używający `Keep` łączy swój bieżący cel z trybem HVAC sprzed Wzmocnienia, a jawne bloki zachowują dotychczasowe działanie. Bez odpowiedniego aktywnego bloku harmonogramu Velair przywraca zapisany stan, w tym obsługiwane opcje urządzenia. Wywołanie bez aktywnego Wzmocnienia nie ma skutku.
 
 ```yaml
 action: velair.cancel_boost

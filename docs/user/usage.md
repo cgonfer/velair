@@ -12,6 +12,31 @@ The group owns one schedule, Profile assignment and learning model; Overview
 continues to show the individual devices. Configure membership in the Room groups
 tab and display order in Settings.
 
+## Library order
+
+Use the **Move up** and **Move down** buttons beside saved entries to arrange
+Profiles, custom Modes, Templates, Climate presets, Room groups and shared
+supplies. The buttons appear only when at least two saved entries are visible;
+new drafts do not count and do not receive arrows. The controls are available
+on mobile, tablet and desktop. Each move is saved immediately, independently of
+changes pending in the resource editor. Discarding a draft keeps the saved order.
+
+Selectors reuse the corresponding library order, including Active setup,
+Profiles inside Modes, schedule templates and presets, Planned Return targets,
+and the supply selector in the card editor. Built-in choices retain their
+positions. New Profiles, custom Modes, Templates, presets and supplies appear at
+the end; renaming an entry keeps its position.
+
+Room groups share the unit order configured in Settings. Moving a group in its
+library changes the groups' relative order in other unit-based views while
+keeping independent climates in their existing positions. A new group initially
+takes the position of its earliest member. Member order inside a group remains
+a separate setting.
+
+Order is stored by Velair and shared across browsers. Include **Settings** when
+exporting and importing a backup to carry the library preferences. Importing
+resources alone retains compatible local ordering preferences.
+
 ## Climate name display
 
 In the sidebar panel's **Settings**, **Climate name display** chooses how managed
@@ -35,15 +60,103 @@ from the sidebar Settings. It does not rename Home Assistant entities or change
 their IDs, schedules or climate commands. Earlier Home Assistant versions retain
 their existing names when structured naming metadata is unavailable.
 
+## Sensor entity IDs
+
+New Velair sensors use the source climate's entity ID and the sensor's purpose
+as the basis for their initial IDs. Home Assistant applies its naming rules and
+resolves any occupied IDs. Climates with the same visible name can therefore
+receive distinguishable sensor IDs. Sensor names remain translated as before.
+
+Existing sensors keep their registered IDs, including custom IDs. Changing
+**Climate name display**, importing Settings or restarting does not rename them.
+
+Administrators can open **Settings → Maintenance → Review sensor entity IDs** to review
+existing sensors. The review shows each source climate, current ID and proposed
+ID, including sensors without a numeric suffix and disabled diagnostic sensors.
+Nothing is selected automatically. Select the changes you want and confirm the
+rename; you can also close the review without making changes. Refreshing the
+review clears its selections. A changed or outdated proposal must be reviewed
+again before it can be applied.
+
+Changing an entity ID can require updates to automations, dashboards, templates
+and external references. Review those references before confirming; Velair does
+not promise to rewrite them. Sensor names, internal identities, settings and
+climate commands are unchanged by this operation. If a batch fails, Velair
+attempts to restore the previous IDs and reports any changes that remain.
+
 ## Panel navigation and direct links
 
-The sidebar panel updates its URL when you change tabs or switch between the
-Schedules and Templates subsections. Refreshing or opening a copied URL restores
-that section. Browser Back and Forward also follow this navigation.
+**Overview** is always available as a tab. When the tabs need more space, swipe
+or scroll the tab bar horizontally. **More** stays in the Velair header and
+opens a dialog over the current section. Select a shortcut to open its section
+and close the dialog. Browsers without modal dialog support open the full menu
+editor directly from **More**.
+
+Select **Customize menu** in the dialog to open the full section catalog and choose
+what appears in the tab bar and in **More**. Select the outline grid beside a
+section without a tab to add its shortcut. A filled grid indicates the shortcut
+is included. Select it again to remove the shortcut. The pin offers
+**Show as a tab** or **Hide tab**.
+A filled pin indicates that the section has a tab. On your
+first visit to the editor on a phone, a short hint explains the pins. If the new
+tab is outside the visible part of the tab bar, Velair confirms that it was added.
+
+For **Schedules and Profiles** and **Templates and presets**, the pin with an
+arrow opens a menu where you can show either section, both together, or neither.
+A checkmark identifies each section available from your tabs. When both share a
+tab, choose its starting section under **When opening the tab**. You can also
+open either section directly from the menu editor.
+
+Your navigation preferences are saved for your Home Assistant account on that
+installation. Velair keeps your existing tabs, order and appearance when you
+upgrade. On a first upgrade to customizable tabs, Velair starts with Schedules
+and adds tabs for features you already have set up. New accounts start with
+Schedules. You can hide all the optional tabs.
+
+**More** initially contains every section without a tab. Short lists show the
+shortcuts directly. Longer lists use the same categories as the catalog.
+For example, if you show only **Default schedules** in
+the tab bar, **Profile schedules** appears in **More**. A combined **Schedules
+and Profiles** tab covers both. When you change which shortcuts appear in
+**More**, Velair saves that selection, including an empty one. **Customize menu** is
+always available in the dialog. Pinning a selected shortcut hides it from
+**More** while it is accessible from the tab bar. It appears again when you
+unpin it.
+
+Select **Customize More…** in the menu editor to arrange the shortcuts or
+change the header button. **Automatic** uses the catalog order and groups longer
+lists by category. Choose **Custom** and use the arrows to arrange a flat list.
+Switching back to **Automatic** keeps your custom order for later. Under
+**Button format**, compare **Icon and text** and **Icon only** in the header
+preview. The changes save to your account as you make them and keep your
+current shortcut selection.
+
+Select **Customize tabs…** in the menu editor. Choose **Icon and text**, **Icon
+only**, or **Text only** for any visible tab, including **Overview**. Use **Move
+up** or **Move down** to arrange the tabs. Each change saves immediately. When
+you show a tab, it goes at the end. Hiding a tab leaves the others in the same
+order. Switching between one section and both in a group keeps its position.
+
+Use **Reset tabs** in the same dialog to preview and restore the defaults for
+your account. This restores the **Overview** and **Schedules** tabs and resets
+the order, tab appearance, and starting section for each tab group. It keeps
+the shortcuts you selected for **More**.
+You can return to an open editor and continue working on your draft afterward.
+
+If Velair offers a short introduction after upgrading, you can close it and use
+**Menu changes** to reopen it later. **Review tabs** opens the menu editor and
+completes the introduction. Selecting **Don't show again** before pressing **Skip**
+dismisses it for your account.
+
+The sidebar panel updates its URL when you open a section, switch subsections,
+or open the menu editor. Opening or dismissing **More** leaves the current URL in
+place. Refreshing or opening a copied URL restores that section. Browser Back
+and Forward follow these visits.
 
 | Section | Path |
 | --- | --- |
 | Overview | `/velair` |
+| Menu editor | `/velair/more` |
 | Schedules: Default | `/velair/schedules/default` |
 | Schedules: Profiles | `/velair/schedules/profiles` |
 | Modes | `/velair/modes` |
@@ -168,9 +281,9 @@ Overview selects **Automatic scheduling** while Velair owns the climate. Select
 **Manual adjustment** to hold the current climate without first changing the
 device; it uses the Manual policy already saved in Settings. If **Keep automatic**
 is saved, an explicit Manual action stays Manual until resumed without changing
-that setting. The same operation is available as
-`velair.enter_manual_adjustment`; it captures the live heating, cooling, off, or
-native range state and accepts only the climate entity ID.
+that setting. Call `velair.enter_manual_adjustment` with just the climate
+entity ID to capture the live heating, cooling, off or native range state
+using the saved policy.
 
 With **Keep automatic**, Room Assist recalculates and reapplies its authoritative
 target. With a Manual policy, it yields without restoring its scheduled
@@ -211,6 +324,18 @@ arrival-only state, estimated start, arrival target and relevant reason even
 while it still follows Away. Missing estimates are not replaced with guessed
 times. Inactive returns do not retain a future preparation preview.
 
+In **Settings → Climates and groups**, rows start collapsed. Select several
+names to see their settings together, or use **Expand all** and
+**Collapse all**. **High braking steps** appears when Room Assist is enabled for that
+zone. Select **Reorder** to drag rows by their handles or move them with the
+arrows. Velair saves each move. **Done** reopens the rows you had expanded.
+
+If your hub queues commands, expand the zone and turn off **Automatic delivery
+retries** under **Behavior**. The switch is on by default for locally controlled
+zones. A room group shares one setting. Velair still checks for confirmation
+and shows the result in [Diagnostics](diagnostics.md). See
+[Resilient Climate Delivery](resilient-climate-delivery.md) for reconnection behavior.
+
 When a managed climate does not publish `target_temp_step`, its row in
 **Settings** shows **Temperature step**. Velair uses `1` by default and lets the
 user provide the device's actual positive step. Velair remembers the last valid
@@ -219,6 +344,12 @@ invalidate existing decimal targets. A currently published step always takes
 priority. Saving a manual value while the attribute is missing replaces the
 remembered value as the fallback. If the entity later publishes a step again,
 Velair remembers that newer grid even though the manual fallback remains stored.
+
+If a thermostat accepts 68 °F but Velair changes it to 68.1 °F, open
+**Compare examples** under **Temperature step alignment** in **Settings → Climates and
+groups**. **Device minimum** preserves the existing behavior. **Zero** uses
+multiples of the same step. The selector appears only when the choices differ.
+See [Temperature step alignment](temperature-units.md#temperature-step-alignment).
 
 The panel's **Diagnostics** section provides a read-only scheduler and per-zone
 snapshot, a bounded runtime-only history, and a redacted JSON report for issue
@@ -262,6 +393,9 @@ automation events:
   For a native range, its scalar state is unavailable because there is no
   single correct value; use the `target_temp_low` and `target_temp_high`
   attributes instead.
+- **Zone schedule** follows each climate's weekly program through pauses,
+  manual changes and Boost. Use its [current block and next change](sensors.md#zone-schedule)
+  to drive a dashboard or a separate controller.
 - **Environmental condition** is created once per managed climate. It exposes
   readable states such as comfortable, cold, humid, or hot and humid. It keeps
   data quality and source entity IDs as compact attributes without copying the
@@ -277,7 +411,8 @@ automation events:
 - **Zone control** is created once per managed climate and exposes whether
   local control is `automatic`, a Manual adjustment is active, or an external
   schedule provider owns physical execution. Its attributes provide the
-  current scheduler, Profile, Mode, and Manual-adjustment context.
+  current scheduler, Profile, Mode, and Manual-adjustment context. An
+  explicit Profile exception adds `profile_override: true`.
 - **Zone delivery diagnostics** is created once per managed climate as a
   disabled-by-default diagnostic sensor. It exposes the latest runtime-only
   climate delivery outcome and the last target whose complete service sequence
@@ -293,8 +428,11 @@ automation events:
   Turning Automatic scheduling off stops scheduling indefinitely; turning it
   on resumes the active schedule. Selecting a custom Mode activates its mapped
   Profiles, while **Default** clears the active set. **Manual** means no custom
-  Mode controls the active Profile set; direct activation normally enters that
-  state. Velair shows it instead of offering it as an action. Use the
+  Mode describes the entire effective Profile set. With zone exceptions, the
+  selector keeps the underlying Mode in `base_mode_id` and `base_mode_name`.
+  Its live attributes also show the base and effective Profile IDs and
+  zone exceptions when present.
+  Velair shows Manual instead of offering it as an action. Use the
   `velair.pause` action when a temporary pause with a
   duration is required.
 
@@ -346,13 +484,22 @@ Idle, Off, Preheating, or Defrosting value as the main status. The same summary
 then identifies Velair's scheduled, manual, boost, pause, preconditioning, or
 automation-off state, the reported HVAC mode, and relevant timing without
 repeating the activity in a separate signal. If `hvac_action` is missing or
-invalid, Velair shows its own runtime state without inferring what the climate
-device is doing. Each card presents the climate name and entity ID first,
+invalid, an on Heat or Cool mode is labeled as requested, with activity not
+reported. Reported Off takes priority over stale activity. The heading identifies
+**Off · Room Assist**, **Off · Manual**, or **Off · Schedule** only when current
+control data supports that cause; otherwise it shows **Off** with the reason
+unidentified. Room Assist shutdown shows the existing reactivation threshold
+when available. Minimum-on and minimum-off protection show **Waiting to switch
+off** or **Waiting to restart**, with the remaining time until the next eligible
+control update. Actual heating or cooling remains visible during a wait. These
+times describe commanded mode protection, not compressor operation or a guaranteed
+start. Each card presents the climate name and entity ID first,
 followed by its active Profile and the ordered Room Assist/Comfort/air/data
 signals. At very wide card widths these signals and the compact status summary
 share the card header. In narrow cards, including mobile and compact Lovelace
-layouts, the climate identity and compact status remain aligned side by side,
-while Profile/Comfort signals use the full row below. Profile, return, Room
+layouts, the climate identity and compact status remain aligned side by side
+until the card becomes too narrow; the status then moves below the identity.
+Profile/Comfort signals use the full row below. Profile, return, Room
 Assist and Comfort/air/data chips share compact typography and a split
 icon/label-and-value layout. Return uses a subdued purple accent; Comfort
 accents continue to distinguish normal, information, warning and error states.
@@ -366,9 +513,32 @@ Temperature (Climate, then Sensor), Setpoint (Climate, then Scheduled), and the
 direction-aware Offset. Missing values are omitted. Neutral signals stay
 understated; warning color is reserved for conditions that need attention.
 
+When a saved Velair preset supplies the current objective, Overview shows a
+neutral thermometer icon beside that objective. The icon identifies a library
+preset, independently of the device's native preset mode. Diagnostics groups the
+name and selectable automation key under **Velair preset** in Active configuration.
+Direct block settings have no preset marker, even when their temperature matches
+a saved preset. Boost, Manual adjustment, pauses and external execution do not
+retain the previous scheduled preset.
+
+Next events and Planned Return use the same icon beside each future objective or
+action. Their preset can differ from the preset active now. A range has one icon
+for both boundaries. The climate card does not show a Velair preset marker.
+
+Hover, tap or keyboard focus on the icon reveals **Preset: full name** using the
+standard contextual help. The icon scales with its adjacent objective and does
+not show a name or hover underline. Escape or a press outside dismisses the help.
+When a grouped room's adjusted setpoint differs from the preset's nominal target,
+the help also identifies that nominal target. Off, mode-only and options-only
+goals keep their action beside the icon rather than a residual device temperature.
+Diagnostics retains the name, shortened to at most 24 visible characters including
+an ellipsis, and its complete selectable automation key below. Its help reveals
+the full name. Presentation never changes the saved name or automation key.
+
 The Lovelace card supports these `view` values:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -424,9 +594,9 @@ view: planned-return
 ```
 
 For a normal pending departure, a timer row explains the empty-home check and
-shows its backend deadline in Home Assistant local time. The Away Mode activates
+shows its backend deadline in Home Assistant local time. The Away setup activates
 only after confirmation if all sources still report absence. There is no live
-countdown or departure timeline before confirmation. With **Apply Away mode now**,
+countdown or departure timeline before confirmation. With **Apply Away setup now**,
 Away and its timeline start immediately; departure confirmation separately gates
 automatic return from presence while scheduled preparation and arrival stay active.
 
@@ -438,7 +608,7 @@ occupancy sources, these indicators are omitted: **Plan return** explicitly
 confirms departure and activates Away immediately, without waiting. The saved
 arrival still controls preparation and destination activation; Velair cannot
 detect physical arrival without sources. Configured unknown/unavailable sources
-keep their normal waiting behavior unless **Apply Away mode now** is selected,
+keep their normal waiting behavior unless **Apply Away setup now** is selected,
 and the weekly routine requires sources. Set a future return date and time before leaving or
 while already away. An active episode offers only **Cancel** and **Change
 arrival**. Cancel stops the return automation and restores the previous
@@ -499,9 +669,443 @@ Presence counters, confirmation delay and the current phase also have keyboard
 and mobile helpers. Weekly configuration, the source list and the full room
 preparation detail remain in the sidebar. Estimated preparation and elapsed
 time do not confirm physical HVAC operation or thermal progress.
+
+### Everyday climate card
+
+In the Velair card editor, choose **Climate: Everyday use**. Each of the five
+sections summarizes your current choices. Opening a section closes the previous
+one. Start with **Thermostats in this card** to select and arrange thermostats.
+Use **Controls and behavior** for permissions, temperature buttons and actions.
+Under **Information and indicators**, choose what to display, then arrange the
+icons at the end of the section. **Schedule** and **Appearance** cover the
+timeline, next event, background and footer.
+For fonts and colors, see [Styling Everyday with card-mod](#styling-everyday-with-card-mod).
+
+The first thermostat in the order opens by default. With two or more, the
+thermostat list defaults to one scrollable row.
+When the names overflow, the active thermostat sits in the center of the card.
+Swipe or drag to select the thermostat nearest the center when scrolling ends,
+or use the arrows to move one thermostat at a time. In the wrapped layout,
+select a thermostat by pressing its name in the list.
+
+Swipe sideways or drag with the left mouse button anywhere on the card,
+including the timeline, controls, margins and logo. Release to switch one
+thermostat at a time. Tap or click a timeline block to see its details.
+Vertical swipes still scroll the dashboard. The thermostat selector, expanded
+Quick Boost panel, pop-ups, open menus and dialogs keep their own gestures.
+
+With one thermostat, its name appears centered
+above the target by default. If your dashboard already shows the room name,
+turn off **Show climate name** under **Thermostats in this card**
+(`everyday_show_name: false`). The card keeps your custom name and always
+shows the selector when you add a second thermostat.
+
+The card shows **Connecting to Velair** during a slow startup. Once the schedule
+loads, it waits up to eight seconds for the first thermostat in the card to
+report a state. A thermostat that is switched off already counts as ready.
+
+If a thermostat is unavailable, you can still select another room. The card
+hides the controls and readings for the unavailable room and keeps any known
+timeline and upcoming event visible. Controls return automatically when the
+thermostat reconnects. If Velair itself is unreachable or the initial request
+takes more than ten seconds, use **Retry** to request the schedule again.
+
+With two or more thermostats, enable **Show activity beside thermostat names**
+to see which thermostats are heating, cooling, or idle without selecting them.
+The dots use the same reported equipment activity as the temperature halo.
+By default, heating and preheating are orange, cooling is blue, and idle is gray. An
+outlined dot means the thermostat is off or unavailable.
+
+With two or more thermostats, use **Transition between thermostats** next to
+**Thermostat list layout**. **Continuous drag** is the default. The adjacent
+thermostat follows your swipe or drag. Move at least 24% of the card body width
+before releasing to switch, or select a name for a full slide. **Cross-slide**
+fades the two thermostats as they move in opposite directions, **Gentle scale**
+brings the selected thermostat into view with a small change in scale.
+
+With any of these animations, the name highlight moves to the new room
+when you finish switching. A scrollable list centers the selected name.
+The schedule blocks and next event fade in while the time scale stays in place.
+**No animation** switches immediately. Velair also switches immediately when
+your device is set to reduce motion. Cards saved with **Subtle** or **More
+visible** use **Continuous drag**. Cards saved with **Instant** use **No animation**.
+
+Use **Thermostat names on this card** to set a shorter name for each thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_show_thermostat_activity: true
+everyday_thermostat_names:
+  climate.living_room: Living room
+everyday_humidity_entities:
+  climate.living_room: sensor.living_room_humidity
+```
+
+The large number shows the target temperature. The smaller readings show the
+temperature reported by the selected thermostat and its humidity reading.
+Open **Humidity sensors** under **Temperature, humidity and Comfort**.
+The **Humidity source** defaults to **Automatic**
+for each thermostat. It follows the reading from Comfort when Comfort monitors
+humidity for that thermostat, including a backup source when Comfort is using
+one. Otherwise it uses the humidity reported by the thermostat. The
+**Automatic** option shows the source name and entity ID. The editor labels the
+selected ID **Source** above each selector, beside the thermostat name when the
+card shows several thermostats. The information button beside **Humidity source**
+explains how Automatic chooses it.
+
+Select a Home Assistant sensor to use it for this card. Existing sensor choices
+take priority until you select **Automatic** again. The card shows a dash when
+its source has no usable reading.
+When Comfort is enabled for the selected thermostat, a colored sofa icon appears
+in the readings row. Hover or tap it to see the current Comfort state.
+Under **Temperature, humidity and Comfort**, choose which readings and whether
+the Comfort icon appear. Under **Status indicators**, choose whether to show
+Room Assist, preconditioning, errors, and active overrides. Hover or tap an
+indicator for details.
+Feature indicators appear when the corresponding feature is enabled for the
+selected thermostat and has a status to show.
+
+Under **Windows and doors**, use **Window display** to choose **None**,
+**Open windows**, **Closed windows**, or **Open and closed windows**. Open
+**Configure contacts** to choose window or door contacts for each thermostat.
+Selecting **None** hides this list and preserves your choices. Contacts in that
+thermostat's Home Assistant area appear first, with their name, area, and entity
+ID. The card shows an icon and count for each enabled group that has matching
+contacts. Hover or tap an icon to see the names in that group. Unavailable
+contacts are excluded from both counts. Window and door readings are
+informational. A separate automation or the [window pause blueprint](blueprints/pause-zone-for-open-windows.md)
+can pause the thermostat.
+
+Use **Information layout** under **Information and indicators** to arrange readings and indicators in
+rows for all thermostats on this card. By default, temperature, humidity,
+Comfort and enabled window counts share the first row. Other indicators
+appear below. The thermostat mode stays next to **Controls** unless you
+choose a different **Mode display**.
+
+The editor shows examples of enabled items so you can position a warning
+or a Boost even when it is inactive. Drag an item to another position or
+select it to show the movement arrows below the preview. You can also use
+the keyboard arrow keys. Press Escape or select the close button to finish
+moving the item.
+
+**Add row** creates an empty row. Use its close button to remove it. Select
+an item and choose **Merge rows** to combine its row with the previous one.
+The first row merges with the second. **Restore** resets the order without
+changing item visibility or the thermostat mode display. Hidden items keep
+their positions when you enable them again. On the dashboard, items wrap to
+fit the available space and empty rows disappear.
+
+The glow behind the setpoint follows the selected thermostat's reported
+activity. The heating or cooling tint clears when the thermostat is idle or
+does not report activity. A Boost stays visible through its indicator and end
+time, including when the thermostat is idle.
+
+Under **Appearance**, enable **Animate background** to add slow heat
+waves while heating and drifting snowflakes while cooling. Motion is off by
+default and respects the device's reduced-motion preference. The pause halo
+keeps its amber color and stays still.
+
+**Controls** opens Manual, Boost and Pause by default. Under **Controls and
+behavior**, open **Controls menu** to choose which commands to show, add Home Assistant scripts,
+and set their order in the menu. Script actions support a name, icon, color and
+optional confirmation. With one action enabled, its button replaces **Controls**.
+With several actions enabled, **Controls** opens the menu. The monochrome
+Velair watermark is centered at the bottom of the card.
+Enable **Open the Velair panel from the footer logo** in **Appearance**
+to make the logo a shortcut to the panel. This option is off by default.
+
+Manual, Boost, and Pause open a dialog above the dashboard, including when the
+card is inside a Bubble Card pop-up. On a short screen the fields scroll within
+the dialog while the title and action buttons stay visible. Dropdowns open over
+the form and their options can scroll independently.
+
+Boost and timed Pause accept a duration in hours or minutes. Choose
+**Fixed setpoint** to enter a target or **Relative adjustment** to raise or lower
+the current equipment target. On a range thermostat, a relative Boost shifts
+both limits together.
+
+Under **Controls and behavior**, use **Temperature buttons (+ and −)** to choose what these buttons do on this
+card. You can use them to open Boost or Quick Boost even when the Boost action
+is hidden from **Controls menu**. **Follow thermostat policy**
+is the default. In Automatic, the buttons follow the thermostat's
+[External adjustments](#external-adjustments-and-manual-adjustment) policy.
+Policies that allow adjustments start Manual. With **Keep automatic**, the
+dimmed buttons explain where to change the policy.
+
+When a new Boost is available, **Open Boost** opens it with the proposed
+setpoint under any external adjustments policy. Choose a duration and select
+**Apply** to send the change.
+
+**Open Quick Boost in the card** shows the proposed temperature and editable
+duration under the thermostat controls. Choose how to **Apply changes**.
+
+- **Manually** is the default. Tap **+** and **−** to adjust the proposed
+  temperature, then **Apply** to confirm or **Discard** to return to the
+  current target.
+- **Automatically** sends one change six seconds after your last adjustment
+  by default. Set **Wait before applying (seconds)** to a whole number of
+  at least 3. Keep the dashboard open until the countdown ends.
+  The countdown waits while you drag the slider or edit a duration field.
+  The circle on **Apply** shows the time left. Tap **Apply** to confirm
+  immediately or **Undo** to cancel. Both buttons stay available when the
+  panel is collapsed. Tap the target or press **Esc**
+  to collapse the panel without interrupting the countdown. The proposed
+  temperature stays visible with the proposed end time or **Manual ∞**.
+  Tap the summary to reopen it without restarting the countdown.
+  Returning both values to their originals also cancels the pending change.
+  Opening the panel alone never starts a Boost.
+
+Each thermostat keeps its own pending change while the card stays open.
+Switching rooms or opening another control leaves the countdown running.
+At zero, Velair applies the change to the original thermostat. With manual
+confirmation, return to that thermostat to **Apply** or **Discard** your edit.
+If the thermostat joins or leaves a Room group, or the group's membership
+changes, the card discards the pending edit. Reordering the same members
+keeps the edit and its countdown.
+Opening **Controls → Boost** starts with the pending temperature and timer
+when compatible. Closing the dialog leaves the quick adjustment intact.
+Confirming a different action for that thermostat replaces the pending change.
+
+After an automatic change succeeds, the open panel briefly shows **Applied**
+and collapses to the active indicator. If you already collapsed the
+panel, the indicator appears directly. If the change fails, the panel opens
+so you can read the message and choose **Retry** or **Undo**.
+
+Under **Duration options**, **Timed only** keeps the original slider. Choose
+**Timed by default, allow ∞** or **∞ by default, allow a timer** to offer
+both choices. The first marked stop on the right is the maximum timer.
+Drag past it or tap **∞** for an indefinite Manual adjustment. Tap **∞** again
+to restore the previous timer while editing, or drag back to a timed value.
+The timer and the wait before applying are independent.
+
+**Manual ∞** holds the selected temperature or range until you resume
+automatic control, even with **Keep automatic**. It leaves the thermostat's
+external adjustment policy unchanged. Tap the indicator to edit the adjustment
+or the square stop button to resume the current schedule. With ∞ enabled,
+you can switch directly between a Boost and an explicit indefinite Manual
+adjustment. Other Manual adjustments keep their usual direct controls.
+
+With **Automatically** or ∞ enabled, you can keep tapping **+** and **−** during
+an active Boost. Changing only the temperature keeps the exact end time. Choosing a
+different duration starts that interval when Velair accepts the change.
+For example, if a Boost ends at 21:30, raising the temperature at 21:15
+still leaves it scheduled to end at 21:30. Tap the square stop button to
+cancel an active Boost. While you edit, the timeline and **Current Boost ends**
+still show the confirmed Boost until Velair accepts the change.
+
+Under **Presentation**, **Overlay** keeps the existing behavior and temporarily
+covers the readings and timeline. Choose **Expandable** to keep them visible.
+Tap the target temperature to open Quick Boost without changing the target.
+Tap it again or press **Esc** to collapse the panel. If you chose **Manually**
+and have unsaved edits, the card keeps the current target above a **Pending**
+button showing the proposed temperature and duration or ∞. For a temperature-only
+edit to an active Boost, the duration is the time left. An invalid duration shows
+**Pending changes** instead. Tap the button to review and apply or discard the
+change.
+
+For **Expandable** or **Automatically**, enter a whole number from 1 to 300
+seconds under **Close after inactivity**. The default is 10 seconds. Select
+**Never** to disable the timer. Clearing **Never** restores 10 seconds. The timer runs
+when the proposal is valid and there are no pending edits. It pauses while
+you type or drag the slider. Even with **Never**, the panel collapses after
+a successful automatic change. Closing the panel leaves an applied Boost running.
+
+Set **Initial duration** in hours and minutes for this card. When ∞ is the
+default, **Default timer duration** sets the time offered when you switch
+back to a timer. Each new timer starts with the configured duration.
+The default is one hour. The card keeps the initial value within the slider
+limits without rounding it to a slider step. For example, you can start at
+45 minutes with a 10-minute step.
+
+Set the Quick Boost minimum, maximum, and slider step in whole minutes.
+Leave the minimum blank for **Automatic**. The slider starts at one step
+or at the maximum if it is smaller. By default it runs from 10 to 240 minutes
+in 10-minute steps. You can still type a duration as short as 1 minute.
+Existing cards with a minimum of zero use **Automatic**.
+
+Enter a positive minimum to apply it to both the slider and typed durations.
+With a minimum of 5, a step of 10 and a maximum of 32, the slider offers
+5, 15, 25 and 32 minutes. Equal limits set a fixed duration and disable the
+initial duration fields. Tap either number in the duration box to
+select it and enter an exact duration, such as **1 h 25 min**. Use **↑** and **↓**
+to adjust the focused field by one hour or minute. **Next** or **Enter** moves
+from hours to minutes. Typed durations can fall between slider steps. A zero or
+out-of-range duration prevents both manual and automatic application.
+
+For example, with a target of 21 °C and a step of 0.5 °C, **+** proposes 21.5 °C.
+If the thermostat uses a 20–24 °C range, **+** beside the lower target proposes
+20.5–24 °C. Each button follows the thermostat's step and limits. Use the
+active Boost indicator to edit a Boost already in progress. Use the square stop
+button on the same indicator to cancel it.
+
+Select the name or end time of an active Everyday pause to open its dialog.
+The red square ends the card's own pause or returns a Manual adjustment to
+automatic control. If another pause is still active, the indicator stays
+visible. The card's stop button leaves other automations' pauses in place.
+
+In **Controls and behavior**, open **Thermostat mode** and choose **Mode display**.
+
+- **Next to controls** keeps the current mode beside **Controls**. This is the
+  default for new and existing cards. A chevron shows when you can open the selector.
+- **As an indicator** puts the mode icon beside the readings. Tap or hover
+  over it to see the mode and reported activity. Move the icon in
+  **Information layout**. The card remembers its position when you switch
+  displays.
+- **Hidden** removes the mode from the main view. The card still tells you
+  when the thermostat is off, unavailable or controlled externally.
+
+With the selector removed, the card centers the remaining button and skips
+the controls row entirely when there are no actions. Changing the display
+keeps your permissions. Select **Control permissions** directly below it.
+
+- **View only** (`everyday_mode_control: view`) shows readings and status.
+  The card cannot change a temperature, switch modes or start or stop an adjustment.
+- **Temperature only** (`everyday_mode_control: temperature`) lets you change
+  the target in the running mode using the configured temperature buttons,
+  including Quick Boost and ∞. The thermostat's adjustment policy still applies.
+  Tap a locked temperature button for help when the thermostat is off.
+  In a Room group, every member must be on in the same mode. The card hides
+  mode changes, Pause and custom scripts. Ending a temperature adjustment
+  returns control to the schedule, which may change the mode.
+- **Full control** (default, `everyday_mode_control: change`) lets you
+  select **Allowed modes by thermostat**. Uncheck any modes to exclude.
+  Thermostats in a Room group share these settings. Switching to another
+  permission level preserves the exclusions for your return to Full control.
+
+Existing cards with `everyday_mode_control: show` keep their previous behavior.
+**Show only (legacy)** blocks mode changes and new Boosts, while direct temperature
+adjustments can still be available. Select **View only** to disable them too.
+These settings apply to this card. Other Home Assistant controls remain independent.
+
+In Full control, the same selection applies to Boost and its **+** and **−** shortcut. When mode
+choices are restricted, Boost needs an allowed mode. If the current mode is
+excluded, the card still shows it. Choose an allowed mode in the Boost dialog.
+When **Off** is excluded, Pause leaves the climate unchanged. Custom
+scripts are hidden on a card with mode restrictions because a script can change
+modes on its own. Ending a pause, ending a Boost, and returning to Automatic can
+still restore the active schedule.
+
+With **Keep automatic**, choosing a different mode in the card's main selector
+shows how to enter **Manual adjustment** or change the thermostat's policy in
+**External adjustments**. The selector leaves the current mode in place. To
+make a timed mode change with this policy, open **Boost** and choose a supported
+mode and duration there. With a policy that allows adjustments, choosing a
+heating or cooling mode in Automatic opens a timed change with the selected
+mode in the title and a preview of when the schedule will resume.
+For a thermostat in a Room group, Manual adjustments use the group's controls
+and readings belong to the selected thermostat.
+
+The timeline shows today's effective schedule. A hand on a solid gold block
+marks a Manual adjustment. A striped block with a pause icon means the
+schedule is paused. An open-ended change starts at its activation time
+and continues past midnight until resumed. The **∞** indicator and the
+**Until resumed** caption distinguish it from a timed change. Select a block
+to see the start time and when the change ends. Narrow blocks keep their icon.
+
+Open **Schedule** to adjust the timeline and next event independently.
+Turn off **Show current time** to hide the
+current-time line and its label. The marker is on by default.
+**Timeline block labels** offers **Temperature**,
+**Mode**, and **Temperature and mode**. Narrow blocks prioritize the target when
+both are selected. If the temperature does not fit, the card hides the label.
+Blocks without a setpoint show their action. Select a block
+to see its time range, action, HVAC mode when specified, and setpoint when present.
+
+Under **Timeline colors**, choose **By preset** or **By temperature** for this
+card. **By preset** is the default for new cards. A block uses its
+[climate preset color](linked-schedules.md#block-presets) when one is set and
+Velair's usual colors otherwise. **By temperature** uses the card's own range
+colors. Cards with temperature ranges already enabled keep using them, and
+switching back to **By preset** keeps the saved ranges for later.
+
+With **By temperature** selected, open **Temperature ranges** to assign colors to up to 12 ranges. Each limit
+is shared by adjacent ranges. A setpoint equal to a limit uses the lower range.
+With a limit of 17 °C, 17 °C uses the lower color and 17.5 °C uses the next color.
+**Add range** splits an existing range at a new limit. Removing a range shows
+the merged range and its color before you confirm. Pick one color per range and
+use the sample beside the picker to see its border and fill in the active theme.
+Scheduled blocks and Boost use the same temperature ranges. A setpoint pair
+uses a range color when both values fall in that range. The lightning icon
+identifies Boost. Manual adjustments and pauses keep their own colors.
+
+The next-event summary shows when a temporary override ends and what Velair
+expects to apply at that time, when it can determine the outcome.
+
+#### Styling Everyday with card-mod
+
+You can change the typography and colors of one Everyday card without
+changing your dashboard theme. Install and load
+[card-mod](https://github.com/thomasloven/lovelace-card-mod) in Home Assistant
+to use these examples. Velair itself works without it.
+
+**Make readings easier to see on a phone.** Open the card's code editor.
+For an existing card, copy just the `card_mod` section at the same indentation
+as `view`. For a new card, replace `climate.living_room` with your thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+This enlarges the current readings and gives the target a lighter weight.
+`10cqi` follows 10% of the card's inner width. `clamp()` keeps the result
+between 28 and 42 pixels. For a thermostat with two targets, try leaving
+out `target-size` first so Velair keeps its smaller range layout.
+
+**Match the dashboard palette.** Use a fixed color for each activity and
+let Home Assistant choose the action color when you switch themes.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+To combine the examples, paste the color lines inside the first
+`ha-card { ... }` block. Keep one `card_mod` key per card. Add any variable
+below in the same way, ending each line with a semicolon. Remove a line to
+restore its default. Check your smallest dashboard column and both light
+and dark themes after changing text sizes or colors.
+
+| Variable | What it changes |
+| --- | --- |
+| `--velair-everyday-name-size` | Font size of the room heading or names in the thermostat selector |
+| `--velair-everyday-name-weight` | Font weight of those names |
+| `--velair-everyday-target-size` | Size of the target number, including both values of a range. The unit scales with it |
+| `--velair-everyday-target-weight` | Font weight of the target and its unit |
+| `--velair-everyday-target-color` | Normal target text color. A Quick Boost preview uses the Boost color instead |
+| `--velair-everyday-reading-size` | Size of current temperature, humidity and indicators in the information rows |
+| `--velair-everyday-heat-color` | Heating halo, activity dots, heating and temperature icons |
+| `--velair-everyday-cool-color` | Cooling halo, activity dots, cooling and humidity icons |
+| `--velair-everyday-boost-color` | Boost indicators, Quick Boost preview, slider, countdown and default Boost timeline color |
+| `--velair-everyday-accent-color` | Action highlights such as the **Apply** button tint and the next-event icon |
+
+Use CSS lengths such as `18px` or `1.125rem` for sizes, unitless numbers such
+as `400` or `700` for weights, and CSS colors or theme variables for colors.
+Velair blends halos and button backgrounds with the card surface. The
+timeline keeps any colors assigned by preset or temperature range.
+
 ### Climate status and control card
 
-Use `view: climate` for a compact card dedicated to one Velair-managed
+Choose **Climate: Technical view** in the card editor or use `view: climate`
+for a compact card dedicated to one Velair-managed
 `climate.*` entity. It follows the active Home Assistant theme through Home
 Assistant color and surface variables, and it adapts to light, dark, mobile,
 tablet, and desktop layouts.
@@ -698,8 +1302,8 @@ active Profile, and active Mode each retain their own visibility option; the
 Mode and Profile chips use a reduced card-specific height. Manual expansion
 state remains local to the live card session.
 
-Boost opens an in-card form for every option supported by the climate and the
-service: target or range, duration, HVAC mode, fan, preset, swing, horizontal
+Boost opens an in-card form for an absolute target or range and the options
+supported by the climate: duration, HVAC mode, fan, preset, swing, horizontal
 swing, and humidity. Pause lets the user choose a finite or indefinite duration
 and whether to leave the climate unchanged or turn it off. The card does not
 expose `pause_id`, which is reserved for identifying automation-owned reasons.
@@ -1137,6 +1741,19 @@ Selecting two setpoints for Heat, Cool or Auto does not enable Room Assist or
 Adaptive Preconditioning for them. Range thermal assistance remains limited to
 Heat/Cool; Planned Return still applies the nominal target at arrival.
 
+## Repairing saved temperatures
+
+If the supported range changes, choose **View in Diagnostics** from Schedules.
+[Schedule issues](diagnostics.md) shows where each saved target comes from
+and the range the thermostat accepts. A successful save can still show a
+count of blocks that need attention elsewhere.
+
+For Default schedules, correct the selected day or group of days. For a
+Profile, correct all affected blocks in that Profile before saving. Shared
+presets must fit every thermostat that uses them. External controllers
+receive a whole week, so the complete week must be valid before publication.
+Velair skips an out-of-range local target instead of sending it at startup.
+
 ## Timeline Editing
 
 The timeline is a visual 24-hour representation of the selected day.
@@ -1155,6 +1772,12 @@ editing the saved week. **Plan return** can wait for confirmed departure with a
 one-off time even when the automatic weekly routine is disabled. With no saved
 occupancy sources, the explicit start instead applies Away immediately; normal
 preparation and the saved arrival still run.
+
+Choose [Restore previous setup](planned-return.md#restore-previous-setup)
+as the return destination to prepare the schedules that were in use before
+departure, including room exceptions. **Default** clears the active Profiles
+and uses each room's Default schedule. Timed room pauses and Boosts keep
+their original end times in either case.
 
 Preconditioning lets Velair start a scheduled comfort target before the visible block time for one managed climate.
 
@@ -1195,7 +1818,25 @@ The selected room temperature sensor is useful for TRVs or thermostats whose bui
 
 Detailed heating, cooling, automation, and Lovelace examples are documented in [Room Assist](room-assist.md).
 
-Room Sensor Assist is an advanced option that requires a room temperature sensor but does not require Adaptive Preconditioning. For a fixed `heat` or `cool` block with a non-zero deadband, Velair treats the lower and upper deadband edges as switching limits. It retains one runtime phase until the external sensor reaches the opposite edge, then reverses: fixed heating initializes safely towards the lower edge and fixed cooling towards the upper edge. Maximum assist delta caps the signed correction from the currently active edge. A deadband of `0` preserves the previous signed correction around the central target. Scalar `auto` and `heat_cool` targets retain that neutral behavior, and native `heat_cool` ranges retain their stable holding-band behavior, so Velair does not force an automatic unit to alternate actively between heating and cooling. The deadband defaults to `0.3 °C` or `1 °F`, supports `0.1` degree steps from `0` through `5 °C` or `9 °F`, and applies immediately when saved. Maximum assist delta defaults to `2 °C` or `4 °F` and can be configured in `0.1` degree steps up to `10 °C` or `18 °F`. The visible schedule target or range remains unchanged, and target-step alignment, scheduled protection, and physical climate limits still apply. The phase is runtime-only and starts fresh after a block, target or mode change, Room Assist clearing, or integration reload. Velair influences the unit through its target; it cannot override device hysteresis, compressor protection, or minimum run time, so use an `Off` block when an explicit shutdown is required.
+Room Sensor Assist is an advanced option that requires a room temperature sensor but does not require Adaptive Preconditioning. For a fixed `heat` or `cool` block with a non-zero deadband, Velair treats the lower and upper deadband edges as switching limits. It retains one runtime phase until the external sensor reaches the opposite edge, then reverses: fixed heating initializes safely towards the lower edge and fixed cooling towards the upper edge. Maximum assist delta caps the signed correction from the currently active edge. A deadband of `0` preserves the previous signed correction around the central target. Scalar `auto` and `heat_cool` targets retain that neutral behavior, and native `heat_cool` ranges retain their stable holding-band behavior, so Velair does not force an automatic unit to alternate actively between heating and cooling. The deadband defaults to `0.3 °C` or `1 °F`, supports `0.1` degree steps from `0` through `5 °C` or `9 °F`, and applies immediately when saved. Maximum assist delta defaults to `2 °C` or `4 °F` and can be configured in `0.1` degree steps up to `10 °C` or `18 °F`. The visible schedule target or range remains unchanged, and target-step alignment, scheduled protection, and physical climate limits still apply. The phase is runtime-only and starts fresh after a block, target or mode change, Room Assist clearing, or integration reload. Ordinary Room Assist influences the unit through its target and cannot override device firmware. Use an `Off` block for a scheduled stop, or enable Equipment shutdown for an explicit Off request at the existing withdrawal limit.
+
+Room Assist settings are grouped into **When to request and withdraw**,
+**Thermostat response**, **Protection and updates**, and **Equipment shutdown**, with saved-value
+summaries. The normal controls retain immediate saving. **Understand and try**
+opens a separate draft and a bounded illustrated Heat/Cool cycle using the same
+control calculations. Nothing is sent or saved until **Apply changes**; the
+example does not predict physical heating/cooling time. See
+[the guided example](room-assist.md#understand-and-try) for comparison, inheritance,
+effective update delay and supported fixed-range references.
+
+Optional [Equipment shutdown](room-assist.md#equipment-shutdown) reuses the same
+hysteresis thresholds to send `off` when demand ends and restore the current
+scheduled Heat/Cool mode and target when demand returns. It defaults to disabled;
+its minimum mode-On and mode-Off times default to zero seconds. A positive
+deadband, valid external reference, explicit Heat/Cool block and advertised Off
+support are required. The graph shows the requested action and any pending
+protection separately from [Supply control](shared-climate-supply.md#equipment-shutdown),
+whose waits run concurrently rather than adding a second thermal cycle.
 
 Velair follows Home Assistant's configured temperature unit. There is no separate Celsius or
 Fahrenheit setting. Settings shows that Home Assistant unit as a
@@ -1221,9 +1862,9 @@ Celsius without asking, keeps the scheduler stopped, and directs the user to
 fresh Fahrenheit defaults. After that upgrade, later Home Assistant unit
 changes use the full explicit conversion described above and preserve data.
 
-Current portable model v26 exports preserve raw values and declare their unit.
-Earlier Velair versions cannot import v26 exports; use a version that supports
-v26 to restore them. Older supported files, including v4, v5, v8, and v9,
+Current portable model v33 exports preserve raw values and declare their unit.
+Earlier Velair versions cannot import v33 exports; use a version that supports
+v33 to restore them. Older supported files, including v4, v5, v8, and v9,
 remain importable. Imports
 convert selected thermal data when the file and the current Home Assistant unit
 differ. Older files without a unit are treated as Celsius because all published
@@ -1240,7 +1881,37 @@ no longer compatible so it can be edited before relying on that schedule.
 The complete upgrade, migration, backup, and recovery behavior is documented in
 [Temperature Units and Migration](temperature-units.md).
 
-When Room Sensor Assist is enabled, the Room Assist tab shows a compact live temperature scale while a managed temperature block is active. For one target it marks the scheduled target, room sensor, climate target, and thermostat reading. A neutral striped band marks the lower and upper deadband limits. With fixed `heat` or `cool`, the status also shows whether control is moving towards the lower or upper limit; with scalar automatic modes, the band remains a neutral margin. For a native `heat_cool` range it extends from the scheduled low minus the deadband to the scheduled high plus the deadband. For a configured fixed Heat or Cool range, it instead marks the selected reference setpoint minus and plus the deadband; separate brackets still show the complete scheduled and applied bands, with one connector between their centers showing the signed movement of the whole range. The room sensor and climate readings remain individual markers. The complete translated legend stays centered on the represented deadband range, including when that range is narrower than the label; a zero deadband removes the surface and is stated explicitly. Hiding `show_room_assist_deadband` hides its setting, band, and legend together. These values are derived from Home Assistant state and Velair runtime state; they are not persisted as a new history. If no managed temperature block is active, the tab shows a waiting state instead of placeholder values. If a sensor is selected but Assist is off, the tab shows that the sensor is saved but not operational.
+When Room Sensor Assist is enabled, its live graph separates **Room**, **Target**,
+**Equipment** and **Setpoint** in compact chips connected vertically to their
+temperature positions. Expand a chip for details. **Normal** shows the current
+request, next effective threshold and any preparation extra; **Detailed** adds
+the room gap, total adjustment and extra already included in that total. Labels
+sit on their measurement lines when space permits and below otherwise. A solid
+arrow represents demand, while a dashed arrow points to resumption during
+waiting; neither represents a measured sensor trend or physical HVAC activity.
+
+A thin hatched strip above the axis shows the nominal control band with its
+legend below. Effective braking thresholds remain separate. A native `heat_cool`
+range hatches only the outer Room Assist margins. For a fixed Heat or Cool range,
+the strip surrounds the selected reference setpoint instead. Separate brackets
+show the complete nominal and applied bands; **Detailed** measures their signed
+common shift when non-zero. A zero deadband draws no hatched area and the legend
+shows zero. Hiding `show_room_assist_deadband` hides the setting, strip and legend.
+
+The graph shows the request once in its status badge and the stop or restart
+threshold beside the arrow. **Explanation** opens concise context below the graph
+without repeating those labels or the temperature readings; **Technical data** groups
+equipment setpoints, control limits, and source/timing in the same
+area. Only one detail is open at a time. Select its button again or press Escape
+to close it; these presentation controls do not change the request.
+Matching calculation/request/application stages share a single value with all
+stage labels preserved; changed values, range reference evidence and preparation
+limits remain distinct. Readings stay in the graph, and preparation extra or
+protection groups appear only when relevant.
+Unknown demand remains unknown. Values come from Home Assistant and Velair
+runtime state, with no new history. Without an active managed temperature block,
+the tab shows a waiting state. A selected sensor with Assist off remains saved
+and is shown as inactive.
 
 Room Sensor Assist is event-driven. Velair does not poll temperatures. It listens only to the configured room sensor and climate entity while assistance is active, debounces changes using the per-climate Refresh delay setting, aligns temporary targets to the effective published, last-reported, or configured temperature step, ignores movements smaller than that step, and restores the real scheduled target when the scheduler is paused, a zone is paused, a boost starts, the block turns off, the sensor becomes unusable, or the feature is disabled. Clearing that runtime state also clears any fixed-mode hysteresis phase. If Adaptive Preconditioning has already started a future block early, Room Sensor Assist follows that future target until the scheduled comfort time instead of falling back to the previous time block.
 
@@ -1428,6 +2099,8 @@ Velair has global scheduler controls:
 - **Resume** returns the scheduler to automatic mode.
 
 When a temporary pause is active, the overview shows the remaining time and progress.
+When it ends, Velair applies the block in effect at that moment for each zone
+under automatic control. Independent zone pauses remain in effect.
 
 Pause and boost durations are entered in minutes. The Home Assistant service UI allows values up to 10080 minutes, which is seven days.
 
@@ -1448,20 +2121,24 @@ Boost is exposed through Home Assistant services, scripts, automations, and dash
 - boost from a voice assistant;
 - boost with a preferred HVAC mode.
 
-When a boost expires, Velair resolves the affected zone in this order:
+When a boost expires or is cancelled, Velair resolves the affected zone in this order:
 
 1. If there is an active schedule block with an explicit HVAC mode, Velair applies that scheduled target.
 2. If there is an active schedule block that turns the climate off, Velair turns the climate off.
 3. If there is no active schedule block, Velair restores the state captured before the boost.
-4. If the active schedule block uses `Keep`, Velair also restores the state captured before the boost, because `Keep` does not define a new HVAC mode to apply after the temporary override.
+4. If the active temperature block uses `Keep`, Velair applies that block's current temperature or complete range using the HVAC mode saved before the boost. Saved device options are restored unless the current block selects a different value. If the saved mode was off, Keep uses its usual first compatible non-off mode. Incompatible or missing saved modes are reported as delivery errors rather than guessed.
 
-This means a boost should not cause Velair to invent a new heating or cooling target when the current schedule does not explicitly define one.
+For example, a climate in Cool at 24 °C can temporarily Boost in Heat at 22 °C. If the active block is Keep at 20 °C when the Boost ends, Velair returns to Cool at 20 °C, without first sending the old 24 °C. Temperature-only, explicit-mode, mode-only, option-only and Off blocks retain their normal behavior. This return-specific rule does not change Keep during ordinary schedule application.
+
+Velair saves a pending return before removing the Boost. If Home Assistant restarts before delivery is confirmed, that return resumes using the block then in effect, even when **Apply active schedule after startup** is disabled. This completes an already-started return; it does not reactivate the Boost or apply every zone's schedule. Temporary device unavailability uses the existing delivery recovery. New manual control, a Boost, a pause, a Profile or Velair mode change, or disabling/reassigning the zone supersedes the old return.
 
 ## Startup Behavior
 
 By default, Velair restores its stored scheduler state after Home Assistant starts but does not force climate devices to a schedule target.
 
 From Settings, you can enable **Apply active schedule after startup**. When enabled, Velair applies the current active schedule block to managed climates after Home Assistant starts, as long as the scheduler is in automatic mode. A block that started on an earlier day still counts as the active block until the next weekly block starts. Active boosts are respected.
+
+An unfinished Boost return is recovered independently of this setting, as described under [Boost](#boost).
 
 ## Automation Blueprints
 
@@ -1503,19 +2180,35 @@ The file can contain:
 - climate profile definitions.
 - mode definitions.
 
-Current model 26 exports preserve both template link types, preset references,
+Portable exports preserve both template link types, preset references,
 Preconditioning master relationships, target-format and reference policies,
 room-group ownership and shared configuration. Zone settings also retain optional
-Room Assist sensor schedules, independently of thermal schedules and Profiles.
+Room Assist sensor schedules, the selected braking level, per-zone High braking
+step count, separate request/withdrawal minimum margins and the optional
+scheduled-target limit, Equipment shutdown and its minimum mode-On/mode-Off
+times, independently of
+thermal schedules and Profiles.
 Accepted master execution anchors
 remain local and are not exported. Exporting schedules or Profiles includes
 required templates and presets, shown as additional selected sections. If group
 data is involved, required room groups, schedules and Profiles are also included,
 even when starting from a learning export. Imports validate the combined configuration, including existing
 consumers of replaced shared resources. Presets merge by stable key: matching keys
-are replaced, while local presets absent from the file remain. Existing backups
-remain importable; older Velair versions cannot import model 26 files. Keep a
-backup from the previous version if you might need to downgrade. See
+are replaced, while local presets absent from the file remain.
+
+Exports that include a zone with **Automatic delivery retries** turned off use
+model 37. Older zone backups default to retries on.
+Otherwise, exports that include Planned Return with **Restore previous setup** use
+model 36 and require an importer that supports this destination. Other
+exports that include a zone with **Zero** alignment use model 35 and require
+an importer that supports temperature step alignment. Older zone backups
+use **Device minimum**. Otherwise, exports use model 34 when they include a configured demand source for a shared
+supply or thermostat. Those files require Velair 1.9.3-beta.11 or a compatible
+later version. Exports without any of these settings use model 33, which
+Velair 1.9.3-beta.9 and compatible later versions can import. Older supported
+imports use hysteresis when no demand source is configured and leave Equipment
+shutdown disabled with both minimum times at zero when those settings are absent.
+Keep an export from your previous version if you need to downgrade. See
 [the backup example](linked-schedule-examples.md#back-up-the-whole-setup).
 
 When importing, Velair lets you choose which sections to overwrite. Importing
@@ -1558,13 +2251,14 @@ The Settings tab shows technical version information:
 - integration version.
 
 It also includes a reset action. Reset deletes all stored Velair schedule data,
-including schedules, templates, panel preferences, active boosts and pauses,
+including schedules, templates, zone display settings, active boosts and pauses,
 per-climate external-adjustment policies and active Manual adjustments, Comfort
 and Room Assist settings, Adaptive Preconditioning settings and learning, and
 startup behavior. It then recreates unit-aware defaults for the currently
 managed climates. The separate Diagnostics category selection and its current
-runtime log are not part of this schedule-data reset. Velair asks for
-confirmation before doing this.
+runtime log stay available. Your navigation preferences stay with your Home
+Assistant account. To restore the default tabs, use **Reset tabs** in the menu editor.
+Velair asks for confirmation before resetting schedule data.
 
 ## Services
 
@@ -1605,7 +2299,7 @@ select another preset for a block.
 
 ### `velair.activate_profile`
 
-Activate one stored climate profile and immediately apply the effective current behavior. This replaces the complete active Profile set; zones not covered by the selected Profile return to their Default schedules. Use the stable profile ID shown by Velair rather than its editable display name. A direct activation sets the Mode selector to `Manual`. Omitting `profile_id` still returns to default schedules for compatibility; new automations should use `velair.deactivate_profile` explicitly.
+Activate one stored climate profile and immediately apply the effective current behavior. This replaces the complete active Profile set; zones not covered by the selected Profile return to their Default schedules. Use the stable profile ID shown by Velair rather than its editable display name. A direct activation sets the Mode selector to `manual`. Omitting `profile_id` still returns to default schedules for compatibility; new automations should use `velair.deactivate_profile` explicitly.
 
 ```yaml
 action: velair.activate_profile
@@ -1709,12 +2403,77 @@ data:
 
 Velair captures the restorable climate state before applying the boost. A boost is rejected when the climate is unavailable and this state cannot be captured safely.
 
+By default, starting a Boost requires `duration_minutes` and replaces any
+existing Boost. To avoid overwriting someone else's adjustment, use the
+optional `expected_boost_start` field.
+
+- Send the string `"none"` and a duration to start only when no Boost is active.
+- To edit an existing Boost, pass its exact `started_at` string from
+  `active_overrides` in the Velair schedule response. Omit `duration_minutes`
+  to keep the original deadline, or supply a new duration to change it.
+  Omitted HVAC mode and climate options are preserved. Read the updated
+  `started_at` before making a further edit.
+
+Velair rejects a stale edit if the Boost expired, was cancelled or was
+replaced. Every Boost still has a finite end time.
+
 A range Boost uses `target_temp_low` and `target_temp_high` in place of
 `temperature`, following the same rules as `velair.set_temperature`.
 
+Alternatively, provide `temperature_offset` instead of `temperature` or a target
+range. Velair reads the climate's current reported equipment target before
+clearing Room Assist or preparation corrections, adds the signed offset once,
+and starts an ordinary fixed-target Boost. It does not use or follow the
+scheduled target. The offset uses Home Assistant's configured temperature unit,
+including groups with mixed native device units: negative lowers the target and
+positive raises it, including in cooling.
+
+For example, reduce the current equipment target by three degrees:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+To raise it by two degrees instead:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+If the calculated target exceeds Velair's effective climate limits, the relative
+Boost uses the nearest supported target and reports the requested target,
+applied target and reached limit in one persistent Home Assistant notification.
+Ordinary rounding to the equipment's temperature step does not create that
+warning. For example, `28 °C + 5 °C` with maximum `30 °C` starts a Boost at
+`30 °C`. For ranges, both limits shift together and keep their width:
+`20–24 °C + 3 °C` with maximum `25 °C` becomes `21–25 °C`. An offset blocked
+entirely by a limit still starts a Boost at the unchanged target.
+
+A relative Boost requires a valid reported target and compatible target format
+and HVAC mode. Missing, invalid or unavailable state is rejected; Velair does
+not substitute room temperature or a scheduled target. Groups require a common
+reported equipment target. A new service call reads the target again and may
+accumulate offsets; delivery retries and restarts reuse the stored absolute
+target. Duration, cancellation, replacement and return behavior are the same as
+other Boosts. Panel and card forms continue to accept absolute targets.
+
+The limit notification is created after Home Assistant accepts the limited
+Boost; a notification failure does not block climate control. The warning ends
+with its Boost or a successful replacement. Integration startup clears old
+warnings without recalculating the offset or recreating the warning. The
+`boost_started` event reports the resolved absolute target as usual.
+
 ### `velair.cancel_boost`
 
-Cancel an active boost early. This always uses the same return behavior as normal expiration: Velair applies the active explicit schedule target when one exists; otherwise, including a `Keep` block, it restores the saved climate state, including supported device options. Calling it when no boost is active has no effect.
+Cancel an active boost early. This uses the same return behavior as normal expiration: a temperature block using `Keep` combines its current target with the pre-Boost HVAC mode, while explicit blocks retain their normal behavior. Without an applicable schedule block, Velair restores the saved climate state, including supported device options. Calling it when no boost is active has no effect.
 
 ```yaml
 action: velair.cancel_boost

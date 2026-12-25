@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize } from "./typography";
 
 export const documentationStyles = css`
   .documentation-help {
@@ -42,6 +43,28 @@ export const documentationStyles = css`
     outline-offset: -2px;
   }
 
+  .documentation-help-inline { display: inline; }
+
+  .documentation-help-inline .documentation-help-button {
+    border-radius: 2px;
+    color: inherit;
+    display: inline;
+    font: inherit;
+    height: auto;
+    padding: 0;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    width: auto;
+  }
+
+  .documentation-help-inline .documentation-help-button:hover {
+    background: transparent;
+    color: var(--primary-color);
+  }
+
+  .documentation-help-inline .documentation-help-button:focus-visible { outline-offset: 2px; }
+
   .documentation-dialog {
     background: var(--card-background-color);
     border: 1px solid var(--divider-color);
@@ -68,14 +91,14 @@ export const documentationStyles = css`
   }
 
   .documentation-dialog h2 {
-    font-size: 18px;
+    font-size: ${fontSize.dialog};
     line-height: 1.4;
     margin: 0;
     overflow-wrap: anywhere;
   }
 
   .documentation-dialog p {
-    font-size: 14px;
+    font-size: ${fontSize.body};
     line-height: 1.6;
     margin: 8px 0 12px;
   }
@@ -113,7 +136,7 @@ export const documentationStyles = css`
 
   .documentation-dialog-footer > span {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
   }
 
   .documentation-link {
@@ -188,7 +211,7 @@ export const documentationStyles = css`
 
   .help-community-link small {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     line-height: 1.5;
     margin-top: 4px;
   }

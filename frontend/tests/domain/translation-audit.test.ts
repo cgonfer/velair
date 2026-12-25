@@ -3,7 +3,9 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
 import { auditCatalog, discoverCatalogs, entries, exitStatus, parseDictionary, parseJsonDictionary } from "../../scripts/translation-audit.mjs";
+import { auditServiceCatalog, serviceTranslationKeys } from "../../scripts/service-translation-audit.mjs";
 
 const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -34,10 +36,24 @@ describe("release translation audit", () => {
   it("validates present integration strings without requiring complete locale coverage", () => {
     const directory = resolve(frontendRoot, "../custom_components/velair/translations");
     const source = parseJsonDictionary(readFileSync(resolve(directory, "en.json"), "utf8"));
+    const definitions = parse(readFileSync(resolve(directory, "../services.yaml"), "utf8"));
     expect(entries(source).every(([, text]) => text.trim())).toBe(true);
+    expect(auditServiceCatalog(definitions, source, { canonical: true })).toEqual([]);
     for (const filename of readdirSync(directory).filter(name => name.endsWith(".json") && name !== "en.json")) {
       const locale = parseJsonDictionary(readFileSync(resolve(directory, filename), "utf8"), filename);
       expect(auditCatalog(source, locale).filter(finding => finding.kind === "error"), filename).toEqual([]);
+      expect(auditServiceCatalog(definitions, locale).filter(finding => finding.kind === "error"), filename).toEqual([]);
+    }
+  });
+  it("rejects ambiguous flattened fields and malformed service definitions", () => {
+    expect(() => serviceTranslationKeys({ action: { fields: {
+      target: {}, options: { fields: { target: {} } },
+    } } })).toThrow(/duplicate field/);
+    expect(() => serviceTranslationKeys({ action: { fields: {
+      first: { fields: { nested: { fields: {} } } }, nested: { fields: {} },
+    } } })).toThrow(/duplicate section/);
+    for (const definitions of [null, [], { action: false }, { action: { fields: [] } }, { action: { fields: { target: 42 } } }]) {
+      expect(() => serviceTranslationKeys(definitions)).toThrow(/services.yaml/);
     }
   });
   it("distinguishes deferred missing keys from invalid present translations", () => {

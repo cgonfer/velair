@@ -2,9 +2,9 @@ import { controlUnitId, controlUnitName, orderedControlUnitIds } from "../domain
 import { html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { VelairViewHost } from "../host-types";
-import type { PlannedReturnControl, PlannedReturnStatus } from "../types";
+import type { PlannedReturnControl, PlannedReturnStatus, PlannedReturnTarget } from "../types";
 import type { TranslationKey } from "../translations";
-import { plannedReturnEpisodeActive } from "../domain/planned-return";
+import { plannedReturnEpisodeActive, plannedReturnTarget, plannedReturnTargetKey, plannedReturnTargetPresentation } from "../domain/planned-return";
 import { currentArrivalPreparation, preparationRoom } from "../domain/planned-return-preparation";
 import { renderPreparationRoom } from "./planned-return-preparation-status";
 import { plannedReturnTimeline, plannedReturnTimelineLabels } from "../domain/planned-return-timeline";
@@ -25,8 +25,8 @@ export function plannedReturnOrigin(host: VelairViewHost, origin: unknown): stri
     : origin === "manual" ? host._t("plannedReturnOriginManual") : "";
 }
 
-export function plannedReturnModeName(host: VelairViewHost, id?: string | null): string {
-  return id === "default" ? host._t("profileBehaviorDefault") : host._data?.modes?.find(mode => mode.key === id)?.name ?? id ?? "";
+export function plannedReturnSetupName(host: VelairViewHost, target?: PlannedReturnTarget | null, modeId?: string | null): string {
+  return plannedReturnTargetPresentation(plannedReturnTarget(target, modeId), host._data, (key, values) => host._t(key, values)).label;
 }
 
 export function plannedReturnIntent(host: VelairViewHost, intent?: PlannedReturnControl | null): string {
@@ -34,7 +34,7 @@ export function plannedReturnIntent(host: VelairViewHost, intent?: PlannedReturn
   const effect = { schedule: "plannedReturnEffectSchedule", pause: "plannedReturnEffectPause", turn_off: "plannedReturnEffectTurnOff" } as const;
   const profile = host._data?.profiles?.find(item => item.key === intent.profile_id)?.name ?? intent.profile_id;
   return [host._t(`plannedReturnState_${intent.phase}`), plannedReturnOrigin(host, intent.origin),
-    plannedReturnModeName(host, intent.mode_id), profile, host._t(effect[intent.effect])].filter(Boolean).join(" · ");
+    plannedReturnSetupName(host, intent.target, intent.mode_id), intent.target?.kind === "profile" && intent.target.id === intent.profile_id ? "" : profile, host._t(effect[intent.effect])].filter(Boolean).join(" · ");
 }
 
 export function renderPlannedReturnOverview(host: VelairViewHost) {
@@ -97,8 +97,12 @@ function renderOverviewReturnTimeline(host: VelairViewHost, status: PlannedRetur
     host.hass?.config?.time_zone ?? "UTC", languageFromHass(host.hass), hour12).arrival });
   const departureText = host._formatDateTime(status.departure_at!);
   const arrivalText = host._formatDateTime(status.return_at!);
-  const awayMode = plannedReturnModeName(host, status.away_mode_id);
-  const destinationMode = plannedReturnModeName(host, status.destination_mode_id);
+  const awayTarget = plannedReturnTarget(status.away_target, status.away_mode_id);
+  const away = plannedReturnTargetPresentation(awayTarget, host._data, (key, values) => host._t(key, values));
+  const awayMode = away.label;
+  const destinationTarget = plannedReturnTarget(status.destination_target, status.destination_mode_id);
+  const destination = plannedReturnTargetPresentation(destinationTarget, host._data, (key, values) => host._t(key, values));
+  const destinationMode = destination.label;
   return html`<div class="overview-return-timeline" role="group" aria-label=${host._t("plannedReturnTimeline")}>
     <div class="overview-return-endpoints"><span class="overview-return-timeline-help"><ha-icon icon="mdi:home-export-outline" aria-hidden="true"></ha-icon><time datetime=${status.departure_at!} aria-label=${`${host._t("plannedReturnDeparted")}: ${departureText}`}>${labels.departure}</time>
       ${renderInlineHelp("overview-return-departure", host._t("plannedReturnDeparted"), plannedReturnDepartureHelp(status, (key, values) => host._t(key, values), true), { appearance: "overlay" })}</span>
@@ -106,12 +110,12 @@ function renderOverviewReturnTimeline(host: VelairViewHost, status: PlannedRetur
       ${renderInlineHelp("overview-return-arrival", host._t("plannedReturnArrival"), host._t("plannedReturnArrivalMeaningHelp"), { appearance: "overlay" })}</span></div>
     <velair-overview-preparation-timeline .points=${points} .names=${names} .progress=${timeline.progress} .estimateLabel=${estimateLabel}
       .startTimeLabel=${(start: number) => plannedReturnTimelineLabels(timeline.departure, start, host.hass?.config?.time_zone ?? "UTC", languageFromHass(host.hass), hour12).arrival}
-      .episodeKey=${`${status.departure_at}|${status.return_at}|${status.destination_mode_id}`}
+      .episodeKey=${`${status.departure_at}|${status.return_at}|${plannedReturnTargetKey(destinationTarget)}`}
       .nowLabel=${`${host._t("plannedReturnTimelineNow")}: ${plannedReturnTimelineLabels(timeline.departure, host._currentTimelineNow?.().getTime() ?? Date.now(), host.hass?.config?.time_zone ?? "UTC", languageFromHass(host.hass), hour12).arrival}`}
       .moreLabel=${(count: number) => host._t("plannedReturnOverviewMoreClimates", { count })} .collapseLabel=${host._t("plannedReturnOverviewCollapseClimates")} .timelineLabel=${host._t("plannedReturnTimeline")}>
-    <div class="overview-return-modes"><span class="overview-return-timeline-help" role="group" aria-label=${host._t("plannedReturnAway")}><ha-icon icon="mdi:format-list-bulleted" aria-hidden="true"></ha-icon>${awayMode}
-      ${renderInlineHelp("overview-return-away-mode", host._t("plannedReturnAway"), host._t("plannedReturnOverviewAwayModeHelp", { mode: awayMode }), { appearance: "overlay" })}</span><span class="overview-return-timeline-help" role="group" aria-label=${host._t("plannedReturnDestination")}>${destinationMode}<ha-icon icon="mdi:format-list-bulleted" aria-hidden="true"></ha-icon>
-      ${renderInlineHelp("overview-return-destination-mode", host._t("plannedReturnDestination"), host._t("plannedReturnOverviewDestinationModeHelp", { mode: destinationMode }), { appearance: "overlay" })}</span></div>
+    <div class="overview-return-modes"><span class="overview-return-timeline-help" role="group" aria-label=${host._t("plannedReturnAway")}><ha-icon icon=${away.icon} aria-hidden="true"></ha-icon>${awayMode}
+      ${renderInlineHelp("overview-return-away-mode", host._t("plannedReturnAway"), host._t("plannedReturnOverviewAwaySetupHelp", { setup: awayMode }), { appearance: "overlay" })}</span><span class="overview-return-timeline-help" role="group" aria-label=${host._t("plannedReturnDestination")}>${destinationMode}<ha-icon icon=${destination.icon} aria-hidden="true"></ha-icon>
+      ${renderInlineHelp("overview-return-destination-mode", host._t("plannedReturnDestination"), host._t("plannedReturnOverviewDestinationSetupHelp", { setup: destinationMode }), { appearance: "overlay" })}</span></div>
     </velair-overview-preparation-timeline>
   </div>`;
 }
@@ -166,8 +170,8 @@ export function renderPlannedReturnDiagnostics(host: VelairViewHost) {
     [host._t("plannedReturnWeeklyRoutine"), host._t((host._data?.diagnostics?.planned_return?.weekly_enabled ?? config?.enabled) ? "plannedReturnRoutineEnabled" : "plannedReturnRoutineDisabled")],
     [host._t("plannedReturnOneOffAvailable"), host._t(status.can_start ? "diagnosticsOn" : "diagnosticsOff")],
     [host._t("plannedReturn"), plannedReturnOrigin(host, status.origin)],
-    [host._t("plannedReturnAway"), plannedReturnModeName(host, status.away_mode_id ?? config?.away_mode_id)],
-    [host._t("plannedReturnDestination"), plannedReturnModeName(host, status.destination_mode_id ?? config?.destination_mode_id)],
+    [host._t("plannedReturnAway"), plannedReturnSetupName(host, status.away_target ?? config?.away_target, status.away_mode_id ?? config?.away_mode_id)],
+    [host._t("plannedReturnDestination"), plannedReturnSetupName(host, status.destination_target ?? config?.destination_target, status.destination_mode_id ?? config?.destination_mode_id)],
     [host._t("plannedReturnDeparted"), status.departure_at && host._formatDateTime(status.departure_at)],
     [host._t("plannedReturnArrival"), status.return_at && host._formatDateTime(status.return_at)],
     [host._t("plannedReturnCheckingEmpty"), status.absence_confirm_at && host._formatDateTime(status.absence_confirm_at)],

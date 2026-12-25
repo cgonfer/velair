@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](temperature-units.md) · [Español](temperat
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.1 |
-| Última sincronización | 2026-10-11 |
+| Versión de referencia | 1.9.3-beta.15 |
+| Última sincronización | 2026-12-21 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -29,7 +29,19 @@ En la primera configuración, Velair crea horarios, plantillas integradas, umbra
 
 Los objetivos de climatización se validan con el mínimo, máximo y paso efectivo de temperatura de cada equipo gestionado. Velair utiliza directamente `target_temp_step` cuando Home Assistant lo proporciona. En caso contrario, Ajustes muestra el valor alternativo efectivo: el último paso válido comunicado por esa entidad, el valor manual guardado para la zona o `1` si no existe ninguno. Puede configurarse con el incremento real del dispositivo. Guardarlo mientras falta el atributo elimina la observación recordada sin cambiar las reglas de los horarios. Un valor válido comunicado posteriormente tiene prioridad y vuelve a recordarse, de modo que una entidad inconsistente no invalida los horarios con decimales existentes por el mero hecho de omitir el atributo.
 
-La serie de objetivos válidos comienza en la temperatura mínima publicada por el equipo, no en cero. Esto conserva sus consignas reales tanto en Celsius como en Fahrenheit, incluidos los equipos cuyo mínimo no es un múltiplo exacto de su paso.
+<a id="temperature-step-alignment"></a>
+## Alineación del paso de temperatura
+
+Abre **Ajustes → Equipos y grupos** y busca el termostato o grupo de habitación. **Alineación del paso de temperatura** aparece cuando las dos opciones dan consignas distintas. Compara los ejemplos con los valores que admite tu termostato.
+
+| Alineación | Ejemplo con un mínimo de 44,6 °F y un paso de 0,5 °F |
+| --- | --- |
+| **Mínimo del dispositivo** (por defecto) | 67,6 → 68,1 → 68,6 °F |
+| **Cero** | 67,5 → 68 → 68,5 °F |
+
+Mantén **Mínimo del dispositivo** si las consignas ya son correctas. Elige **Cero** si, en este ejemplo, el termostato admite grados enteros y medios grados pero Velair cambia 68 °F a 68,1 °F. El tamaño del paso se mantiene y ambas opciones respetan los límites del equipo. Con **Cero**, la primera consigna disponible en este caso es 45 °F.
+
+Finaliza cualquier Refuerzo o ajuste manual activo antes de cambiar la opción. Al confirmar, Velair ajusta las consignas del horario y de los perfiles de la zona a los valores admitidos más cercanos. Las plantillas y los presets compartidos se adaptan en cada uso sin modificar los originales. En un grupo de habitación, todos los equipos que reciben órdenes usan la misma alineación. Al volver a la opción anterior, se aplica esa alineación a las consignas actuales. Exporta primero la configuración si necesitas recuperar los valores originales exactos.
 
 <a id="existing-stored-data"></a>
 

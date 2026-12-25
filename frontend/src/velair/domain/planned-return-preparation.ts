@@ -1,5 +1,5 @@
 import type { PlannedReturnPreparationZone, PlannedReturnStatus } from "../types";
-import { plannedReturnEpisodeActive } from "./planned-return";
+import { plannedReturnEpisodeActive, plannedReturnTarget, plannedReturnTargetKey } from "./planned-return";
 
 export type PreparationState = "waiting" | "preparing" | "reached" | "suspended" | "arrivalOnly" | "unavailable";
 export type ArrivalPreparationZone = {
@@ -30,7 +30,9 @@ export function currentArrivalPreparation(status?: PlannedReturnStatus | null, n
   const preview = status.preparation;
   if (arrival === undefined || arrival <= now || preview?.context !== "arrival"
     || timestamp(preview.return_at) !== arrival
-    || (status.destination_mode_id != null && preview.mode_id !== status.destination_mode_id)) return undefined;
+    || (plannedReturnTarget(status.destination_target, status.destination_mode_id) !== undefined
+      && plannedReturnTargetKey(plannedReturnTarget(preview.target, preview.mode_id))
+        !== plannedReturnTargetKey(plannedReturnTarget(status.destination_target, status.destination_mode_id)))) return undefined;
   const counts: ArrivalPreparationSummary["counts"] = { waiting: 0, preparing: 0, reached: 0, suspended: 0, arrivalOnly: 0, unavailable: 0 };
   const zones = preview.zones.map((source): ArrivalPreparationZone => {
     const state: PreparationState = source.state === "suspended" ? "suspended"

@@ -5,9 +5,14 @@ import {
   applySelectedTemplate,
   applyTemplateToTargets,
   asTemplateActionsHost,
+  createTemplate,
+  resetTemplateDraft,
+  saveSelectedTemplateFromLibrary,
   saveTemplate,
   selectScheduleTemplate,
+  selectTemplate,
   toggleTemplateApplyTargetForHost,
+  updateTemplateDirty,
   updateTemplateNameDraft,
 } from "../../src/velair/controllers/template-actions";
 import { unsupportedModeError } from "../../src/velair/controllers/schedule-actions";
@@ -18,6 +23,8 @@ const template: ScheduleTemplate = {
   key: "comfort",
   name: "Comfort",
 };
+
+const otherTemplate: ScheduleTemplate = { key: "weekend", name: "Weekend", blocks: [] };
 
 function host() {
   const api = {
@@ -79,6 +86,113 @@ afterEach(() => {
 });
 
 describe("template actions controller", () => {
+  it("keeps the selection and unsaved draft when changing templates is canceled", () => {
+    const { api, state } = host();
+    state._scheduleTemplates = () => [template, otherTemplate];
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal("window", { confirm });
+    updateTemplateNameDraft(state, template.key, "Edited comfort");
+    const draftBlocks = state._templateDraftBlocks;
+
+    selectTemplate(state, otherTemplate.key);
+
+    expect(confirm).toHaveBeenCalledExactlyOnceWith("discardUnsavedChanges");
+    expect(state._selectedTemplateKey).toBe(template.key);
+    expect(state._templateNameDraft).toBe("Edited comfort");
+    expect(state._templateDraftBlocks).toBe(draftBlocks);
+    expect(state._templateDirty).toBe(true);
+    expect(state._resetTemplateDraft).not.toHaveBeenCalled();
+    expect(api.setScheduleTemplate).not.toHaveBeenCalled();
+  });
+
+  it("loads the other template after the user confirms discarding edits", () => {
+    const { api, state } = host();
+    state._scheduleTemplates = () => [template, otherTemplate];
+    const confirm = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("window", { confirm });
+    updateTemplateNameDraft(state, template.key, "Edited comfort");
+
+    selectTemplate(state, otherTemplate.key);
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(state._selectedTemplateKey).toBe(otherTemplate.key);
+    expect(state._resetTemplateDraft).toHaveBeenCalledExactlyOnceWith(otherTemplate);
+    expect(state._templateNameDraft).toBe(otherTemplate.name);
+    expect(api.setScheduleTemplate).not.toHaveBeenCalled();
+  });
+
+  it("prompts neither when reopening the same edited template nor when switching clean", () => {
+    const { state } = host();
+    state._scheduleTemplates = () => [template, otherTemplate];
+    const confirm = vi.fn();
+    vi.stubGlobal("window", { confirm });
+    updateTemplateNameDraft(state, template.key, "Edited comfort");
+
+    selectTemplate(state, template.key);
+
+    expect(state._templateNameDraft).toBe("Edited comfort");
+    expect(state._resetTemplateDraft).not.toHaveBeenCalled();
+
+    state._templateDirty = false;
+    selectTemplate(state, otherTemplate.key);
+
+    expect(state._selectedTemplateKey).toBe(otherTemplate.key);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("does not create a template when the user keeps the current draft", async () => {
+    const { api, state } = host();
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal("window", { confirm });
+    updateTemplateNameDraft(state, template.key, "Edited comfort");
+
+    await createTemplate(state);
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(state._templateNameDraft).toBe("Edited comfort");
+    expect(state._selectedTemplateKey).toBe(template.key);
+    expect(api.setScheduleTemplate).not.toHaveBeenCalled();
+  });
+
+  it("keeps a new template local until Save and retains its draft and key on failure", async () => {
+    const { state, api } = host();
+    const actions = asTemplateActionsHost(state);
+    state._resetTemplateDraft.mockImplementation(template => resetTemplateDraft(actions, template));
+    state._applyScheduleData.mockImplementation(data => { state._scheduleTemplates = () => data.templates; });
+    actions._data = { configuration_revision: 8 } as typeof actions._data;
+
+    expect(createTemplate(actions)).toBe(true);
+    const draft = actions._newTemplateDraft!;
+    expect(state._scheduleTemplates()).toEqual([template]);
+    expect(state._selectedTemplateKey).toBe("");
+    expect(state._templateDirty).toBe(true);
+    expect(api.setScheduleTemplate).not.toHaveBeenCalled();
+
+    updateTemplateNameDraft(actions, draft.key, "New daily plan");
+    const blocks = template.blocks.map(block => ({ ...block }));
+    actions._templateDraftBlocks = blocks;
+    const saved = { ...draft, name: "New daily plan", blocks };
+    api.setScheduleTemplate.mockRejectedValueOnce(new Error("Save failed"))
+      .mockResolvedValueOnce({ configuration_revision: 9, templates: [template, saved] });
+    await saveSelectedTemplateFromLibrary(actions, draft);
+    expect(actions._newTemplateDraft).toBe(draft);
+    expect(state._templateNameDraft).toBe(saved.name);
+    expect(state._templateDraftBlocks).toEqual(blocks);
+    expect(state._showSuccess).not.toHaveBeenCalled();
+    expect(actions._newTemplateSaveError).toContain("Save failed");
+
+    await saveSelectedTemplateFromLibrary(actions, draft);
+    expect(api.setScheduleTemplate.mock.calls).toEqual([
+      [draft.key, saved.name, blocks, { expected_revision: 8 }],
+      [draft.key, saved.name, blocks, { expected_revision: 8 }],
+    ]);
+    expect(actions._newTemplateDraft).toBeUndefined();
+    expect(actions._newTemplateSaveError).toBeUndefined();
+    expect(state._selectedTemplateKey).toBe(draft.key);
+    expect(state._templateDirty).toBe(false);
+    expect(state._showSuccess).toHaveBeenCalledExactlyOnceWith("templateSaved");
+  });
+
   it("commits valid shared template changes directly with the backend revision", async () => {
     const { api, state } = host();
     const blocks = [{ start: "09:00", slot_id: "existing", action: "turn_off" }];
@@ -160,6 +274,42 @@ describe("template actions controller", () => {
     expect(state._templateNameDraftKey).toBe("comfort");
     expect(state._templateNameDraft).toBe("New name");
     expect(state._templateDirty).toBe(true);
+  });
+
+  it("only clears the template draft after both its name and block values are restored", () => {
+    const { state, api } = host();
+    state._scheduleTemplates = () => [template, otherTemplate];
+    const confirm = vi.fn();
+    vi.stubGlobal("window", { confirm });
+
+    updateTemplateNameDraft(state, template.key, "Edited comfort");
+    state._templateDraftBlocks = [{ ...template.blocks[0], temperature: "25" }];
+    updateTemplateNameDraft(state, template.key, "Comfort");
+    expect(state._templateDirty).toBe(true);
+
+    state._templateDraftBlocks = [{ ...template.blocks[0], temperature: "22.0" }];
+    updateTemplateDirty(state);
+    expect(state._templateDirty).toBe(false);
+
+    selectTemplate(state, otherTemplate.key);
+    expect(state._selectedTemplateKey).toBe(otherTemplate.key);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(api.setScheduleTemplate).not.toHaveBeenCalled();
+  });
+
+  it("keeps saved block identities significant and ignores identities generated for a legacy block", () => {
+    const { state } = host();
+    const legacy = template.blocks[0];
+    const identified = { ...legacy, start: "18:00", slot_id: "existing" };
+    state._scheduleTemplates = () => [{ ...template, blocks: [legacy, identified] }];
+
+    state._templateDraftBlocks = [{ ...legacy, slot_id: "allocated-in-preview" }, { ...identified, slot_id: "replacement" }];
+    updateTemplateDirty(state);
+    expect(state._templateDirty).toBe(true);
+
+    state._templateDraftBlocks = [{ ...legacy, slot_id: "allocated-in-preview" }, identified];
+    updateTemplateDirty(state);
+    expect(state._templateDirty).toBe(false);
   });
 
   it("saves schedule drafts as templates with optional climate settings intact", async () => {

@@ -159,10 +159,25 @@ python scripts/quality/run.py --component custom_components/velair --output $qua
 python scripts/quality/run.py --component custom_components/velair --baseline-component <baseline-integration-directory> --output $qualityOutput --suite smoke
 ```
 
-Paired execution runs both integrations three times, alternating their order, with
-the same current harness and a fresh HA instance for every execution. Use separate
-output directories for separate invocations. CI also provides manual baseline/ref
-selection; no comparison is claimed if an earlier release cannot run the scenario.
+By default, paired execution runs both integrations three times on one runner.
+It alternates their order and uses the same current harness with a fresh HA
+instance for each execution. Use separate output directories for separate
+invocations. CI also provides manual baseline/ref selection.
+
+To reproduce one release performance job locally, run the following command
+with a previous integration extracted from its published ZIP. Set
+`QUALITY_TESTED_SHA` and `QUALITY_BASE_SHA` to the verified commit hashes of
+the candidate and the previous package. Extracted archives have no Git
+metadata and otherwise inherit the local checkout's revision.
+
+```powershell
+python scripts/quality/run.py --archive .release/artifacts/velair.zip --baseline-component <baseline-integration-directory> --output $qualityOutput --suite release --load-only --pair 1
+```
+
+The load driver still opens the panel in a real browser, makes edits and
+checks generated activity. It skips the separate functional and visual suite.
+The release workload requires all four scenarios at their standard durations.
+Incomplete runs and different measurement environments prevent comparison.
 
 PR checks target ten to fifteen additional minutes. Extensive comparisons and
 soak runs belong in manual, nightly or release checks. Before installing dependencies
@@ -300,23 +315,66 @@ conservatively, while unknown results remain unclassified in technical details.
 Repeated executions retain consistent identities, and missing or failed repeats
 cannot become a fully checked action.
 
-Release execution preserves the committed integration for HACS-path testing,
-builds and packages once, and tests the extracted component ZIP separately.
+Release execution tests the committed integration separately from `velair.zip`,
+the shared HACS and manual installation package. The packager verifies every
+file against the staged integration. The ZIP must contain `manifest.json` at
+its root with the release version, and `hacs.json` must select `velair.zip`.
 The Lovelace ZIP must contain the same JavaScript and source map as the tested
 component. Publication checks asset SHA-256 values and verifies uploaded assets.
 It creates a draft when no release exists, or attaches missing files to an
 existing mutable draft or public release. Drafts are published only after
 verification. A different asset cannot replace an already published file on a rerun.
 
+The Release workflow also runs the official HACS installer in the pinned Home
+Assistant image with networking disabled. GitHub responses are simulated so
+HACS can select and download the exact candidate before publication. The job
+checks a clean installation by tag, automatic selection as the latest stable
+release, an upgrade, and a 404 that must preserve the previous installation.
+Each case starts a separate Home Assistant process to load the expected version.
+Beta builds use their real prerelease flag for explicit selection and rehearse
+stable selection separately. The upgrade starts from the committed files of
+the previous published ancestor, preferring a beta in the same series for beta
+builds and otherwise using a stable release.
+
+The workflow requires a successful installation job and a matching package
+SHA-256 before publication. A missing baseline or unavailable client blocks
+the workflow too. Update the HACS download version and its verified SHA-256
+together in `.github/workflows/release.yml`. For historical tags that used
+source downloads, HACS tests the tagged repository archive and the package
+checks validate the separate manual ZIP.
+
+Packaging and source tests start in parallel on the same commit. Publication
+requires the unit and tooling checks, TypeScript, documentation validation,
+HACS and Hassfest validation, real HACS installation and the archive checks.
+The ZIP and committed integration must each pass the release browser suite
+and comparison against approved visual references. Each runs once before
+publication, without the load workload.
+
 Each release retains `quality-report.json` and `quality-report.md` as assets.
 The static Quality page is regenerated from those public assets, with stable and
 beta versions separated. Versions without reports show that absence; no historical
 test results are inferred. A failed Pages refresh can be retried independently.
 
+After **Publish exact validated assets** succeeds, the performance jobs use
+the same build artifacts. A test-only dispatch starts them after validation
+and skips publication. The committed integration runs the load workload once.
+The package comparison runs three independent pairs in parallel when runners
+are available. Each pair tests both versions sequentially on its own runner,
+with a 30-minute limit. Pairs 1 and 3 start with the previous package. Pair 2
+starts with the candidate. Read each comparison separately because timings
+from different runners cannot be pooled. If no compatible previous package
+is available, only the first job measures the candidate.
+
+Follow **Original validation run** from the quality page to the job summaries.
+Actions retains `quality-evidence-performance-package-1` through
+`quality-evidence-performance-package-3` and `quality-evidence-performance-hacs`
+for 30 days. These measurements cannot delay or replace published files.
+The permanent release reports and Pages cover the pre-publication checks.
+
 Release pages start with a compact overview and closed action rows containing
 names and results. A first failure or partial case is visible without expansion;
 opening an action reveals its scope, variants and screens. An action-results ring
-and operation timing bars are visible on arrival; diagnostic graphs remain behind
+and any recorded operation timings are visible on arrival. Diagnostic graphs remain behind
 a disclosure. These charts time
 switching Overview/Schedules and editing
 and confirming one saved temperature during household activity. Both require
@@ -324,14 +382,14 @@ valid activity counters and actual navigation/save evidence. Background device
 activity is a condition, not a user action; visual capture remains separate from
 approved comparison. Resource charts, service-response distributions and raw
 tables are available in keyboard-accessible disclosures. Release-package and
-HACS-installation executions stay separate. Charts give units and sample counts;
+source installation executions stay separate. Charts give units and sample counts;
 p95 is available only for eligible operation timings with 100 samples. JavaScript page memory is distinct from
 whole-HA CPU/memory. Paired comparisons require recorded comparable measurements;
 no time-series curve is inferred without timestamps. Charts work without JavaScript
 and share the website theme and navigation. Raw JSON and Markdown remain available
 from releases. No additional commit or nightly history is stored for the website.
 The top action count requires each action to pass in every recorded execution;
-it does not count the package and HACS copies as different product actions.
+it does not count the package and source copies as different product actions.
 Additional installation-path details are collapsed by default, but their summaries
 expose failed executions or checks needing attention. Conditions, visual-review
 detail and evidence limits are expandable; critical states are never hidden by
@@ -344,9 +402,12 @@ the evidence available for each version.
 ## Release publication and recovery
 
 A version-tag push starts the Release workflow. It validates both the generated
-packages and the committed HACS installation, and binds evidence to the exact
-archive hashes. You can push a tag alone, save a draft release, or publish a
-release directly in GitHub. When no release exists, the workflow creates a draft
+packages and the committed source installation, and binds evidence to the exact
+archive hashes. Comparisons support the older versioned integration ZIPs with
+an enclosing `velair/` folder. Recovery of those tags retains the original
+archive names and layout. Push a tag alone or save a draft release to keep
+the release private until the required checks pass and the ZIPs are attached. Publishing directly in GitHub
+bypasses this protection. When no release exists, the workflow creates a draft
 using `.github/release-notes/v<version>.md` and publishes it after verification.
 When a release already exists, it preserves the maintainer's title and notes,
 attaches missing validated files, and keeps identical existing files. A public

@@ -20,6 +20,7 @@ rename entities, so use the actual entity IDs from your own entity registry.
 | **Scheduler status** | Velair integration | Checking whether scheduling is idle, scheduled, paused, or overridden. |
 | **Diagnostics status** | Velair integration | Alerting on Velair runtime health. |
 | **Active target temperature** | Each managed climate | Showing the current Velair-owned target. |
+| **Zone schedule** | Each managed climate | Reading the current programmed block and the next change, even during a pause. |
 | **Environmental condition** | Each managed climate | Reading Comfort state, data quality, derived metrics, and outdoor context. |
 | **Ventilation opportunity** | Each managed climate | Automating or displaying cautious window-opening opportunities. |
 | **Air quality** | Each managed climate | Showing the CO2 assessment independently from thermal Comfort. |
@@ -128,8 +129,11 @@ triggers:
 ## Per-Climate Sensors
 
 For a managed climate such as `climate.living_room`, Home Assistant normally
-creates related entity IDs such as `sensor.velair_control_living_room`. Use
-your real registry IDs in dashboards and automations.
+creates new related entity IDs such as `sensor.velair_living_room_control`.
+Existing registered IDs are preserved. Administrators can optionally review
+them in **Settings → Maintenance → Review sensor entity IDs**, as explained in
+the [usage guide](usage.md#sensor-entity-ids). Use your real registry IDs in
+dashboards and automations.
 
 ### Zone Active Target Temperature
 
@@ -148,6 +152,58 @@ Main attributes:
 For native range targets, the sensor state is unavailable because there is no
 single correct scalar value. Read `target_temp_low` and `target_temp_high`
 instead.
+
+### Zone Schedule
+
+Use `sensor.velair_living_room_schedule` to follow the weekly program even
+when another controller operates the equipment. Each member of a room group
+shows the group's program. The sensor follows the effective Profile, zone
+exceptions, presets and linked templates. It keeps the original block times
+during zone and global pauses, Boost, Manual adjustment, Room Assist and early
+preparation. Reading it never sends a climate command.
+
+The state is the current action, one of `set_temperature`, `set_hvac_mode`,
+`set_climate_options`, `turn_off` or `no_schedule`. A disabled zone, an empty
+week or a Profile that pauses without changing the thermostat gives
+`no_schedule`. A Profile that pauses and turns the equipment off gives
+`turn_off` without a block time. An unresolved schedule is unavailable.
+
+| Live attributes | Meaning |
+| --- | --- |
+| `scheduled_weekday`, `scheduled_start` | Original weekday and local start time, including carry-over from a previous day. |
+| `scheduled_hvac_mode` | Explicit mode, including `off` for a shutdown. Absent when the block leaves the mode unspecified. |
+| `scheduled_temperature` | Single target in the climate's unit. |
+| `scheduled_target_temp_low`, `scheduled_target_temp_high` | Both boundaries for a range, in place of a single target. |
+| `scheduled_temperature_only` | Present and true when the block must write only the temperature. |
+| `scheduled_fan_mode`, `scheduled_swing_mode`, `scheduled_swing_horizontal_mode`, `scheduled_preset_mode`, `scheduled_humidity` | Options supplied by this block. |
+| `scheduled_next_change`, `scheduled_next_action` | Local ISO timestamp with UTC offset and action of the next change within a week. |
+| `scheduled_next_hvac_mode`, `scheduled_next_temperature`, `scheduled_next_target_temp_low`, `scheduled_next_target_temp_high`, `scheduled_next_temperature_only` | Applicable fields of that change. |
+
+Each block refreshes the current fields. The next change skips options-only
+blocks and repeated instructions. A different mode, target, range, action or
+temperature-only policy counts as a change. For example, after heating to
+21 °C at 07:00, a fan change at 10:00 and another 21 °C heating block at noon,
+the next change can be 19 °C at 18:00. At 10:00 the sensor shows the fan
+instruction without inventing a temperature. The next change still points to
+18:00. If no change is found, all `scheduled_next_*` attributes are absent.
+
+Read optional values with `state_attr`. This example formats an upcoming
+single target for a dashboard.
+
+```jinja
+{% set zone = 'sensor.velair_living_room_schedule' %}
+{% set at = state_attr(zone, 'scheduled_next_change') %}
+{% set target = state_attr(zone, 'scheduled_next_temperature') %}
+{% if at and target is not none %}
+  {{ target }}° at {{ as_local(as_datetime(at)).strftime('%H:%M') }}
+{% endif %}
+```
+
+Recorder keeps the action and, when present, the current HVAC mode and
+temperature or range. Other schedule attributes are available live only.
+Changes to live attributes can still create history rows. Automations that
+follow consecutive temperature blocks should watch the relevant attributes,
+since the action can stay `set_temperature` across a change.
 
 ### Zone Environmental Condition
 
@@ -226,7 +282,7 @@ Main attributes:
 Example:
 
 ```yaml
-{{ is_state('sensor.velair_ventilation_opportunity_living_room',
+{{ is_state('sensor.velair_living_room_ventilation_opportunity',
             'comfort_possible') }}
 ```
 
@@ -294,6 +350,7 @@ Main attributes:
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, or `temperature_migration_required`. |
 | `schedule_source` | `default`, `profile`, or `profile_pause`. |
 | `profile_id` / `profile_name` | Effective Profile owner for the zone, when one applies. |
+| `profile_override` | Present and true for an explicit Profile exception, including an explicit switch to Default. |
 | `mode_id` / `mode_name` | Selected Mode, when one applies. |
 | `manual_source` | `explicit`, `external_change`, or `other`, only while manual. |
 | `manual_started_at` | When the Manual adjustment started. |
@@ -303,8 +360,8 @@ Main attributes:
 Example:
 
 ```yaml
-{{ is_state('sensor.velair_control_living_room', 'automatic')
-   and state_attr('sensor.velair_control_living_room', 'runtime_state')
+{{ is_state('sensor.velair_living_room_control', 'automatic')
+   and state_attr('sensor.velair_living_room_control', 'runtime_state')
        == 'scheduled' }}
 ```
 
@@ -346,7 +403,7 @@ Example:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 ```
 

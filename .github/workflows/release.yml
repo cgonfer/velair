@@ -55,15 +55,11 @@ jobs:
           VALIDATION_RUN_ID: ${{ inputs.validation-run-id }}
         run: python .github/scripts/release-identity.py
 
-  package-release:
-    name: Package release
+  release-tests:
+    name: Test release sources
     needs: identity
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      prerelease: ${{ steps.version.outputs.prerelease }}
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -93,16 +89,11 @@ jobs:
       - name: Report documentation translation coverage
         run: node scripts/documentation-translations.mjs report >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Install standalone test dependencies
+        run: python -m pip install -r tests/requirements.txt
+
       - name: Run backend tests
         run: python -m unittest discover -s tests
-
-      - name: Preserve committed integration for HACS-path testing
-        uses: actions/upload-artifact@v7
-        with:
-          name: velair-committed-component
-          path: custom_components/velair
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Run frontend unit tests
         working-directory: frontend
@@ -117,6 +108,37 @@ jobs:
         working-directory: frontend
         run: npx tsc --noEmit
 
+  package-release:
+    name: Package release
+    needs: identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.identity.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Preserve committed integration for source installation testing
+        uses: actions/upload-artifact@v7
+        with:
+          name: velair-committed-component
+          path: custom_components/velair
+          if-no-files-found: error
+          retention-days: 30
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
       - name: Build release frontend bundle
         working-directory: frontend
         run: npm run build:release
@@ -203,7 +225,8 @@ jobs:
       suite: release
       label: package
       enforce: true
-      compare-release: true
+      visual: compare
+      skip-load: true
       tested-commit: ${{ needs.identity.outputs.commit }}
 
   quality-hacs:
@@ -215,11 +238,61 @@ jobs:
       suite: release
       label: hacs
       enforce: true
+      visual: compare
+      skip-load: true
       tested-commit: ${{ needs.identity.outputs.commit }}
+
+  hacs-install:
+    name: Test installation and upgrades with HACS
+    needs: [identity, package-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.install.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Keep the current harness during recovery. Stage product files by exact commit below.
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: velair-release-${{ needs.package-release.outputs.version }}
+          path: ${{ runner.temp }}/hacs-install/assets
+      - name: Prepare candidate and previous published installation
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_COMMIT: ${{ needs.identity.outputs.commit }}
+          RELEASE_VERSION: ${{ needs.package-release.outputs.version }}
+          RECOVERY: ${{ needs.identity.outputs.recovery }}
+        run: python3 .github/scripts/prepare_hacs_install.py
+      - name: Verify the official HACS client
+        working-directory: ${{ runner.temp }}/hacs-install
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            https://github.com/hacs/integration/releases/download/2.0.5/hacs.zip -o hacs.zip
+          echo '97be6b824a4f38e683728cc6dd72367f6b8bad0a43428b1b3b987a3087adf413  hacs.zip' | sha256sum --check
+      - name: Exercise HACS downloads and restart Home Assistant
+        id: install
+        shell: bash
+        env:
+          ARCHIVE: ${{ steps.prepare.outputs.archive }}
+        run: |
+          inputs="$RUNNER_TEMP/hacs-install"
+          image="$(jq -er .homeAssistant.image scripts/quality/environment.json)"
+          docker run --rm --network none --entrypoint python \
+            -v "$inputs:/inputs:ro" -v "$PWD/.github/scripts/hacs_install.py:/hacs_install.py:ro" \
+            "$image" -B /hacs_install.py /inputs
+          digest="$(sha256sum "$inputs/assets/$ARCHIVE")"
+          echo "sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
 
   evidence:
     name: Bind release evidence to exact archives
-    needs: [identity, package-release, quality-package, quality-hacs, validate-hacs, validate-hassfest]
+    outputs:
+      legacy_hacs: ${{ steps.archives.outputs.legacy_hacs }}
+    needs: [identity, release-tests, package-release, quality-package, quality-hacs, validate-hacs, validate-hassfest, hacs-install]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -243,8 +316,11 @@ jobs:
           name: velair-release-${{ needs.package-release.outputs.version }}
           path: ${{ runner.temp }}/release-assets
       - name: Aggregate successful package and HACS evidence
+        id: archives
         env:
+          HACS_TESTED_SHA256: ${{ needs.hacs-install.outputs.sha256 }}
           RELEASE_VERSION: ${{ needs.package-release.outputs.version }}
+          RECOVERY: ${{ needs.identity.outputs.recovery }}
         run: |
           python scripts/quality/report.py --inputs "$RUNNER_TEMP/quality-package" "$RUNNER_TEMP/quality-hacs" --output "$RUNNER_TEMP/release-evidence" --release-version "$RELEASE_VERSION"
           python - <<'PY'
@@ -255,15 +331,26 @@ jobs:
           assets = root / 'release-assets'
           evidence = root / 'release-evidence'
           result = report.validate(report.read_json(evidence / 'quality-report.json'))
-          component, = assets.glob('velair-custom-component-*.zip')
-          resource, = assets.glob('velair-lovelace-resource-*.zip')
+          # A recovered tag runs its own packager and keeps its original asset layout.
+          legacy = os.environ['RECOVERY'] == 'true' and json.loads(pathlib.Path('hacs.json').read_text()) == {'name': 'Velair'}
+          version = os.environ['RELEASE_VERSION']
+          component = assets / (f'velair-custom-component-{version}.zip' if legacy else 'velair.zip')
+          resource = assets / f'velair-lovelace-resource-{version}.zip'
           expected = next((a['sha256'] for a in result['artifacts'] if a['name'] == component.name), None)
           if expected != report.digest(component): raise SystemExit('Component archive changed after testing')
+          if expected != os.environ.get('HACS_TESTED_SHA256'): raise SystemExit('Missing or mismatched HACS installation evidence')
+          if legacy:
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  print('legacy_hacs=true', file=output)
           with zipfile.ZipFile(component) as integration, zipfile.ZipFile(resource) as card:
+              prefix = 'velair/' if legacy else ''
+              manifest = json.loads(integration.read(prefix + 'manifest.json'))
+              if manifest['domain'] != 'velair' or manifest['version'] != version: raise SystemExit('Wrong integration manifest')
               if sorted(card.namelist()) != ['velair-card.js', 'velair-card.js.map']: raise SystemExit('Unexpected Lovelace archive')
               for name in card.namelist():
-                  if card.read(name) != integration.read('velair/frontend/' + name): raise SystemExit('Lovelace archive differs from tested bundle')
+                  if card.read(name) != integration.read(prefix + 'frontend/' + name): raise SystemExit('Lovelace archive differs from tested bundle')
           result['artifacts'].append({'name': resource.name, 'sha256': report.digest(resource)})
+          result['limitations'].append('Load tests and historical comparisons run separately. See the performance jobs in the original Release workflow run.')
           report.write(result, evidence)
           PY
           cat "$RUNNER_TEMP/release-evidence/quality-report.md" >> "$GITHUB_STEP_SUMMARY"
@@ -278,8 +365,8 @@ jobs:
 
   publish:
     name: Publish exact validated assets
-    if: needs.identity.outputs.publish == 'true'
-    needs: [identity, package-release, evidence]
+    if: success() && needs.identity.outputs.publish == 'true' && needs.hacs-install.result == 'success'
+    needs: [identity, package-release, hacs-install, evidence]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -307,10 +394,45 @@ jobs:
           RELEASE_TAG: ${{ needs.identity.outputs.tag }}
           RELEASE_COMMIT: ${{ needs.identity.outputs.commit }}
           RELEASE_ID: ${{ needs.identity.outputs.release_id }}
+          LEGACY_HACS: ${{ needs.evidence.outputs.legacy_hacs }}
           RELEASE_ARTIFACTS: ${{ runner.temp }}/release-assets
           RELEASE_REPORT: ${{ runner.temp }}/release-evidence
           RELEASE_NOTES: .github/release-notes/v${{ needs.package-release.outputs.version }}.md
         run: node .github/scripts/publish-release.mjs
+      - name: Confirm download availability
+        run: echo "Both validated ZIPs are available on the release. Background measurements do not affect availability." >> "$GITHUB_STEP_SUMMARY"
+
+  # Reserve runners for the required checks first. Test-only dispatches skip publish.
+  performance-package:
+    name: Measure package and compare previous release (pair ${{ matrix.pair }})
+    needs: [identity, package-release, evidence, publish]
+    if: ${{ !cancelled() && needs.evidence.result == 'success' && (needs.publish.result == 'success' || needs.identity.outputs.publish == 'false') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [1, 2, 3]
+    uses: ./.github/workflows/quality-run.yml
+    with:
+      artifact: velair-release-${{ needs.package-release.outputs.version }}
+      archive: true
+      suite: release
+      label: performance-package-${{ matrix.pair }}
+      load-only: true
+      pair: ${{ matrix.pair }}
+      compare-release: true
+      tested-commit: ${{ needs.identity.outputs.commit }}
+
+  performance-hacs:
+    name: Measure committed integration
+    needs: [identity, package-release, evidence, publish]
+    if: ${{ !cancelled() && needs.evidence.result == 'success' && (needs.publish.result == 'success' || needs.identity.outputs.publish == 'false') }}
+    uses: ./.github/workflows/quality-run.yml
+    with:
+      artifact: velair-committed-component
+      suite: release
+      label: performance-hacs
+      load-only: true
+      tested-commit: ${{ needs.identity.outputs.commit }}
 
   refresh-quality-page:
     name: Refresh public release evidence

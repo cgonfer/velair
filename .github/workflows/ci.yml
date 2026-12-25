@@ -80,6 +80,9 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install standalone test dependencies
+        run: python -m pip install -r tests/requirements.txt
+
       - name: Run unit tests
         run: python -m unittest discover -s tests
 
@@ -103,6 +106,27 @@ jobs:
 
       - name: Run blueprints with real automation and timer engine
         run: python -m pytest -c tests/ha_blueprints/pytest.ini tests/ha_blueprints -q
+
+  notification-runtime-tests:
+    name: Notification runtime (Home Assistant 2026.11)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python for real integration tests
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: tests/ha_integration/requirements.txt
+
+      - name: Install isolated integration runtime dependencies
+        run: python -m pip install -r tests/ha_integration/requirements.txt
+
+      - name: Test real notification discovery, services and entity capabilities
+        run: python -m pytest -c tests/ha_integration/pytest.ini tests/ha_integration -q
 
   frontend-build:
     name: Frontend build
@@ -194,7 +218,7 @@ jobs:
   quality-gate:
     name: Quality gate
     if: always()
-    needs: [impact, backend-tests, blueprint-runtime-tests, frontend-build, quality]
+    needs: [impact, backend-tests, blueprint-runtime-tests, notification-runtime-tests, frontend-build, quality]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -209,7 +233,7 @@ jobs:
           import json, os
           from pathlib import Path
           jobs = json.loads(os.environ['JOBS'])
-          for name in ('impact', 'backend-tests', 'blueprint-runtime-tests', 'frontend-build'):
+          for name in ('impact', 'backend-tests', 'blueprint-runtime-tests', 'notification-runtime-tests', 'frontend-build'):
               if jobs[name]['result'] != 'success': raise SystemExit(f'Required check did not succeed: {name}')
           relevant = jobs['impact']['outputs']['runtime'] == 'true'
           mode = json.loads(Path('scripts/quality/environment.json').read_text())['rollout']['mode']

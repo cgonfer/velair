@@ -1,5 +1,6 @@
 import { draftBlocksFromScheduleBlocks } from "../domain/draft-blocks";
 import { controlUnitLabel } from "../domain/control-units";
+import { blockPresetColors, presetKeysByStart } from "../domain/preset-colors";
 import { renderDayScheduleConflict } from "./day-layout-controls";
 
 import { html, nothing } from "lit";
@@ -23,6 +24,9 @@ export function renderTemplateApplication(host: VelairViewHost, template: Schedu
   if (!host._templateApplyOpen) return nothing;
 
   const state = applicationState(host), preview = state.preview;
+  const presetMetadata = preview && blockPresetColors(host._data).size
+    && host._data?.configuration_revision === preview.configuration_revision
+    ? host._data?.resolved_block_metadata : undefined;
 
   const groups = dayGroups(state.layout).map(days => host._orderedWeekdays().filter(day => days.includes(day))).sort((a, b) => host._orderedWeekdays().indexOf(a[0]) - host._orderedWeekdays().indexOf(b[0]));
 
@@ -120,6 +124,7 @@ export function renderTemplateApplication(host: VelairViewHost, template: Schedu
 
           ${renderDayScheduleConflict(Object.assign(Object.create(host), { _applicationGroup: keyFor(group) }), {
 
+            data: host._data,
             days: host._orderedWeekdays().filter(day => group.weekdays.includes(day)),
 
             selectedDay: state.bases[keyFor(group)] ?? group.base_weekday,
@@ -135,9 +140,19 @@ export function renderTemplateApplication(host: VelairViewHost, template: Schedu
 
             blockCount: day => group.alternatives.find(alternative => alternative.weekdays.includes(day))?.blocks.length ?? 0,
 
-            blocks: day => (group.alternatives.find(alternative => alternative.weekdays.includes(day))?.blocks ?? []).map(block => ({ start: block.start, time: host._formatScheduleTime(block.start), block,
-
-              description: presetConfigurationSummary(block, host), presetLabel: block.preset_key ? host._data?.block_presets?.find(preset => preset.key === block.preset_key)?.name ?? block.preset_key : undefined })),
+            blocks: day => {
+              const alternative = group.alternatives.find(item => item.weekdays.includes(day));
+              if (!alternative) return [];
+              const week = state.source === "default"
+                ? presetMetadata?.default[group.entity_id] : presetMetadata?.profiles[state.profileKey ?? ""]?.[group.entity_id];
+              const presetsByTime = presetKeysByStart(week?.[alternative.weekday]);
+              return alternative.blocks.map(block => {
+                const presetKey = block.preset_key ?? presetsByTime?.get(block.start);
+                const presetLabel = presetKey ? host._data?.block_presets?.find(preset => preset.key === presetKey)?.name ?? presetKey : undefined;
+                return { start: block.start, time: host._formatScheduleTime(block.start), block, presetKey, presetLabel,
+                  description: presetConfigurationSummary(block, host) };
+              });
+            },
 
             onChoose: day => { void chooseApplicationBase(host, keyFor(group), day); },
 

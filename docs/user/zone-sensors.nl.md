@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](zone-sensors.md) · [Español](zone-sensors.es.m
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.1 |
-| Laatst gesynchroniseerd | 2026-10-11 |
+| Referentieversie | 1.9.3-beta.20 |
+| Laatst gesynchroniseerd | 2026-12-25 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -28,6 +28,23 @@ Ze beschrijven verschillende lagen. Een zone kan automatisch worden bestuurd ter
 De afzonderlijke sensor **Omgevingsconditie** biedt ingeschakelde `derived_metrics` en de geordende runtime-inzichten `insights` wanneer Comfort actief is. Inzichten bevatten `code`, `kind`, `tone` en onderbouwende `metrics`; ze dienen alleen ter informatie en voeren nooit klimaatopdrachten uit. Zie [Omgevingscomfort](comfort.nl.md#comfort-insights).
 
 Met optionele buitenvergelijking bevat dezelfde sensor ook `outdoor`: bronmetingen, afzonderlijke absolute luchtvochtigheid binnen en buiten, onafhankelijke kwaliteit en de betekenisvolle ventilatiekans of afweging. Velair maakt geen proxy-entiteiten voor afzonderlijke metingen. Wel wordt één aparte enum-sensor **Ventilatiemogelijkheid** gemaakt voor de door de backend bepaalde automatiseringssamenvatting hieronder.
+
+<a id="comfort-history"></a>
+## Comfortgeschiedenis
+
+Als deze entiteiten zijn opgenomen in Home Assistant Recorder, blijven hun hoofdstatussen geregistreerd. Om databasegroei te beperken registreert Velair naast die statussen alleen de volgende aangepaste Comfort-attributen:
+
+| Sensor | Aangepaste attributen behouden in nieuwe Recorder-geschiedenis |
+| --- | --- |
+| Omgevingsconditie | `data_quality`, `data_issues` |
+| Ventilatiekans | `reason`, `blocked_by` |
+| Luchtkwaliteit | `availability` |
+
+Andere Comfort-attributen, waaronder `comfort_zone`, `derived_metrics`, `outdoor`, bronverwijzingen en inzichten, blijven live beschikbaar met hun oorspronkelijke namen en structuur. Sjablonen en automatiseringen kunnen nog op wijzigingen reageren, maar kunnen deze details niet uit nieuwe historische registraties ophalen. Standaard entiteitsmetadata van Home Assistant blijven ongewijzigd.
+
+Dit beleid geldt voor Eenvoudige, Begeleide en eigen temperatuurafhankelijke Comfort-modellen, inclusief optionele meetwaarden en buitenvergelijking. De registratie van oorspronkelijke temperatuur-, vochtigheids- of CO2-bronentiteiten verandert niet en blijft je eigen Recorder-configuratie volgen.
+
+Bestaande geschiedenis wordt niet herschreven of verwijderd. De wijziging vermindert toekomstige opslaggroei; oude registraties blijven onder de ingestelde bewaartermijn en het onderhoud van Home Assistant vallen. Een upgrade verkleint het databasebestand dus niet meteen.
 
 <a id="environmental-condition"></a>
 ## Omgevingsconditie
@@ -163,12 +180,12 @@ Attributen bevatten `evaluation_scope`, `potential_effects`, `blocked_by`, `reas
 Voor een apparaat zoals `climate.living_room` gebruikt een nieuw registeritem normaal ID's zoals:
 
 ```text
-sensor.velair_ventilation_opportunity_living_room
-sensor.velair_control_living_room
-sensor.velair_delivery_diagnostics_living_room
+sensor.velair_living_room_ventilation_opportunity
+sensor.velair_living_room_control
+sensor.velair_living_room_delivery_diagnostics
 ```
 
-Dit zijn voorgestelde ID's, geen blijvende API. Home Assistant kan achtervoegsels toevoegen bij botsingen en gebruikers kunnen entiteiten hernoemen. Kies de werkelijke ID's uit jouw register. De weergavenaam gebruikt de vriendelijke apparaatnaam, de voorgestelde ID de object-ID van het klimaatapparaat. De Velair-serviceapparaatnaam en het gebied maken daar geen deel van uit.
+Dit zijn voorgestelde entiteits-ID’s, geen blijvende API. Home Assistant kan een achtervoegsel toevoegen om een botsing te voorkomen en gebruikers kunnen een entiteit hernoemen. Kies entiteiten op basis van de werkelijke ID’s in jouw Home Assistant-register. De weergavenaam gebruikt de vriendelijke naam van het beheerde klimaatapparaat, terwijl de basis van de oorspronkelijke ID de object-ID van het klimaatapparaat en de sensorfunctie gebruikt. Home Assistant past zijn ingestelde naamgevingsregels voor apparaten en ruimtes op die basis toe. Bestaande geregistreerde ID’s blijven behouden, inclusief aangepaste ID’s. Beheerders kunnen ze desgewenst controleren via **Instellingen → Onderhoud → Entiteits-ID’s van sensoren controleren**; lees de [gebruikershandleiding](usage.nl.md#sensor-entity-ids) voordat je ID’s hernoemt die door automatiseringen of andere onderdelen worden gebruikt.
 
 <a id="zone-control"></a>
 ## Zonebesturing
@@ -191,13 +208,33 @@ De sensor blijft beschikbaar bij een vereiste eenheidsmigratie, omdat besturings
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required` of defensieve terugval `unknown`. |
 | `schedule_source` | `default` voor Standaard, `profile` voor een effectief profielschema of `profile_pause` wanneer het profiel de zone pauzeert. |
 | `profile_id` / `profile_name` | Vaste ID en naam van het besturende profiel, indien van toepassing. |
+| `profile_override` | Waar bij een expliciete uitzondering voor een zone of groep, ook voor Standaard. Ontbreekt als de zone de basis overneemt. |
 | `mode_id` / `mode_name` | Vaste ID en naam van de gekozen eigen modus, indien van toepassing. |
+| `preset_key` / `preset_name` | Vaste sleutel en weergavenaam van de Velair-klimaatpreset die het huidige, lokaal geplande doel bepaalt, indien van toepassing. Deze attributen staan los van de ingebouwde `preset_mode` van de thermostaat. |
 | `manual_source` | Alleen bij `manual`: `explicit` voor rechtstreeks kiezen, `external_change` voor voorrang aan een gedetecteerde apparaatwijziging of defensieve terugval `other`. |
 | `manual_started_at` | Begin van de huidige handmatige aanpassing. |
 | `manual_until` | Gepland einde indien het beleid dat heeft; kan ontbreken bij onbeperkte aanpassing. |
 | `manual_policy` | Alleen bij `manual`: `until_next_block`, `for_duration`, `until_resumed` of defensieve terugval `unknown`. |
 
 Niet-toepasselijke optionele attributen ontbreken. Een `automatic`-entiteit heeft bijvoorbeeld geen `manual_source` of `manual_until`.
+
+`profile_override` kan worden vastgelegd en verschijnt bij elk lid van een groep met een uitzondering, ook bij keuze van hetzelfde profiel als de basis. Een expliciete keuze voor Standaard geeft de markering zonder `profile_id`. Controleer dit met `{{ state_attr('sensor.velair_living_room_control', 'profile_override') == true }}`. De moduskeuzelijst toont de ID’s van de basisprofielen en effectieve profielen en alle uitzonderingen live.
+
+Presetattributen zijn optioneel per kamer en blok. Bij rechtstreekse blokinstellingen ontbreken ze, ook als de temperatuur overeenkomt met die van een opgeslagen preset. Tijdens adaptieve voorconditionering verwijzen ze naar het toekomstige blok waarop Velair voorbereidt. Dat geldt ook als het doel vroeg is bereikt en de voorbereidingscontext actief blijft. Aanpassingen door Room Assist veranderen de preset niet. Een preset met de actie `Off` behoudt ook zijn identiteit.
+
+Tijdens de voorbereiding van Geplande terugkeer komt de preset uit het Standaard- of Profielschema op de bestemming, ook als een Modus die bestemming bepaalt. Het huidige schema voor Afwezig heeft hier geen invloed op. Bij rechtstreekse instellingen in het bestemmingsblok ontbreken de presetattributen.
+
+De attributen ontbreken bij een tijdelijke of handmatige aanpassing, tijdens een pauze, bij gestopte of uitgeschakelde planning, bij externe uitvoering of als de configuratie niet kan worden bepaald. Als de normale planning wordt hervat, bepaalt Velair de preset van het huidige blok opnieuw. De attributen beschrijven het huidige doel of de actie van Velair. Ze bevestigen niet dat het apparaat het doel heeft geaccepteerd of fysiek heeft bereikt.
+
+Gebruik `preset_key` in automatiseringsvoorwaarden. Als je een preset hernoemt, verandert `preset_name` en blijft de sleutel gelijk. Vervang beide voorbeeldwaarden door de entiteits-ID en presetsleutel uit je eigen installatie:
+
+```jinja
+{{ state_attr('sensor.velair_living_room_control', 'preset_key') == 'comfort' }}
+```
+
+Beide attributen zijn korte tekenreeksen die in de Recorder-geschiedenis blijven staan als de sensor wordt geregistreerd. Ze bevatten geen presetconfiguratie, temperatuurmetingen of periodiek veranderende tijdstempels. Bij een nieuwe evaluatie van dezelfde besturingscontext blijven de waarden gelijk. Velair slaat de actieve preset niet afzonderlijk op.
+
+Overzicht gebruikt dezelfde presetidentiteit voor het pictogram bij het huidige doel. Volgende gebeurtenissen en de voorbereiding van Geplande terugkeer tonen de preset van hun eigen toekomstige blok of bestemmingsblok. Deze weergave voegt geen sensor, peiling, opgeslagen presetstatus of extra Comfort-sensorattributen toe.
 
 Besturingsstatus en runtime-status zijn bewust gescheiden:
 
@@ -220,7 +257,7 @@ De sensor werkt gebeurtenisgestuurd zonder polling. De status beschrijft de laat
 | --- | --- |
 | `idle` | Sinds opstarten of wissen van runtimebewijs is geen uitkomst geregistreerd. |
 | `success` | Home Assistant accepteerde de volledige reeks klimaatservices. `retry_count` geeft eerste of herhaalpoging aan. |
-| `failed` | Home Assistant weigerde een serviceaanroep. Plannerwerk gaat normaal naar begrensd herstel; een eenmalige actie zonder herstel kan mislukt blijven. |
+| `failed` | Home Assistant heeft een serviceaanroep voor een klimaatapparaat geweigerd. Bij eenmalige handmatige acties en in zones waar automatisch opnieuw verzenden uitstaat, kan de status op `failed` blijven staan zonder nieuwe poging. |
 | `retrying` | Velair begon een begrensde herhaalpoging na een herstelbare fout. Kan kort zichtbaar zijn. |
 | `exhausted` | De eerste plannerpoging en beide uitgestelde herhaalpogingen mislukten. |
 | `invalid_intent` | Tijdens herstel kon de actuele opdracht niet meer naar een geldige overdracht worden omgezet. Normale service- en configuratiefouten worden vóór deze status geweigerd. |
@@ -229,7 +266,7 @@ De sensor werkt gebeurtenisgestuurd zonder polling. De status beschrijft de laat
 
 De diagnose-entiteit zelf blijft beschikbaar, zodat `unavailable` als status zichtbaar is. Ze blijft ook beschikbaar bij verplichte eenheidsmigratie; vastgelegde temperatuurgegevens houden de eenheid van het geaccepteerde doel.
 
-Velair probeert maximaal twee keer uitgesteld opnieuw, na ongeveer 2 en 10 seconden. Dit zijn hersteltijden, geen aanbevolen automatiseringsafspraak; reageer op statussen in plaats van exacte vertragingen.
+Standaard probeert Velair het maximaal twee keer opnieuw, eerst na ongeveer 2 seconden en dan ongeveer 10 seconden later. Staat [Automatisch opnieuw verzenden](resilient-climate-delivery.nl.md#automatic-delivery-retries) uit, dan doet Velair per nieuwe opdracht één poging en blijft het aantal herhaalpogingen nul. Deze wachttijden beschrijven het herstelproces. Laat automatiseringen op de status reageren en vertrouw niet op exacte wachttijden.
 
 <a id="delivery-diagnostic-attributes"></a>
 ### Overdrachtsdiagnose-attributen
@@ -265,7 +302,7 @@ Deze automatisering meldt pas als de begrensde herhaalpogingen op zijn. Vervang 
 alias: Velair living room delivery exhausted
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 actions:
   - action: persistent_notification.create
@@ -281,8 +318,8 @@ Deze sjabloonvoorwaarde controleert of Velair nu automatisch bestuurt en een act
 ```yaml
 condition: template
 value_template: >-
-  {{ is_state('sensor.velair_control_living_room', 'automatic')
-     and state_attr('sensor.velair_control_living_room', 'runtime_state')
+  {{ is_state('sensor.velair_living_room_control', 'automatic')
+     and state_attr('sensor.velair_living_room_control', 'runtime_state')
          == 'scheduled' }}
 ```
 

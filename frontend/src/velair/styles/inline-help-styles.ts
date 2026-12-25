@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const inlineHelpStyles = css`
 .inline-help-wrapper {
@@ -56,7 +57,7 @@ export const inlineHelpStyles = css`
   border-radius: 0;
   box-sizing: border-box;
   color: CanvasText;
-  font: 400 12px/1.2 system-ui, sans-serif;
+  font: ${fontWeight.regular} ${fontSize.secondary}/1.2 system-ui, sans-serif;
   max-height: calc(100dvh - 24px);
   max-width: min(260px, calc(100dvw - 24px));
   opacity: 0;

@@ -1,3 +1,4 @@
+import { fontSize, fontWeight } from "./typography";
 import { css } from "lit";
 
 export const climateCardStyles = css`
@@ -55,7 +56,7 @@ export const climateCardStyles = css`
   .climate-card-header-main { align-items: center; display: flex; gap: 10px; min-width: 0; }
   .climate-card-operation-icon { --mdc-icon-size: 24px; background: linear-gradient(145deg, color-mix(in srgb, var(--climate-action-color) 20%, var(--card-background-color)), color-mix(in srgb, var(--climate-action-color) 7%, var(--card-background-color))); border: 1px solid color-mix(in srgb, var(--climate-action-color) 34%, var(--divider-color)); border-radius: 12px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--primary-text-color) 8%, transparent), 0 5px 14px color-mix(in srgb, var(--climate-action-color) 11%, transparent); color: var(--climate-action-color); flex: 0 0 auto; padding: 7px; }
   .climate-card-header-content { display: grid; flex: 1 1 auto; min-width: 0; }
-  .climate-card-group { align-items: center; color: var(--secondary-text-color); display: flex; font-size: 12px; gap: 4px; min-width: 0; }
+  .climate-card-group { align-items: center; color: var(--secondary-text-color); display: flex; font-size: ${fontSize.secondary}; gap: 4px; min-width: 0; }
   /* Align the third line with the original text, outside the icon's flex row. */
   .climate-card-header.has-operation-icon > .climate-card-group { margin-inline-start: 50px; }
   .climate-card-group > ha-icon { --mdc-icon-size: 14px; flex: 0 0 auto; }
@@ -67,17 +68,17 @@ export const climateCardStyles = css`
   .climate-card-brand:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); outline: none; }
   .climate-card-brand img { display: block; flex: 0 0 auto; height: 20px; object-fit: contain; width: 20px; }
   .climate-card-brand-copy { align-content: center; display: grid; flex: 0 0 auto; grid-template-rows: repeat(2, auto); line-height: 1.05; text-align: left; white-space: nowrap; }
-  .climate-card-brand-copy strong { color: var(--primary-text-color); display: block; font-size: 10px; font-weight: 600; }
-  .climate-card-brand-copy small { color: var(--secondary-text-color); display: block; font-size: 8px; font-weight: 400; }
+  .climate-card-brand-copy strong { color: var(--primary-text-color); display: block; font-size: ${fontSize.secondary}; font-weight: ${fontWeight.semibold}; }
+  .climate-card-brand-copy small { color: var(--secondary-text-color); display: block; font-size: ${fontSize.compact}; font-weight: ${fontWeight.regular}; }
   .climate-card-title { align-items: center; display: flex; gap: 6px; min-width: 0; }
-  .climate-card-title h2 { font-size: 18px; line-height: 1.2; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .climate-card-title h2 { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.dialog}; line-height: 1.2; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .climate-card-title ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; }
   .climate-card-title ha-icon.available { color: var(--success-color, #65a56f); }
   .climate-card-title ha-icon.unavailable { color: var(--error-color, #db5a5a); }
   .climate-card-operation { align-items: baseline; display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 2px; min-width: 0; }
   .climate-card-operation strong, .climate-card-operation small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .climate-card-operation strong { font-size: 13px; }
-  .climate-card-operation small { color: var(--secondary-text-color); font-size: 11px; }
+  .climate-card-operation strong { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.action}; }
+  .climate-card-operation small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
   .climate-card-thermostat-controls { background: transparent; border: 0; border-radius: 11px; display: grid; min-width: 0; overflow: visible; }
   .climate-card-control-toolbar { --climate-card-toolbar-island-height: 46px; align-items: end; background: transparent; column-gap: 12px; display: grid; grid-template-columns: max-content minmax(0, 1fr); min-width: 0; }
   .climate-card-thermostat-controls:not(.has-actions) .climate-card-control-toolbar { grid-template-columns: max-content; }
@@ -85,18 +86,18 @@ export const climateCardStyles = css`
   .climate-card-manual-control { align-items: center; align-self: stretch; background: linear-gradient(145deg, color-mix(in srgb, var(--secondary-background-color) 88%, var(--climate-action-color) 12%), var(--secondary-background-color)); border: 1px solid var(--climate-card-border); border-bottom: 0; border-radius: 11px 11px 0 0; box-sizing: border-box; display: grid; gap: 5px; grid-column: 1; grid-template-columns: auto; justify-items: start; justify-self: start; min-height: var(--climate-card-toolbar-island-height); min-width: 0; padding: 7px; }
   .climate-card-thermostat-controls:not(.has-pane) .climate-card-manual-control { border-bottom: 1px solid var(--climate-card-border); border-radius: 11px; }
   .climate-card-manual-segmented { background: var(--secondary-background-color); border: 1px solid color-mix(in srgb, var(--primary-text-color) 24%, var(--divider-color)); border-radius: 8px; display: grid; flex: 0 0 auto; grid-column: 1; grid-row: 1; grid-template-columns: repeat(2, max-content); isolation: isolate; justify-self: start; max-width: 100%; min-width: 0; overflow: hidden; position: relative; z-index: 3; }
-  .climate-card-manual-segmented button { align-items: center; background: transparent; border: 0; border-radius: 0; color: var(--secondary-text-color); cursor: pointer; display: inline-flex; font: inherit; font-size: 10px; gap: 4px; justify-content: center; line-height: 1; min-height: 28px; min-width: 0; padding: 2px 6px; transition: background-color 120ms ease, color 120ms ease, filter 120ms ease; white-space: nowrap; }
+  .climate-card-manual-segmented button { align-items: center; background: transparent; border: 0; border-radius: 0; color: var(--secondary-text-color); cursor: pointer; display: inline-flex; font: inherit; font-weight: ${fontWeight.medium}; font-size: ${fontSize.action}; gap: 4px; justify-content: center; line-height: 1; min-height: 28px; min-width: 0; padding: 2px 6px; transition: background-color 120ms ease, color 120ms ease, filter 120ms ease; white-space: nowrap; }
   .climate-card-manual-segmented button ha-icon { --mdc-icon-size: 12px; color: currentColor; flex: 0 0 auto; }
   .climate-card-manual-segmented button + button { border-inline-start: 1px solid color-mix(in srgb, var(--primary-text-color) 20%, var(--divider-color)); }
   .climate-card-manual-segmented button:not([aria-pressed="true"]):not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--primary-color) 18%, var(--secondary-background-color)); color: var(--primary-text-color); }
-  .climate-card-manual-segmented button[aria-pressed="true"] { background: var(--primary-color); color: var(--text-primary-color, var(--card-background-color)); font-weight: 600; }
+  .climate-card-manual-segmented button[aria-pressed="true"] { background: var(--primary-color); color: var(--text-primary-color, var(--card-background-color)); font-weight: ${fontWeight.semibold}; }
   .climate-card-manual-segmented button[aria-pressed="true"]:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--primary-color) 88%, var(--primary-text-color)); }
   .climate-card-manual-segmented button:active:not([aria-disabled="true"]) { filter: brightness(.92); }
   .climate-card-manual-segmented button[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
   .climate-card-manual-segmented[aria-busy="true"] button[aria-disabled="true"] { cursor: wait; opacity: 1; }
   .climate-card-manual-segmented button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; position: relative; z-index: 1; }
   .climate-card-manual-segmented button[aria-pressed="true"]:focus-visible { outline-color: var(--text-primary-color, var(--card-background-color)); }
-  .climate-card-control-reason { color: var(--secondary-text-color); contain: inline-size; display: block; font-size: 10px; grid-column: 1 / -1; justify-self: stretch; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+  .climate-card-control-reason { color: var(--secondary-text-color); contain: inline-size; display: block; font-size: ${fontSize.secondary}; grid-column: 1 / -1; justify-self: stretch; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
   .climate-card-control-surface { align-items: stretch; background: linear-gradient(145deg, var(--climate-card-elevated-surface), var(--secondary-background-color)); border: 1px solid var(--climate-card-border); border-radius: 11px; box-shadow: var(--climate-card-soft-shadow); display: grid; grid-template-columns: minmax(88px, 1fr) auto 56px; min-width: 0; overflow: visible; }
   .climate-card-thermostat-controls.has-authority.has-actions .climate-card-control-surface,
   .climate-card-thermostat-controls.has-authority.has-actions .climate-card-control-pane { border-radius: 0 0 11px 11px; }
@@ -110,16 +111,16 @@ export const climateCardStyles = css`
   .climate-card-target-control { align-items: center; display: flex; grid-column: 2; grid-row: 1; justify-content: center; padding: 5px 7px; }
   .climate-card-target-stepper { align-items: stretch; background: transparent; display: grid; grid-template-columns: 44px minmax(64px, 1fr) 44px; overflow: hidden; }
   .climate-card-target-value { align-content: center; display: grid; line-height: 1.05; min-width: 0; row-gap: 4px; text-align: center; }
-  .climate-card-target-value small { color: var(--secondary-text-color); font-size: 8px; font-weight: 500; line-height: 1; }
-  .climate-card-target-control strong { font-size: 15px; text-align: center; white-space: nowrap; }
-  .climate-card-target-control button, .climate-card-native-link { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; font: inherit; justify-content: center; min-height: 44px; padding: 0; }
-  .climate-card-target-control button { border-radius: 8px; min-height: 44px; width: 44px; }
-  .climate-card-target-control button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color) 14%, var(--secondary-background-color)); }
-  .climate-card-target-control button:active:not(:disabled) { filter: brightness(.94); transform: scale(.96); }
+  .climate-card-target-value small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; font-weight: ${fontWeight.medium}; line-height: 1.1; overflow-wrap: anywhere; }
+  .climate-card-target-control strong { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.heading}; text-align: center; white-space: nowrap; }
+  .climate-card-target-stepper button, .climate-card-native-link { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; font: inherit; justify-content: center; min-height: 44px; padding: 0; }
+  .climate-card-target-stepper button { border-radius: 8px; min-height: 44px; width: 44px; }
+  .climate-card-target-stepper button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color) 14%, var(--secondary-background-color)); }
+  .climate-card-target-stepper button:active:not(:disabled) { filter: brightness(.94); transform: scale(.96); }
   .climate-card-native-link:hover { background: color-mix(in srgb, var(--primary-color) 9%, var(--card-background-color)); }
-  .climate-card-target-control button:focus-visible, .climate-card-native-link:focus-visible, .climate-card-mode-control summary:focus-visible, .climate-card-mode-options button:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); outline: none; }
-  .climate-card-target-control button:disabled { cursor: default; opacity: .5; }
-  .climate-card-target-control button:disabled { background: transparent; }
+  .climate-card-target-stepper button:focus-visible, .climate-card-native-link:focus-visible, .climate-card-mode-control summary:focus-visible, .climate-card-mode-options button:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); outline: none; }
+  .climate-card-target-stepper button:disabled { cursor: default; opacity: .5; }
+  .climate-card-target-stepper button:disabled { background: transparent; }
   .climate-card-target-control ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); }
   .climate-card-range-controls { display: grid; grid-column: 2; grid-row: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; position: relative; }
   .climate-card-range-controls > .climate-card-target-control { grid-column: auto; grid-row: auto; }
@@ -132,15 +133,15 @@ export const climateCardStyles = css`
   .climate-card-mode-control[open]:not([data-disabled]) summary { background: color-mix(in srgb, var(--primary-color) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 44%, var(--divider-color)); }
   .climate-card-mode-control summary::-webkit-details-marker { display: none; }
   .climate-card-mode-control summary > ha-icon:first-child { --mdc-icon-size: 20px; color: var(--climate-action-color); }
-  .climate-card-mode-control summary strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .climate-card-mode-control summary strong { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.action}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .climate-card-mode-control .select-indicator { --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform 120ms ease; }
   .climate-card-mode-control[open] .select-indicator { transform: rotate(180deg); }
   .climate-card-mode-control[data-disabled] summary { cursor: default; opacity: .5; }
-  .climate-card-mode-control[data-pending] summary, .climate-card-target-control[data-pending] button { cursor: progress; }
+  .climate-card-mode-control[data-pending] summary, .climate-card-target-control[data-pending] .climate-card-target-stepper button { cursor: progress; }
   .climate-card-mode-control[data-disabled] .climate-card-mode-options { display: none; }
   .climate-card-mode-options { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 9px; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); display: grid; left: 0; max-height: var(--climate-card-mode-menu-max-height, 240px); max-width: calc(100vw - 32px); min-width: min(max(100%, 160px), calc(100vw - 32px)); overflow: auto; padding: 4px; position: absolute; top: calc(100% + 5px); z-index: 20; }
   .climate-card-mode-control[data-placement="up"] .climate-card-mode-options { bottom: calc(100% + 5px); top: auto; }
-  .climate-card-mode-options button { align-items: center; background: transparent; border: 0; border-radius: 7px; color: var(--primary-text-color); cursor: pointer; display: grid; font: inherit; font-size: 12px; gap: 8px; grid-template-columns: 22px minmax(0, 1fr) 18px; min-height: 40px; padding: 6px 8px; text-align: left; }
+  .climate-card-mode-options button { align-items: center; background: transparent; border: 0; border-radius: 7px; color: var(--primary-text-color); cursor: pointer; display: grid; font: inherit; font-size: ${fontSize.body}; gap: 8px; grid-template-columns: 22px minmax(0, 1fr) 18px; min-height: 40px; padding: 6px 8px; text-align: left; }
   .climate-card-mode-options button:hover, .climate-card-mode-options button[aria-current="true"] { background: color-mix(in srgb, var(--primary-color) 12%, var(--card-background-color)); }
   .climate-card-mode-options button > ha-icon:first-child { --mdc-icon-size: 18px; color: var(--climate-action-color); }
   .climate-card-mode-control[data-mode="heat"] summary > ha-icon:first-child,
@@ -163,7 +164,7 @@ export const climateCardStyles = css`
   .climate-card-native-link:only-child { grid-column: 1 / -1; justify-self: end; }
   .climate-card-native-link ha-icon { --mdc-icon-size: 22px; color: var(--primary-color); }
   .climate-card-panel { background: linear-gradient(145deg, var(--climate-card-surface), color-mix(in srgb, var(--card-background-color) 92%, var(--climate-action-color) 8%)); border: 1px solid var(--climate-card-border); border-radius: 12px; box-shadow: 0 6px 18px color-mix(in srgb, var(--climate-action-color) 6%, transparent); padding: 12px; }
-  .climate-card-panel h3, .climate-card-section-heading h3 { align-items: center; display: flex; font-size: 13px; gap: 7px; margin: 0; }
+  .climate-card-panel h3, .climate-card-section-heading h3 { align-items: center; display: flex; font-weight: ${fontWeight.semibold}; font-size: ${fontSize.section}; gap: 7px; margin: 0; }
   .climate-card-panel h3 ha-icon, .climate-card-section-heading h3 ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); }
   .climate-card-current-heading { align-items: center; border-radius: 8px; column-gap: 8px; display: grid; grid-template-columns: max-content minmax(0, 1fr) 30px; min-width: 0; transition: background 150ms ease; }
   .climate-card-current-heading h3 { grid-column: 1; grid-row: 1; }
@@ -185,7 +186,7 @@ export const climateCardStyles = css`
   .climate-card-current-summary { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; min-height: 30px; min-width: 0; overflow: hidden; }
   .climate-card-current-summary-item { --current-summary-accent: var(--primary-color); align-items: center; background: color-mix(in srgb, var(--current-summary-accent) 7%, var(--card-background-color)); border: 1px solid color-mix(in srgb, var(--current-summary-accent) 25%, var(--divider-color)); border-radius: 999px; box-sizing: border-box; color: var(--primary-text-color); display: inline-flex; flex: 0 0 auto; gap: 6px; min-height: 28px; min-width: 0; padding: 3px 9px; }
   .climate-card-current-summary-item ha-icon { --mdc-icon-size: 16px; align-items: center; color: var(--current-summary-accent); display: inline-flex; flex: 0 0 16px; height: 16px; justify-content: center; line-height: 1; width: 16px; }
-  .climate-card-current-summary-item strong { align-items: center; display: inline-flex; flex-wrap: nowrap; font-size: 11px; gap: 4px; line-height: 16px; min-width: 0; white-space: nowrap; }
+  .climate-card-current-summary-item strong { align-items: center; display: inline-flex; flex-wrap: nowrap; font-size: ${fontSize.compact}; gap: 4px; line-height: 16px; min-width: 0; white-space: nowrap; }
   .climate-card-current-summary-item.temperature { --current-summary-accent: var(--deep-orange-color, var(--warning-color, #e67e45)); }
   .climate-card-current-summary-item.humidity, .climate-card-current-summary-item.outdoor { --current-summary-accent: var(--info-color, #3aa7c9); }
   .climate-card-current-summary-item.clickable { cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease; }
@@ -195,15 +196,15 @@ export const climateCardStyles = css`
   .climate-card-current-collapsed-comfort { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 200ms ease, opacity 140ms ease; }
   .climate-card-current.collapsed .climate-card-current-collapsed-comfort { grid-template-rows: 1fr; opacity: 1; }
   .climate-card-current-collapsed-comfort-inner { min-height: 0; overflow: hidden; }
-  .climate-card-current-collapsed-comfort-row { --comfort-primary-accent: var(--current-comfort-accent); --comfort-secondary-accent: var(--comfort-primary-accent); --current-comfort-accent: var(--success-color, #65a56f); align-items: flex-start; background: linear-gradient(135deg, color-mix(in srgb, var(--comfort-primary-accent) 12%, var(--card-background-color)) 0%, color-mix(in srgb, var(--comfort-secondary-accent) 9%, var(--card-background-color)) 100%); border-radius: 7px; color: var(--secondary-text-color); display: flex; font-size: 12px; gap: 6px; margin-top: 9px; min-height: 30px; min-width: 0; overflow: visible; padding: 5px 9px 5px 12px; position: relative; white-space: normal; }
+  .climate-card-current-collapsed-comfort-row { --comfort-primary-accent: var(--current-comfort-accent); --comfort-secondary-accent: var(--comfort-primary-accent); --current-comfort-accent: var(--success-color, #65a56f); align-items: flex-start; background: linear-gradient(135deg, color-mix(in srgb, var(--comfort-primary-accent) 12%, var(--card-background-color)) 0%, color-mix(in srgb, var(--comfort-secondary-accent) 9%, var(--card-background-color)) 100%); border-radius: 7px; color: var(--secondary-text-color); display: flex; font-size: ${fontSize.secondary}; gap: 6px; margin-top: 9px; min-height: 30px; min-width: 0; overflow: visible; padding: 5px 9px 5px 12px; position: relative; white-space: normal; }
   .climate-card-current-collapsed-comfort-row::before { background: linear-gradient(to bottom, var(--comfort-primary-accent), var(--comfort-secondary-accent)); border-radius: 999px; bottom: 0; content: ""; inset-inline-start: 0; position: absolute; top: 0; width: 3px; }
   .climate-card-current-collapsed-comfort-row.warning { --current-comfort-accent: var(--warning-color, #e69b35); }
   .climate-card-current-collapsed-comfort-row.info { --current-comfort-accent: var(--info-color, #3aa7c9); }
   .climate-card-current-collapsed-comfort-row.bad { --current-comfort-accent: var(--error-color, #db5a5a); }
   .climate-card-current-collapsed-comfort-row > ha-icon { --mdc-icon-size: 17px; color: var(--comfort-primary-accent); flex: 0 0 auto; margin-top: 3px; }
   .climate-card-current-collapsed-comfort-row .climate-card-comfort-chip { min-height: 24px; padding: 3px 7px; }
-  .climate-card-current-collapsed-comfort-row .climate-card-comfort-chip small { font-size: 11px; font-weight: 400; line-height: 1.3; }
-  .climate-card-current-collapsed-comfort-row .climate-card-comfort-chip strong { font-size: 11px; font-weight: 600; line-height: 1.3; white-space: normal; }
+  .climate-card-current-collapsed-comfort-row .climate-card-comfort-chip small { font-size: ${fontSize.compact}; font-weight: ${fontWeight.regular}; line-height: 1.3; }
+  .climate-card-current-collapsed-comfort-row .climate-card-comfort-chip strong { font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; line-height: 1.3; white-space: normal; }
   .climate-card-current-collapsed-comfort-row .climate-card-comfort-chip ha-icon { --mdc-icon-size: 15px; }
   .climate-card-comfort-chip-list { align-items: center; display: flex; flex-wrap: wrap; gap: 5px 6px; min-width: 0; }
   .climate-card-comfort-chip { --comfort-chip-accent: var(--comfort-accent, var(--primary-color)); align-items: center; background: color-mix(in srgb, var(--comfort-chip-accent) 8%, var(--card-background-color)); border: 1px solid color-mix(in srgb, var(--comfort-chip-accent) 24%, var(--divider-color)); border-radius: 999px; box-sizing: border-box; color: var(--primary-text-color); display: inline-flex; gap: 5px; max-width: 100%; min-height: 26px; min-width: 0; padding: 3px 8px; }
@@ -212,8 +213,8 @@ export const climateCardStyles = css`
   .climate-card-comfort-chip.info { --comfort-chip-accent: var(--info-color, #3aa7c9); }
   .climate-card-comfort-chip.bad { --comfort-chip-accent: var(--error-color, #db5a5a); }
   .climate-card-comfort-chip ha-icon { --mdc-icon-size: 16px; color: var(--comfort-chip-accent); flex: 0 0 auto; }
-  .climate-card-comfort-chip small { color: var(--secondary-text-color); font-size: 12px; line-height: 1.35; margin: 0; }
-  .climate-card-comfort-chip strong { color: var(--primary-text-color); font-size: 12px; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+  .climate-card-comfort-chip small { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.35; margin: 0; }
+  .climate-card-comfort-chip strong { color: var(--primary-text-color); font-size: ${fontSize.secondary}; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
   .climate-card-current-body { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 220ms ease, opacity 160ms ease; }
   .climate-card-current-body-inner { min-height: 0; overflow: hidden; }
   .climate-card-current.collapsed .climate-card-current-body { grid-template-rows: 0fr; opacity: 0; }
@@ -224,7 +225,7 @@ export const climateCardStyles = css`
   .climate-card-context-item.with-history { grid-template-columns: 31px minmax(0, 1fr) 30px; }
   .climate-card-metric { flex: 1 1 50%; min-width: 72px; }
   .climate-card-metric + .climate-card-metric { border-left: 1px solid var(--divider-color); }
-  .climate-card-metric strong { font-size: 16px; white-space: nowrap; }
+  .climate-card-metric strong { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.heading}; white-space: nowrap; }
   .climate-card-metric ha-icon, .climate-card-context-item > ha-icon { --mdc-icon-size: 19px; background: color-mix(in srgb, var(--current-cell-accent) 11%, var(--card-background-color)); border-radius: 8px; color: var(--current-cell-accent); padding: 6px; }
   .climate-card-metric-history { align-items: center; background: transparent; border: 0; border-radius: 50%; color: var(--secondary-text-color); cursor: pointer; display: inline-flex; height: 30px; justify-content: center; margin: -4px; padding: 0; width: 30px; }
   .climate-card-metric-history:hover { background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); }
@@ -238,9 +239,9 @@ export const climateCardStyles = css`
   .climate-card-current-context > .climate-card-context-item { flex: 1 1 0; }
   .climate-card-context-item + .climate-card-context-item { border-left: 1px solid var(--divider-color); }
   .climate-card-context-item > div { display: grid; min-width: 0; width: 100%; }
-  .climate-card-context-item small, .climate-card-context-item span { color: var(--secondary-text-color); font-size: 11px; }
+  .climate-card-context-item small, .climate-card-context-item span { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
   .climate-card-context-item > div > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .climate-card-context-item strong { font-size: 13px; }
+  .climate-card-context-item strong { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.action}; }
   .climate-card-context-detail { align-items: baseline; display: flex; flex-wrap: wrap; gap: 3px 7px; margin-top: 2px; }
   .climate-card-window-summary { align-items: center; display: flex; flex-wrap: wrap; gap: 5px; }
   .climate-card-window-summary > span { color: var(--primary-text-color); font-size: inherit; font-weight: inherit; }
@@ -261,7 +262,7 @@ export const climateCardStyles = css`
   .climate-card-comfort-heading-row { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
   .climate-card-comfort-heading-row strong { min-width: 0; overflow-wrap: anywhere; }
   .climate-card-comfort-notices { display: grid; gap: 5px; min-width: 0; }
-  .climate-card-comfort-notice { align-items: flex-start; color: var(--secondary-text-color); display: flex; font-size: 12px; gap: 6px; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+  .climate-card-comfort-notice { align-items: flex-start; color: var(--secondary-text-color); display: flex; font-size: ${fontSize.secondary}; gap: 6px; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
   .climate-card-comfort-notice.info ha-icon { color: var(--info-color, #3aa7c9); }
   .climate-card-comfort-notice.warning ha-icon { color: var(--warning-color, #e69b35); }
   .climate-card-comfort-notice ha-icon { --mdc-icon-size: 16px; flex: 0 0 auto; margin-top: 1px; }
@@ -270,7 +271,7 @@ export const climateCardStyles = css`
   .climate-card-timeline-grid { align-items: center; display: grid; gap: 7px 12px; grid-template-columns: minmax(118px, .42fr) minmax(0, 1fr); min-width: 0; }
   .climate-card-timeline.no-heading .climate-card-timeline-grid { grid-template-columns: minmax(0, 1fr); }
   .climate-card-timeline-meta { align-content: center; display: grid; gap: 6px; min-width: 0; }
-  .climate-card-timeline-meta h3 { align-items: center; display: flex; font-size: 13px; gap: 7px; margin: 0; min-width: 0; }
+  .climate-card-timeline-meta h3 { align-items: center; display: flex; font-weight: ${fontWeight.semibold}; font-size: ${fontSize.section}; gap: 7px; margin: 0; min-width: 0; }
   .climate-card-timeline-meta h3 ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); }
   .overview-timeline-scroll.climate-card-timeline-scroll { align-self: center; border: 0; border-radius: 0; margin: 0; min-width: 0; padding: 0; scrollbar-gutter: auto; }
   .overview-timeline-layout.climate-card-timeline-layout { --overview-timeline-name-column: 0px; --overview-timeline-sticky-left: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; width: 100%; }
@@ -279,11 +280,11 @@ export const climateCardStyles = css`
   .climate-card-timeline .climate-card-context-chip.is-mode { --climate-chip-accent: var(--info-color, #3aa7c9); }
   .climate-card-timeline .climate-card-chip-accent { align-items: center; align-self: stretch; background: var(--climate-chip-accent); border-radius: 6px 0 0 6px; color: var(--text-primary-color, #fff); display: inline-flex; flex: 0 0 auto; gap: 3px; justify-content: center; padding: 2px 5px; }
   .climate-card-timeline .climate-card-context-chip ha-icon { --mdc-icon-size: 13px; }
-  .climate-card-timeline .climate-card-context-chip small { color: inherit; font-size: 9px; font-weight: 600; letter-spacing: .02em; line-height: 1; }
-  .climate-card-timeline .climate-card-context-chip strong { color: var(--primary-text-color); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .climate-card-timeline .climate-card-context-chip small { color: inherit; font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; letter-spacing: .02em; line-height: 1; }
+  .climate-card-timeline .climate-card-context-chip strong { color: var(--primary-text-color); font-size: ${fontSize.compact}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .climate-card-runtime { align-items: center; background: color-mix(in srgb, var(--warning-color, #e69b35) 11%, var(--card-background-color)); border: 1px solid color-mix(in srgb, var(--warning-color, #e69b35) 32%, var(--divider-color)); border-radius: 10px; display: grid; gap: 7px; grid-template-columns: auto auto minmax(0, 1fr); padding: 9px 11px; }
   .climate-card-runtime ha-icon { --mdc-icon-size: 20px; color: var(--warning-color, #e69b35); }
-  .climate-card-runtime span { color: var(--secondary-text-color); font-size: 12px; text-align: right; }
+  .climate-card-runtime span { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; text-align: right; }
   .climate-card-runtime.boost { background: color-mix(in srgb, var(--primary-color) 10%, var(--card-background-color)); border-color: color-mix(in srgb, var(--primary-color) 30%, var(--divider-color)); }
   .climate-card-runtime.boost ha-icon { color: var(--primary-color); }
   .climate-card-features { display: grid; gap: 10px; min-width: 0; }
@@ -298,15 +299,15 @@ export const climateCardStyles = css`
   .climate-card-feature-title-row { align-items: center; display: flex; gap: 10px; justify-content: space-between; min-width: 0; }
   .climate-card-feature-title { align-items: center; display: inline-flex; flex: 0 0 auto; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; }
   .climate-card-feature-title ha-icon { --mdc-icon-size: 19px; color: var(--feature-panel-accent); }
-  .climate-card-feature-title strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-  .climate-card-feature-status { color: var(--feature-panel-accent); flex: 0 0 auto; font-size: 11px; font-weight: 600; }
+  .climate-card-feature-title strong { font-weight: ${fontWeight.semibold}; font-size: ${fontSize.section}; overflow: hidden; text-overflow: ellipsis; }
+  .climate-card-feature-status { color: var(--feature-panel-accent); flex: 0 0 auto; font-size: ${fontSize.compact}; font-weight: ${fontWeight.semibold}; }
   .climate-card-feature-status.blocked { color: var(--warning-color, #e69b35); }
   .climate-card-feature-status.unavailable { color: var(--error-color, #db5a5a); }
   .climate-card-feature-status.active { color: var(--warning-color, #e69b35); }
-  .climate-card-feature-description { color: var(--secondary-text-color); display: block; font-size: 11px; line-height: 1.35; min-width: 0; }
+  .climate-card-feature-description { color: var(--secondary-text-color); display: block; font-size: ${fontSize.secondary}; line-height: 1.35; min-width: 0; }
   .climate-card-feature-description.preconditioning { align-items: baseline; display: flex; flex-wrap: wrap; gap: 2px 5px; }
   .climate-card-feature-description.preconditioning > span { align-items: baseline; display: inline-flex; gap: 3px; }
-  .climate-card-feature-description.preconditioning small { color: var(--secondary-text-color); font-size: 9px; }
+  .climate-card-feature-description.preconditioning small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
   .climate-card-feature-description.preconditioning .separator { color: var(--divider-color); }
   .climate-card-feature-chevron { --mdc-icon-size: 19px; color: var(--secondary-text-color); justify-self: center; transition: transform 200ms ease; }
   .climate-card-feature-panel.collapsed .climate-card-feature-chevron { transform: rotate(180deg); }
@@ -321,9 +322,9 @@ export const climateCardStyles = css`
   .climate-card-preconditioning-start, .climate-card-preconditioning-target { display: grid; gap: 1px; min-width: 0; padding: 7px 10px; }
   .climate-card-preconditioning-start { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--preconditioning-preview-accent) 8%, var(--card-background-color)) 0 8px, var(--card-background-color) 8px 16px); border-right: 1px solid color-mix(in srgb, var(--preconditioning-preview-accent) 42%, var(--divider-color)); }
   .climate-card-preconditioning-target { background: color-mix(in srgb, var(--preconditioning-preview-accent) 12%, var(--card-background-color)); }
-  .climate-card-preconditioning-preview small { color: var(--secondary-text-color); font-size: 9px; }
-  .climate-card-preconditioning-preview strong { font-size: 11px; }
-  .climate-card-preconditioning-preview span { color: var(--primary-text-color); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .climate-card-preconditioning-preview small { color: var(--secondary-text-color); font-size: ${fontSize.compact}; }
+  .climate-card-preconditioning-preview strong { font-size: ${fontSize.compact}; }
+  .climate-card-preconditioning-preview span { color: var(--primary-text-color); font-size: ${fontSize.compact}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .climate-card-actions { align-content: center; align-self: stretch; background: linear-gradient(145deg, color-mix(in srgb, var(--secondary-background-color) 88%, var(--climate-action-color) 12%), var(--secondary-background-color)); border: 1px solid var(--climate-card-border); border-bottom: 0; border-radius: 11px 11px 0 0; box-sizing: border-box; display: grid; grid-column: 2; justify-self: end; max-width: 100%; min-height: var(--climate-card-toolbar-island-height); min-width: 0; overflow: hidden; padding: 7px; width: max-content; }
   .climate-card-thermostat-controls:not(.has-authority) .climate-card-actions { grid-column: 1; }
   .climate-card-thermostat-controls:not(.has-pane) .climate-card-actions { border-bottom: 1px solid var(--climate-card-border); border-radius: 11px; }
@@ -338,8 +339,8 @@ export const climateCardStyles = css`
   .climate-card-actions-scroll:not(.has-overflow) .climate-card-actions-scroll-button { display: none; }
   .climate-card-actions .climate-card-actions-scroll-button:disabled { opacity: 0; pointer-events: none; transform: translateY(-50%) scale(.78) !important; visibility: hidden; transition-delay: 0s, 0s, 160ms; }
   .climate-card-actions .climate-card-actions-scroll-button ha-icon { --mdc-icon-size: 18px; color: color-mix(in srgb, var(--primary-color) 68%, var(--primary-text-color)); }
-  .climate-card-actions button { align-items: center; background: color-mix(in srgb, var(--card-background-color) 92%, var(--climate-card-action-accent, var(--primary-color)) 8%); border: 1px solid color-mix(in srgb, var(--divider-color) 82%, var(--climate-card-action-accent, var(--primary-color)) 18%); border-radius: 8px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; gap: 5px; justify-content: center; min-height: 32px; padding: 5px 8px; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, flex-basis 160ms ease, transform 160ms ease, width 160ms ease; }
-  .climate-card-external button, .climate-card-boost-form button { align-items: center; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 10px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; gap: 6px; justify-content: center; min-height: 40px; padding: 8px 10px; }
+  .climate-card-actions button { align-items: center; background: color-mix(in srgb, var(--card-background-color) 92%, var(--climate-card-action-accent, var(--primary-color)) 8%); border: 1px solid color-mix(in srgb, var(--divider-color) 82%, var(--climate-card-action-accent, var(--primary-color)) 18%); border-radius: 8px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; font: inherit; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; gap: 5px; justify-content: center; min-height: 32px; padding: 5px 8px; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, flex-basis 160ms ease, transform 160ms ease, width 160ms ease; }
+  .climate-card-external button, .climate-card-boost-form button { align-items: center; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 10px; color: var(--primary-text-color); cursor: pointer; display: inline-flex; font: inherit; font-size: ${fontSize.body}; font-weight: ${fontWeight.regular}; gap: 6px; justify-content: center; min-height: 40px; padding: 8px 10px; }
   .climate-card-actions-row > button { flex: 0 0 auto; min-width: max-content; }
   .climate-card-actions-row > button.icon-only:not(.panel-open) { gap: 0; }
   .climate-card-actions-row > button.icon-only { flex: 0 0 34px; min-width: 34px; padding-inline: 0; width: 34px; }
@@ -398,7 +399,7 @@ export const climateCardStyles = css`
   .climate-card-return-close ha-icon { --mdc-icon-size: 20px; }
   .climate-card-return-pane .planned-return-view { padding: 0; margin: 0; }
   .climate-card-boost-form > div { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
-  .climate-card-boost-form label span { color: var(--secondary-text-color); display: block; font-size: 11px; margin-bottom: 3px; }
+  .climate-card-boost-form label span { color: var(--secondary-text-color); display: block; font-size: ${fontSize.secondary}; margin-bottom: 3px; }
   .climate-card-boost-form input, .climate-card-boost-form select { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 8px; box-sizing: border-box; color: var(--primary-text-color); min-height: 38px; padding: 9px; width: 100%; }
   .climate-card-form-checkbox { align-items: center; display: flex; gap: 7px; }
   .climate-card-form-checkbox input { min-height: auto; width: auto; }
@@ -441,6 +442,20 @@ export const climateCardStyles = css`
     .climate-card-control-toolbar { column-gap: 6px; }
     .climate-card-manual-control { padding: 7px; }
     .climate-card-actions { padding-inline: 7px; }
+  }
+  @container climate-card (max-width: 400px) {
+    .climate-card-thermostat-controls.has-authority.has-actions .climate-card-control-toolbar {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 6px;
+    }
+    .climate-card-thermostat-controls.has-authority.has-actions .climate-card-manual-control {
+      border-bottom: 1px solid var(--climate-card-border);
+      border-radius: 11px;
+    }
+    .climate-card-thermostat-controls.has-authority.has-actions .climate-card-actions {
+      grid-column: 1;
+      width: 100%;
+    }
   }
   @container climate-card (max-width: 380px) {
     .climate-card-brand { padding-inline: 7px; }

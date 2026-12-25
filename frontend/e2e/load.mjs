@@ -3,7 +3,7 @@ import { launchBrowser } from "./browser.mjs";
 import { parseArgs } from "node:util";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { connect, delay, login, openPanel, outputDir, readState, writeJson } from "./helpers.mjs";
+import { connect, delay, login, openPanel, outputDir, panelTab, readState, writeJson } from "./helpers.mjs";
 import { draftUpdateWaitBudget, summarizeMetric, validateScenario } from "./measurements.mjs";
 
 export function scenarioPlan(suite, scale = 1) {
@@ -152,7 +152,7 @@ export async function runScenario({ state, api, page, definition, requestCounts 
       while (performance.now() - started < definition.measurement_seconds * 1000) {
         const begin = performance.now();
         interactionStep = "activity.navigate";
-        const tab = page.locator(`velair-sidebar-panel ha-tab-group-tab[panel="${toggle ? "overview" : "schedules"}"]`);
+        const tab = panelTab(page, toggle ? "overview" : "schedules");
         await tab.click();
         const expected = toggle ? ".overview-summary" : ".schedule";
         await page.locator(`velair-panel-card ${expected}`).first().waitFor({ state: "visible", timeout: 15_000 });

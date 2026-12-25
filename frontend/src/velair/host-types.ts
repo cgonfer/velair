@@ -1,5 +1,6 @@
 import type { ClimateCardBoostDraft } from "./domain/climate-card-boost";
 import type { VelairApiClient } from "./api/client";
+import type { PanelScheduleState } from "./controllers/panel-schedule-session";
 import type { PortableSummaryItem } from "./domain/portable";
 import type { TimelineBlock } from "./domain/timeline";
 import type { SupportedLanguage, TranslationKey } from "./translations";
@@ -14,6 +15,7 @@ import type {
   HomeAssistant,
   NormalizedBlocks,
   PanelSettings,
+  PlannedReturnTarget,
   PortableSection,
   PreconditioningSettings,
   PreconditioningSettingsUpdate,
@@ -37,8 +39,19 @@ export type PortableSummaryViewItem = {
   value: string | number;
 };
 
+export type ClimateServiceOptions = {
+  boostDraft?: ClimateCardBoostDraft;
+  pauseId?: string;
+  temperatureOffset?: number;
+  expectedBoostStart?: string;
+  expectedManualStart?: string;
+  keepBoostEnd?: boolean;
+  indefinite?: boolean;
+};
+
 export type VelairViewHost = {
   requestUpdate(): void;
+  readonly updateComplete: Promise<boolean>;
   _draftSavedDayLayoutKey?: string;
   _draftDayLayoutKey?: string;
   _layoutOnlyDirty?: boolean;
@@ -58,13 +71,14 @@ export type VelairViewHost = {
   _templateLibrarySource: "templates" | "presets";
   _selectTemplateLibrarySource(source: "templates" | "presets"): void;
   _editPreset?(key: string): void;
-  _setPresetLibraryDirty?(dirty: boolean, draft?: import("./types").PresetLibraryDraft): void;
+  _setPresetLibraryDirty?(dirty: boolean, draft?: import("./types").PresetLibraryDraft, busy?: boolean): void;
+  _presetLibraryBusy?: boolean;
   _presetLibraryDraft?: import("./types").PresetLibraryDraft;
   _sharedSupplyLibraryDraft?: import("./components/shared-demand-settings-element").SharedSupplyLibraryDraft;
   _setSharedSupplyLibraryState?(dirty: boolean, draft?: import("./components/shared-demand-settings-element").SharedSupplyLibraryDraft, busy?: boolean): void;
   _resourceProfileKey?: string;
   _openResourceUsage?(usage: import("./types").ResourceUsage): void;
-  _openNextEventSchedule?(entityId: string, weekday?: string, modeId?: string): void | Promise<void>;
+  _openNextEventSchedule?(entityId: string, weekday?: string, target?: string | PlannedReturnTarget): void | Promise<void>;
   _draftTemplateLink?: import("./types").TemplateLink;
   _draftConfigurationRevision?: number;
   _materializingTemplate?: boolean;
@@ -129,6 +143,16 @@ export type VelairViewHost = {
   _importSections: Set<PortableSection>;
   _loading: boolean;
   _showInitialLoading: boolean;
+  _snapshotStatus?: PanelScheduleState["snapshotStatus"];
+  _retrySchedule(): void;
+  _sensorIdsPreview?: import("./types").SensorEntityIdsPreview;
+  _sensorIdsResult?: import("./types").SensorEntityIdsResult;
+  _sensorIdsSelected: Set<string>;
+  _sensorIdsAction?: "preview" | "apply";
+  _sensorIdsError?: string;
+  _previewSensorEntityIds(): Promise<void>;
+  _applySensorEntityIds(): Promise<void>;
+  _toggleSensorEntityId(entityId: string, checked: boolean): void;
   _maintenanceAction?: "reset";
   _nextEventsOpen: boolean;
   _nextEventChangeRevision: number;
@@ -159,7 +183,7 @@ export type VelairViewHost = {
   _diagnosticsExportOpen: boolean;
   _diagnosticsRedactEntityIds: boolean;
   _temperatureMigrationAction?: "°C" | "°F";
-  _templateAction?: "save" | "delete";
+  _templateAction?: "save" | "delete" | "order";
   _blockEditorIdPrefix?: string;
   _targetFormatEntityId?: string;
   _templateApplication?: import("./controllers/template-application").TemplateApplicationState;
@@ -178,6 +202,7 @@ export type VelairViewHost = {
   _api(): VelairApiClient | undefined;
   _applySelectedDayToZones(): Promise<void>;
   _applyScheduleData(data: ScheduleResponse, options?: { forceDraft?: boolean }): void;
+  _isScheduleResponseCurrent?(data: ScheduleResponse): boolean;
   _openLearningDiagnostics(entityId: string): void;
   _applyDiagnosticsSnapshot(diagnostics?: DiagnosticsSnapshot): void;
   _setDiagnosticsSourceFilterOpen(open: boolean, returnFocus?: boolean): void;
@@ -196,7 +221,9 @@ export type VelairViewHost = {
   _handleClimateCardActionsScroll(event: Event): void;
   _closeSchedulerMenu(): void;
   _copySelectedDay(): Promise<void>;
-  _createTemplate(): Promise<void>;
+  _createTemplate(): boolean;
+  _newTemplateDraft?: ScheduleTemplate;
+  _newTemplateSaveError?: string;
   _currentTimelineNow(): Date;
   _deleteSelectedTemplate(): Promise<void>;
   _dismissNotice(type: "error" | "success"): void;
@@ -253,7 +280,7 @@ export type VelairViewHost = {
   _toggleClimateCardCurrentState(): void;
   _toggleClimateCardPreconditioning(): void;
   _toggleClimateCardRoomAssist(): void;
-  _adjustClimateCardTarget(entityId: string, field: "temperature" | "target_temp_low" | "target_temp_high", direction: -1 | 1): Promise<void>;
+  _adjustClimateCardTarget(entityId: string, field: "temperature" | "target_temp_low" | "target_temp_high", direction: -1 | 1, startManual?: boolean): Promise<void>;
   _setClimateCardHvacMode(entityId: string, mode: string): Promise<void>;
   _updateClimateCardBoost(field: "durationMinutes" | "target" | "low" | "high" | "humidity", value: string): void;
   _updateClimateCardBoostOption(field: "targetKind" | "hvacMode" | "fanMode" | "presetMode" | "swingMode" | "swingHorizontalMode", value: string): void;
@@ -268,6 +295,7 @@ export type VelairViewHost = {
     phase?: "entering" | "active" | "leaving";
   }[];
   _moveSettingsZone(entityId: string, direction: -1 | 1): void;
+  _moveTemplateItem(id: string, direction: -1 | 1): Promise<void>;
   _orderedWeekdays(): string[];
   _orderedZoneIds(entityIds: string[]): string[];
   _visibleZoneIds(entityIds: string[]): string[];
@@ -289,12 +317,15 @@ export type VelairViewHost = {
   _saveSelectedTemplateFromLibrary(template: ScheduleTemplate): Promise<void>;
   _saveSettings(settings: Partial<PanelSettings>): Promise<void>;
   _saveExternalChangePolicy(entityId: string, policy: ExternalChangePolicy): Promise<void>;
+  _saveZoneDeliveryRetries(entityId: string, enabled: boolean): Promise<void>;
+  _saveZoneTargetTempStepAlignment(entityId: string, alignment: "minimum" | "zero"): Promise<void>;
   _saveZoneTargetTempStep(entityId: string, targetTempStep: number): Promise<void>;
   _setZoneExecution(entityId: string, provider?: string): Promise<boolean>;
   _resumeAutomaticControl(entityId: string): Promise<void>;
   _runClimateCardService(
     action: "boost" | "cancel-boost" | "pause" | "resume",
     entityId: string,
+    options?: ClimateServiceOptions,
   ): Promise<void>;
   _runClimateCardScriptAction(action: ClimateCardCustomAction, index: number): Promise<void>;
   _scrollClimateCardActions(direction: -1 | 1): void;
@@ -314,8 +345,8 @@ export type VelairViewHost = {
   _selectScheduleSource(source: "default" | "profile"): void;
   _setProfileScheduleDirty(dirty: boolean): void;
   _shortWeekdayName(weekday: string): string;
-  _showOverviewTimelineDetail(entityId: string, detail: string, anchorPercent: number, event: Event): void;
-  _successNoticeProgress(): number;
+  _showOverviewTimelineDetail(entityId: string, detail: string, anchorPercent: number, event: Event, alwaysInteractive?: boolean): void;
+  _successNoticeCountdown?: import("./controllers/notice-actions").SuccessNoticeCountdown;
   _t(key: TranslationKey, replacements?: Record<string, string | number>): string;
   _temperatureError(block: DraftScheduleBlock, source?: BlockDraftSource): string | undefined;
   _temperatureLimits(source?: BlockDraftSource, entityId?: string): [number, number];

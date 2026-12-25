@@ -18,6 +18,7 @@ class ReleasePackagingTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
+        (self.root / "hacs.json").write_bytes((ROOT / "hacs.json").read_bytes())
         self.release = self.root / ".release"
         self.component = self.root / "custom_components/velair"
         (self.component / "frontend").mkdir(parents=True)
@@ -51,16 +52,50 @@ class ReleasePackagingTest(unittest.TestCase):
         self.assertEqual(sentinel.read_text(), "keep")
         for directory in self.outputs.values():
             self.assertFalse((directory / "stale.txt").exists())
-        with zipfile.ZipFile(self.outputs["ARTIFACT_DIR"] / "velair-custom-component-1.9.0.zip") as archive:
-            expected = {"velair/__init__.py", "velair/manifest.json", "velair/frontend/velair-card.js",
-                        "velair/frontend/velair-card.js.map"}
+        self.assertEqual({p.name for p in packaging.ARTIFACT_DIR.iterdir()},
+                         {"velair.zip", "velair-lovelace-resource-1.9.0.zip"})
+        with zipfile.ZipFile(self.outputs["ARTIFACT_DIR"] / "velair.zip") as archive:
+            expected = {"__init__.py", "manifest.json", "frontend/velair-card.js",
+                        "frontend/velair-card.js.map"}
             self.assertEqual(set(archive.namelist()), expected)
             for name in expected:
-                self.assertEqual(archive.read(name), (self.component.parent / name).read_bytes())
+                self.assertEqual(archive.read(name), (self.component / name).read_bytes())
         with zipfile.ZipFile(self.outputs["ARTIFACT_DIR"] / "velair-lovelace-resource-1.9.0.zip") as archive:
             self.assertEqual(set(archive.namelist()), {"velair-card.js", "velair-card.js.map"})
             for name in archive.namelist():
                 self.assertEqual(archive.read(name), (self.component / "frontend" / name).read_bytes())
+
+    def test_archive_must_match_staged_files_version_and_configuration(self):
+        packaging.main()
+        component = packaging.PACKAGE_DIR / "velair"
+        hacs = packaging.ARTIFACT_DIR / "velair.zip"
+        packaging.verify_integration_archive(component, hacs, "1.9.0")
+        with self.assertRaisesRegex(ValueError, "manifest"):
+            packaging.verify_integration_archive(component, hacs, "1.9.1")
+        (self.root / "hacs.json").write_text('{"zip_release": true, "filename": "other.zip"}')
+        with self.assertRaisesRegex(ValueError, "download"):
+            packaging.verify_integration_archive(component, hacs, "1.9.0")
+
+    def test_hacs_evidence_rejects_changed_missing_or_extra_files(self):
+        packaging.main()
+        component = packaging.PACKAGE_DIR / "velair"
+        hacs = packaging.ARTIFACT_DIR / "velair.zip"
+        with zipfile.ZipFile(hacs) as archive:
+            files = {name: archive.read(name) for name in archive.namelist()}
+        for change in ("changed", "missing", "extra"):
+            with self.subTest(change=change):
+                modified = files.copy()
+                if change == "changed":
+                    modified["__init__.py"] = b"# integration\n"
+                elif change == "missing":
+                    del modified["frontend/velair-card.js.map"]
+                else:
+                    modified["unexpected.txt"] = b"extra"
+                with zipfile.ZipFile(hacs, "w") as archive:
+                    for name, data in modified.items():
+                        archive.writestr(name, data)
+                with self.assertRaisesRegex(ValueError, "staged integration"):
+                    packaging.verify_integration_archive(component, hacs, "1.9.0")
 
     def test_escaping_output_is_rejected_before_any_cleanup(self):
         outside = self.root / "unrelated"

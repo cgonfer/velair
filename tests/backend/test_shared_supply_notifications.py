@@ -55,7 +55,9 @@ class SharedSupplyNotificationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.notices("logbook")), 1)
         payload = self.notices()[0][2]
         self.assertEqual(payload["notification_id"], "velair_supply_control_boiler")
-        for fragment in ("turned off", "external turn-on", "heating demand", "switch.boiler", "/velair/supply-control"):
+        for fragment in ("Home Assistant reported", "without a matching Velair command",
+                         "requested switch-off", "heating demand", "switch.boiler",
+                         "/velair/supply-control"):
             self.assertIn(fragment, payload["message"])
         self.assertNotIn("manually", payload["message"])
 
@@ -189,17 +191,80 @@ class SharedSupplyNotificationTests(unittest.IsolatedAsyncioTestCase):
         await self.flush()
         self.assertEqual(len(self.notices()), 1)
 
-    async def test_repeated_external_turnons_rate_limit_both_channels(self):
+    async def test_repeated_corrections_rate_limit_both_channels(self):
+        self.hass.config.language = "es"
         await self.idle()
-        for _ in range(1000):
+        for seconds in (0, 170):
+            fixtures.module.dt_util.now.return_value = fixtures.NOW + timedelta(seconds=seconds)
             self.switch("on")
             await self.flush()
         self.assertEqual(len(self.notices()), 1)
         self.assertEqual(len(self.notices("logbook")), 1)
-        fixtures.module.dt_util.now.return_value = fixtures.NOW + timedelta(minutes=15)
+
+        for seconds in (340, 510, 680, 850, 1020, 1190):
+            fixtures.module.dt_util.now.return_value = fixtures.NOW + timedelta(seconds=seconds)
+            self.switch("on")
+            await self.flush()
+        ordinary_id = "velair_supply_control_boiler"
+        repeated_id = "velair_supply_control_boiler_repeated"
+        ids = [call[2]["notification_id"] for call in self.notices()]
+        self.assertEqual(ids, [ordinary_id, repeated_id, ordinary_id])
+        repeated = self.notices()[1][2]
+        self.assertIn("switch.boiler", repeated["message"])
+        self.assertIn("al menos 3 veces en 10 minutos", repeated["message"])
+        self.assertEqual(self.notices("logbook")[1][2]["message"], repeated["message"])
+        self.assertEqual(self.notices("logbook")[1][2]["entity_id"], "switch.boiler")
+
+        fixtures.module.dt_util.now.return_value = fixtures.NOW + timedelta(seconds=1240)
         self.switch("on")
         await self.flush()
+        self.assertEqual(self.notices()[-1][2]["notification_id"], repeated_id)
+        self.assertEqual(len(self.notices()), 4)
+        self.assertEqual(len(self.notices("logbook")), 4)
+        self.assertEqual([call[1] for call in self.notices("switch")], ["turn_off"] * 9)
+
+    async def test_repeated_notice_requires_three_confirmed_corrections_in_rolling_window(self):
+        await self.idle()
+        for seconds in (0, 301, 601):
+            fixtures.module.dt_util.now.return_value = fixtures.NOW + timedelta(seconds=seconds)
+            self.switch("on")
+            await self.flush()
+        self.assertEqual(len(self.notices()), 1)
+
+        fixtures.module.dt_util.now.return_value = fixtures.NOW + timedelta(seconds=901)
+        self.services(acknowledge=False)
+        self.switch("on")
+        await self.flush()
+        self.assertEqual(len(self.notices()), 1)
+        command = self.notices("switch")[-1][3]["context"]
+        self.switch("off", context=command)
+        await self.flush()
+        self.assertEqual(len(self.notices()), 3)
+        self.assertEqual(self.notices()[-1][2]["notification_id"], "velair_supply_control_boiler_repeated")
+
+    async def test_repeated_correction_history_is_scoped_to_the_active_supply_output(self):
+        await self.idle()
+        helper = self.controller._supply_notifications
+        boiler = self.controller._groups["boiler"]
+        other = dict(boiler, id="other", switch_entity_id="switch.other")
+        for group in (boiler, boiler, other, other):
+            helper.queue(group, fixtures.state("off"), fixtures.NOW)
+        await self.flush()
         self.assertEqual(len(self.notices()), 2)
+
+        # A suspension or even a temporary output reassignment ends the old series.
+        helper.queue(boiler, fixtures.state("off"), fixtures.NOW, kind="suspension")
+        helper.retain({"boiler": boiler, "other": dict(other, switch_entity_id="switch.replacement")})
+        helper.retain({"boiler": boiler, "other": other})
+        for group in (boiler, other):
+            helper.queue(group, fixtures.state("off"), fixtures.NOW)
+        await self.flush()
+        self.assertEqual(len(self.notices()), 3)
+        for _ in range(2):
+            helper.queue(other, fixtures.state("off"), fixtures.NOW)
+        await self.flush()
+        self.assertEqual(len(self.notices()), 4)
+        self.assertEqual(self.notices()[-1][2]["notification_id"], "velair_supply_control_other_repeated")
 
     async def test_waiting_candidate_sensor_burst_keeps_evaluation_coalesced(self):
         await self.idle(off_delay_seconds=60)

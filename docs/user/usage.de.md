@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.2 |
-| Letzte Synchronisierung | 2026-11-12 |
+| Referenzversion | 1.9.3-beta.20 |
+| Letzte Synchronisierung | 2026-12-25 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -22,6 +22,17 @@ Dieses Handbuch erklärt Velair aus Sicht eines Home-Assistant-Nutzers.
 
 Verwende [Raumgruppen](room-groups.de.md), wenn mehrere Geräte denselben Raum steuern. Die Gruppe besitzt einen Zeitplan, eine Profilzuordnung und ein Lernmodell; die Übersicht zeigt weiterhin Einzelgeräte. Mitgliedschaft wird im Tab Raumgruppen, Anzeigereihenfolge in den Einstellungen konfiguriert.
 
+<a id="library-order"></a>
+## Bibliotheksreihenfolge
+
+Mit **Nach oben** und **Nach unten** neben gespeicherten Einträgen ordnest du Profile, eigene Modi, Vorlagen, Klima-Presets, Raumgruppen und gemeinsame Versorgungen. Die Schaltflächen erscheinen erst bei mindestens zwei sichtbaren gespeicherten Einträgen; neue Entwürfe zählen nicht und erhalten keine Pfeile. Die Regler stehen auf Smartphone, Tablet und Desktop bereit. Jede Verschiebung wird sofort und unabhängig von ungespeicherten Änderungen im Ressourcen-Editor gespeichert. Das Verwerfen eines Entwurfs behält die gespeicherte Reihenfolge bei.
+
+Auswahllisten übernehmen die jeweilige Bibliotheksreihenfolge, einschließlich aktiver Konfiguration, Profilen in Modi, Zeitplanvorlagen und Presets, Zielen der geplanten Rückkehr und Versorgungsauswahl im Karteneditor. Integrierte Einträge behalten ihre Positionen. Neue Profile, eigene Modi, Vorlagen, Presets und Versorgungen erscheinen am Ende; Umbenennen behält die Position bei.
+
+Raumgruppen teilen sich die in den Einstellungen gespeicherte Einheitenreihenfolge. Das Verschieben einer Gruppe in ihrer Bibliothek ändert die relative Gruppenreihenfolge in anderen einheitenbasierten Ansichten, während unabhängige Klimageräte ihre Positionen behalten. Eine neue Gruppe übernimmt zunächst die Position ihres frühesten Mitglieds. Die Mitgliederreihenfolge innerhalb einer Gruppe bleibt eine separate Einstellung.
+
+Velair speichert die Reihenfolge und teilt sie zwischen Browsern. Schließe beim Exportieren und Importieren einer Sicherung **Einstellungen** ein, um die Bibliothekspräferenzen zu übertragen. Werden nur Ressourcen importiert, bleiben kompatible lokale Reihenfolgepräferenzen erhalten.
+
 <a id="climate-name-display"></a>
 
 ## Anzeige der Klimagerätenamen
@@ -32,14 +43,44 @@ In den **Einstellungen** des Seitenleisten-Panels legt **Anzeige der Klimagerät
 
 Wenn der Bereichs- oder Gerätekontext wiederholte Namen nicht unterscheiden kann, bleibt die Entitäts-ID als Referenz verfügbar. Native Auswahllisten zeigen den Kontext in derselben Zeile. Benutzerdefinierte Kartennamen und Raumgruppennamen behalten Vorrang. Velair speichert diese Einstellung und teilt sie zwischen Browsern und Karten; ändere sie in den Einstellungen des Seitenleisten-Panels. Sie benennt keine Home-Assistant-Entitäten um und verändert weder deren IDs noch Zeitpläne oder Klimabefehle. Frühere Home-Assistant-Versionen behalten die bisherigen Namen bei, wenn strukturierte Namensmetadaten fehlen.
 
+<a id="sensor-entity-ids"></a>
+## Entitäts-IDs der Sensoren
+
+Neue Velair-Sensoren verwenden die Entitäts-ID des zugehörigen Klimageräts und den Zweck des Sensors als Grundlage für ihre anfänglichen IDs. Home Assistant wendet seine Namensregeln an und löst Konflikte mit bereits belegten IDs. Klimageräte mit demselben sichtbaren Namen können dadurch unterscheidbare Sensor-IDs erhalten. Sensornamen bleiben wie bisher übersetzt.
+
+Bestehende Sensoren behalten ihre registrierten IDs, einschließlich benutzerdefinierter IDs. Das Ändern von **Anzeige der Klimagerätenamen**, das Importieren von Einstellungen oder ein Neustart benennt sie nicht um.
+
+Administratoren können unter **Einstellungen → Wartung → Sensor-Entitäts-IDs prüfen** bestehende Sensoren überprüfen. Die Übersicht zeigt das zugehörige Klimagerät sowie die aktuelle und die vorgeschlagene ID, auch für Sensoren ohne numerisches Suffix und deaktivierte Diagnosesensoren. Nichts wird automatisch ausgewählt. Wähle die gewünschten Änderungen aus und bestätige die Umbenennung; du kannst die Übersicht auch ohne Änderungen schließen. Beim Aktualisieren der Übersicht wird die Auswahl aufgehoben. Ein geänderter oder veralteter Vorschlag muss vor dem Anwenden erneut geprüft werden.
+
+Das Ändern einer Entitäts-ID kann Anpassungen an Automationen, Dashboards, Vorlagen und externen Verweisen erfordern. Prüfe diese Verweise vor dem Bestätigen; Velair verspricht nicht, sie umzuschreiben. Sensornamen, interne Identitäten, Einstellungen und Klimabefehle bleiben dabei unverändert. Schlägt eine Stapeländerung fehl, versucht Velair, die vorherigen IDs wiederherzustellen, und meldet verbleibende Änderungen.
+
 <a id="panel-navigation-and-direct-links"></a>
 ## Navigation im Panel und direkte Links
 
-Das Seitenleisten-Panel aktualisiert seine URL beim Wechsel zwischen Tabs oder den Unterbereichen von Zeitplänen und Vorlagen. Beim Neuladen oder Öffnen einer kopierten URL wird der entsprechende Bereich wieder geöffnet. Auch die Vorwärts- und Zurück-Funktionen des Browsers folgen dieser Navigation.
+**Übersicht** ist immer als Tab verfügbar. Wenn nicht alle Tabs auf den Bildschirm passen, wische oder scrolle horizontal über die Tab-Leiste. **Mehr** bleibt in der Velair-Kopfzeile und öffnet einen Dialog über dem aktuellen Bereich. Wähle eine Verknüpfung, um den Bereich zu öffnen und den Dialog zu schließen. Unterstützt der Browser keine modalen Dialoge, öffnet **Mehr** direkt den vollständigen Menüeditor.
+
+Wähle im Dialog **Menü anpassen**, um alle Bereiche zu sehen und festzulegen, was in der Tab-Leiste und unter **Mehr** erscheint. Tippe neben einem Bereich ohne Tab auf das leere Raster, um eine Verknüpfung hinzuzufügen. Ein ausgefülltes Raster zeigt eine vorhandene Verknüpfung an. Tippe erneut darauf, um sie zu entfernen. Die Stecknadel bietet **Als Tab anzeigen** oder **Tab ausblenden**. Eine ausgefüllte Stecknadel zeigt an, dass der Bereich einen Tab hat. Beim ersten Öffnen des Editors auf einem Smartphone erklärt ein kurzer Hinweis die Stecknadeln. Liegt ein neu hinzugefügter Tab außerhalb des sichtbaren Bereichs, bestätigt Velair, dass er hinzugefügt wurde.
+
+Bei **Zeitpläne und Profile** und **Vorlagen und Presets** öffnet die Stecknadel mit Pfeil ein Menü. Du kannst einen der Bereiche, beide zusammen oder keinen der beiden anzeigen. Ein Häkchen kennzeichnet jeden Bereich, der über die Tabs erreichbar ist. Teilen sich beide einen Tab, wähle unter **Beim Öffnen des Tabs** aus, welcher Bereich zuerst geöffnet wird. Über den Menüeditor kannst du beide Bereiche auch direkt öffnen.
+
+Deine Navigationseinstellungen werden für dein Home-Assistant-Konto in dieser Installation gespeichert. Beim Update bleiben deine Tabs, ihre Reihenfolge und Darstellung erhalten. Beim ersten Umstieg auf anpassbare Tabs zeigt Velair zunächst **Zeitpläne** und fügt Tabs für bereits eingerichtete Funktionen hinzu. Bei neuen Konten ist **Zeitpläne** der einzige optionale Tab. Du kannst alle optionalen Tabs ausblenden.
+
+**Mehr** enthält anfangs alle Bereiche ohne Tab. Kurze Listen zeigen die Verknüpfungen direkt, längere verwenden dieselben Kategorien wie der Katalog. Zeigst du zum Beispiel nur **Standardzeitpläne** als Tab an, findest du **Profilzeitpläne** unter **Mehr**. Ein gemeinsamer Tab **Zeitpläne und Profile** umfasst beide. Velair speichert deine geänderte Auswahl für **Mehr**, auch eine leere. **Menü anpassen** bleibt im Dialog verfügbar. Heftest du eine ausgewählte Verknüpfung als Tab an, verschwindet sie aus **Mehr**, bis du den Tab wieder löst.
+
+Mit **„Mehr“ anpassen…** im Menüeditor kannst du die Verknüpfungen ordnen und die Schaltfläche in der Kopfzeile ändern. **Automatisch** übernimmt die Katalogreihenfolge und gruppiert längere Listen nach Kategorie. Mit **Benutzerdefiniert** ordnest du eine Liste ohne Gruppen über die Pfeile. Beim Wechsel zu **Automatisch** bleibt die eigene Reihenfolge für später gespeichert. Vergleiche unter **Schaltflächenformat** die Optionen **Symbol und Text** und **Nur Symbol** in der Vorschau der Kopfzeile. Änderungen werden sofort für dein Konto gespeichert. Die ausgewählten Verknüpfungen bleiben erhalten.
+
+Wähle im Menüeditor die Option **Tabs anpassen…**. Für jeden sichtbaren Tab, auch **Übersicht**, kannst du **Symbol und Text**, **Nur Symbol** oder **Nur Text** wählen. Sortiere die Tabs mit **Nach oben** und **Nach unten**. Jede Änderung wird sofort gespeichert. Ein eingeblendeter Tab wird am Ende hinzugefügt. Wenn du einen Tab ausblendest, behalten die übrigen ihre Reihenfolge. Die Position eines Tabs bleibt gleich, wenn du zwischen einem Bereich und beiden Bereichen einer Gruppe wechselst.
+
+Mit **Tabs zurücksetzen** im selben Dialog kannst du die Standard-Tabs für dein Konto prüfen und wiederherstellen. Dadurch werden **Übersicht** und **Zeitpläne** wiederhergestellt. Auch Reihenfolge, Darstellung und Startbereich jeder Tab-Gruppe werden zurückgesetzt. Die für **Mehr** ausgewählten Verknüpfungen bleiben erhalten. Danach kannst du zu einem geöffneten Editor zurückkehren und deinen Entwurf weiterbearbeiten.
+
+Wenn Velair nach dem Update eine kurze Einführung anbietet, kannst du sie schließen und später über **Änderungen am Menü** wieder öffnen. **Tabs ansehen** öffnet den Menüeditor und schließt die Einführung ab. Aktiviere **Nicht mehr anzeigen**, bevor du **Überspringen** wählst, um die Einführung für dein Konto auszublenden.
+
+Das Seitenleisten-Panel aktualisiert seine URL, wenn du einen Bereich öffnest, den Unterbereich wechselst oder den Menüeditor aufrufst. Öffnen und Schließen von **Mehr** lässt die URL unverändert. Beim Neuladen oder Öffnen einer kopierten URL erscheint wieder der entsprechende Bereich. Auch die Vorwärts- und Zurück-Funktionen des Browsers folgen diesen Aufrufen.
 
 | Bereich | Pfad |
 | --- | --- |
 | Übersicht | `/velair` |
+| Menüeditor | `/velair/more` |
 | Zeitpläne: Standard | `/velair/schedules/default` |
 | Zeitpläne: Profile | `/velair/schedules/profiles` |
 | Modi | `/velair/modes` |
@@ -109,7 +150,7 @@ Für jede Zone lässt sich wählen, was Velair bei einer Änderung des HVAC-Modu
 
 Während die Steuerung abgegeben ist, zeigt die dauerhafte Automatisch/Manuell-Auswahl der Übersicht **Manuelle Anpassung**. Das ist nicht der Velair-Modus **Manuell**: Dieser beschreibt die Profilauswahl, eine manuelle Anpassung dagegen die aktuelle Steuerungsverantwortung für eine einzelne Klimaentität. Beim Fortsetzen wird der aktive Profilzeitplan, Standardzeitplan oder eine andere aktuelle Steuerungsabsicht des Zeitplaners wieder angewendet. Andere unabhängige Pausengründe bleiben bestehen.
 
-Die Übersicht wählt **Automatische Zeitplanung**, solange Velair die Klimaentität steuert. Wähle **Manuelle Anpassung**, um deren aktuellen Zustand zu halten, ohne zuvor das Gerät ändern zu müssen. Dafür gilt die bereits in den Einstellungen gespeicherte Regel. Ist **Automatisch beibehalten** gespeichert, bleibt eine ausdrückliche manuelle Aktion bis zur Fortsetzung manuell, ohne diese Einstellung zu ändern. Dasselbe bietet `velair.enter_manual_adjustment`. Der Dienst erfasst den aktuellen Heiz-, Kühl-, Aus- oder nativen Bereichszustand und akzeptiert ausschließlich die Entitäts-ID der Klimaentität.
+Die Übersicht wählt **Automatische Zeitplanung**, solange Velair die Klimaentität steuert. Wähle **Manuelle Anpassung**, um deren aktuellen Zustand zu halten, ohne zuvor das Gerät ändern zu müssen. Dafür gilt die bereits in den Einstellungen gespeicherte Regel. Ist **Automatisch beibehalten** gespeichert, bleibt eine ausdrückliche manuelle Aktion bis zur Fortsetzung manuell, ohne diese Einstellung zu ändern. Rufe `velair.enter_manual_adjustment` nur mit der Entitäts-ID des Klimageräts auf, um den aktuellen Heiz-, Kühl-, Aus- oder nativen Bereichszustand gemäß der gespeicherten Regel zu erfassen.
 
 Bei **Automatisch beibehalten** berechnet Room Assist seinen maßgeblichen Sollwert neu und wendet ihn erneut an. Bei einer Regel für manuelle Anpassungen gibt es die Steuerung ab, ohne die Zeitplankorrektur wiederherzustellen. Einzelne Sollwerte und native Sollwertbereiche werden unterstützt.
 
@@ -123,7 +164,13 @@ Jede betroffene Klimaentität zeigt ein violettes Signal für geplante Rückkehr
 
 Rückkehrvorbereitungsinformationen sind vom Zuständigkeitsindikator getrennt: Jedes Gerät kann Wartet, Vorbereitung, Sollwert erreicht, Ausgesetzt, Nicht verfügbar oder Nur bei Ankunft sowie geschätzten Beginn, Ankunftssollwert und Grund zeigen, auch wenn es noch Abwesenheit folgt. Fehlende Schätzungen werden nicht durch erfundene Zeiten ersetzt. Inaktive Rückkehr behält keine zukünftige Vorbereitungsvorschau.
 
+Unter **Einstellungen → Klimageräte und Gruppen** sind die Zeilen zunächst eingeklappt. Wähle mehrere Namen aus, um ihre Einstellungen gleichzeitig zu sehen, oder nutze **Alle ausklappen** und **Alle einklappen**. **Bremsschritte für Stark** erscheint, wenn Room Assist für die Zone aktiviert ist. Wähle **Neu anordnen** und verschiebe die Zeilen durch Ziehen am Griff oder mit den Pfeilen. Velair speichert jede Verschiebung. **Fertig** klappt die zuvor geöffneten Zeilen wieder auf.
+
+Stellt deine Zentrale Befehle in eine Warteschlange, klappe die Zone auf und deaktiviere unter **Verhalten** die Option **Automatisches erneutes Senden**. Für lokal gesteuerte Zonen ist sie standardmäßig aktiviert. In einer Raumgruppe gilt dieselbe Einstellung für alle Mitglieder. Velair prüft weiterhin die Bestätigung und zeigt das Ergebnis unter [Diagnose](diagnostics.de.md) an. Wie Velair bei einer Wiederverbindung vorgeht, erfährst du unter [Zuverlässige Übermittlung von Klimasteuerbefehlen](resilient-climate-delivery.de.md).
+
 Veröffentlicht eine verwaltete Klimaentität kein `target_temp_step`, zeigt ihre Zeile unter **Einstellungen** die **Temperaturschrittweite**. Velair verwendet standardmäßig `1` und erlaubt die Angabe der tatsächlichen positiven Geräteschrittweite. Es merkt sich die zuletzt von Home Assistant gemeldete gültige Schrittweite. Verschwindet das Attribut, werden vorhandene Dezimalsollwerte daher nicht ungültig. Eine aktuell veröffentlichte Schrittweite hat stets Vorrang. Ein gespeicherter manueller Wert ersetzt bei fehlendem Attribut den gemerkten Fallback. Veröffentlicht die Entität später wieder eine Schrittweite, merkt Velair sich dieses neuere Raster, obwohl der manuelle Fallback gespeichert bleibt.
+
+Wenn dein Thermostat 68 °F akzeptiert, Velair aber daraus 68,1 °F macht, wähle **Beispiele vergleichen** unter **Einstellungen → Klimageräte und Gruppen** bei **Ausgangspunkt der Temperaturschritte**. **Geräteminimum** behält das bisherige Verhalten bei. **Null** verwendet Vielfache derselben Schrittweite. Die Auswahl erscheint nur, wenn die Ergebnisse unterschiedlich sind. Siehe [Ausgangspunkt der Temperaturschritte](temperature-units.de.md#temperature-step-alignment).
 
 **Diagnose** im Panel bietet eine schreibgeschützte Momentaufnahme des Zeitplaners und jeder Zone, einen begrenzten Laufzeitverlauf und einen bereinigten JSON-Bericht für Problemmeldungen. Sie erzeugt keine regelmäßigen Abfragen und hängt nicht von Recorder ab. Am Desktop lassen sich Spalten des Laufzeitprotokolls für die aktuelle Sitzung verbreitern. Die Breiten werden nie gespeichert und beim Neuladen zurückgesetzt. Mobil werden dieselben Ereignisse kompakt dargestellt, ohne Bedienelemente für die Spaltenbreite.
 
@@ -138,15 +185,16 @@ Velair erstellt dauerhafte Home-Assistant-Entitäten als Ergänzung zu seinen ku
 - **Zeitplanstatus** beschreibt Leerlauf, Zeitplanbetrieb, Übersteuerung oder Pause. Die Attribute enthalten den globalen Modus und das Ende der Pause. Anstehende Ereignisse und zonenbezogene Übersteuerungen bleiben in ihren eigenen Sensoren, um den Recorder-Verlauf nicht zu duplizieren.
 - **Diagnosestatus** ist ein diagnostischer Enum-Sensor mit den Zuständen `ok`, `warning` und `error`. Er enthält nur kompakte Attribute: Zeitplanerzustand, Anzahl unauffälliger Einheiten beziehungsweise Einheiten mit Warnungen oder Fehlern, Problemzahlen und aktive Problemcodes. Dashboards und zustandsbasierte Automatisierungen erhalten damit den aktuellen Zustand ohne unverarbeitete Ausnahmetexte.
 - **Aktive Solltemperatur** wird je verwalteter Klimaentität erstellt und zeigt den von Velair aktuell verwalteten Sollwert, einschließlich temporärer Anpassungen und durch Vorkonditionierung bereits gestarteter Blöcke. Die Einheit folgt der Klimaentität. Bei einem nativen Bereich ist der einzelne Sensorwert nicht verfügbar, da kein einzelner Wert korrekt wäre. Verwende stattdessen `target_temp_low` und `target_temp_high`.
+- **Zonenzeitplan** folgt dem Wochenplan auch bei Pausen, manuellen Änderungen und temporären Anpassungen. Nutze [den aktuellen Block und die nächste Änderung](sensors.de.md#zone-schedule) für ein Dashboard oder eine externe Steuerung.
 - **Raumklima** wird je verwalteter Klimaentität erstellt und zeigt verständliche Zustände wie angenehm, kalt, feucht oder heiß und feucht. Datenqualität und Quellentitäts-IDs sind kompakte Attribute; die ursprünglichen Temperatur- und Luftfeuchtigkeitsmesswerte werden nicht kopiert.
 - **Lüftungsmöglichkeit** wird je verwalteter Klimaentität erstellt. Die vorsichtige beobachtende Einstufung beschreibt, ob Außenluft den Raum in Richtung seines konfigurierten Komfortbereichs bewegen könnte. Sie öffnet keine Fenster und steuert keine Klimaentität.
 - **Luftqualität** wird je verwalteter Klimaentität erstellt und führt die unabhängige CO2-Bewertung: gut, erhöht, schlecht, nicht verfügbar oder nicht überwacht.
 - **Übersteuerung** zeigt, ob die Klimaentität keine Übersteuerung, eine aktive temporäre Anpassung oder eine aktive Zonenpause besitzt.
-- **Steuerung** wird je verwalteter Klimaentität erstellt und zeigt die lokale Steuerung `automatic`, eine aktive manuelle Anpassung oder die Ausführung durch einen externen Zeitplananbieter. Seine Attribute liefern den aktuellen Kontext zu Zeitplaner, Profil, Modus und manueller Anpassung.
+- **Steuerung** wird je verwalteter Klimaentität erstellt und zeigt die lokale Steuerung `automatic`, eine aktive manuelle Anpassung oder die Ausführung durch einen externen Zeitplananbieter. Seine Attribute liefern den aktuellen Kontext zu Zeitplaner, Profil, Modus und manueller Anpassung. Eine explizite Profilausnahme ergänzt `profile_override: true`.
 - **Lieferdiagnose** ist ein je verwalteter Klimaentität erstellter, standardmäßig deaktivierter Diagnosesensor. Er zeigt das letzte nur zur Laufzeit vorhandene Ergebnis einer Klimabefehlsübertragung und den letzten Sollwert, dessen vollständige Dienstaufruffolge Home Assistant angenommen hat. Unverarbeitete Fehlertexte und Aussagen über die tatsächliche Gerätewirkung werden nicht ausgegeben.
 - **Start der Vorkonditionierung** ist ein Zeitstempelsensor für den berechneten Start des nächsten oder aktuell vorzeitig gestarteten Blocks. Attribute enthalten geplante Zielzeit, Vorlauf, Richtung, Modellquelle, Solltemperatur und HVAC-Modus.
 - **Room Assist** zeigt den aktuellen Laufzeitzustand und kompakten Sollwertkontext, ohne die ursprünglichen Raum- und Klimamesswerte zu duplizieren.
-- **Automatische Zeitplanung** und **Modus** sind die beschreibbaren Steuerentitäten. Ausschalten der automatischen Zeitplanung stoppt den Zeitplaner unbefristet, Einschalten setzt den aktiven Zeitplan fort. Ein benutzerdefinierter Modus aktiviert seine zugeordneten Profile; **Standard** leert die aktive Auswahl. **Manuell** bedeutet, dass kein benutzerdefinierter Modus die aktiven Profile bestimmt. Direkte Aktivierung führt normalerweise in diesen Zustand. Velair zeigt ihn als Zustand statt als auswählbare Aktion. Für eine befristete Pause verwende `velair.pause`.
+- **Automatische Zeitplanung** und **Modus** sind die beschreibbaren Steuerentitäten. Ausschalten der automatischen Zeitplanung stoppt den Zeitplaner unbefristet, Einschalten setzt den aktiven Zeitplan fort. Ein benutzerdefinierter Modus aktiviert seine zugeordneten Profile; **Standard** leert die aktive Auswahl. **Manuell** bedeutet, dass kein benutzerdefinierter Modus die gesamte wirksame Profilauswahl beschreibt. Bei Zonenausnahmen bleibt der Basismodus in `base_mode_id` und `base_mode_name` erhalten. Die Live-Attribute zeigen auch die IDs der Basisprofile und der wirksamen Profile sowie vorhandene Ausnahmen. Velair zeigt ihn als Zustand statt als auswählbare Aktion. Für eine befristete Pause verwende `velair.pause`.
 
 Diese Entitäten verwenden Backend-Momentaufnahmen und Dispatcher-Aktualisierungen; sie fragen Home Assistant nicht regelmäßig ab. Ereignisse eignen sich für Reaktionen auf Übergänge, Entitäten für Abfragen des aktuellen Zustands in Automatisierungen oder Dashboards. Room Assist kann den gesendeten Sollwert nach Annahme des Steuerungssollwerts noch anpassen. Der eigene **Room Assist**-Sensor liefert den Kontext dieser angewandten Anpassung. [Sensorreferenz](sensors.de.md) enthält alle Velair-Sensoren mit Hauptattributen und Beispielen. [Sensoren für Zonensteuerung und Übertragungsdiagnose](zone-sensors.de.md) erläutert genauer Steuerungsverantwortung, Komfort, Lüftung und Übertragung.
 
@@ -171,13 +219,20 @@ grid_options:
 
 Die Liste anstehender Ereignisse in Übersicht und Dashboard-Ereigniskarten zeigt die nächste prognostizierte Steuerungsänderung je Klimagerät, einschließlich geschätzter Vorbereitung und Ankunft bei bestätigter Geplanter Rückkehr. Alle Zeilen verwenden Name/Quelle/Zeit/Aktion/HVAC ohne Zustandsuntertitel unter dem Namen. Die Hilfe am Ende erklärt Phase und bei Rückkehrvorrang Ankunftsmodus, Aussetzungsdetails und aktuelle Wochenreferenz. Sie öffnet bei Hover, Tastaturfokus oder Tippen. Aussetzungen erklären höher priorisierte Blocker statt einen blockierten Start zu versprechen. Vorhandene Ereignissensoren und spezielle Wochenvorbereitungsansichten behalten ihre Wochenbedeutung. Die Prognose dient der Anzeige; sie ändert keine Zeitplanerausführung und bestätigt keine Geräteübertragung.
 
-Kompakte, anpassungsfähige Zonenkarten zeigen, was Velair und das Klimagerät gerade im Raum tun. Meldet die Entität `hvac_action`, verwendet die Zusammenfassung die aktuelle Geräteaktivität Heizen, Kühlen, Trocknen, Lüften, Leerlauf, Aus, Vorheizen oder Abtauen als Hauptstatus. Anschließend zeigt sie Velairs Zeitplan-, manuelle, Anpassungs-, Pausen-, Vorkonditionierungs- oder Automatik-aus-Zustände, den gemeldeten HVAC-Modus und relevante Zeiten, ohne die Aktivität nochmals als separates Signal zu wiederholen. Fehlt `hvac_action` oder ist es ungültig, zeigt Velair seinen eigenen Laufzeitzustand und leitet daraus keine Geräteaktivität ab.
-Jede Karte zeigt zuerst Klimaname und Entitäts-ID, danach das aktive Profil und geordnete Room-Assist-, Komfort-, Luftqualitäts- und Datensignale. Bei sehr breiten Karten teilen sich diese Signale und die kompakte Statuszusammenfassung den Kopfbereich. Bei schmalen Karten, mobil und in kompakten Lovelace-Ansichten bleiben Identität und Kurzstatus nebeneinander; Profil- und Komfortsignale nutzen darunter die ganze Zeile. Profil-, Rückkehr-, Room-Assist-, Komfort-, Luft- und Datenchips teilen kompakte Typografie mit getrennter Symbol-/Beschriftungs- und Wertdarstellung. Rückkehr ist dezent violett; Komfortfarben unterscheiden Normal, Information, Warnung und Fehler. Lange Werte können für kompakte Höhe optisch gekürzt werden, bleiben aber vollständig per Hover-, Tastaturfokus- oder Tipphilfe verfügbar. Die Zusammenfassung verwendet ein einheitliches Symbol, ausgewogenen Text und eine zurückhaltende Aktivitätsfarbe ohne feste Überschrift oder dekorative Umrandung.
+Kompakte, anpassungsfähige Zonenkarten zeigen, was Velair und das Klimagerät gerade im Raum tun. Meldet die Entität `hvac_action`, verwendet die Zusammenfassung die aktuelle Geräteaktivität Heizen, Kühlen, Trocknen, Lüften, Leerlauf, Aus, Vorheizen oder Abtauen als Hauptstatus. Anschließend zeigt sie Velairs Zeitplan-, manuelle, Anpassungs-, Pausen-, Vorkonditionierungs- oder Automatik-aus-Zustände, den gemeldeten HVAC-Modus und relevante Zeiten, ohne die Aktivität nochmals als separates Signal zu wiederholen. Fehlt `hvac_action` oder ist der Wert ungültig, erscheint ein eingeschalteter Heiz- oder Kühlmodus als angefordert, mit dem Hinweis **Keine Aktivität gemeldet**. Ein gemeldetes **Aus** hat Vorrang vor veralteten Aktivitätsdaten. Ist der Grund bekannt, erscheint **Aus · Room Assist**, **Aus · Manuelle Steuerung** oder **Aus · Zeitplan**. Andernfalls bleibt es bei **Aus** mit unbekanntem Grund. Bei Geräteabschaltung durch Room Assist zeigt Velair die Schwelle für den Wiederanlauf, sofern sie bekannt ist. Mindestlauf- und Mindeststillstandszeit erscheinen als **Wartet auf Abschaltung** oder **Wartet auf Wiederanlauf** mit der Restzeit bis zur nächsten möglichen Steuerungsaktion. Auch währenddessen zeigt Velair den gemeldeten Heiz- oder Kühlbetrieb. Die Zeit bezieht sich auf den Schutz vor Moduswechseln. Daraus lässt sich weder der Kompressorbetrieb noch ein garantierter Start ableiten.
+Jede Karte zeigt zuerst Klimaname und Entitäts-ID, danach das aktive Profil und geordnete Room-Assist-, Komfort-, Luftqualitäts- und Datensignale. Bei sehr breiten Karten teilen sich diese Signale und die kompakte Statuszusammenfassung den Kopfbereich. Bei schmalen Karten, mobil und in kompakten Lovelace-Ansichten bleiben Identität und Kurzstatus nebeneinander, solange der Platz reicht. Bei besonders schmalen Karten rückt der Status unter die Identität. Profil- und Komfortsignale nutzen die ganze Zeile darunter. Profil-, Rückkehr-, Room-Assist-, Komfort-, Luft- und Datenchips teilen kompakte Typografie mit getrennter Symbol-/Beschriftungs- und Wertdarstellung. Rückkehr ist dezent violett; Komfortfarben unterscheiden Normal, Information, Warnung und Fehler. Lange Werte können für kompakte Höhe optisch gekürzt werden, bleiben aber vollständig per Hover-, Tastaturfokus- oder Tipphilfe verfügbar. Die Zusammenfassung verwendet ein einheitliches Symbol, ausgewogenen Text und eine zurückhaltende Aktivitätsfarbe ohne feste Überschrift oder dekorative Umrandung.
 Bei aktivem oder haltendem Room Assist sind Details nach Temperatur (zuerst Klimaentität, dann Sensor), Sollwert (zuerst Klimaentität, dann Zeitplan) und richtungsabhängiger Abweichung gruppiert. Fehlende Werte entfallen. Neutrale Signale bleiben dezent; Warnfarben kennzeichnen nur Zustände mit Handlungsbedarf.
+
+Wenn ein gespeichertes Velair-Preset das aktuelle Ziel vorgibt, zeigt die Übersicht daneben ein dezentes Thermometersymbol. Es kennzeichnet ein Preset aus der Bibliothek und ist unabhängig vom geräteeigenen Preset-Modus. In der Diagnose stehen der Name und der markierbare Automatisierungsschlüssel unter **Velair-Preset** in **Aktive Konfiguration**. Bei direkten Blockeinstellungen fehlt das Symbol auch dann, wenn die Temperatur mit einem gespeicherten Preset übereinstimmt. Bei temporärer Anpassung, manueller Anpassung, Pause und externer Ausführung wird das vorherige Zeitplan-Preset nicht weiter angezeigt.
+
+**Nächste Ereignisse** und **Geplante Rückkehr** zeigen dasselbe Symbol neben dem jeweiligen künftigen Zielwert oder der jeweiligen Aktion. Das zugehörige Preset kann vom aktuell aktiven abweichen. Ein Zielbereich hat ein Symbol für beide Grenzwerte. Die Klimakarte zeigt kein Velair-Preset-Symbol.
+
+Zeige mit der Maus auf das Symbol, tippe es an oder fokussiere es per Tastatur, um in der Kontexthilfe **Preset: vollständiger Name** anzuzeigen. Das Symbol passt sich der Größe des benachbarten Zielwerts an. Der Name erscheint nur in der Hilfe, und beim Darüberfahren gibt es keine Unterstreichung. Schließe die Hilfe mit Escape oder durch Drücken außerhalb der Hilfe. Weicht der angepasste Sollwert eines Raums in einer Gruppe vom Nennziel des Presets ab, zeigt die Hilfe auch dieses Nennziel. Bei **Aus**, reinem Moduswechsel oder reinen Geräteoptionen steht die Aktion neben dem Symbol. In der Diagnose wird der Name auf höchstens 24 sichtbare Zeichen einschließlich Auslassungspunkten gekürzt. Darunter bleibt der vollständige Automatisierungsschlüssel markierbar. Die Hilfe zeigt den vollständigen Namen. Die Darstellung ändert weder den gespeicherten Namen noch den Schlüssel.
 
 Die Lovelace-Karte unterstützt folgende `view`-Werte:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -234,9 +289,9 @@ type: custom:velair-card
 view: planned-return
 ```
 
-Bei einer normalen ausstehenden Abreise erklärt eine Timerzeile die Prüfung, ob das Zuhause leer bleibt, und zeigt deren Backend-Endzeit in der lokalen Home-Assistant-Zeit. Der Abwesenheitsmodus wird erst nach Bestätigung aktiviert, sofern alle Quellen weiterhin Abwesenheit melden. Vor der Bestätigung gibt es weder einen laufenden Countdown noch eine Abwesenheitszeitleiste. Mit **Abwesenheitsmodus jetzt anwenden** beginnen Abwesenheit und ihre Zeitleiste sofort; die Abreisebestätigung gibt die automatische Rückkehr durch Anwesenheit separat frei, während geplante Vorbereitung und Ankunft aktiv bleiben.
+Bei einer normalen ausstehenden Abreise erklärt eine Timerzeile die Prüfung, ob das Zuhause leer bleibt, und zeigt deren Backend-Endzeit in der lokalen Home-Assistant-Zeit. Die Abwesenheitskonfiguration wird erst nach Bestätigung aktiviert, sofern alle Quellen weiterhin Abwesenheit melden. Vor der Bestätigung gibt es weder einen laufenden Countdown noch eine Abwesenheitszeitleiste. Mit **Abwesenheitskonfiguration jetzt anwenden** beginnen Abwesenheit und ihre Zeitleiste sofort; die Abreisebestätigung gibt die automatische Rückkehr durch Anwesenheit separat frei, während geplante Vorbereitung und Ankunft aktiv bleiben.
 
-Der visuelle Karteneditor nennt diese Ansicht **Geplante Rückkehr**. Sie zeigt nur die kompakten Bedienelemente für **Einmalige Rückkehr**, mit der Anzahl anwesender, abwesender und unbekannter Quellen rechts oben. Die gespeicherte Verzögerung zur Abwesenheitsbestätigung erscheint dort nur vor einer bestätigten aktiven Abwesenheit. Ohne gespeicherte Anwesenheitsquellen entfallen diese Anzeigen: **Rückkehr planen** bestätigt die Abwesenheit ausdrücklich und aktiviert den Abwesenheitsmodus sofort, ohne Wartezeit. Die gespeicherte Ankunft steuert weiterhin Vorbereitung und Zielaktivierung; ohne Quellen erkennt Velair keine tatsächliche Heimkehr. Konfigurierte unbekannte oder nicht verfügbare Quellen behalten ihr normales Warteverhalten, sofern **Abwesenheitsmodus jetzt anwenden** nicht gewählt ist; die Wochenroutine benötigt Quellen.
+Der visuelle Karteneditor nennt diese Ansicht **Geplante Rückkehr**. Sie zeigt nur die kompakten Bedienelemente für **Einmalige Rückkehr**, mit der Anzahl anwesender, abwesender und unbekannter Quellen rechts oben. Die gespeicherte Verzögerung zur Abwesenheitsbestätigung erscheint dort nur vor einer bestätigten aktiven Abwesenheit. Ohne gespeicherte Anwesenheitsquellen entfallen diese Anzeigen: **Rückkehr planen** bestätigt die Abwesenheit ausdrücklich und aktiviert die Abwesenheitskonfiguration sofort, ohne Wartezeit. Die gespeicherte Ankunft steuert weiterhin Vorbereitung und Zielaktivierung; ohne Quellen erkennt Velair keine tatsächliche Heimkehr. Konfigurierte unbekannte oder nicht verfügbare Quellen behalten ihr normales Warteverhalten, sofern **Abwesenheitskonfiguration jetzt anwenden** nicht gewählt ist; die Wochenroutine benötigt Quellen.
 Lege vor dem Verlassen oder während deiner Abwesenheit ein zukünftiges Rückkehrdatum mit Uhrzeit fest. Eine aktive Episode bietet nur **Abbrechen** und **Ankunft ändern**. Abbrechen beendet die Rückkehrautomatik und stellt nach bestätigter Abreise oder sofortiger manueller Abwesenheit die vorherige Modus-/Profilauswahl auch vor bestätigter überwachter Abreise wieder her. Eine normale ausstehende Bestätigung ändert die Auswahl nicht. Beginne etwa im Modus Comfort mit fünf Minuten Verzögerung: Abbruch nach zwei Minuten lässt Comfort aktiv; Abbruch nach Aktivierung von Away stellt Comfort mit seinen ursprünglichen Profilen wieder her. Siehe die [Abbruchbeispiele](planned-return.de.md#cancelling-a-return-examples), einschließlich Starts ohne Sensoren, Ankunftsänderungen und ausdrücklicher Modusauswahl.
 Nach Abschluss oder Abbruch zeigt die Karte ein neues Datums-/Uhrzeitformular, auch wenn die Haushaltsanwesenheit weiterhin vollständige Abwesenheit meldet. **Rückkehr planen** bleibt sichtbar, ist aber deaktiviert, wenn gespeicherte Konfiguration oder Zeitplaner nicht verfügbar sind. Die Seitenleiste verwendet dieselben Schaltflächen zum Abbrechen und Ändern der Ankunft sowie dasselbe neue Formular. Nur die abschließenden Anwesenheits-/Verzögerungsanzeigen sind kartenspezifisch; die Seitenleiste bietet vollständige Wochen-, Anwesenheits- und Vorbereitungseinstellungen.
 Beide Ansichten zeigen einen kompakten Phasenuntertitel am Titel und Kontexthilfe zur Erklärung. Während der Bestätigung liefert die Prozessüberschrift diesen Kontext. Vor bestätigter Abwesenheit kennzeichnen ein zugängliches Ankunftssymbol und **Erwartete Ankunft** die gespeicherte Rückkehr, ausgerichtet mit Titel und Zustand. Der gespeicherte Wert erscheint als kompakter anklickbarer Chip ohne Stift oder Unterstreichung. Die bestätigte Grafik verwendet eine dunkle feldartige Ankunftsfläche mit derselben Typografie wie die Abreise, ohne Stift oder Unterstreichung. Beides öffnet denselben Ankunftseditor.
@@ -249,10 +304,185 @@ Während bestätigter Abwesenheit stehen gespeicherte Abreise und bearbeitbare A
 
 Geeignete adaptive Geräte haben individuelle farbige Vorbereitungspunkte mit passender Legende aus Namen und sichtbar geschätzten Startzeiten sowie vollständigen Hilfen. Überlappende Punkte teilen einen segmentierten Kreis. Ausgesetzte, bereits am Ziel befindliche, nicht verfügbare und nur bei Ankunft aktive Räume erhalten keine Punkte. Die Haushaltslegende beginnt einzeilig; +N erweitert weitere Räume innerhalb der Karte, Weniger anzeigen schließt sie. Normale Updates erhalten die Erweiterung; geänderte gespeicherte Ankunft, Ziel oder Episode setzt sie zurück. Haushaltskennzeichnungen behalten Zähler und Ankunfts-/Frühstartdetails in Kontexthilfen. Anwesenheitszähler, Bestätigungsdauer und Phase haben ebenfalls Tastatur-/Mobilhilfen. Wochenkonfiguration, Quellen und vollständige Raumdetails bleiben in der Seitenleiste. Schätzung und verstrichene Zeit bestätigen weder physischen HVAC-Betrieb noch thermischen Fortschritt.
 
+<a id="everyday-climate-card"></a>
+### Klimakarte für den Alltag
+
+Wähle im Velair-Karteneditor **Klimagerät: Alltagsansicht**. Jeder der fünf Bereiche fasst deine Auswahl zusammen. Beim Öffnen schließt sich der vorherige Bereich. Unter **Thermostate in dieser Karte** wählst du die Thermostate für diese Karte und legst ihre Reihenfolge fest. Unter **Steuerung und Verhalten** findest du Rechte, Temperaturtasten und Aktionen. Wähle unter **Informationen und Anzeigen** die sichtbaren Elemente und ordne am Ende des Bereichs ihre Symbole an. Unter **Zeitplan** und **Darstellung** findest du Zeitleiste, nächstes Ereignis, Hintergrund und Fußzeile. Hinweise zu Schriftarten und Farben findest du unter [Alltagsansicht mit card-mod gestalten](#styling-everyday-with-card-mod).
+
+Beim Öffnen ist das erste Thermostat in der festgelegten Reihenfolge ausgewählt. Ab zwei Thermostaten zeigt die Karte standardmäßig eine scrollbare Zeile. Wenn die Namen nicht nebeneinander passen, befindet sich das ausgewählte Thermostat in der Kartenmitte. Wische oder ziehe die Liste. Sobald das Scrollen endet, wird das Thermostat ausgewählt, dessen Name der Mitte am nächsten ist. Mit den Pfeilen wechselst du jeweils zum nächsten oder vorherigen Thermostat. Bei einer mehrzeiligen Liste wählst du ein Thermostat über seinen Namen aus.
+
+Wische an einer beliebigen Stelle der Karte seitlich oder ziehe mit gedrückter linker Maustaste. Das funktioniert auch auf der Zeitleiste, den Bedienelementen, den Rändern und dem Logo. Beim Loslassen wechselst du um ein Thermostat vor oder zurück. Tippe oder klicke auf einen Block in der Zeitleiste, um seine Details anzuzeigen. Senkrechtes Wischen scrollt weiterhin das Dashboard. Für die Thermostatauswahl, die aufgeklappte **Schnellanpassung**, Pop-ups, offene Menüs und Dialoge gelten die jeweiligen eigenen Gesten.
+
+Bei nur einem Thermostat steht der Name standardmäßig mittig über der Solltemperatur. Zeigt dein Dashboard schon den Raumnamen, deaktiviere **Name des Klimageräts anzeigen** unter **Thermostate in dieser Karte** (`everyday_show_name: false`). Die Karte behält deinen eigenen Namen bei und zeigt die Auswahl immer an, sobald du ein zweites Thermostat hinzufügst.
+
+Bei langsamem Start zeigt die Karte **Verbindung mit Velair wird hergestellt…**. Nach dem Laden des Zeitplans wartet sie bis zu acht Sekunden auf die erste Zustandsmeldung des ersten Thermostats der Karte. Auch ein ausgeschaltetes Thermostat gilt als bereit.
+
+Ist ein Thermostat nicht verfügbar, kannst du weiterhin einen anderen Raum wählen. Die Karte blendet Steuerung und Messwerte des betroffenen Raums aus. Bekannte Angaben zur Zeitleiste und zum nächsten Ereignis bleiben sichtbar. Die Steuerung erscheint wieder, sobald die Verbindung steht. Ist Velair selbst nicht erreichbar oder dauert die erste Anfrage länger als zehn Sekunden, fordere den Zeitplan mit **Erneut versuchen** erneut an.
+
+Bei mindestens zwei Thermostaten zeigt **Aktivität neben Thermostatnamen anzeigen** den Betrieb an, ohne das Thermostat auszuwählen. Die Punkte verwenden dieselbe gemeldete Geräteaktivität wie der Schein hinter dem Sollwert. Standardmäßig steht Orange für Heizen und Vorheizen, Blau für Kühlen und Grau für Leerlauf. Ein nur umrandeter Punkt zeigt ein ausgeschaltetes oder nicht verfügbares Thermostat an.
+
+Bei mindestens zwei Thermostaten findest du **Übergang zwischen Thermostaten** neben **Anordnung der Thermostatliste**. Bei **Fließendes Ziehen** (Standard) folgt das benachbarte Thermostat deinem Wischen oder Ziehen. Zum Wechsel ziehst du mindestens 24 % der Breite des Karteninhalts, bevor du loslässt. Bei Auswahl eines Namens gleitet die Ansicht vollständig zum gewählten Thermostat. **Gleiten mit Überblendung** blendet beide Thermostate beim Verschieben in entgegengesetzte Richtungen über. Bei **Sanfte Größenänderung** erscheint das Thermostat mit einer kleinen Größenänderung.
+
+Bei allen diesen Animationen wechselt die Markierung des Namens zum neuen Raum, sobald der Übergang abgeschlossen ist. Eine scrollbare Liste zentriert den ausgewählten Namen. Die Zeitplanblöcke und das nächste Ereignis werden eingeblendet, während die Zeitskala an derselben Stelle bleibt. **Ohne Animation** wechselt sofort. Das gilt auch bei aktivierter Bewegungsreduktion. Karten mit den bisherigen Einstellungen **Dezent** oder **Deutlicher** verwenden jetzt **Fließendes Ziehen**, Karten mit **Sofort** verwenden **Ohne Animation**.
+
+Unter **Thermostatnamen auf dieser Karte** kannst du kürzere Namen vergeben.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_show_thermostat_activity: true
+everyday_thermostat_names:
+  climate.living_room: Living room
+everyday_humidity_entities:
+  climate.living_room: sensor.living_room_humidity
+```
+
+Die große Zahl zeigt die Solltemperatur. Die kleineren Werte zeigen die vom ausgewählten Thermostat gemeldete Temperatur und den Luftfeuchtigkeitswert. Öffne unter **Temperatur, Luftfeuchtigkeit und Komfort** die **Feuchtigkeitssensoren**. Dort ist die **Feuchtigkeitsquelle** für jedes Thermostat standardmäßig auf **Automatisch** eingestellt. Wenn Komfort die Luftfeuchtigkeit dieses Thermostats überwacht, verwendet die Karte dessen Messwert, einschließlich einer gerade verwendeten Ersatzquelle. Andernfalls nutzt sie die vom Thermostat gemeldete Luftfeuchtigkeit. Bei **Automatisch** stehen der Name und die Entitäts-ID der verwendeten Quelle. Die ausgewählte ID steht als **Quelle** über der jeweiligen Auswahl und bei mehreren Thermostaten neben deren Namen. Die Hilfe neben **Feuchtigkeitsquelle** erklärt die Auswahl.
+
+Wähle einen Sensor aus Home Assistant, um ihn auf dieser Karte zu verwenden. Eine bereits gespeicherte Sensorauswahl hat Vorrang, bis du wieder **Automatisch** wählst. Fehlt ein brauchbarer Messwert, zeigt die Karte einen Strich.
+
+Ist Komfort für das Thermostat aktiviert, erscheint in der Messwertzeile ein farbiges Sofasymbol. Zeige darauf oder tippe es an, um den aktuellen Komfortstatus zu sehen. Unter **Temperatur, Luftfeuchtigkeit und Komfort** wählst du, welche Messwerte und ob das Komfortsymbol angezeigt werden. Unter **Statusanzeigen** wählst du, ob Room Assist, Vorkonditionierung, Fehler und aktive Abweichungen vom Zeitplan angezeigt werden. Zeige auf ein Statussymbol oder tippe es an, um Details zu sehen. Ein Statussymbol erscheint, wenn die zugehörige Funktion für das ausgewählte Thermostat aktiviert ist und ein Status vorliegt.
+
+Öffne **Fenster und Türen** und wähle unter **Fensteranzeige** die Option **Keine**, **Offene Fenster**, **Geschlossene Fenster** oder **Offene und geschlossene Fenster**. Öffne **Kontakte konfigurieren**, um Fenster- oder Türkontakte je Thermostat auszuwählen. **Keine** blendet diese Liste aus und behält deine Auswahl bei. Kontakte aus dem Home-Assistant-Bereich des Thermostats stehen mit Name, Bereich und Entitäts-ID zuerst. Die Karte zeigt für jede aktivierte Gruppe mit passenden Kontakten ein Symbol und eine Anzahl. Zeige auf das Symbol oder tippe darauf, um die Namen zu sehen. Nicht verfügbare Kontakte werden nicht mitgezählt. Die Anzeige dient zur Information. Eine separate Automation oder die [Vorlage für eine Pause bei offenen Fenstern](blueprints/pause-zone-for-open-windows.de.md) kann das Thermostat pausieren.
+
+Unter **Informationen und Anzeigen** ordnest du über **Anordnung der Informationen** Messwerte und Anzeigen für alle Thermostate dieser Karte in Zeilen an. Standardmäßig stehen Temperatur, Luftfeuchtigkeit, Komfort und aktivierte Fensterzähler in der ersten Zeile, weitere Anzeigen darunter. Der Thermostatmodus bleibt neben **Steuerung**, bis du eine andere **Modusanzeige** wählst.
+
+Der Editor zeigt Beispiele für aktivierte Elemente. So kannst du auch eine inaktive Warnung oder temporäre Anpassung platzieren. Ziehe ein Element an die gewünschte Stelle oder wähle es aus, um unter der Vorschau die Pfeile einzublenden. Du kannst auch die Pfeiltasten verwenden. Drücke Esc oder wähle die Schließen-Schaltfläche, um das Verschieben zu beenden.
+
+**Zeile hinzufügen** erstellt eine leere Zeile. Mit ihrer Schließen-Schaltfläche entfernst du sie. Wähle ein Element und **Zeilen zusammenführen**, um seine Zeile mit der vorherigen zu verbinden. Die erste Zeile wird mit der zweiten verbunden. **Wiederherstellen** setzt die Reihenfolge zurück. Sichtbarkeit und Modusanzeige bleiben unverändert. Ausgeblendete Elemente behalten beim erneuten Aktivieren ihre Position. Auf dem Dashboard brechen die Elemente je nach Platz um und leere Zeilen verschwinden.
+
+Der Schein hinter dem Sollwert folgt der vom ausgewählten Thermostat gemeldeten Aktivität. Die Heiz- oder Kühlfarbe verschwindet, sobald das Gerät im Leerlauf ist oder keine Aktivität meldet. Bei einer temporären Anpassung bleiben ihr Hinweis und die Endzeit auch im Leerlauf sichtbar.
+
+Aktiviere unter **Darstellung** die Option **Hintergrund animieren**, um beim Heizen langsame Wärmewellen und beim Kühlen schwebende Schneeflocken anzuzeigen. Die Animation ist standardmäßig ausgeschaltet und berücksichtigt die Geräteeinstellung für reduzierte Bewegung. Das bernsteinfarbene Leuchten bei einer Pause bleibt unbewegt.
+
+**Steuerung** bietet standardmäßig **Manuell**, **Temporäre Anpassung** und **Pausieren**. Unter **Steuerung und Verhalten** → **Menü „Steuerung“** wählst du die Befehle aus, fügst Skripte von Home Assistant hinzu und legst ihre Reihenfolge fest. Für Skriptaktionen sind Name, Symbol, Farbe und eine optionale Bestätigung einstellbar. Ist nur eine Aktion aktiv, ersetzt ihre Taste **Steuerung**. Bei mehreren Aktionen öffnet **Steuerung** das Menü. Das einfarbige Velair-Logo steht mittig am unteren Kartenrand. Mit **Velair-Panel über das Logo am Kartenende öffnen** unter **Darstellung** dient das Logo als Verknüpfung zum Panel. Diese Option ist standardmäßig ausgeschaltet.
+
+Manuelle Steuerung, temporäre Anpassung und Pause öffnen sich in einem Dialog über dem Dashboard, auch wenn die Karte in einem Bubble-Card-Popup liegt. Auf kurzen Bildschirmen scrollen die Felder innerhalb des Dialogs, während Titel und Aktionstasten sichtbar bleiben. Auswahllisten öffnen sich über dem Formular. Ihre Einträge lassen sich separat scrollen.
+
+Für eine temporäre Anpassung oder eine befristete Pause kannst du die Dauer in Stunden oder Minuten angeben. Wähle **Fester Sollwert**, um einen Zielwert einzugeben, oder **Relative Anpassung**, um den aktuellen Sollwert des Geräts zu erhöhen oder zu senken. Bei einem Thermostat mit Sollwertbereich verschiebt eine relative Anpassung beide Grenzen gemeinsam.
+
+Verwende unter **Steuerung und Verhalten** die **Temperaturtasten (+ und −)**, um das Verhalten auf dieser Karte einzustellen. Die temporäre Anpassung und die Schnellanpassung lassen sich auch öffnen, wenn die Aktion im **Menü „Steuerung“** ausgeblendet ist. Standard ist **Thermostatregeln folgen**. Im Automatikmodus gelten die [Regeln für externe Änderungen](#external-adjustments-and-manual-adjustment). Regeln, die Anpassungen zulassen, starten die manuelle Steuerung. Bei **Automatisch beibehalten** zeigen die abgeblendeten Tasten, wo du die Regel ändern kannst.
+
+Wenn eine neue temporäre Anpassung möglich ist, öffnet **Temporäre Anpassung öffnen** den Dialog mit dem vorgeschlagenen Sollwert, unabhängig von der Regel für externe Änderungen. Wähle eine Dauer und dann **Anwenden**.
+
+**Schnellanpassung in der Karte öffnen** zeigt die vorgeschlagene Temperatur und die einstellbare Dauer unter den Bedienelementen des Thermostats. Wähle unter **Änderungen anwenden** eine Option.
+
+- **Manuell** ist voreingestellt. Ändere den Vorschlag mit **+** und **−**. Bestätige mit **Anwenden** oder kehre mit **Verwerfen** zum aktuellen Sollwert zurück.
+- **Automatisch** sendet standardmäßig sechs Sekunden nach deiner letzten Änderung eine einzige Anpassung. Gib unter **Wartezeit vor dem Anwenden (Sekunden)** eine ganze Zahl ab 3 ein. Lass das Dashboard bis zum Ende des Countdowns geöffnet. Während du den Regler ziehst oder die Dauer eingibst, pausiert der Countdown. Der Kreis auf **Anwenden** zeigt die Restzeit. Tippe auf **Anwenden**, um sofort zu bestätigen, oder auf **Rückgängig**, um abzubrechen. Beide Tasten bleiben auch im eingeklappten Bereich verfügbar. Tippe auf den Sollwert oder drücke **Esc**, um den Bereich bei laufendem Countdown einzuklappen. Die vorgeschlagene Temperatur bleibt mit der vorgesehenen Endzeit oder **Manuell ∞** sichtbar. Tippe auf die Zusammenfassung, um den Bereich ohne Neustart des Countdowns zu öffnen. Auch wenn du beide Werte zurücksetzt, wird die ausstehende Änderung abgebrochen. Das Öffnen allein startet keine temporäre Anpassung.
+
+Solange die Karte offen ist, behält jedes Thermostat seine ausstehende Änderung. Auch beim Raumwechsel oder Öffnen einer anderen Steuerung läuft der Countdown weiter. Bei null übernimmt Velair die Änderung für das ursprüngliche Thermostat. Kehre bei manueller Bestätigung zu diesem Thermostat zurück und wähle **Anwenden** oder **Verwerfen**. Tritt das Thermostat einer Raumgruppe bei, verlässt es sie oder ändern sich die Mitglieder, verwirft die Karte den Entwurf. Eine reine Umsortierung erhält Entwurf und Countdown.
+
+**Steuerung → Temporäre Anpassung** übernimmt nach Möglichkeit die vorgeschlagene Temperatur und den Timer. Schließt du den Dialog, bleibt die Schnellanpassung erhalten. Bestätigst du für dasselbe Thermostat eine andere Aktion, ersetzt sie den Entwurf.
+
+Nach einer erfolgreichen automatischen Änderung zeigt der offene Bereich kurz **Angewendet** und klappt zur aktiven Anzeige zusammen. War er schon eingeklappt, erscheint die Anzeige direkt. Bei einem Fehler öffnet er sich mit der Meldung und der Wahl zwischen **Erneut versuchen** und **Rückgängig**.
+
+Unter **Daueroptionen** behält **Nur mit Timer** den bisherigen Regler bei. Für beide Möglichkeiten wähle **Standardmäßig mit Timer, ∞ zulassen** oder **Standardmäßig ∞, Timer zulassen**. Die erste markierte Rastposition rechts ist die maximale Timerdauer. Ziehe darüber hinaus oder tippe auf **∞** für eine unbefristete manuelle Anpassung. Tippe beim Bearbeiten erneut auf **∞**, um den vorherigen Timer wiederherzustellen, oder ziehe zurück auf einen Zeitwert. Timer und Wartezeit vor dem Anwenden sind unabhängig.
+
+**Manuell ∞** hält die Temperatur oder den Bereich bis zur Fortsetzung der Automatik, auch bei **Automatisch beibehalten**. Die Regel für externe Änderungen bleibt unverändert. Tippe zum Bearbeiten auf die Anzeige oder zum Fortsetzen des aktuellen Zeitplans auf die quadratische Stopptaste. Mit aktiviertem ∞ kannst du direkt zwischen einer temporären und einer ausdrücklich unbefristeten manuellen Anpassung wechseln. Andere manuelle Anpassungen behalten ihre direkte Steuerung.
+
+Mit **Automatisch** oder ∞ kannst du während einer temporären Anpassung weiter **+** und **−** verwenden. Änderst du nur die Temperatur, bleibt die Endzeit exakt erhalten. Eine neue Dauer beginnt, sobald Velair die Änderung annimmt. Endet die Anpassung um 21:30 Uhr, ändert eine Erhöhung um 21:15 Uhr nichts am Ende um 21:30 Uhr. Mit der quadratischen Stopptaste beendest du die Anpassung. Bis zur Annahme der Änderung zeigen die Zeitleiste und **Aktuelle temporäre Anpassung endet** weiterhin die bestätigte Anpassung.
+
+Unter **Anzeigeart** verdeckt **Überlagerung** wie bisher vorübergehend Messwerte und Zeitleiste. Mit **Aufklappbar** bleiben sie sichtbar. Tippe auf die Solltemperatur, um die Schnellanpassung ohne Sollwertänderung zu öffnen. Erneutes Tippen oder **Esc** klappt den Bereich ein. Bei **Manuell** und ungespeicherten Änderungen steht der aktuelle Sollwert über der Schaltfläche **Ausstehend** mit vorgeschlagener Temperatur und Dauer oder ∞. Änderst du bei einer laufenden temporären Anpassung nur die Temperatur, ist die Dauer die Restzeit. Bei ungültiger Dauer erscheint **Ausstehende Änderungen**. Tippe auf die Schaltfläche, um den Vorschlag zu prüfen und anzuwenden oder zu verwerfen.
+
+Bei **Aufklappbar** oder **Automatisch** gibst du unter **Bei Inaktivität schließen** eine ganze Zahl von 1 bis 300 Sekunden ein. Standard sind 10 Sekunden. Mit **Nie** deaktivierst du den Timer. Wenn du **Nie** abwählst, gelten wieder 10 Sekunden. Die Zeit läuft bei gültigem Vorschlag ohne ausstehende Änderungen und pausiert beim Tippen oder Ziehen des Reglers. Auch bei **Nie** klappt der Bereich nach einer erfolgreichen automatischen Änderung ein. Eine bereits angewendete temporäre Anpassung läuft beim Schließen weiter.
+
+Lege die **Anfangsdauer** für diese Karte in Stunden und Minuten fest. Ist ∞ voreingestellt, bestimmt **Standarddauer des Timers** den Vorschlag beim Wechsel zum Timer. Jeder neue Timer beginnt mit der eingestellten Dauer, standardmäßig einer Stunde. Die Karte begrenzt den Anfangswert auf den Reglerbereich, ohne ihn auf einen Schritt zu runden. So kannst du bei 10-Minuten-Schritten mit 45 Minuten beginnen.
+
+Stelle Minimum, Maximum und Schrittweite der Schnellanpassung in ganzen Minuten ein. Lass das Minimum für **Automatisch** leer. Der Regler beginnt bei einem Schritt oder beim Maximum, falls dieses kleiner ist. Standardmäßig reicht er von 10 bis 240 Minuten in 10-Minuten-Schritten. Du kannst weiterhin ab 1 Minute eingeben. Bestehende Karten mit Minimum null verwenden **Automatisch**.
+
+Ein positives Minimum gilt für Regler und Eingaben. Bei Minimum 5, Schrittweite 10 und Maximum 32 bietet der Regler 5, 15, 25 und 32 Minuten an. Gleiche Grenzen legen die Dauer fest und deaktivieren die Felder für die Anfangsdauer. Tippe auf eine Zahl, um sie zu markieren und eine genaue Dauer einzugeben, beispielsweise **1 h 25 min**. Mit **↑** und **↓** änderst du das aktive Feld um eine Stunde beziehungsweise Minute. **Weiter** oder **Enter** wechselt von den Stunden zu den Minuten. Eingegebene Werte dürfen zwischen Reglerschritten liegen. Eine Dauer von null oder außerhalb der Grenzen verhindert die manuelle und automatische Anwendung.
+
+Bei einem Sollwert von 21 °C und einer Schrittweite von 0,5 °C schlägt **+** beispielsweise 21,5 °C vor. Bei einem Bereich von 20–24 °C schlägt **+** am unteren Sollwert einen Bereich von 20,5–24 °C vor. Die Tasten beachten Schrittweite und Grenzen des Thermostats. Eine laufende temporäre Anpassung bearbeitest du über deren Statusanzeige. Mit der quadratischen Stopp-Taste an derselben Anzeige beendest du sie direkt.
+
+Wähle den Namen oder die Endzeit einer aktiven Pause der Alltagskarte, um ihren Dialog zu öffnen. Das rote Quadrat beendet die karteneigene Pause oder führt eine manuelle Anpassung zur Automatik zurück. Pausen anderer Automationen bleiben bestehen. Solange eine weitere Pause aktiv ist, bleibt die Anzeige sichtbar.
+
+Öffne unter **Steuerung und Verhalten** den **Thermostatmodus** und wähle die **Modusanzeige**.
+
+- **Neben der Steuerung** zeigt den aktuellen Modus neben **Steuerung**. Dies ist der Standard für neue und bestehende Karten. Ein Pfeil zeigt an, wenn du die Auswahl öffnen kannst.
+- **Als Symbol** zeigt den Modus neben den Messwerten. Tippe auf das Symbol oder zeige darauf, um Modus und gemeldete Aktivität zu sehen. Verschiebe es unter **Anordnung der Informationen**. Die Karte merkt sich die Position beim Wechsel der Anzeige.
+- **Ausgeblendet** entfernt den Modus aus der Hauptansicht. Die Karte meldet weiterhin, wenn das Thermostat ausgeschaltet, nicht verfügbar oder extern gesteuert ist.
+
+Ohne Modusauswahl zentriert die Karte die übrige Schaltfläche und lässt die Steuerungszeile ganz weg, wenn es keine Aktionen gibt. Die Anzeige ändert deine Rechte nicht. Wähle direkt darunter die **Steuerungsrechte**.
+
+- **Nur ansehen** (`everyday_mode_control: view`) zeigt Messwerte und Status. Die Karte kann weder Temperatur noch Modus ändern und keine Anpassung starten oder beenden.
+- **Nur Temperatur** (`everyday_mode_control: temperature`) erlaubt Sollwertänderungen im laufenden Modus über die eingestellten Temperaturtasten, einschließlich Schnellanpassung und ∞. Die Anpassungsregel des Thermostats gilt weiterhin. Tippe bei ausgeschaltetem Thermostat auf eine gesperrte Temperaturtaste, um Hilfe zu erhalten. In einer Raumgruppe müssen alle Mitglieder eingeschaltet und im selben Modus sein. Die Karte blendet Moduswechsel, Pause und eigene Skripte aus. Nach einer Temperaturanpassung übernimmt wieder der Zeitplan und kann den Modus ändern.
+- **Volle Steuerung** (Standard, `everyday_mode_control: change`) bietet **Erlaubte Modi je Thermostat**. Entferne die Häkchen der auszuschließenden Modi. Thermostate einer Raumgruppe teilen diese Einstellungen. Beim Wechsel der Rechte bleiben die Ausschlüsse für die Rückkehr zur vollen Steuerung gespeichert.
+
+Bestehende Karten mit `everyday_mode_control: show` behalten das bisherige Verhalten. **Nur anzeigen (bisherige Einstellung)** sperrt Moduswechsel und neue temporäre Anpassungen. Direkte Temperaturänderungen können weiterhin möglich sein. **Nur ansehen** deaktiviert auch diese. Die Einstellungen gelten nur für diese Karte. Andere Home-Assistant-Bedienelemente bleiben unabhängig.
+
+Bei voller Steuerung gilt dieselbe Auswahl auch für die temporäre Anpassung und ihren Zugriff über **+** und **−**. Bei eingeschränkten Modi braucht die Anpassung einen erlaubten Modus. Ist der aktuelle Modus ausgeschlossen, zeigt die Karte ihn weiterhin an. Wähle einen erlaubten Modus im Dialog für die temporäre Anpassung. Ist **Aus** ausgeschlossen, ändert die Pause den Thermostatmodus nicht. Benutzerdefinierte Skripte werden bei Moduseinschränkungen ausgeblendet, da sie den Modus selbst ändern können. Nach einer Pause, einer Anpassung oder bei Rückkehr zum Automatikmodus kann der aktive Zeitplan weiterhin wiederhergestellt werden.
+
+Wählst du bei **Automatisch beibehalten** in der Modusauswahl einen anderen Modus, zeigt Velair, wie du zu **Manuelle Anpassung** wechselst oder die Regel unter **Externe Anpassungen** änderst. Der aktuelle Modus bleibt aktiv. Für einen befristeten Moduswechsel bei dieser Regel öffnest du **Temporäre Anpassung** und wählst dort einen unterstützten Modus und eine Dauer. Erlaubt die Regel Anpassungen, öffnet die Wahl eines Heiz- oder Kühlmodus im automatischen Betrieb einen befristeten Wechsel. Sein Titel nennt den gewählten Modus, und die Vorschau zeigt, wann der Zeitplan fortgesetzt wird. In einer Raumgruppe wirken manuelle Anpassungen über die Gruppensteuerung. Die Messwerte stammen vom ausgewählten Thermostat.
+
+Die Zeitleiste zeigt den heute wirksamen Zeitplan. Eine Hand auf einem einfarbig goldenen Block markiert eine manuelle Anpassung. Ein gestreifter Block mit Pausensymbol kennzeichnet einen pausierten Zeitplan. Eine unbefristete Änderung beginnt bei der Aktivierung und gilt über Mitternacht hinaus bis zur Fortsetzung. **∞** und **Bis zur Fortsetzung** unterscheiden sie von einer befristeten Änderung. Wähle einen Block, um Beginn und Ende zu sehen. Auch schmale Blöcke behalten ihr Symbol.
+
+Öffne **Zeitplan**, um Zeitleiste und nächstes Ereignis getrennt einzustellen. Deaktiviere **Aktuelle Uhrzeit anzeigen**, um die Zeitmarkierung und ihre Beschriftung auszublenden. Sie ist standardmäßig sichtbar. Unter **Beschriftung der Zeitblöcke** stehen **Temperatur**, **Modus** und **Temperatur und Modus** zur Wahl. In schmalen Blöcken hat der Sollwert Vorrang, wenn beides angezeigt wird. Blöcke ohne Sollwert zeigen ihre Aktion an. Wähle einen Block aus, um Zeitraum, Aktion, gegebenenfalls HVAC-Modus und vorhandene Sollwerte zu sehen. Passt die Temperatur nicht vollständig hinein, wird die Beschriftung ausgeblendet. Tippe auf den Block, um den vollständigen Wert zu sehen.
+
+Wähle unter **Zeitleistenfarben** für diese Karte **Nach Preset** oder **Nach Temperatur**. Bei neuen Karten ist **Nach Preset** voreingestellt. Ein Block verwendet die [Farbe seines Klima-Presets](linked-schedules.de.md#block-presets), sofern sie festgelegt ist. Andernfalls gelten die üblichen Velair-Farben. **Nach Temperatur** verwendet die Bereichsfarben dieser Karte. Karten mit bereits aktivierten Temperaturbereichen verwenden diese weiter. Beim Wechsel zu **Nach Preset** bleiben die gespeicherten Bereiche erhalten.
+
+Öffne bei **Nach Temperatur** die **Temperaturbereiche**, um bis zu 12 Bereichen Farben zuzuweisen. Benachbarte Bereiche teilen sich eine Grenze. Ein Sollwert genau auf der Grenze gehört zum unteren Bereich. Bei einer Grenze von 17 °C erhält 17 °C also die Farbe des unteren Bereichs, 17,5 °C die nächste Farbe. **Bereich hinzufügen** teilt einen bestehenden Bereich an einer neuen Grenze. Beim Entfernen siehst du vor der Bestätigung den zusammengeführten Bereich und seine Farbe. Wähle je Bereich eine Farbe. Das Muster neben der Farbauswahl zeigt Umrandung und Füllung im aktiven Design. Zeitplanblöcke und temporäre Anpassungen verwenden dieselben Temperaturbereiche. Ein Sollwertpaar übernimmt die Bereichsfarbe, wenn beide Werte in diesem Bereich liegen. Der Blitz kennzeichnet eine temporäre Anpassung. Manuelle Anpassungen und Pausen behalten ihre üblichen Farben.
+
+Die Zusammenfassung zeigt das Ende einer befristeten Übersteuerung und, sofern Velair das bestimmen kann, welche Einstellung dann voraussichtlich angewendet wird.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### Alltagsansicht mit card-mod gestalten
+
+Du kannst Schrift und Farben einer einzelnen Karte in der Alltagsansicht ändern, ohne das Dashboard-Theme anzupassen. Installiere und lade [card-mod](https://github.com/thomasloven/lovelace-card-mod) in Home Assistant, um die Beispiele zu nutzen. Velair selbst funktioniert auch ohne diese Erweiterung.
+
+**Messwerte auf dem Smartphone besser lesen.** Öffne den Code-Editor der Karte. Kopiere bei einer vorhandenen Karte nur den Abschnitt `card_mod` mit derselben Einrückung wie `view`. Ersetze bei einer neuen Karte `climate.living_room` durch dein Thermostat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+So werden die aktuellen Messwerte größer und die Solltemperatur dünner dargestellt. `10cqi` entspricht 10 % der Innenbreite der Karte. `clamp()` begrenzt das Ergebnis auf 28 bis 42 Pixel. Lass bei einem Thermostat mit zwei Sollwerten zunächst `target-size` weg, damit Velair die kompaktere Bereichsanzeige beibehält.
+
+**Farben an das Dashboard anpassen.** Lege für jede Aktivität eine feste Farbe fest und lass Home Assistant beim Themewechsel die Aktionsfarbe auswählen.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Um beide Beispiele zu kombinieren, füge die Farbzeilen in den ersten Block `ha-card { ... }` ein. Verwende pro Karte nur einen Schlüssel `card_mod`. Füge die folgenden Variablen genauso hinzu und beende jede Zeile mit einem Semikolon. Entferne eine Zeile, um den Standardwert wiederherzustellen. Prüfe nach Änderungen der Schriftgrößen oder Farben die schmalste Dashboard-Spalte sowie helle und dunkle Themes.
+
+| Variable | Wirkung |
+| --- | --- |
+| `--velair-everyday-name-size` | Schriftgröße der Raumüberschrift oder der Namen in der Thermostatauswahl |
+| `--velair-everyday-name-weight` | Schriftstärke dieser Namen |
+| `--velair-everyday-target-size` | Größe der Solltemperatur einschließlich beider Werte eines Bereichs. Die Einheit skaliert mit |
+| `--velair-everyday-target-weight` | Schriftstärke der Solltemperatur und ihrer Einheit |
+| `--velair-everyday-target-color` | Normale Textfarbe der Solltemperatur. Die Vorschau der Schnellanpassung verwendet die Farbe der temporären Anpassung |
+| `--velair-everyday-reading-size` | Größe von aktueller Temperatur, Luftfeuchtigkeit und Anzeigen in den Informationszeilen |
+| `--velair-everyday-heat-color` | Schein beim Heizen, Aktivitätspunkte, Heizungs- und Temperatursymbole |
+| `--velair-everyday-cool-color` | Schein beim Kühlen, Aktivitätspunkte, Kühlungs- und Feuchtigkeitssymbole |
+| `--velair-everyday-boost-color` | Anzeigen der temporären Anpassung, Vorschau der Schnellanpassung, Schieberegler, Countdown und Standardfarbe temporärer Anpassungen in der Zeitleiste |
+| `--velair-everyday-accent-color` | Hervorhebung von Aktionen wie die Tönung der Taste **Anwenden** und das Symbol für das nächste Ereignis |
+
+Verwende für Größen CSS-Längen wie `18px` oder `1.125rem`, für Schriftstärken Zahlen ohne Einheit wie `400` oder `700` und für Farben CSS-Farben oder Theme-Variablen. Velair mischt den Schein und die Tastenhintergründe mit der Kartenfarbe. Die Zeitleiste behält Farben bei, die über ein Preset oder einen Temperaturbereich festgelegt wurden.
+
 <a id="climate-status-and-control-card"></a>
 ### Karte für Klimastatus und Steuerung
 
-Verwende `view: climate` für eine kompakte Karte einer einzelnen von Velair verwalteten `climate.*`-Entität. Sie folgt dem aktiven Home-Assistant-Theme über dessen Farb- und Oberflächenvariablen und passt sich an helle und dunkle Themes sowie Mobil-, Tablet- und Desktopansichten an.
+Wähle im Karteneditor **Klimagerät: Technische Ansicht** oder verwende `view: climate` für eine kompakte Karte einer einzelnen von Velair verwalteten `climate.*`-Entität. Sie folgt dem aktiven Home-Assistant-Theme über dessen Farb- und Oberflächenvariablen und passt sich an helle und dunkle Themes sowie Mobil-, Tablet- und Desktopansichten an.
 
 Die Karte kombiniert vom Gerät gemeldete Temperatur, Luftfeuchtigkeit, HVAC-Modus und `hvac_action` mit Velairs aktueller Steuerungsverantwortung und Laufzeitdaten. Sie verwendet dieselbe wirksame Tageszeitleiste, dasselbe Profilsymbol und dieselbe Profilfarbe wie die Übersicht. Modus-, Profil-, Komfort-, Room-Assist- und Vorkonditionierungsinformationen erscheinen nur, wenn sie konfiguriert und relevant sind. Eine extern ausgeführte Klimaentität zeigt Anbieter und Veröffentlichungsstatus statt rein lokaler Velair-Funktionen oder klimabezogener Aktionen. Die optionale einmalige Rückkehraktion steuert den Haushalt unabhängig davon, wer die ausgewählte Klimaentität steuert.
 
@@ -328,7 +558,7 @@ Angenommene Rückkehrvorbereitung wird getrennt von Wochenvorbereitung mit Raums
 
 `climate_preconditioning_display` folgt demselben Modell `text`, `chart` oder `both`. Die Überschrift zeigt weiter den geplanten oder aktiven Zustand; die optionale zweite Zeile nennt Sollwert und berechneten Start. Reine Grafikansicht behält nur den Zustand über der aufklappbaren Vorschau. Beide Grafikbereiche beginnen eingeklappt, sofern nichts anderes konfiguriert ist. Die Option für den Anfangszustand erscheint im visuellen Editor nur bei gewählter Grafik. Zeitleistentitel, aktives Profil und aktiver Modus behalten eigene Sichtbarkeitsoptionen; Modus- und Profilchips verwenden eine geringere kartenspezifische Höhe. Manuelles Aufklappen bleibt lokal in der laufenden Kartensitzung.
 
-Die temporäre Anpassung öffnet ein Kartenformular für alle von Klimaentität und Dienst unterstützten Optionen: Sollwert oder Bereich, Dauer, HVAC-Modus, Lüfter, Preset, Schwenken, horizontales Schwenken und Luftfeuchtigkeit. Pause erlaubt eine befristete oder unbefristete Dauer und die Wahl zwischen unveränderter Klimaentität und Ausschalten. `pause_id` wird in der Karte nicht angeboten; es identifiziert Pausengründe von Automatisierungen. Könnte eine Pause einen anderen Verantwortlichen oder Grund besitzen, öffnet die Karte Velair, statt Gründe stillschweigend zu löschen. Manuelle Steuerung kann aus der Karte zur automatischen Steuerung zurückkehren.
+Die temporäre Anpassung öffnet ein Kartenformular für einen absoluten Sollwert oder Bereich und die von der Klimaentität unterstützten Optionen: Dauer, HVAC-Modus, Lüfter, Preset, Schwenken, horizontales Schwenken und Luftfeuchtigkeit. Pause erlaubt eine befristete oder unbefristete Dauer und die Wahl zwischen unveränderter Klimaentität und Ausschalten. `pause_id` wird in der Karte nicht angeboten; es identifiziert Pausengründe von Automatisierungen. Könnte eine Pause einen anderen Verantwortlichen oder Grund besitzen, öffnet die Karte Velair, statt Gründe stillschweigend zu löschen. Manuelle Steuerung kann aus der Karte zur automatischen Steuerung zurückkehren.
 Diese lokalen Aktionen werden für extern ausgeführte Zonen nie gezeigt. Temporäre Anpassung und Pause/Fortsetzen lassen sich unabhängig ausblenden und in derselben geordneten Aktionsliste wie Skriptlinks verschieben. Verhalten, Beschriftungen, Symbole und Formulare liefert Velair; sie sind nicht anpassbar.
 
 Die Aktionsliste kann auch selbst ausgewählte Home-Assistant-Entitäten `script.*` enthalten. Jeder Link besitzt einen kartenspezifischen Namen, ein MDI-Symbol, eine Farbe und optional eine Bestätigung. Velair speichert nur diese Darstellungseinstellungen in der Lovelace-Karte und startet die gewählte Entität über `script.turn_on`. Skript, Berechtigungen und Aktionen verbleiben bei Home Assistant. Die Karte akzeptiert kein beliebiges JavaScript, Templates, Dienstdaten oder eingebettete Aktionsfolgen. Skriptlinks müssen daher ohne erforderliche Eingabefelder ausführbar sein. Definiere nötige Werte im Home-Assistant-Skript oder hinterlege dort Standardwerte.
@@ -496,6 +726,13 @@ Die aktuelle Konfiguration bleibt erhalten, bis Richtlinie und Korrekturen gemei
 
 Zwei Sollwerte für Heizen, Kühlen oder Auto aktivieren weder Room Assist noch adaptive Vorkonditionierung. Thermische Bereichsunterstützung bleibt auf Heizen/Kühlen begrenzt; Geplante Rückkehr wendet das nominelle Ziel bei Ankunft an.
 
+<a id="repairing-saved-temperatures"></a>
+## Gespeicherte Temperaturen korrigieren
+
+Wenn sich der zulässige Bereich ändert, wähle unter **Zeitpläne** die Option **In Diagnose anzeigen**. Unter [Probleme im Zeitplan](diagnostics.de.md) siehst du, woher der jeweilige Sollwert stammt und welchen Bereich der Thermostat zulässt. Auch nach erfolgreichem Speichern kann Velair anzeigen, wie viele Blöcke an anderer Stelle noch korrigiert werden müssen.
+
+Korrigiere im Standardzeitplan den ausgewählten Tag oder die ausgewählte Tagesgruppe. Korrigiere bei einem Profil vor dem Speichern alle betroffenen Blöcke dieses Profils. Gemeinsame Presets müssen mit allen Thermostaten kompatibel sein, die sie verwenden. Externe Steuerungen erhalten jeweils eine ganze Woche. Daher muss vor der Veröffentlichung die gesamte Woche gültig sein. Beim Start überspringt Velair lokale Sollwerte außerhalb des zulässigen Bereichs und sendet sie nicht.
+
 <a id="timeline-editing"></a>
 ## Zeitleiste bearbeiten
 
@@ -509,6 +746,8 @@ Die Zeitleiste stellt den ausgewählten Tag über 24 Stunden dar.
 ## Vorkonditionierung
 
 Für anwesenheitsabhängige Abwesenheit mit vorkonfigurierten wöchentlichen oder einmaligen Ankünften siehe [Geplante Rückkehr](planned-return.de.md). Konfiguriere die Routine im entsprechenden Unterbereich der Vorkonditionierung. Dessen Live-Status zeigt einzelne Quellenzustände und erlaubt einmalige Ankunftsänderungen, ohne die gespeicherte Woche zu bearbeiten. **Rückkehr planen** kann auch bei deaktivierter Wochenroutine mit einmaliger Ankunftszeit auf bestätigte Abwesenheit warten. Ohne gespeicherte Anwesenheitsquellen aktiviert der ausdrückliche Start den Abwesenheitsmodus sofort; normale Vorbereitung und gespeicherte Ankunft werden weiterhin ausgeführt.
+
+Wähle für die Rückkehr [Vorherige Konfiguration wiederherstellen](planned-return.de.md#restore-previous-setup), damit Velair die vor der Abreise aktiven Zeitpläne einschließlich der Raumausnahmen vorbereitet. **Standard** hebt die Auswahl aktiver Profile auf und verwendet den Standardzeitplan jedes Raums. Zeitlich begrenzte Raumpausen und temporäre Anpassungen enden in beiden Fällen zur ursprünglich vorgesehenen Zeit.
 
 Vorkonditionierung lässt Velair einen geplanten Komfortsollwert für eine verwaltete Klimaentität vor der sichtbaren Blockzeit starten.
 
@@ -552,7 +791,11 @@ Ausführliche Heiz-, Kühl-, Automatisierungs- und Lovelace-Beispiele findest du
 Room Sensor Assist ist eine erweiterte Option, die einen Raumtemperatursensor, aber keine adaptive Vorkonditionierung benötigt. Bei festen `heat`- oder `cool`-Blöcken mit einem Totband größer null verwendet Velair dessen untere und obere Grenze als Umschaltgrenzen. Eine Laufzeitphase bleibt erhalten, bis der separate Raumsensor die gegenüberliegende Grenze erreicht; danach wird umgeschaltet. Festes Heizen beginnt vorsichtig in Richtung der unteren, festes Kühlen in Richtung der oberen Grenze. Die maximale Korrektur begrenzt die vorzeichenbehaftete Anpassung ab der aktuell aktiven Grenze.
 Ein Totband von `0` erhält die bisherige vorzeichenbehaftete Korrektur um den mittleren Sollwert. Einzelne `auto`- und `heat_cool`-Sollwerte behalten dieses neutrale Verhalten; native `heat_cool`-Bereiche ihr stabiles Halteband. Velair zwingt automatische Geräte also nicht zum aktiven Wechsel zwischen Heizen und Kühlen.
 Das Totband beträgt standardmäßig `0.3 °C` oder `1 °F`, unterstützt Schritte von `0.1` Grad zwischen `0` und `5 °C` beziehungsweise `9 °F` und wirkt sofort nach dem Speichern. Die maximale Korrektur beträgt standardmäßig `2 °C` oder `4 °F` und ist in `0.1`-Grad-Schritten bis `10 °C` beziehungsweise `18 °F` konfigurierbar. Sichtbarer Zeitplansollwert beziehungsweise Bereich bleiben unverändert. Schrittweitenanpassung, Schutz des Zeitplanziels und physische Gerätegrenzen gelten weiterhin.
-Die Phase existiert nur zur Laufzeit und beginnt nach Block-, Sollwert- oder Moduswechsel, Löschen des Room-Assist-Zustands oder Neuladen der Integration neu. Velair beeinflusst das Gerät über dessen Sollwert; es kann Gerätehysterese, Kompressorschutz oder Mindestlaufzeit nicht umgehen. Für ausdrückliches Ausschalten verwende einen **Aus**-Block.
+Die Phase existiert nur zur Laufzeit und beginnt nach Block-, Sollwert- oder Moduswechsel, Löschen des Room-Assist-Zustands oder Neuladen der Integration neu. Die gewöhnliche Room-Assist-Regelung wirkt über den Sollwert und kann die Gerätefirmware nicht umgehen. Verwende einen `Off`-Block für einen geplanten Stopp oder aktiviere Geräteabschaltung für eine explizite Aus-Anforderung an der bestehenden Rücknahmeschwelle.
+
+Room-Assist-Einstellungen sind in **Wann anfordern und zurücknehmen**, **Thermostatreaktion**, **Schutz und Aktualisierungen** und **Geräteabschaltung** mit Zusammenfassungen gespeicherter Werte gegliedert. Normale Bedienelemente speichern sofort. **Verstehen und ausprobieren** öffnet einen getrennten Entwurf mit einem begrenzten beispielhaften Heiz-/Kühlzyklus derselben Berechnung. Bis **Änderungen anwenden** wird nichts gesendet oder gespeichert; das Beispiel sagt keine physischen Heiz-/Kühlzeiten voraus. Siehe [geführtes Beispiel](room-assist.de.md#understand-and-try) zu Vergleich, Vererbung, effektiver Aktualisierungsverzögerung und unterstützten Referenzen fester Bereiche.
+
+Die optionale [Geräteabschaltung](room-assist.de.md#equipment-shutdown) verwendet dieselben Hystereseschwellen, um bei Bedarfsende `off` zu senden und bei erneutem Bedarf den aktuell geplanten Heiz-/Kühlmodus und Zielwert wiederherzustellen. Standardmäßig ist sie deaktiviert, beide Mindest-Moduszeiten betragen null Sekunden. Erforderlich sind positives Totband, gültige externe Referenz, expliziter Heiz-/Kühlblock und gemeldete Aus-Unterstützung. Das Diagramm trennt angeforderte Aktion und ausstehenden Schutz von der [Versorgungssteuerung](shared-climate-supply.de.md#equipment-shutdown), deren Wartezeiten parallel laufen, ohne einen zweiten thermischen Zyklus zu erzeugen.
 
 Velair folgt der konfigurierten Home-Assistant-Temperatureinheit. Es gibt keine separate Celsius- oder Fahrenheit-Einstellung. Die Einstellungen zeigen die Home-Assistant-Einheit schreibgeschützt zur Kontrolle. Ändere sie in Home Assistants Einheitensystem-Einstellungen. Neue Zeitpläne, mitgelieferte Vorlagen, Komfortschwellen, Room-Assist-Grenzen und Vorkonditionierungs-Standardwerte sind in beiden Einheiten physikalisch gleichwertig. Externe Temperatursensoren werden vor dem Vergleich mit einem Klimasollwert umgerechnet.
 
@@ -561,15 +804,19 @@ Zeitpläne, Vorlagen, aktuelle und vorherige Übersteuerungssollwerte, Komfortgr
 
 Das einmalige Upgrade früher veröffentlichter, ausschließlich Celsius unterstützender Velair-Daten ist anders. Verwendet Home Assistant bereits Fahrenheit, nimmt Velair für die Altdaten ohne Rückfrage Celsius an, hält den Zeitplaner gestoppt und verweist auf **Velair zurücksetzen**. Dies verwirft die alte Konfiguration und erstellt atomar neue Fahrenheit-Standardwerte. Spätere Home-Assistant-Einheitenwechsel nach diesem Upgrade verwenden die vollständige ausdrückliche Umrechnung oben und erhalten Daten.
 
-Aktuelle Exporte des portablen Modells v26 erhalten Rohwerte und geben deren Einheit an. Frühere Velair-Versionen können v26 nicht importieren; verwende zur Wiederherstellung eine unterstützende Version. Ältere unterstützte Dateien, darunter v4, v5, v8 und v9, bleiben importierbar. Beim Import werden ausgewählte Temperaturdaten umgerechnet, wenn Datei und aktuelle Home-Assistant-Einheit abweichen. Ältere Dateien ohne Einheit gelten als Celsius, da alle veröffentlichten Versionen, die diese Dateien erzeugten, Celsius speicherten. Export bleibt bei gestoppter Zeitplanung wegen einer Einheitenaktualisierung verfügbar, sodass vor einem Reset eine Referenzkopie gespeichert und danach importiert werden kann.
+Aktuelle Exporte des portablen Modells v33 erhalten Rohwerte und geben deren Einheit an. Frühere Velair-Versionen können v33 nicht importieren; verwende zur Wiederherstellung eine unterstützende Version. Ältere unterstützte Dateien, darunter v4, v5, v8 und v9, bleiben importierbar. Beim Import werden ausgewählte Temperaturdaten umgerechnet, wenn Datei und aktuelle Home-Assistant-Einheit abweichen. Ältere Dateien ohne Einheit gelten als Celsius, da alle veröffentlichten Versionen, die diese Dateien erzeugten, Celsius speicherten. Export bleibt bei gestoppter Zeitplanung wegen einer Einheitenaktualisierung verfügbar, sodass vor einem Reset eine Referenzkopie gespeichert und danach importiert werden kann.
 
-War eine Klimaentität bei Migration oder Import nicht verfügbar, prüft Velair ihre Grenzen und wirksame Temperaturschrittweite. Ein gültiges, aktuell von Home Assistant veröffentlichtes `target_temp_step` hat Vorrang vor der zuletzt gemeldeten Schrittweite und danach dem manuellen Zonen-Fallback. Das Panel warnt bei nicht mehr kompatiblen gespeicherten Zeitplansollwerten, damit du sie vor der Nutzung korrigieren können.
+War eine Klimaentität bei Migration oder Import nicht verfügbar, prüft Velair ihre Grenzen und wirksame Temperaturschrittweite. Ein gültiges, aktuell von Home Assistant veröffentlichtes `target_temp_step` hat Vorrang vor der zuletzt gemeldeten Schrittweite und danach dem manuellen Zonen-Fallback. Das Panel warnt bei nicht mehr kompatiblen gespeicherten Zeitplansollwerten, damit du sie vor der Nutzung korrigieren kannst.
 
 Das vollständige Upgrade-, Migrations-, Sicherungs- und Wiederherstellungsverhalten beschreibt [Temperatureinheiten und Migration](temperature-units.de.md).
 
-Bei aktiviertem Room Sensor Assist zeigt dessen Tab eine kompakte Live-Temperaturskala, solange ein verwalteter Temperaturblock aktiv ist. Bei einem einzelnen Sollwert markiert sie Zeitplansollwert, Raumsensor, Klimasollwert und Thermostatmesswert. Ein neutrales gestreiftes Band zeigt die untere und obere Totbandgrenze. Bei festem `heat` oder `cool` zeigt der Status auch die Richtung zur unteren oder oberen Grenze; bei einzelnen automatischen Sollwerten bleibt das Band ein neutraler Spielraum.
-Bei nativen Bereichen reicht es von geplanter Untergrenze minus Totband bis geplanter Obergrenze plus Totband. Separate Klammern zeigen weiterhin vollständige geplante und angewandte Bereiche; eine Verbindung ihrer Mittelpunkte stellt die vorzeichenbehaftete Bewegung des gesamten Bereichs dar. Raum- und Klimamesswert bleiben einzelne Markierungen. Die vollständig übersetzte Legende bleibt auf dem dargestellten Totband zentriert, auch wenn dieses schmaler als die Beschriftung ist. Bei Totband null entfällt die Fläche und dies wird ausdrücklich angegeben. Ausblenden von `show_room_assist_deadband` entfernt gemeinsam Einstellung, Band und Legende.
-Die Werte stammen aus Home-Assistant- und Velair-Laufzeitzustand und werden nicht als neuer Verlauf gespeichert. Ohne aktiven verwalteten Temperaturblock zeigt der Tab einen Wartezustand statt Platzhalterwerten. Ist ein Sensor gewählt, Assist aber ausgeschaltet, zeigt er, dass der Sensor gespeichert, jedoch nicht wirksam ist. Bei einem konfigurierten festen Heiz- oder Kühlbereich liegt das Totband stattdessen um den gewählten Referenzsollwert, jeweils minus und plus Totband.
+Bei aktivierter Raumsensorunterstützung trennt die Livegrafik **Raum**, **Ziel**, **Gerät** und **Sollwert** in kompakten Chips, die senkrecht mit ihren Temperaturpositionen verbunden sind. Klappe einen Chip für Details auf. **Normal** zeigt aktuelle Anforderung, nächste wirksame Schwelle und gegebenenfalls Vorbereitungszusatz; **Detailliert** ergänzt Raumdifferenz, Gesamtanpassung und den darin bereits enthaltenen Zusatz. Beschriftungen stehen bei genügend Platz auf ihren Messlinien, sonst darunter. Ein durchgezogener Pfeil stellt Anforderung dar, ein gestrichelter Pfeil zeigt während des Wartens zur Wiederaufnahme. Keiner zeigt einen gemessenen Sensortrend oder physischen HVAC-Betrieb.
+
+Ein dünner schraffierter Streifen über der Achse zeigt das nominale Regelband mit Legende darunter. Wirksame Bremsschwellen bleiben getrennt. Ein nativer `heat_cool`-Bereich schraffiert nur die äußeren Room-Assist-Ränder. Bei einem festen Heiz- oder Kühlbereich liegt der Streifen stattdessen um den gewählten Referenzsollwert. Separate Klammern zeigen vollständige nominale und angewendete Bänder; **Detailliert** misst ihre gemeinsame Verschiebung mit Vorzeichen, wenn sie nicht null ist. Bei Totband null gibt es keine schraffierte Fläche und die Legende zeigt null. Ausblenden von `show_room_assist_deadband` blendet Einstellung, Streifen und Legende aus.
+
+Die Grafik zeigt die Anforderung einmal im Statusabzeichen und die Abschalt- oder Wiedereinschaltschwelle neben dem Pfeil. **Erklärung** öffnet unter der Grafik einen kurzen Kontext, ohne diese Beschriftungen oder Temperaturmesswerte zu wiederholen. **Technische Daten** gruppieren Gerätesollwerte, Regelgrenzen sowie Quelle und Zeitangaben im selben Bereich. Es ist nur eine Detailansicht gleichzeitig geöffnet. Wähle ihre Schaltfläche erneut oder drücke Escape zum Schließen; diese Darstellungsfunktionen ändern die Anforderung nicht. Übereinstimmende Berechnungs-, Anforderungs- und Anwendungsstufen teilen sich einen Wert unter Beibehaltung aller Stufenbezeichnungen. Abweichende Werte, Nachweise des Bereichsreferenzwerts und Vorbereitungsgrenzen bleiben getrennt. Messwerte bleiben in der Grafik; Gruppen für Vorbereitungszusatz oder Schutz erscheinen nur bei Bedarf.
+
+Unbekannte Anforderung bleibt unbekannt. Die Werte stammen aus Home Assistant und Velairs Laufzeitzustand, ohne neuen Verlauf. Ohne aktiven verwalteten Temperaturblock zeigt der Tab einen Wartezustand. Ein ausgewählter Sensor bleibt bei ausgeschalteter Unterstützung gespeichert und wird als inaktiv angezeigt.
 
 Room Sensor Assist arbeitet ereignisgesteuert, ohne regelmäßige Temperaturabfragen. Bei aktiver Unterstützung hört Velair nur auf den gewählten Raumsensor und die Klimaentität. Änderungen werden anhand der zonenbezogenen Aktualisierungsverzögerung gebündelt. Temporäre Sollwerte werden an die wirksame veröffentlichte, zuletzt gemeldete oder konfigurierte Schrittweite angepasst; kleinere Bewegungen werden ignoriert.
 Der echte Zeitplansollwert wird wiederhergestellt, wenn der Zeitplaner oder eine Zone pausiert, eine temporäre Anpassung beginnt, ein Block ausschaltet, der Sensor unbrauchbar wird oder die Funktion deaktiviert wird. Löschen dieses Laufzeitzustands löscht auch die Hysteresephase fester Modi. Hat Vorkonditionierung einen zukünftigen Block vorzeitig gestartet, folgt Room Sensor Assist bis zum geplanten Komfortzeitpunkt diesem zukünftigen Sollwert statt dem vorherigen Zeitblock.
@@ -676,7 +923,7 @@ Velair bietet globale Zeitplanerbedienelemente:
 - **Stopp** unterbricht sie unbefristet.
 - **Fortsetzen** schaltet den Zeitplaner wieder auf Automatik.
 
-Bei aktiver befristeter Pause zeigt die Übersicht Restzeit und Fortschritt.
+Bei aktiver befristeter Pause zeigt die Übersicht Restzeit und Fortschritt. Nach Ablauf wendet Velair für jede automatisch gesteuerte Zone den dann gültigen Block an. Unabhängige Zonenpausen bleiben aktiv.
 
 Pausen- und Anpassungsdauern werden in Minuten angegeben. Die Home-Assistant-Dienstoberfläche erlaubt bis zu 10 080 Minuten, also sieben Tage.
 
@@ -698,14 +945,16 @@ Temporäre Anpassungen sind über Home-Assistant-Dienste, Skripte, Automatisieru
 - über einen Sprachassistenten starten;
 - einen bevorzugten HVAC-Modus verwenden.
 
-Beim Ablauf bestimmt Velair das Verhalten der betroffenen Zone in dieser Reihenfolge:
+Beim Ablauf oder Abbrechen einer temporären Anpassung bestimmt Velair das Verhalten der betroffenen Zone in dieser Reihenfolge:
 
 1. Gibt es einen aktiven Zeitplanblock mit ausdrücklichem HVAC-Modus, wendet es dessen Sollwert an.
 2. Schaltet ein aktiver Block die Klimaentität aus, wird sie ausgeschaltet.
 3. Ohne aktiven Block wird der vor der Anpassung erfasste Zustand wiederhergestellt.
-4. Verwendet der aktive Block `Keep`, wird ebenfalls der erfasste Zustand wiederhergestellt, da `Keep` keinen neuen HVAC-Modus für die Zeit nach der Übersteuerung vorgibt.
+4. Verwendet der aktive Temperaturblock `Keep`, wendet Velair dessen aktuelle Temperatur oder vollständigen Bereich mit dem vor der temporären Anpassung gespeicherten HVAC-Modus an. Gespeicherte Geräteoptionen werden wiederhergestellt, sofern der aktuelle Block keinen anderen Wert auswählt. War der gespeicherte Modus Aus, verwendet Keep wie üblich den ersten kompatiblen Modus außer Aus. Unvereinbare oder fehlende gespeicherte Modi werden als Übertragungsfehler gemeldet, statt einen Modus zu erraten.
 
-Die Anpassung soll Velair daher keinen neuen Heiz- oder Kühlsollwert erfinden lassen, wenn der aktuelle Zeitplan keinen ausdrücklich festlegt.
+Beispielsweise kann ein Klimagerät in Kühlen bei 24 °C vorübergehend mit Heizen bei 22 °C angepasst werden. Ist beim Ende der Anpassung Keep bei 20 °C aktiv, kehrt Velair zu Kühlen bei 20 °C zurück, ohne zuvor die alten 24 °C zu senden. Reine Temperaturblöcke, Blöcke mit ausdrücklichem Modus, reine Modus- oder Optionsblöcke und Aus-Blöcke behalten ihr normales Verhalten. Diese Rückkehrregel ändert Keep bei der gewöhnlichen Zeitplananwendung nicht.
+
+Velair speichert eine ausstehende Rückkehr, bevor es die temporäre Anpassung entfernt. Startet Home Assistant vor Bestätigung der Übertragung neu, wird die Rückkehr mit dem dann gültigen Block fortgesetzt, auch wenn **Aktiven Zeitplan nach dem Start von Home Assistant anwenden** deaktiviert ist. Damit wird eine bereits begonnene Rückkehr abgeschlossen; die temporäre Anpassung wird weder erneut aktiviert noch werden die Zeitpläne aller Zonen angewendet. Vorübergehend nicht verfügbare Geräte nutzen die bestehende Übertragungswiederherstellung. Neue manuelle Steuerung, eine temporäre Anpassung, eine Pause, ein Profil- oder Velair-Moduswechsel sowie Deaktivieren oder Neuzuordnen der Zone ersetzen die alte Rückkehr.
 
 <a id="startup-behavior"></a>
 ## Startverhalten
@@ -713,6 +962,8 @@ Die Anpassung soll Velair daher keinen neuen Heiz- oder Kühlsollwert erfinden l
 Standardmäßig stellt Velair nach dem Home-Assistant-Start seinen gespeicherten Zeitplanerzustand wieder her, zwingt Geräte aber nicht auf einen Zeitplansollwert.
 
 In den Einstellungen kannst du **Aktiven Zeitplan nach dem Start von Home Assistant anwenden** aktivieren. Dann wendet Velair nach dem Start den derzeit aktiven Block auf verwaltete Klimaentitäten an, sofern der Zeitplaner automatisch läuft. Auch ein an einem früheren Tag gestarteter Block gilt bis zum nächsten Wochenblock als aktiv. Aktive temporäre Anpassungen werden respektiert.
+
+Eine nicht abgeschlossene Rückkehr nach einer temporären Anpassung wird unabhängig von dieser Einstellung wiederhergestellt, wie unter [Temporäre Anpassung](#boost) beschrieben.
 
 <a id="automation-blueprints"></a>
 ## Automatisierungs-Blueprints
@@ -741,7 +992,11 @@ Die Einstellungen können eine versionierte JSON-Datei exportieren und importier
 - Klimaprofildefinitionen;
 - Modusdefinitionen.
 
-Aktuelle Exporte des Modells 26 erhalten beide Vorlagenverknüpfungen, Presetreferenzen, Vorkonditionierungs-Masterbeziehungen, Zielformat- und Referenzrichtlinien sowie Raumgruppenzuständigkeit und gemeinsame Konfiguration. Zoneneinstellungen erhalten auch optionale Room-Assist-Sensorzeitpläne, unabhängig von Temperaturzeitplänen und Profilen. Akzeptierte Master-Ausführungsanker bleiben lokal. Zeitplan- oder Profilexporte enthalten benötigte Vorlagen und Presets als zusätzliche Auswahl. Sind Gruppen beteiligt, werden erforderliche Raumgruppen, Zeitpläne und Profile ebenfalls eingeschlossen, auch bei einem Lernexport. Importe prüfen die Gesamtkonfiguration einschließlich bestehender Nutzer ersetzter gemeinsamer Ressourcen. Presets werden nach stabilem Schlüssel zusammengeführt: passende ersetzt, nicht enthaltene lokale erhalten. Alte Sicherungen bleiben importierbar; ältere Velair-Versionen können Modell 26 nicht importieren. Bewahre eine Sicherung der vorherigen Version auf, falls du zu ihr zurückkehren musst. Siehe [Sicherungsbeispiel](linked-schedule-examples.de.md#back-up-the-whole-setup).
+Exporte erhalten beide Vorlagenverknüpfungen, Presetreferenzen, Vorkonditionierungs-Masterbeziehungen, Zielformat- und Referenzrichtlinien sowie Raumgruppenzuständigkeit und gemeinsame Konfiguration. Zoneneinstellungen erhalten auch optionale Room-Assist-Sensorzeitpläne, die gewählte Bremsstufe, die zonenspezifische Schrittzahl für Stark sowie separate Mindestanforderungs- und Mindestrücknahmeabstände und die optionale Zeitplanzielbegrenzung, unabhängig von Temperaturzeitplänen und Profilen. Akzeptierte Master-Ausführungsanker bleiben lokal. Zeitplan- oder Profilexporte enthalten benötigte Vorlagen und Presets als zusätzliche Auswahl. Sind Gruppen beteiligt, werden erforderliche Raumgruppen, Zeitpläne und Profile ebenfalls eingeschlossen, auch bei einem Lernexport. Importe prüfen die Gesamtkonfiguration einschließlich bestehender Nutzer ersetzter gemeinsamer Ressourcen. Presets werden nach stabilem Schlüssel zusammengeführt: passende ersetzt, nicht enthaltene lokale erhalten. Zoneneinstellungen erhalten auch Geräteabschaltung samt Mindestlauf-/Mindeststillstandszeit unabhängig von Temperaturzeitplänen und Profilen.
+
+Enthält ein Export eine Zone, in der **Automatisches erneutes Senden** deaktiviert ist, verwendet er Modell 37. Bei älteren Zonensicherungen ist die Option standardmäßig aktiviert.
+
+Andernfalls verwenden Exporte mit der Rückkehroption **Vorherige Konfiguration wiederherstellen** Modell 36 und erfordern einen Importer, der diese Option unterstützt. Andere Exporte mit einer Zone, deren Temperaturschritte bei **Null** beginnen, verwenden Modell 35 und erfordern einen Importer, der den Ausgangspunkt der Temperaturschritte unterstützt. Für ältere Zonensicherungen gilt **Geräteminimum**. Ansonsten verwenden Exporte Modell 34, wenn sie eine eingestellte Bedarfsquelle für eine gemeinsame Versorgung oder ein Thermostat enthalten. Diese Dateien erfordern Velair 1.9.3-beta.11 oder eine kompatible neuere Version. Exporte ohne eine dieser Einstellungen verwenden Modell 33. Dieses Modell lässt sich ab Velair 1.9.3-beta.9 und mit kompatiblen neueren Versionen importieren. Ältere unterstützte Importe verwenden Hysterese, wenn keine Bedarfsquelle eingestellt ist. Fehlen die Einstellungen für die Geräteabschaltung, bleibt sie deaktiviert und beide Mindestzeiten stehen auf null. Bewahre für ein Downgrade einen Export deiner vorherigen Version auf. Siehe das [Sicherungsbeispiel](linked-schedule-examples.de.md#back-up-the-whole-setup).
 
 Beim Import wählst du die zu überschreibenden Bereiche. Ausgewählte Daten werden ersetzt; exportiere vorher, wenn ein Wiederherstellungspunkt nötig ist. Profil- und Modusdefinitionen sind portabel, ihre aktive Auswahl nicht. Velair behält aktive Profil-IDs, die noch existieren, und kehrt nur dann zu Standardzeitplänen zurück, wenn keine übrig bleiben.
 
@@ -763,7 +1018,7 @@ Die Einstellungen zeigen technische Versionsinformationen:
 - Speicher-/Modellversion;
 - Integrationsversion.
 
-Eine Rücksetzaktion löscht sämtliche gespeicherten Velair-Zeitplandaten: Zeitpläne, Vorlagen, Panelpräferenzen, aktive temporäre Anpassungen und Pausen, zonenbezogene Regeln für externe Änderungen und aktive manuelle Anpassungen, Komfort- und Room-Assist-Einstellungen, Vorkonditionierungseinstellungen und Lerndaten sowie Startverhalten. Anschließend erstellt sie einheitengerechte Standardwerte für die aktuell verwalteten Klimaentitäten. Die separate Diagnosekategorieauswahl und deren aktuelles Laufzeitprotokoll gehören nicht zu diesem Reset. Velair fragt vor der Ausführung nach Bestätigung.
+Eine Rücksetzaktion löscht die gespeicherten Zeitplandaten von Velair. Dazu gehören Zeitpläne, Vorlagen, Anzeigeeinstellungen der Zonen, aktive temporäre Anpassungen und Pausen, zonenbezogene Regeln für externe Änderungen und aktive manuelle Anpassungen, Komfort- und Room-Assist-Einstellungen, Einstellungen und Lerndaten der adaptiven Vorkonditionierung sowie das Startverhalten. Anschließend erstellt Velair zur Temperatureinheit passende Standardwerte für die aktuell verwalteten Klimaentitäten. Die Auswahl der Diagnosekategorien und das aktuelle Laufzeitprotokoll bleiben verfügbar. Deine Navigationseinstellungen bleiben im Home-Assistant-Konto gespeichert. Mit **Tabs zurücksetzen** im Menüeditor stellst du die Standard-Tabs wieder her. Velair fragt vor dem Zurücksetzen der Zeitplandaten nach Bestätigung.
 
 <a id="services"></a>
 ## Dienste
@@ -801,7 +1056,7 @@ Aktualisiert ein gespeichertes gemeinsames Preset über seinen stabilen `preset_
 <a id="velairactivate_profile"></a>
 ### `velair.activate_profile`
 
-Aktiviert ein gespeichertes Klimaprofil und wendet sofort das wirksame aktuelle Verhalten an. Die gesamte aktive Profilauswahl wird ersetzt; nicht abgedeckte Zonen kehren zu Standardzeitplänen zurück. Verwende die von Velair gezeigte stabile Profil-ID statt des bearbeitbaren Anzeigenamens. Direkte Aktivierung setzt den Moduswähler auf `Manual`. Weglassen von `profile_id` kehrt aus Kompatibilitätsgründen weiterhin zu Standardzeitplänen zurück; neue Automatisierungen sollten ausdrücklich `velair.deactivate_profile` verwenden.
+Aktiviert ein gespeichertes Klimaprofil und wendet sofort das wirksame aktuelle Verhalten an. Die gesamte aktive Profilauswahl wird ersetzt; nicht abgedeckte Zonen kehren zu Standardzeitplänen zurück. Verwende die von Velair gezeigte stabile Profil-ID statt des bearbeitbaren Anzeigenamens. Direkte Aktivierung setzt den Moduswähler auf `manual`. Weglassen von `profile_id` kehrt aus Kompatibilitätsgründen weiterhin zu Standardzeitplänen zurück; neue Automatisierungen sollten ausdrücklich `velair.deactivate_profile` verwenden.
 
 ```yaml
 action: velair.activate_profile
@@ -899,12 +1154,47 @@ data:
 
 Velair erfasst den wiederherstellbaren Zustand vor dem Anwenden. Ist die Klimaentität nicht verfügbar und ihr Zustand nicht sicher erfassbar, wird die Anpassung abgewiesen.
 
+Standardmäßig erfordert der Start einer temporären Anpassung `duration_minutes` und ersetzt eine bestehende temporäre Anpassung. Mit dem optionalen Feld `expected_boost_start` vermeidest du, die Anpassung einer anderen Person zu überschreiben.
+
+- Sende die Zeichenfolge `"none"` und eine Dauer, um nur zu starten, wenn keine temporäre Anpassung aktiv ist.
+- Zum Bearbeiten übergib die genaue Zeichenfolge `started_at` aus `active_overrides` in der Zeitplanantwort von Velair. Lass `duration_minutes` weg, um die ursprüngliche Endzeit beizubehalten, oder gib eine neue Dauer an, um sie zu ändern. Nicht angegebene HVAC-Modi und Klimaoptionen bleiben erhalten. Lies vor jeder weiteren Änderung den aktualisierten Wert von `started_at`.
+
+Velair lehnt eine veraltete Änderung ab, wenn die temporäre Anpassung abgelaufen ist, abgebrochen oder ersetzt wurde. Jede temporäre Anpassung hat weiterhin eine feste Endzeit.
+
 Eine Bereichsanpassung verwendet `target_temp_low` und `target_temp_high` statt `temperature`, nach denselben Regeln wie `velair.set_temperature`.
+
+Alternativ kann `temperature_offset` statt `temperature` oder eines Solltemperaturbereichs angegeben werden. Velair liest den aktuell vom Gerät gemeldeten Sollwert, bevor es Korrekturen von Room Assist oder der Vorbereitung aufhebt, addiert die vorzeichenbehaftete Differenz einmal und startet eine gewöhnliche temporäre Anpassung mit festem Sollwert. Der Zeitplansollwert wird weder verwendet noch nachgeführt. Die Differenz verwendet die in Home Assistant konfigurierte Temperatureinheit, auch bei Gruppen mit unterschiedlichen nativen Geräteeinheiten: Negative Werte senken den Sollwert, positive erhöhen ihn, auch beim Kühlen.
+
+Beispielsweise lässt sich der aktuelle Gerätesollwert um drei Grad senken:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Um ihn stattdessen um zwei Grad zu erhöhen:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Überschreitet der berechnete Sollwert die wirksamen Klimagrenzen von Velair, verwendet die relative temporäre Anpassung den nächstgelegenen unterstützten Sollwert. Eine dauerhafte Home-Assistant-Benachrichtigung nennt den angeforderten Sollwert, den angewandten Sollwert und die erreichte Grenze. Normales Runden auf den Temperaturschritt des Geräts erzeugt diese Warnung nicht. Beispielsweise startet `28 °C + 5 °C` bei einer Obergrenze von `30 °C` eine temporäre Anpassung auf `30 °C`. Bei Bereichen werden beide Grenzen gemeinsam unter Beibehaltung der Breite verschoben: Aus `20–24 °C + 3 °C` wird bei einer Obergrenze von `25 °C` der Bereich `21–25 °C`. Auch wenn eine Grenze die Verschiebung vollständig verhindert, startet eine temporäre Anpassung mit dem unveränderten Sollwert.
+
+Eine relative temporäre Anpassung erfordert einen gültigen gemeldeten Sollwert sowie ein kompatibles Sollwertformat und einen kompatiblen HVAC-Modus. Fehlende, ungültige oder nicht verfügbare Zustände werden abgewiesen; Velair ersetzt sie nicht durch die Raumtemperatur oder einen Zeitplansollwert. Gruppen erfordern einen gemeinsamen gemeldeten Gerätesollwert. Ein neuer Dienstaufruf liest den Sollwert erneut und kann Differenzen aufsummieren; erneute Übertragungsversuche und Neustarts verwenden den gespeicherten absoluten Sollwert. Dauer, Abbruch, Ersetzung und Rückkehrverhalten entsprechen anderen temporären Anpassungen. Formulare im Panel und in der Karte nehmen weiterhin absolute Sollwerte an.
+
+Die Grenzwertbenachrichtigung wird erstellt, nachdem Home Assistant die begrenzte temporäre Anpassung angenommen hat; ein Fehler bei der Benachrichtigung blockiert die Klimasteuerung nicht. Die Warnung endet mit ihrer temporären Anpassung oder einer erfolgreichen Ersetzung. Beim Start entfernt die Integration alte Warnungen, ohne die Differenz neu zu berechnen oder die Warnung erneut zu erstellen. Das Ereignis `boost_started` meldet wie gewohnt den ermittelten absoluten Sollwert.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`
 
-Beendet eine aktive temporäre Anpassung vorzeitig. Es gilt immer dasselbe Rückkehrverhalten wie beim normalen Ablauf: Ein vorhandener aktiver ausdrücklicher Zeitplansollwert wird angewendet; andernfalls, auch bei einem `Keep`-Block, wird der gespeicherte Klimazustand einschließlich unterstützter Geräteoptionen wiederhergestellt. Ohne aktive Anpassung hat der Aufruf keine Wirkung.
+Beendet eine aktive temporäre Anpassung vorzeitig. Es gilt dasselbe Rückkehrverhalten wie beim normalen Ablauf: Ein Temperaturblock mit `Keep` verbindet seinen aktuellen Sollwert mit dem HVAC-Modus vor der temporären Anpassung; ausdrückliche Blöcke behalten ihr normales Verhalten. Ohne passenden Zeitplanblock stellt Velair den gespeicherten Klimazustand einschließlich unterstützter Geräteoptionen wieder her. Ohne aktive temporäre Anpassung hat der Aufruf keine Wirkung.
 
 ```yaml
 action: velair.cancel_boost

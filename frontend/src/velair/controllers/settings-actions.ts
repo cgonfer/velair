@@ -39,17 +39,17 @@ export async function updateSettingsFirstWeekday(host: SettingsActionsHost, valu
 
 export async function saveSettings(host: SettingsActionsHost, settings: Partial<PanelSettings>): Promise<void> {
   const api = host._api();
+  const localOnly = !api || host._hasExternalConfig;
   const nextConfig: VelairCardConfig = {
     ...host._config,
     first_weekday: settings.first_weekday ?? host._config.first_weekday,
-    zone_order: settings.zone_order ?? host._config.zone_order,
+    // The panel gets the confirmed order from the server after a successful move.
+    zone_order: localOnly ? settings.zone_order ?? host._config.zone_order : host._config.zone_order,
   };
   delete nextConfig.selected_entity;
   host._config = nextConfig;
 
-  if (!api || host._hasExternalConfig) {
-    return;
-  }
+  if (localOnly) return;
 
   host._settingsSaving = true;
   host._error = undefined;
@@ -200,20 +200,20 @@ export function handleSettingsZoneDrop(
   event: DragEvent,
 ): void {
   event.preventDefault();
-  const draggedEntityId = event.dataTransfer?.getData("text/plain") || host._draggedSettingsEntity;
+  const draggedEntityId = host._draggedSettingsEntity;
   host._draggedSettingsEntity = undefined;
   if (!draggedEntityId || draggedEntityId === targetEntityId) {
     return;
   }
 
-  const entities = host._orderedZoneIds(controlUnitIds(host._data)).filter(
-    (entityId: string) => entityId !== draggedEntityId,
-  );
+  const entities = [...host._orderedZoneIds(controlUnitIds(host._data))];
+  const sourceIndex = entities.indexOf(draggedEntityId);
   const targetIndex = entities.indexOf(targetEntityId);
-  if (targetIndex < 0) {
+  if (sourceIndex < 0 || targetIndex < 0) {
     return;
   }
 
+  entities.splice(sourceIndex, 1);
   entities.splice(targetIndex, 0, draggedEntityId);
   host._updateSettingsZoneOrder(entities);
 }

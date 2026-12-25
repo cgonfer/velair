@@ -18,7 +18,25 @@ offline. If Home mode is selected before it reconnects, Velair resolves and
 delivers the current Home target, not the obsolete 17 °C payload. The same rule
 applies to Modes, Boost, Pause, Room Assist, and early Adaptive Preconditioning.
 
-When Home Assistant rejects a climate call, or accepts it but the climate keeps
+## Automatic delivery retries
+
+In **Settings → Climates and groups**, expand a locally controlled zone and
+look under **Behavior**. **Automatic delivery retries** is on by default.
+Room groups share one setting across their members.
+
+If your hub already queues commands, turn the switch off. Velair then makes
+one attempt per new request, even if Home Assistant rejects the call. For an
+accepted command, Velair waits up to 5 seconds for confirmation and continues
+to recognize late reports. Turning retries off stops pending retries and lets
+an in-progress call finish. Saving the setting sends no climate command.
+
+If the zone was offline before the first attempt, Velair still delivers the
+current request when it reconnects. With retries off, reconnecting after an
+attempt does not resend that request. A group that sends to all members
+makes its attempt when at least one member is available. If some members
+are offline at that point, they will miss that request with retries off.
+
+With retries on, when Home Assistant rejects a climate call or the climate keeps
 reporting a different target, Velair makes at most two additional attempts in
 that delivery episode. The first retry waits about 2 seconds and the second about
 10 further seconds. After the last accepted attempt, Velair allows 5 seconds
@@ -37,7 +55,13 @@ obsolete pending work for that climate. Diagnostics shows whether confirmation
 is pending, completed, recovered after a retry, or still unconfirmed. A recovered
 silent failure also remains in the bounded delivery history.
 
-A genuine transition from unavailable to available retains reconnection recovery. If confirmation or recovery is already pending, it keeps the original deadline and retry budget; a matching report can complete confirmation without another command. Otherwise reconnection starts a fresh delivery episode for the current target. Ordinary temperature, humidity or target reports do not restart an exhausted retry budget. A late report matching the requested target clears the discrepancy without sending another command.
+With retries on, a reconnection keeps any pending confirmation deadline and
+remaining retries. Otherwise it starts a fresh delivery episode for the current
+target. Ordinary state reports never reset the retry limit. A late matching
+report clears the discrepancy without sending another command.
+
+When Home Assistant stops or restarts, Velair cancels outstanding recovery
+tasks and confirmation timers without waiting for offline devices.
 
 Manual temperature actions are one-shot. Velair does not make an old manual
 target appear later after the device reconnects.

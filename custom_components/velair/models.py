@@ -11,6 +11,10 @@ from copy import deepcopy
 from uuid import uuid4
 from typing import Any, Literal, NotRequired, TypedDict
 
+from .room_assist_braking import normalize_high_braking_steps
+from .planned_return_targets import target_from_mapping, target_mode_id, validate_return_target
+from .library_order import library_settings, normalize_library_order
+
 from .const import (
     ACTION_SET_CLIMATE_OPTIONS,
     ACTION_SET_HVAC_MODE,
@@ -103,7 +107,7 @@ PROFILE_ACCENT_COLORS = (
     "#5d4037",
     "#2e7d32",
 )
-PROFILE_COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
+HEX_COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
 MODE_RESERVED_NAMES = (
     MODE_DEFAULT_OPTION,
     MODE_MANUAL_OPTION,
@@ -153,6 +157,17 @@ class ZoneOverride(TypedDict):
     previous_state: NotRequired["ClimateStateSnapshot"]
 
 
+class PendingBoostReturn(TypedDict):
+    """Local delivery checkpoint for an ended Boost, never an active override."""
+
+    id: str
+    ended_at: str
+    reason: Literal["manual", "expired"]
+    boost: ZoneOverride
+    announced: NotRequired[bool]
+    mode_retired: NotRequired[bool]
+
+
 class ZonePauseReason(TypedDict):
     """One independently owned reason that keeps a zone paused."""
 
@@ -162,6 +177,7 @@ class ZonePauseReason(TypedDict):
     pause_id: NotRequired[str]
     manual_policy: NotRequired[str]
     manual_source: NotRequired[str]
+    targeted_manual: NotRequired[bool]
     duration_minutes: NotRequired[int]
     changed_fields: NotRequired[list[str]]
 
@@ -188,6 +204,8 @@ class PreconditioningData(TypedDict):
     master_entity_id: NotRequired[str | None]
     max_lead_minutes: int
     minimum_delta_temperature: float
+    heating_setpoint_offset: float
+    cooling_setpoint_offset: float
     learning_history_size: int
     similar_sample_count: int
     comfort_percentile: int
@@ -202,6 +220,14 @@ class PreconditioningData(TypedDict):
     room_sensor_schedule: NotRequired[dict[str, Any]]
     room_sensor_assist_enabled: bool
     room_sensor_assist_deadband: float
+    room_sensor_assist_braking_level: str
+    room_sensor_assist_high_braking_steps: int
+    room_sensor_assist_minimum_margin: float
+    room_sensor_assist_withdrawal_margin: float | None
+    room_sensor_assist_target_limit_enabled: bool
+    room_sensor_assist_shutdown_enabled: bool
+    room_sensor_assist_minimum_on_seconds: int
+    room_sensor_assist_minimum_off_seconds: int
     room_sensor_assist_max_delta: float
     room_sensor_assist_debounce_seconds: int
 
@@ -358,6 +384,7 @@ class BlockPresetData(TypedDict):
     key: str
     name: str
     config: dict[str, Any]
+    color: NotRequired[str]
 
 
 class TemplateLinkData(TypedDict):
@@ -376,12 +403,15 @@ class ZoneData(TypedDict):
     template_links: NotRequired[dict[str, TemplateLinkData]]
     day_layout_key: NotRequired[str]
     override: NotRequired[ZoneOverride | None]
+    pending_boost_return: NotRequired[PendingBoostReturn]
     pauses: NotRequired[list[ZonePauseReason]]
     preconditioning: PreconditioningData
     comfort: ComfortData
     external_change_policy: ExternalChangePolicyData
+    automatic_delivery_retries: NotRequired[bool]
     target_range_modes: NotRequired[list[str]]
     target_range_reference: NotRequired[dict[str, str]]
+    target_temp_step_alignment: NotRequired[str]
     target_temp_step_override: NotRequired[float]
     last_reported_target_temp_step: NotRequired[float]
     execution: NotRequired[ZoneExecutionData]
@@ -401,6 +431,7 @@ class PanelSettingsData(TypedDict):
     first_weekday: str
     zone_order: list[str]
     unit_order: NotRequired[list[str]]
+    library_order: NotRequired[dict[str, list[str]]]
     entity_name_display: NotRequired[str]
     min_temperature: float
     max_temperature: float
@@ -439,6 +470,7 @@ class ClimateProfileData(TypedDict):
     icon: str
     color: str
     description: str
+    show_in_active_setup: bool
     zones: dict[str, ClimateProfileZoneData]
 
 
@@ -901,7 +933,12 @@ def normalize_schedule_data(
             ),
         }
         from .day_layouts import normalize_day_layout_key
+        pending_return = _normalize_pending_boost_return(zone_data.get("pending_boost_return"))
+        if pending_return is not None and override is None and not pauses:
+            zones[entity_id]["pending_boost_return"] = pending_return
         zones[entity_id]["day_layout_key"] = normalize_day_layout_key(zone_data.get("day_layout_key"))
+        if zone_data.get("automatic_delivery_retries") is False:
+            zones[entity_id]["automatic_delivery_retries"] = False
         if "template_links" in zone_data:
             zones[entity_id]["template_links"] = _stored_template_link_modes(zone_data["template_links"])
         if "target_range_modes" in zone_data:
@@ -911,6 +948,10 @@ def normalize_schedule_data(
             from .target_format_policy import validate_range_reference
             zones[entity_id]["target_range_reference"] = validate_range_reference(
                 zone_data["target_range_reference"]
+            )
+        if "target_temp_step_alignment" in zone_data:
+            zones[entity_id]["target_temp_step_alignment"] = validate_target_temp_step_alignment(
+                zone_data["target_temp_step_alignment"]
             )
         target_temp_step_override = normalize_target_temp_step_override(
             zone_data.get("target_temp_step_override")
@@ -1062,7 +1103,7 @@ def normalize_schedule_data(
     overrides = {entity: key for entity, key in raw_overrides.items()
                  if entity in zones and (key is None or isinstance(key, str) and entity in profile_zones.get(key, set()))} if isinstance(raw_overrides, dict) else {}
 
-    planned_return = normalize_planned_return(data.get("planned_return"), modes)
+    planned_return = normalize_planned_return(data.get("planned_return"), modes, profiles)
     return {
         "version": 7,
         "block_presets": deepcopy(data.get("block_presets", [])),
@@ -1090,7 +1131,8 @@ def normalize_schedule_data(
             "zone_profile_overrides": overrides,
         },
         "settings": {
-            **normalize_panel_settings(data.get("settings"), climate_entities),
+            **library_settings(normalize_panel_settings(data.get("settings"), climate_entities),
+                               {**data, "profiles": profiles, "modes": modes, "templates": templates}),
             "zone_order": normalize_panel_settings(data.get("settings"), physical_entities)["zone_order"],
         },
         "templates": templates,
@@ -1120,6 +1162,8 @@ def default_planned_return() -> dict[str, Any]:
     return {
         "enabled": False,
         "occupancy_entity_ids": [],
+        "away_target": {"kind": "default"},
+        "destination_target": {"kind": "default"},
         "away_mode_id": "default",
         "destination_mode_id": "default",
         "absence_delay_minutes": 10,
@@ -1127,8 +1171,8 @@ def default_planned_return() -> dict[str, Any]:
     }
 
 
-def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
-    """Strictly validate a routine and its stable mode references."""
+def validate_planned_return(raw: Any, modes: Any, profiles: Any = ()) -> dict[str, Any]:
+    """Strictly validate a routine and its stable Mode or Profile references."""
     defaults = default_planned_return()
     if not isinstance(raw, dict) or set(raw) - (set(defaults) | {"occupancy_entity_id"}):
         raise ValueError("Planned return configuration is not valid")
@@ -1153,13 +1197,10 @@ def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
         raise ValueError("Occupancy sources must be unique")
     if result["enabled"] and not entities:
         raise ValueError("An occupancy source is required")
-    mode_keys = (
-        {mode["key"] for mode in modes if isinstance(mode, dict) and isinstance(mode.get("key"), str)}
-        if isinstance(modes, list) else set(modes)
-    )
-    for field in ("away_mode_id", "destination_mode_id"):
-        if not isinstance(result[field], str) or result[field] not in {"default", *mode_keys}:
-            raise ValueError("Planned return references an unknown mode")
+    for endpoint in ("away", "destination"):
+        target = validate_return_target(target_from_mapping(raw, endpoint), modes, profiles)
+        result[f"{endpoint}_target"] = target
+        result[f"{endpoint}_mode_id"] = target_mode_id(target)
     delay = result["absence_delay_minutes"]
     if isinstance(delay, bool) or not isinstance(delay, int) or not 0 <= delay <= 1440:
         raise ValueError("Absence confirmation must be between 0 and 1440 minutes")
@@ -1176,10 +1217,10 @@ def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
     return result
 
 
-def normalize_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
+def normalize_planned_return(raw: Any, modes: Any, profiles: Any = ()) -> dict[str, Any]:
     """Default legacy or damaged routines to a safe disabled configuration."""
     try:
-        return validate_planned_return(raw, modes)
+        return validate_planned_return(raw, modes, profiles)
     except (TypeError, ValueError):
         return default_planned_return()
 
@@ -1202,7 +1243,13 @@ def normalize_planned_return_episode(raw: Any, config: dict[str, Any]) -> dict[s
             return None
         if state == "armed" and not config.get("occupancy_entity_ids"):
             return None
-    if any(raw.get(field) != config[field] for field in ("away_mode_id", "destination_mode_id")):
+    if any(f"{endpoint}_target" not in raw and f"{endpoint}_mode_id" not in raw for endpoint in ("away", "destination")):
+        return None
+    try:
+        targets = {endpoint: target_from_mapping(raw, endpoint) for endpoint in ("away", "destination")}
+        if any(target != target_from_mapping(config, endpoint) for endpoint, target in targets.items()):
+            return None
+    except ValueError:
         return None
     for field in ("started_at", "return_at"):
         value = raw.get(field)
@@ -1225,8 +1272,11 @@ def normalize_planned_return_episode(raw: Any, config: dict[str, Any]) -> dict[s
     ):
         return None
     episode = {key: deepcopy(raw.get(key)) for key in (
-        "state", "started_at", "return_at", "away_mode_id", "destination_mode_id"
+        "state", "started_at", "return_at"
     )} | {"origin": origin, "preparing_entities": list(dict.fromkeys(preparing))}
+    for endpoint, target in targets.items():
+        episode[f"{endpoint}_target"] = target
+        episode[f"{endpoint}_mode_id"] = target_mode_id(target)
     if "awaiting_departure_confirmation" in raw:
         if not isinstance(raw["awaiting_departure_confirmation"], bool):
             return None
@@ -1288,10 +1338,9 @@ def serialize_schedule_data(data: SchedulerData) -> dict[str, Any]:
         "room_groups": deepcopy(data.get("room_groups", {})),
         "member_comfort": deepcopy(data.get("member_comfort", {})),
         "global": data["global_"],
-        "settings": data.get(
-            "settings",
-            normalize_panel_settings(None, list(data["zones"])),
-        ),
+        "settings": library_settings(data.get(
+            "settings", normalize_panel_settings(None, list(data["zones"])),
+        ), data),
         "templates": data.get("templates", []),
         "templates_seeded": data.get("templates_seeded", False),
         "templates_seeded_version": data.get("templates_seeded_version", 0),
@@ -1394,6 +1443,13 @@ def _normalize_modes(
     return normalized
 
 
+def validate_target_temp_step_alignment(value: Any) -> str:
+    """Validate an explicit absolute target alignment without coercion."""
+    if value not in ("minimum", "zero"):
+        raise ValueError("target_temp_step_alignment must be minimum or zero")
+    return value
+
+
 def normalize_target_temp_step_override(raw_value: Any) -> float | None:
     """Return one persisted positive target-step fallback, when configured."""
     try:
@@ -1494,7 +1550,7 @@ def normalize_climate_profiles(
                     zones[entity_id]["template_links"] = _stored_template_link_modes(raw_zone["template_links"])
 
         color = raw_profile.get("color")
-        if not isinstance(color, str) or not PROFILE_COLOR_PATTERN.fullmatch(color):
+        if not is_valid_hex_color(color):
             color = climate_profile_color(key.strip())
 
         profiles.append(
@@ -1504,6 +1560,7 @@ def normalize_climate_profiles(
                 "icon": str(raw_profile.get("icon", "")).strip(),
                 "color": color.lower(),
                 "description": str(raw_profile.get("description", "")).strip(),
+                "show_in_active_setup": raw_profile.get("show_in_active_setup") is not False,
                 "zones": zones,
             }
         )
@@ -1522,7 +1579,7 @@ def validate_climate_profiles(
     managed = set(climate_entities)
     seen_keys: set[str] = set()
     prepared: list[dict[str, Any]] = []
-    profile_fields = {"key", "name", "icon", "color", "description", "zones"}
+    profile_fields = {"key", "name", "icon", "color", "description", "show_in_active_setup", "zones"}
     zone_fields = {"behavior", "action", "schedule", "template_links", "day_layout_key"}
     block_fields = {
         "preset_key",
@@ -1561,8 +1618,10 @@ def validate_climate_profiles(
             if not isinstance(value, str):
                 raise ValueError(f"Profile {field} must be text for {key}")
         color = raw_profile.get("color")
-        if "color" in raw_profile and not is_valid_climate_profile_color(color):
+        if "color" in raw_profile and not is_valid_hex_color(color):
             raise ValueError("Profile color must use the #RRGGBB format")
+        if "show_in_active_setup" in raw_profile and not isinstance(raw_profile["show_in_active_setup"], bool):
+            raise ValueError(f"Profile show_in_active_setup must be a boolean for {key}")
 
         raw_zones = raw_profile.get("zones", {})
         if not isinstance(raw_zones, dict):
@@ -1730,6 +1789,7 @@ def validate_climate_profiles(
                 "icon": raw_profile.get("icon", "").strip(),
                 **({"color": color} if color is not None else {}),
                 "description": raw_profile.get("description", "").strip(),
+                "show_in_active_setup": raw_profile.get("show_in_active_setup", True),
                 "zones": prepared_zones,
             }
         )
@@ -1750,9 +1810,16 @@ def climate_profile_color(key: str) -> str:
     return PROFILE_ACCENT_COLORS[abs(hash_value) % len(PROFILE_ACCENT_COLORS)]
 
 
-def is_valid_climate_profile_color(value: Any) -> bool:
-    """Return whether a value is a supported persisted profile color."""
-    return isinstance(value, str) and PROFILE_COLOR_PATTERN.fullmatch(value) is not None
+def is_valid_hex_color(value: Any) -> bool:
+    """Return whether a value is a six-digit RGB hex color."""
+    return isinstance(value, str) and HEX_COLOR_PATTERN.fullmatch(value) is not None
+
+
+def validate_block_preset_color(value: Any) -> str | None:
+    """Validate an optional visual accent for a climate preset."""
+    if value is not None and not is_valid_hex_color(value):
+        raise ValueError("Climate preset color must be a #RRGGBB hex color")
+    return value
 
 
 def normalize_panel_settings(
@@ -1800,6 +1867,8 @@ def normalize_panel_settings(
         **({"unit_order": list(dict.fromkeys(entity for entity in settings["unit_order"]
                                         if isinstance(entity, str) and entity in known_entities))}
            if isinstance(settings.get("unit_order"), list) else {}),
+        **({"library_order": normalize_library_order(settings["library_order"])}
+           if "library_order" in settings else {}),
         "min_temperature": min_temperature,
         "max_temperature": max_temperature,
         **({"shared_demand_groups": deepcopy(settings["shared_demand_groups"])}
@@ -1858,7 +1927,7 @@ def _normalize_preconditioning_anchors(raw: Any, zone_count: int) -> dict[str, d
     if not isinstance(raw, dict):
         return {}
     result: dict[str, dict[str, Any]] = {}
-    for key, value in list(raw.items())[-max(32, zone_count * 16):]:
+    for key, value in raw.items():
         if not isinstance(key, str) or not isinstance(value, dict):
             continue
         try:
@@ -1868,8 +1937,81 @@ def _normalize_preconditioning_anchors(raw: Any, zone_count: int) -> dict[str, d
             continue
         if any(instant.tzinfo is None for instant in instants):
             continue
-        result[key] = deepcopy(value)
-    return result
+        anchor = deepcopy(value)
+        if any(field in anchor for field in ("completed_at", "weekday", "start", "completion_context")):
+            try:
+                completed = datetime.fromisoformat(anchor["completed_at"].replace("Z", "+00:00"))
+                weekday = anchor["weekday"]
+                start = normalize_start_time(anchor["start"])
+                entity = anchor["entity_id"]
+                expected = f"{entity}|{weekday}|{start}|{instants[1].astimezone(timezone.utc).isoformat()}"
+                valid = (completed.tzinfo is not None and weekday in WEEKDAYS
+                         and anchor.get("direction") in ("heat", "cool")
+                         and isinstance(anchor.get("completion_context"), str)
+                         and re.fullmatch(r"[0-9a-f]{64}", anchor["completion_context"]) is not None
+                         and instants[0].astimezone(timezone.utc) <= completed.astimezone(timezone.utc)
+                         < instants[1].astimezone(timezone.utc) and key == expected)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                valid = False
+            if not valid:
+                # Corrupt completion opt-in must not erase legacy source-start
+                # evidence or manufacture a completed preparation.
+                for field in ("completed_at", "weekday", "start", "completion_context"):
+                    anchor.pop(field, None)
+        result[key] = anchor
+    limit = max(32, zone_count * 16)
+    # Give live own continuity priority without allowing old completed records
+    # to displace still-live dependency evidence at the load boundary.
+    now = datetime.now(timezone.utc)
+    completed, sources, expired = [], [], []
+    for key, anchor in result.items():
+        target = datetime.fromisoformat(anchor["target_when"].replace("Z", "+00:00"))
+        expiry = datetime.fromisoformat(anchor["expires_at"].replace("Z", "+00:00"))
+        completed_at = datetime.fromisoformat(anchor["completed_at"].replace("Z", "+00:00")) if "completed_at" in anchor else None
+        if completed_at is not None and completed_at <= now < target:
+            completed.append(key)
+        elif expiry > now:
+            sources.append(key)
+        else:
+            expired.append(key)
+    selected = completed[-limit:]
+    for entries in (sources, expired):
+        capacity = limit - len(selected)
+        if capacity:
+            selected.extend(entries[-capacity:])
+    retained = set(selected)
+    return {key: value for key, value in result.items() if key in retained}
+
+
+def validate_equipment_shutdown_seconds(value: Any) -> int:
+    """Accept only whole seconds, without truncating or coercing public values."""
+    if type(value) is not int or not 0 <= value <= 86400:
+        raise ValueError("Equipment shutdown times must be integer seconds between 0 and 86400")
+    return value
+
+
+def validate_equipment_shutdown_settings(settings: dict[str, Any]) -> None:
+    """Validate the final merged Room Assist settings before any mutation."""
+    enabled = settings.get("room_sensor_assist_shutdown_enabled", False)
+    if type(enabled) is not bool:
+        raise ValueError("Equipment shutdown enabled must be a boolean")
+    for key in ("room_sensor_assist_minimum_on_seconds", "room_sensor_assist_minimum_off_seconds"):
+        validate_equipment_shutdown_seconds(settings.get(key, 0))
+    if enabled:
+        try:
+            deadband = float(settings.get("room_sensor_assist_deadband", DEFAULT_ROOM_SENSOR_ASSIST_DEADBAND))
+        except (TypeError, ValueError, OverflowError) as err:
+            raise ValueError("Equipment shutdown requires a positive Room Assist deadband") from err
+        if not isfinite(deadband) or deadband <= 0:
+            raise ValueError("Equipment shutdown requires a positive Room Assist deadband")
+
+
+def _normalize_equipment_shutdown_seconds(value: Any) -> int:
+    """Leave malformed storage on the disabled-timing default."""
+    try:
+        return validate_equipment_shutdown_seconds(value)
+    except ValueError:
+        return 0
 
 
 def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
@@ -1887,6 +2029,14 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
         "max_lead_minutes": max_lead_minutes,
         "minimum_delta_temperature": _normalize_preconditioning_delta(
             data.get("minimum_delta_temperature")
+        ),
+        # Storage can contain either runtime unit. Unit-specific bounds and the
+        # current device step are enforced at explicit configuration writes.
+        "heating_setpoint_offset": _normalize_preconditioning_offset(
+            data.get("heating_setpoint_offset")
+        ),
+        "cooling_setpoint_offset": _normalize_preconditioning_offset(
+            data.get("cooling_setpoint_offset")
         ),
         "learning_history_size": _normalize_int(
             data.get("learning_history_size"),
@@ -1942,8 +2092,30 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
             data.get("room_temperature_entity_id")
         ),
         "room_sensor_assist_enabled": bool(data.get("room_sensor_assist_enabled", False)),
+        "room_sensor_assist_braking_level": (
+            data.get("room_sensor_assist_braking_level", "default")
+            if data.get("room_sensor_assist_braking_level", "default") in ("default", "moderate", "high")
+            else "default"
+        ),
         "room_sensor_assist_deadband": _normalize_room_sensor_assist_deadband(
             data.get("room_sensor_assist_deadband")
+        ),
+        "room_sensor_assist_high_braking_steps": normalize_high_braking_steps(
+            data.get("room_sensor_assist_high_braking_steps", 2)
+        ),
+        "room_sensor_assist_minimum_margin": _normalize_float(
+            data.get("room_sensor_assist_minimum_margin"), 0.0, minimum=0.0, maximum=18.0,
+        ),
+        "room_sensor_assist_withdrawal_margin": _normalize_withdrawal_margin(
+            data.get("room_sensor_assist_withdrawal_margin")
+        ),
+        "room_sensor_assist_target_limit_enabled": data.get("room_sensor_assist_target_limit_enabled") is True,
+        "room_sensor_assist_shutdown_enabled": data.get("room_sensor_assist_shutdown_enabled") is True,
+        "room_sensor_assist_minimum_on_seconds": _normalize_equipment_shutdown_seconds(
+            data.get("room_sensor_assist_minimum_on_seconds", 0)
+        ),
+        "room_sensor_assist_minimum_off_seconds": _normalize_equipment_shutdown_seconds(
+            data.get("room_sensor_assist_minimum_off_seconds", 0)
         ),
         "room_sensor_assist_max_delta": _normalize_float(
             data.get("room_sensor_assist_max_delta"),
@@ -2863,6 +3035,24 @@ def _normalize_float(
     return max(minimum, min(number, maximum))
 
 
+def _normalize_withdrawal_margin(value: Any) -> float | None:
+    """Keep inheritance explicit; an invalid stored override safely inherits."""
+    try:
+        margin = float(value)
+    except (TypeError, ValueError):
+        return None
+    return margin if isfinite(margin) and 0 <= margin <= 18.0 else None
+
+
+def _normalize_preconditioning_offset(value: Any) -> float:
+    """Preserve stored delta precision, repairing invalid offsets to disabled."""
+    try:
+        offset = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return offset if isfinite(offset) and 0 <= offset <= 9.0 else 0.0
+
+
 def _normalize_room_sensor_assist_deadband(value: Any) -> float:
     """Repair a corrupt stored deadband to its safe Celsius default."""
     try:
@@ -3061,6 +3251,34 @@ def _normalize_zone_override(raw_override: Any) -> ZoneOverride | None:
     return override
 
 
+def _normalize_pending_boost_return(raw: Any) -> PendingBoostReturn | None:
+    """Read bounded, valid local checkpoints without reviving a Boost."""
+    if not isinstance(raw, dict):
+        return None
+    token, ended_at, reason = raw.get("id"), raw.get("ended_at"), raw.get("reason")
+    if not isinstance(token, str) or not token or len(token) > 128:
+        return None
+    if not isinstance(ended_at, str) or reason not in ("manual", "expired"):
+        return None
+    try:
+        ended = datetime.fromisoformat(ended_at.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if ended.tzinfo is None:
+        return None
+    raw_boost = raw.get("boost")
+    boost = _normalize_zone_override(raw_boost)
+    if not boost or boost.get("type") != "boost" or not boost.get("previous_state"):
+        return None
+    _copy_climate_options(raw_boost, boost)
+    pending: PendingBoostReturn = {"id": token, "ended_at": ended_at, "reason": reason, "boost": boost}
+    if raw.get("announced") is True:
+        pending["announced"] = True
+    if raw.get("mode_retired") is True:
+        pending["mode_retired"] = True
+    return pending
+
+
 def _normalize_zone_pause_override(raw_override: dict[str, Any]) -> ZoneOverride | None:
     """Normalize a stored zone pause override."""
     override: ZoneOverride = {"type": "pause"}
@@ -3137,6 +3355,8 @@ def _normalize_zone_pauses(raw_zone: dict[str, Any]) -> list[ZonePauseReason]:
                     manual_source = candidate.get("manual_source")
                     if manual_source in ("external_change", "explicit"):
                         reason["manual_source"] = str(manual_source)
+                    if manual_source == "explicit" and candidate.get("targeted_manual") is True:
+                        reason["targeted_manual"] = True
                     duration_minutes = candidate.get("duration_minutes")
                     if isinstance(duration_minutes, int) and 1 <= duration_minutes <= 10080:
                         reason["duration_minutes"] = duration_minutes

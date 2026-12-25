@@ -1,0 +1,53 @@
+import { fontSize, fontWeight } from "../styles/typography";
+import { css } from "lit";
+
+export function selectDurationText(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  input.select();
+  if (event.type !== "click") return;
+  const value = input.value;
+  // WebKit can place the caret after the first tap's click handlers have run.
+  input.ownerDocument.defaultView?.requestAnimationFrame(() => {
+    if (input.matches(":focus") && input.value === value
+      && (input.selectionStart !== 0 || input.selectionEnd !== value.length)) input.select();
+  });
+}
+
+export const quickBoostDurationStyles = css`
+  .quick-boost-duration {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--gold);
+    font-size: max(${fontSize.touch}, 1rem);
+    font-weight: ${fontWeight.semibold};
+  }
+  .quick-boost-duration:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .quick-boost-duration[data-invalid] { border-color: var(--red); }
+  .quick-boost-duration label {
+    display: flex;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    min-width: 44px;
+    padding-inline: 3px;
+  }
+  .quick-boost-duration label:last-child { justify-content: flex-start; }
+  .quick-boost-duration input {
+    box-sizing: border-box;
+    width: 2.5ch;
+    height: var(--choice-height);
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--gold);
+    font-size: max(${fontSize.touch}, 1rem);
+    font-weight: ${fontWeight.semibold};
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+  }
+  .quick-boost-duration input[maxlength="3"] { width: 3.2ch; text-align: end; }
+  .quick-boost-duration input:focus-visible { outline-offset: -3px; }
+`;

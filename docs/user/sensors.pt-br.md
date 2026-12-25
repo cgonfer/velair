@@ -8,8 +8,8 @@ Traduções: [Original em inglês](sensors.md) · [Español](sensors.es.md) · [
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.1 |
-| Última sincronização | 2026-10-11 |
+| Versão de referência | 1.9.3-beta.16 |
+| Última sincronização | 2026-12-22 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -31,6 +31,7 @@ Os IDs apresentados são exemplos. O Home Assistant pode acrescentar sufixos ou 
 | **Status do agendador** | Integração Velair | Conferir se o agendamento está inativo, programado, pausado ou sob ajuste temporário. |
 | **Status de diagnóstico** | Integração Velair | Alertar sobre a integridade durante a execução. |
 | **Temperatura-alvo ativa** | Cada dispositivo gerenciado | Mostrar o alvo atual controlado pelo Velair. |
+| **Programação da zona** | Cada dispositivo gerenciado | Consultar o bloco atual e a próxima mudança mesmo durante uma pausa. |
 | **Condição ambiental** | Cada dispositivo gerenciado | Consultar Conforto, qualidade dos dados, métricas derivadas e contexto externo. |
 | **Oportunidade de ventilação** | Cada dispositivo gerenciado | Mostrar ou automatizar oportunidades cautelosas de abrir janelas. |
 | **Qualidade do ar** | Cada dispositivo gerenciado | Mostrar a avaliação de CO2 separada do conforto térmico. |
@@ -141,7 +142,7 @@ triggers:
 <a id="per-climate-sensors"></a>
 ## Sensores por dispositivo
 
-Para um dispositivo gerenciado como `climate.living_room`, o Home Assistant normalmente cria IDs relacionados, como `sensor.velair_control_living_room`. Use os IDs reais do registro em painéis e automações.
+Para um dispositivo gerenciado como `climate.living_room`, o Home Assistant normalmente cria novos IDs de entidade relacionados, como `sensor.velair_living_room_control`. Os IDs já registrados são preservados. Administradores podem revisá-los opcionalmente em **Configurações → Manutenção → Revisar IDs de entidade dos sensores**, conforme explicado no [guia de uso](usage.pt-br.md#sensor-entity-ids). Use os IDs reais do registro em painéis e automações.
 
 <a id="zone-active-target-temperature"></a>
 ### Temperatura-alvo ativa da zona
@@ -159,6 +160,39 @@ Atributos principais:
 | `target_when` | Horário de conforto quando o pré-condicionamento antecipou a aplicação. |
 
 Para faixas nativas, o estado do sensor fica indisponível porque não há um valor escalar único correto. Leia `target_temp_low` e `target_temp_high`.
+
+<a id="zone-schedule"></a>
+### Programação da zona
+
+Com `sensor.velair_living_room_schedule` você pode acompanhar a programação semanal mesmo quando outro controlador opera o equipamento. Cada membro de um grupo mostra a programação do grupo. O sensor segue o perfil efetivo, as exceções de zona, as predefinições e os modelos vinculados. Mantém os horários originais durante pausas de zona e globais, Reforço, ajuste manual, Room Assist e preparação antecipada. A leitura não envia comandos ao equipamento.
+
+O estado indica a ação atual, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Uma zona desativada, uma semana vazia ou um perfil que pausa sem alterar o equipamento resulta em `no_schedule`. Se o perfil também desliga o equipamento, aparece `turn_off` sem horário de bloco. Se não for possível determinar a programação, o sensor fica indisponível.
+
+| Atributos em tempo real | Significado |
+| --- | --- |
+| `scheduled_weekday`, `scheduled_start` | Dia da semana e hora local de início originais, mesmo para um bloco iniciado em um dia anterior. |
+| `scheduled_hvac_mode` | Modo explícito, inclusive `off` ao desligar. Ausente quando o bloco não especifica o modo. |
+| `scheduled_temperature` | Temperatura-alvo única na unidade do equipamento. |
+| `scheduled_target_temp_low`, `scheduled_target_temp_high` | Os dois limites de uma faixa no lugar da temperatura-alvo única. |
+| `scheduled_temperature_only` | Presente e verdadeiro apenas quando o bloco deve definir somente a temperatura. |
+| `scheduled_fan_mode`, `scheduled_swing_mode`, `scheduled_swing_horizontal_mode`, `scheduled_preset_mode`, `scheduled_humidity` | Opções fornecidas pelo bloco. |
+| `scheduled_next_change`, `scheduled_next_action` | Data e hora locais em formato ISO com diferença em relação ao UTC e ação da próxima mudança dentro de uma semana. |
+| `scheduled_next_hvac_mode`, `scheduled_next_temperature`, `scheduled_next_target_temp_low`, `scheduled_next_target_temp_high`, `scheduled_next_temperature_only` | Campos aplicáveis a essa mudança. |
+
+Cada bloco atualiza os valores atuais. A próxima mudança ignora repetições e blocos que só alteram opções. Contam as mudanças de modo, alvo, faixa, ação ou regra de somente temperatura. Após aquecimento a 21 °C às 07:00, mudança do ventilador às 10:00 e novos 21 °C ao meio-dia, a próxima mudança pode ser para 19 °C às 18:00. Às 10:00 o sensor mostra o comando do ventilador sem acrescentar uma temperatura e continua indicando 18:00. Sem mudança, os atributos `scheduled_next_*` são omitidos.
+
+Leia os valores opcionais com `state_attr`. Este exemplo mostra a próxima temperatura-alvo única em um painel.
+
+```jinja
+{% set zone = 'sensor.velair_living_room_schedule' %}
+{% set at = state_attr(zone, 'scheduled_next_change') %}
+{% set target = state_attr(zone, 'scheduled_next_temperature') %}
+{% if at and target is not none %}
+  {{ target }}° at {{ as_local(as_datetime(at)).strftime('%H:%M') }}
+{% endif %}
+```
+
+O Recorder registra a ação e, quando presentes, o modo HVAC e a temperatura ou faixa atuais. Os demais atributos só estão disponíveis em tempo real. Suas alterações podem gerar entradas no histórico. Nas automações, monitore os atributos relevantes porque a ação pode continuar como `set_temperature` entre blocos consecutivos.
 
 <a id="zone-environmental-condition"></a>
 ### Condição ambiental da zona
@@ -237,7 +271,7 @@ Atributos principais:
 Exemplo:
 
 ```yaml
-{{ is_state('sensor.velair_ventilation_opportunity_living_room',
+{{ is_state('sensor.velair_living_room_ventilation_opportunity',
             'comfort_possible') }}
 ```
 
@@ -306,6 +340,7 @@ Atributos principais:
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed` ou `temperature_migration_required`. |
 | `schedule_source` | `default`, `profile` ou `profile_pause`. |
 | `profile_id` / `profile_name` | Perfil efetivo responsável pela zona, quando aplicável. |
+| `profile_override` | Verdadeiro para uma exceção explícita de zona ou grupo, inclusive Padrão. Ausente quando a zona herda a seleção de base. |
 | `mode_id` / `mode_name` | Modo selecionado, quando aplicável. |
 | `manual_source` | `explicit`, `external_change` ou `other`, somente em controle manual. |
 | `manual_started_at` | Início do Ajuste manual. |
@@ -315,8 +350,8 @@ Atributos principais:
 Exemplo:
 
 ```yaml
-{{ is_state('sensor.velair_control_living_room', 'automatic')
-   and state_attr('sensor.velair_control_living_room', 'runtime_state')
+{{ is_state('sensor.velair_living_room_control', 'automatic')
+   and state_attr('sensor.velair_living_room_control', 'runtime_state')
        == 'scheduled' }}
 ```
 
@@ -358,7 +393,7 @@ Exemplo:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 ```
 

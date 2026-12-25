@@ -9,7 +9,7 @@ function requestState(host: object) {
   return state;
 }
 export function templateDraftFingerprint(host: TemplateActionsHost, includeRevision = true): string {
-  return JSON.stringify([host._selectedTemplateKey, host._templateNameDraft, host._templateDraftBlocks,
+  return JSON.stringify([host._newTemplateDraft?.key ?? host._selectedTemplateKey, host._templateNameDraft, host._templateDraftBlocks,
     host._templateImpact?.assignments, [...host._templateImpact?.manual ?? []], includeRevision ? host._data?.configuration_revision : undefined]);
 }
 

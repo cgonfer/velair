@@ -8,8 +8,8 @@ Traductions: [Original en anglais](manual-control.md) · [Español](manual-contr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.9 |
-| Dernière synchronisation | 2026-11-02 |
+| Version de référence | 1.9.3-beta.14 |
+| Dernière synchronisation | 2026-12-21 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -91,6 +91,8 @@ Lorsque l’entité change, Velair rapproche chaque champ modifié des valeurs a
 Certains appareils signalent plusieurs valeurs pendant le traitement d’une commande : ancienne consigne rétablie brièvement, valeur intermédiaire, mode et température signalés dans un autre ordre. Velair conserve une courte période de stabilisation limitée aux champs qu’il a modifiés pour éviter de créer à tort un réglage manuel. Cette période ne redémarre pas à chaque retour d’état ; elle est fixée définitivement à la fin de la séquence complète de services Home Assistant. Une modification clairement issue d’un utilisateur ou d’un autre script ou d’une automatisation identifiable reste externe. Les changements après stabilisation sont traités normalement.
 
 Si une mise à jour anonyme pendant la stabilisation ne peut pas être distinguée avec fiabilité de la réponse progressive de l’appareil, Velair conserve prudemment le contrôle automatique. Une commande refusée ou retardée ne devient donc pas un faux réglage manuel. Cet état existe uniquement pendant l’exécution et est effacé au redémarrage.
+
+Pendant une commande récente d’arrêt de Velair, la réinitialisation d’une consigne unique au minimum explicitement indiqué par l’appareil est également reconnue comme un effet facultatif de l’arrêt. Ce minimum peut être signalé avant, en même temps ou après l’état `off`, y compris pendant l’exécution de la commande. Cette exception exige des limites minimale et maximale valides et que l’intention actuelle de Velair reste l’arrêt ; elle ne masque pas les actions identifiables d’utilisateurs ou d’automatisations. Elle utilise la même période de stabilisation limitée, et une nouvelle commande de température ou de mode HVAC invalide les éléments antérieurs. Le minimum n’est ni commandé ni obligatoire : un thermostat qui conserve sa consigne précédente peut toujours confirmer normalement l’arrêt. Le seul signalement du minimum ne confirme pas que le thermostat s’est arrêté.
 
 Si l’appareil diffère encore de la valeur demandée en fin de stabilisation, Velair conserve le contrôle automatique et enregistre un avertissement de stabilisation pour l’exécution actuelle. Le prochain instantané à jour du Diagnostic l’expose ; son rapport comprend les valeurs attendues et observées. Velair ne réessaie pas aveuglément la commande et ne transforme pas l’écart en réglage manuel différé.
 
@@ -420,7 +422,7 @@ Vue d’ensemble affiche toujours **Contrôle Velair** comme **Programmation aut
 
 Pendant le réglage manuel, Vue d’ensemble affiche sa politique exacte de fin et son expiration sous le sélecteur, et présente la consigne physique maintenue ou la plage native plutôt que la consigne programmée en attente. Si le manuel ne peut pas démarrer, son segment reste visible avec une explication accessible : appareil indisponible ou désactivé, programmation automatique arrêtée, profil actif mettant la zone en pause ou autre pause contrôlant la zone. Il reste aussi désactivé tant qu’une migration thermique est non résolue, car la configuration et les sessions manuelles restent immuables jusqu’à sa fin. Un forçage ne bloque pas cette action : le maintien manuel le remplace.
 
-L’action équivalente utilise la politique enregistrée et accepte seulement `entity_id` :
+Pour utiliser la politique enregistrée, appelez l’action équivalente avec le seul paramètre `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -428,7 +430,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Pour un maintien de 90 minutes, enregistrez d’abord `for_duration` et `duration_minutes: 90` avec `velair.set_external_change_policy`, puis appelez cette action. Elle refuse les appareils non gérés, désactivés, `unknown` ou `unavailable`, et ceux bloqués par un arrêt global, une pause de profil active ou une pause indépendante. Un forçage actif est remplacé. Chauffage, refroidissement, `off`, consignes uniques et plages natives `heat_cool` sont capturés par le même processus séquentiel de transmission.
+La carte pour un usage quotidien propose aussi **∞** dans le Forçage rapide. Cette option envoie une consigne explicite et maintient le réglage manuel jusqu’à ce que vous repreniez la programmation ou choisissiez une durée. La politique enregistrée reste inchangée. Consultez le [contrat des services](../developer/api.md) pour les changements de consigne soumis à conditions.
+
+Pour un maintien de 90 minutes avec la politique enregistrée, enregistrez d’abord `for_duration` et `duration_minutes: 90` avec `velair.set_external_change_policy`, puis appelez cette action. Elle refuse les appareils non gérés, désactivés, `unknown` ou `unavailable`, et ceux bloqués par un arrêt global, une pause de profil active ou une pause indépendante. Un forçage actif est remplacé. Chauffage, refroidissement, `off`, consignes uniques et plages natives `heat_cool` sont capturés par le même processus séquentiel de transmission.
 
 <a id="resume-with-a-service"></a>
 ## Reprendre avec un service

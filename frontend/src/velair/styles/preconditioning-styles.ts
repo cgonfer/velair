@@ -1,8 +1,26 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const preconditioningStyles = css`
+.preconditioning-offset-badge {
+  align-items: center;
+  background: var(--secondary-background-color);
+  border: 1px solid var(--divider-color);
+  border-radius: 12px;
+  color: var(--primary-text-color);
+  display: inline-flex;
+  flex-wrap: wrap;
+  font-size: ${fontSize.secondary};
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  vertical-align: middle;
+}
+.preconditioning-offset-badge > ha-icon { --mdc-icon-size: 16px; }
+.preconditioning-offset-badge > span { overflow-wrap: anywhere; }
+
 .preconditioning-learning-activity { display: flex; align-items: flex-start; gap: 0 12px; flex-wrap: wrap; min-width: 0; }
-.preconditioning-learning-activity > span { flex: 1 1 240px; min-width: 0; padding-block: 12px; line-height: 20px; overflow-wrap: anywhere; color: var(--secondary-text-color); font-size: 13px; }
+.preconditioning-learning-activity > span { flex: 1 1 240px; min-width: 0; padding-block: 12px; line-height: 20px; overflow-wrap: anywhere; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
 .learning-diagnostics-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 1 auto; box-sizing: border-box; min-height: 44px; min-width: 44px; border: 0; padding: 12px 8px; margin-inline-start: auto; background: transparent; color: var(--primary-color); cursor: pointer; font: inherit; line-height: 20px; max-width: 100%; }
 .learning-diagnostics-link > ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; display: inline-flex; align-items: center; flex-shrink: 0; }
 .learning-diagnostics-link > span { min-width: 0; overflow-wrap: anywhere; }
@@ -34,13 +52,13 @@ export const preconditioningStyles = css`
 
 .preconditioning-intro strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
   line-height: 1.25;
 }
 
 .preconditioning-intro small {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.35;
 }
 
@@ -127,7 +145,7 @@ export const preconditioningStyles = css`
 .preconditioning-unavailable-message {
   color: var(--secondary-text-color);
   display: none;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.3;
 }
 
@@ -147,12 +165,12 @@ export const preconditioningStyles = css`
 
 .preconditioning-zone-identity strong {
   color: var(--primary-text-color);
-  font-size: 14px;
+  font-size: ${fontSize.section};
 }
 
 .preconditioning-zone-identity span {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
 }
 
 .preconditioning-zone-content {
@@ -175,7 +193,7 @@ export const preconditioningStyles = css`
   border-color: color-mix(in srgb, var(--warning-color, #f9a825) 55%, var(--divider-color));
   box-shadow: none;
   color: var(--primary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   justify-content: flex-start;
   line-height: 1.4;
 }
@@ -215,8 +233,8 @@ export const preconditioningStyles = css`
   border-bottom: 1px solid var(--divider-color);
   color: var(--primary-text-color);
   display: flex;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: ${fontSize.section};
+  font-weight: ${fontWeight.semibold};
   gap: 6px;
   margin: 0;
   padding: 0 0 7px;
@@ -270,8 +288,8 @@ export const preconditioningStyles = css`
   padding: 0 12px;
   min-height: 44px;
   box-sizing: border-box;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: ${fontSize.action};
+  font-weight: ${fontWeight.semibold};
   cursor: pointer;
   list-style: none;
   background: var(--secondary-background-color);
@@ -283,7 +301,7 @@ export const preconditioningStyles = css`
 .preconditioning-master-heading { display: flex; align-items: center; gap: 4px; flex: 1; }
 .preconditioning-master-label { min-width: 0; overflow-wrap: anywhere; }
 .preconditioning-master-heading > .documentation-help { flex-shrink: 0; }
-.preconditioning-master-current-value { max-width: 50%; color: var(--secondary-text-color); font-weight: 400; text-align: end; }
+.preconditioning-master-current-value { max-width: 50%; color: var(--secondary-text-color); font-weight: ${fontWeight.regular}; text-align: end; }
 .preconditioning-master-section[open] .preconditioning-master-current-value { display: none; }
 .preconditioning-master-summary ha-icon { --mdc-icon-size: 20px; flex-shrink: 0; transition: transform 120ms ease; }
 .preconditioning-master-section[open] > summary { border-bottom: 1px solid var(--divider-color); }
@@ -300,15 +318,15 @@ export const preconditioningStyles = css`
   border-radius: 6px;
   background: color-mix(in srgb, var(--primary-color) 8%, var(--card-background-color));
   color: var(--primary-text-color);
-  font-size: 13px;
+  font-size: ${fontSize.secondary};
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .preconditioning-master-guidance ha-icon { --mdc-icon-size: 20px; color: var(--primary-color); }
 .preconditioning-master-guidance p { margin: 4px 0 0; }
 .preconditioning-master-row select { grid-column: 1 / -1; min-height: 44px; }
-.preconditioning-master-help { color: var(--secondary-text-color); font-size: 12px; line-height: 1.5; margin: 4px 0 8px; overflow-wrap: anywhere; }
-.preconditioning-dependency { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 8px 0; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; color: var(--secondary-text-color); }
+.preconditioning-master-help { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.5; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.preconditioning-dependency { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 8px 0; overflow-wrap: anywhere; font-size: ${fontSize.secondary}; line-height: 1.5; color: var(--secondary-text-color); }
 .preconditioning-dependency dl { display: grid; gap: 8px; margin: 0; }
 .preconditioning-dependency dl > div { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .preconditioning-dependency dt { flex: 1 1 130px; }
@@ -316,7 +334,7 @@ export const preconditioningStyles = css`
 
 .preconditioning-config-row > .label {
   color: var(--secondary-text-color);
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   line-height: 1.3;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -406,8 +424,8 @@ export const preconditioningStyles = css`
   border-radius: 5px;
   color: var(--primary-text-color);
   display: flex;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: ${fontSize.section};
+  font-weight: ${fontWeight.semibold};
   justify-content: space-between;
   min-width: 0;
   padding: 6px 7px;
@@ -461,8 +479,8 @@ export const preconditioningStyles = css`
 
 .preconditioning-prediction-heading > span:first-child {
   color: var(--primary-text-color);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 .preconditioning-live-help {
@@ -484,8 +502,8 @@ export const preconditioningStyles = css`
   border-radius: 999px;
   color: var(--secondary-text-color);
   display: inline-flex;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
   gap: 6px;
   min-width: 0;
   padding: 5px 10px;
@@ -555,7 +573,7 @@ export const preconditioningStyles = css`
 .preconditioning-prestart small,
 .preconditioning-preview-block small {
   color: color-mix(in srgb, var(--primary-text-color) 72%, var(--secondary-text-color));
-  font-size: 10px;
+  font-size: ${fontSize.compact};
   line-height: 1.2;
 }
 
@@ -572,14 +590,14 @@ export const preconditioningStyles = css`
 .preconditioning-prestart strong,
 .preconditioning-preview-block strong {
   color: var(--primary-text-color);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 .preconditioning-prestart span {
   color: color-mix(in srgb, var(--primary-text-color) 80%, var(--secondary-text-color));
-  font-size: 11px;
-  font-weight: 500;
+  font-size: ${fontSize.compact};
+  font-weight: ${fontWeight.medium};
 }
 
 .preconditioning-preview-block {
@@ -611,7 +629,7 @@ export const preconditioningStyles = css`
 
 .preconditioning-preview-block span {
   color: var(--primary-text-color);
-  font-size: 11px;
+  font-size: ${fontSize.compact};
 }
 
 .preconditioning-preview-block .preconditioning-range-boundary {
@@ -634,8 +652,8 @@ export const preconditioningStyles = css`
   align-items: center;
   cursor: pointer;
   display: flex;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
   gap: 6px;
   min-width: 0;
   padding: 7px 8px;
@@ -701,7 +719,7 @@ export const preconditioningStyles = css`
   color: var(--secondary-text-color);
   cursor: help;
   display: block;
-  font-size: 10px;
+  font-size: ${fontSize.compact};
   line-height: 1.2;
   min-width: 0;
   outline: none;
@@ -723,7 +741,7 @@ export const preconditioningStyles = css`
   bottom: calc(100% + 6px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
   color: var(--card-background-color);
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   left: 0;
   line-height: 1.25;
   max-width: min(240px, 78vw);
@@ -755,8 +773,8 @@ export const preconditioningStyles = css`
 
 .preconditioning-calculation-item strong {
   color: var(--primary-text-color);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 .preconditioning-calculation-item.samples strong {
@@ -776,7 +794,7 @@ export const preconditioningStyles = css`
   align-items: center;
   color: var(--secondary-text-color);
   display: grid;
-  font-size: 12px;
+  font-size: ${fontSize.secondary};
   gap: 8px;
   grid-template-columns: 20px minmax(0, 1fr);
   min-width: 0;
@@ -851,13 +869,13 @@ export const preconditioningStyles = css`
 
 .preconditioning-learning-indicator small {
   color: var(--secondary-text-color);
-  font-size: 10px;
+  font-size: ${fontSize.compact};
 }
 
 .preconditioning-learning-indicator strong {
   color: var(--primary-text-color);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: ${fontSize.secondary};
+  font-weight: ${fontWeight.semibold};
 }
 
 .preconditioning-sample-chips {
@@ -882,7 +900,7 @@ export const preconditioningStyles = css`
   border-radius: 999px;
   color: var(--secondary-text-color);
   display: inline-flex;
-  font-size: 11px;
+  font-size: ${fontSize.compact};
   gap: 5px;
   justify-content: center;
   line-height: 1.2;
@@ -912,7 +930,7 @@ export const preconditioningStyles = css`
 
 .preconditioning-sample-chip strong {
   color: var(--primary-text-color);
-  font-size: 11px;
+  font-size: ${fontSize.compact};
 }
 
 `;
