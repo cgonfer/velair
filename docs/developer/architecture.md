@@ -29,6 +29,7 @@ custom_components/velair/
   entity_registry.py   cleanup for retired and removed-climate entities
   frontend.py          panel and static frontend registration
   models.py            typed normalization, preconditioning prediction, serialization
+  preconditioning_evaluation.py  passive comfort scoring and observation fields
   library_order.py     pure display preferences and ordered resource projections
   runtime_diagnostics.py bounded runtime health/history projection and report redaction
   save_timing.py       opt-in DEBUG phase timings without configuration payloads
@@ -481,15 +482,22 @@ Home Assistant setup
 Timer callback
 |
 +-- Clear expired global pause, zone boost, or zone pause
++-- Capture scheduled comfort readings and close due learning sessions
 +-- Resolve due schedule events
 +-- Predict and apply any due preconditioning action
 +-- Apply climate action
-+-- Open, complete, or discard preconditioning learning sessions
++-- Open learning sessions for accepted early starts
 +-- Log operational action to Home Assistant logbook when available
 +-- Recalculate and schedule the next event
 ```
 
 Before an early start begins, relevant climate temperature changes are debounced and may recalculate the next action. During an active learning session, emitted temperature changes can complete the observation as soon as the target threshold is reached. Velair uses Home Assistant state listeners and timers rather than continuous polling.
+
+The [passive comfort check](adaptive-preconditioning.md#passive-comfort-evaluation)
+records how the room felt at the scheduled time separately from the first
+threshold crossing. A late crossing can update the same partial observation
+for up to 15 minutes. These checks never send commands or affect prediction.
+Only the measured results persist. Pending checks end on restart.
 
 Single-zone early-start target queries generate future events only for their
 destination; timer and global next-event queries continue to scan all eligible

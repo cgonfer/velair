@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.20 |
-| Última sincronização | 2026-12-25 |
+| Versão de referência | 1.9.3-beta.21 |
+| Última sincronização | 2026-12-26 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -873,7 +873,7 @@ O separador Pré-condicionamento lista os termóstatos geridos na ordem configur
 - definir uma antecedência máxima de até 1440 minutos;
 - definir os parâmetros do modelo adaptativo e a diferença mínima de temperatura;
 - consultar separadamente a aprendizagem de aquecimento e arrefecimento;
-- restaurar os parâmetros de ajuste aos valores predefinidos sem apagar amostras de aprendizagem;
+- restaurar os parâmetros de ajuste aos valores predefinidos;
 - redefinir a aprendizagem de uma direção sem afetar a outra.
 
 A configuração é agrupada em horários e limites, modelo de aprendizagem, histórico e contexto externo opcional. Quando o contexto externo é desativado, seu seletor de sensor também é desativado. Termóstatos indisponíveis não podem ativar o pré-condicionamento, e o separador explica o motivo.
@@ -939,9 +939,9 @@ Cada direção suportada tem um cartão compacto de estado mostrando se a aprend
 
 O separador também oferece uma ação de redefinir a aprendizagem para cada direção suportada. Isso recalibra aquecimento ou arrefecimento do zero de forma independente, mantendo programações, definições de pré-condicionamento e o histórico de aprendizagem da outra direção.
 
-A ação de restaurar por termóstato é separada da redefinição da aprendizagem. Ela restaura apenas os parâmetros de ajuste do pré-condicionamento adaptativo, mantém o estado atual de ativação, preserva as definições do sensor da divisão e todas as amostras armazenadas de aquecimento e arrefecimento.
+**Restaurar as definições padrão** coloca a zero os deslocamentos de aquecimento e arrefecimento e repõe os restantes parâmetros de pré-condicionamento do termóstato. O estado de ativação e as definições do sensor da divisão mantêm-se inalterados. O Velair apaga os dados de aprendizagem apenas dos modos cujo deslocamento muda. Por exemplo, com um deslocamento de +2 °C no aquecimento e de 0 °C no arrefecimento, só são apagadas as amostras de aquecimento.
 
-Observações parciais não viram tempos fictícios de conclusão. Elas funcionam como limites mínimos: o Velair sabe que o tempo necessário foi maior que a janela de antecipação tentada. Se observações completas posteriores suficientes comprovarem que uma antecedência menor funciona, observações parciais antigas deixam de forçar a previsão para cima. Isso mantém a aprendizagem conservadora sem tornar permanentes as antecedências altas.
+Uma tentativa incompleta pode antecipar um arranque futuro. Nos dias mais amenos pode ser necessária uma margem menor, mantendo a proteção nos dias mais difíceis. O Velair avalia o conforto à hora programada separadamente da amostra usada na aprendizagem. [Exemplos](adaptive-preconditioning.pt-pt.md#partial-and-invalid-observations).
 
 O Velair mantém históricos compactos separados de aquecimento e arrefecimento para que o uso sazonal numa direção não elimine a aprendizagem da outra.
 

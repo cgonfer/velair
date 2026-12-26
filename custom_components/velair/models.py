@@ -12,6 +12,7 @@ from uuid import uuid4
 from typing import Any, Literal, NotRequired, TypedDict
 
 from .room_assist_braking import normalize_high_braking_steps
+from .preconditioning_evaluation import evaluation_fields
 from .planned_return_targets import target_from_mapping, target_mode_id, validate_return_target
 from .library_order import library_settings, normalize_library_order
 
@@ -310,6 +311,10 @@ class PreconditioningObservation(TypedDict, total=False):
     target_boundary: str
     initial_temp: float
     observed_temp: float
+    comfort_status: str
+    comfort_temp: float
+    comfort_freshness: str
+    crossing_minutes: int
     outdoor_temp_start: float | None
     outdoor_temp_target: float | None
     temperature_source: str
@@ -2323,7 +2328,7 @@ def predict_preconditioning_lead(
 ) -> PreconditioningPrediction:
     """Predict adaptive lead minutes using similar local learning samples."""
     prediction_now = now or datetime.now().astimezone()
-    delta_t = _preconditioning_delta_for_mode(mode, target_temp, current_temp)
+    delta_t = preconditioning_delta_for_mode(mode, target_temp, current_temp)
     observations = raw_observations if isinstance(raw_observations, list) else []
     comfort_percentile = preconditioning_comfort_percentile(
         observations,
@@ -2360,23 +2365,19 @@ def predict_preconditioning_lead(
         and observation.get("quality") == "invalid"
     )
     current_context = {
-        "delta_t": delta_t,
+        "delta_t": round(delta_t, 3),
         "target_temp": target_temp,
         "outdoor_temp_target": outdoor_temp_target,
     }
-    similar_samples, used_outdoor = _similar_preconditioning_samples(
+    similar_samples, rate_samples, used_outdoor = _similar_preconditioning_samples(
         valid_samples,
         current_context,
         config,
+        prediction_now,
+        comfort_percentile,
         temperature_delta_scale,
     )
-    complete_samples = [
-        sample
-        for sample in similar_samples
-        if sample.get("quality") == "complete"
-        and sample.get("reached") is True
-        and isinstance(sample.get("minutes_to_reach"), int)
-    ]
+    complete_samples = [sample for sample in similar_samples if sample["quality"] == "complete"]
     partial_samples = [
         sample
         for sample in similar_samples
@@ -2387,34 +2388,10 @@ def predict_preconditioning_lead(
         delta_t,
         config,
     )
-    if len(complete_samples) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
-        # Past samples share the same exponential decay factor as time passes.
-        # Remove that common factor so an unchanged history cannot drift across
-        # the percentile's absolute tolerance or eventually underflow. Keep the
-        # actual clock while future-dated samples are still age-clamped to zero.
-        recency_reference = min(prediction_now, max(
-            (created for sample in complete_samples
-             if (created := _parse_datetime(str(sample["created_at"]))) is not None),
-            default=prediction_now,
-        ))
-        complete_rate = _weighted_percentile(
-            [
-                _preconditioning_minutes_per_degree(sample)
-                for sample in complete_samples
-            ],
-            [
-                _preconditioning_recency_weight(
-                    str(sample["created_at"]),
-                    recency_reference,
-                    config["recency_decay_days"],
-                )
-                * _preconditioning_similarity_weight(
-                    _preconditioning_distance(current_context, sample)
-                    * temperature_delta_scale
-                )
-                for sample in complete_samples
-            ],
-            empty_prediction["comfort_percentile"],
+    if len(rate_samples) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        complete_rate = _complete_preconditioning_rate(
+            rate_samples, current_context, config, prediction_now,
+            comfort_percentile, temperature_delta_scale,
         )
         complete_estimate = complete_rate * delta_t
         source = "history"
@@ -2426,10 +2403,20 @@ def predict_preconditioning_lead(
     partial_floor = _partial_preconditioning_floor(
         partial_samples,
         valid_samples,
+        complete_samples,
+        complete_estimate,
+        delta_t,
         config,
         prediction_now,
         temperature_delta_scale,
     )
+    if (complete_rate is not None and config["adaptive_percentile_enabled"]
+            and partial_floor < round(complete_estimate, 9) and len(valid_samples) >= 10
+            and _round_up_to_next_5(complete_estimate) >= config["min_start_minutes"]):
+        partial_floor = max(partial_floor, _recent_preconditioning_margin(
+            valid_samples[-10:], current_context, complete_estimate,
+            config, prediction_now, temperature_delta_scale, used_outdoor,
+        ))
     combined_estimate = max(complete_estimate, partial_floor)
     rounded_estimate = _round_up_to_next_5(combined_estimate)
     limited_by_min_start = rounded_estimate < config["min_start_minutes"]
@@ -2483,16 +2470,17 @@ def predict_preconditioning_lead(
     }
 
 
-def _preconditioning_delta_for_mode(
+def preconditioning_delta_for_mode(
     mode: str,
     target_temp: float,
     current_temp: float,
 ) -> float:
     """Return positive useful delta for heating or cooling."""
+    # Subtracting decimal readings can put an exact deadband edge just above it.
     if mode == "heat":
-        return target_temp - current_temp
+        return round(target_temp - current_temp, 9)
     if mode == "cool":
-        return current_temp - target_temp
+        return round(current_temp - target_temp, 9)
     return 0.0
 
 
@@ -2532,13 +2520,46 @@ def _preconditioning_minutes_per_degree(
     return int(sample["minutes_to_reach"]) / float(sample["delta_t"])
 
 
+def _complete_preconditioning_rate(
+    samples: list[PreconditioningObservation],
+    current_context: dict[str, float | None],
+    config: PreconditioningData,
+    now: datetime,
+    percentile: int,
+    temperature_delta_scale: float,
+) -> float:
+    """Estimate minutes per degree, including the reference for an exact tie."""
+    # Remove the common exponential decay factor to avoid drift and underflow
+    # as a fixed history ages. Future samples still need the actual clock.
+    recency_reference = min(now, max(
+        (created for sample in samples
+         if (created := _parse_datetime(str(sample["created_at"]))) is not None),
+        default=now,
+    ))
+    return _weighted_percentile(
+        [_preconditioning_minutes_per_degree(sample) for sample in samples],
+        [
+            _preconditioning_recency_weight(
+                str(sample["created_at"]), recency_reference, config["recency_decay_days"]
+            )
+            * _preconditioning_similarity_weight(
+                _preconditioning_distance(current_context, sample) * temperature_delta_scale
+            )
+            for sample in samples
+        ],
+        percentile,
+    )
+
+
 def _similar_preconditioning_samples(
     samples: list[PreconditioningObservation],
     current_context: dict[str, float | None],
     config: PreconditioningData,
+    now: datetime,
+    percentile: int,
     temperature_delta_scale: float = 1.0,
-) -> tuple[list[PreconditioningObservation], bool]:
-    """Return the most similar samples for the current prediction context."""
+) -> tuple[list[PreconditioningObservation], list[PreconditioningObservation], bool]:
+    """Return the selected window, completed rate evidence and outdoor usage."""
     candidate_samples = samples
     used_outdoor = False
     current_outdoor = current_context.get("outdoor_temp_target")
@@ -2562,7 +2583,90 @@ def _similar_preconditioning_samples(
             * temperature_delta_scale
         ),
     )
-    return ordered[: config["similar_sample_count"]], used_outdoor
+    limit = config["similar_sample_count"]
+    selected = ordered[:limit]
+    complete = [sample for sample in selected if sample["quality"] == "complete"]
+    # A stable distance sort can permanently exclude new evidence when every
+    # slot is an exact match. Leave all other selections (including near ties)
+    # alone. Compare at the precision stored by the scheduler.
+    if (
+        len(ordered) <= limit
+        or _preconditioning_distance(current_context, ordered[limit]) > 1e-9
+    ):
+        return selected, complete, used_outdoor
+    tied = [
+        sample for sample in ordered
+        if _preconditioning_distance(current_context, sample) <= 1e-9
+    ]
+    if len(complete) < MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        # Expired failures must not keep an otherwise trained zone in fallback.
+        tied_count = sum(sample["quality"] == "complete" for sample in tied)
+        if tied_count < MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+            return selected, complete, used_outdoor
+        recoveries = _completed_preconditioning_by_gap(samples)
+        tied = [
+            sample for sample in tied
+            if sample["quality"] == "complete"
+            or _partial_preconditioning_support(
+                sample, recoveries, config, now, temperature_delta_scale
+            ) is None
+        ]
+        selected = tied[:limit]
+        complete = [sample for sample in selected if sample["quality"] == "complete"]
+    if len(tied) > limit and len(complete) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        reference = _complete_preconditioning_rate(
+            complete, current_context, config, now, percentile, temperature_delta_scale
+        )
+        recent = _recent_preconditioning_shift(tied, reference, config, now)
+        if recent:
+            selected = recent[:limit]
+            complete = [sample for sample in selected if sample["quality"] == "complete"]
+
+    if len(complete) < MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        # A constrained attempt can displace the fifth completion in a small
+        # window. Keep every selected partial for its floor and diagnostics,
+        # but retain a trained rate using only the latest identical recoveries.
+        completed_ties = [
+            (created, sample) for sample in tied
+            if sample["quality"] == "complete"
+            and (created := _parse_datetime(str(sample.get("created_at", "")))) is not None
+            and created <= now
+        ]
+        completed_ties.sort(key=lambda item: item[0], reverse=True)
+        complete = [sample for _, sample in completed_ties[:MIN_PRECONDITIONING_COMPLETE_SAMPLES]]
+    return selected, complete, used_outdoor
+
+
+def _recent_preconditioning_shift(
+    tied: list[PreconditioningObservation],
+    reference: float,
+    config: PreconditioningData,
+    now: datetime,
+) -> list[PreconditioningObservation]:
+    """Prefer recent ties only if five of the last seven agree on a change."""
+    timed = []
+    for sample in tied:
+        created = _parse_datetime(str(sample.get("created_at", "")))
+        if created is None or created > now:
+            return []
+        timed.append((created, sample))
+    timed.sort(key=lambda item: item[0], reverse=True)
+
+    # Once completions corroborate the new regime, ageing alone should not
+    # undo it. These partials are evidence only, never reactivated floors.
+    confirmed = sum(sample["quality"] == "complete" for _, sample in timed[:5]) >= 3
+    anchor = timed[0][0] if confirmed else now
+    slower = faster = 0
+    for created, sample in timed[:7]:
+        if sample["quality"] == "partial":
+            if (anchor - created).total_seconds() <= config["partial_expiry_days"] * 86400:
+                # Failing despite at least the usual time is one-sided evidence.
+                slower += sample["startup_minutes"] / sample["delta_t"] >= reference - 1e-9
+        else:
+            rate = _preconditioning_minutes_per_degree(sample)
+            slower += rate >= reference * 1.2 - 1e-9
+            faster += rate <= reference * 0.8 + 1e-9
+    return [sample for _, sample in timed] if max(slower, faster) >= 5 else []
 
 
 def _preconditioning_distance(
@@ -2600,60 +2704,121 @@ def _sample_to_sample_preconditioning_distance(
     return _preconditioning_distance(context, other)
 
 
+def _recent_preconditioning_margin(
+    recent: list[PreconditioningObservation],
+    context: dict[str, float | None],
+    estimate: float,
+    config: PreconditioningData,
+    now: datetime,
+    scale: float,
+    used_outdoor: bool,
+) -> int:
+    """Reserve one measured minute only when a close miss has corroboration."""
+    # A complete time is measured to the minute. Do not rely on an exact
+    # rounding boundary if a comparable attempt missed with nearly this lead
+    # and a recent completion also needed a slower rate.
+    gap = float(context["delta_t"] or 0)
+    longer = near_miss = False
+    for sample in recent:
+        if used_outdoor and sample.get("outdoor_temp_target") is None:
+            continue
+        created = _parse_datetime(str(sample.get("created_at", "")))
+        if not created or not 0 <= (now - created).total_seconds() <= config["partial_expiry_days"] * 86400:
+            continue
+        distance = round(_preconditioning_distance(context, sample) * scale, 9)
+        if sample["quality"] == "complete":
+            if distance < 2 and _preconditioning_minutes_per_degree(sample) * gap >= estimate + 1 - 1e-9:
+                longer = True
+        elif distance < 0.5 and sample["startup_minutes"] >= estimate - 5 - 1e-9:
+            near_miss = True
+        if longer and near_miss:
+            return ceil(round(estimate, 9)) + 1
+    return 0
+
+
 def _partial_preconditioning_floor(
     partial_samples: list[PreconditioningObservation],
     valid_samples: list[PreconditioningObservation],
+    complete_samples: list[PreconditioningObservation],
+    complete_estimate: float,
+    delta_t: float,
     config: PreconditioningData,
     now: datetime,
     temperature_delta_scale: float = 1.0,
 ) -> int:
-    """Return the lower bound implied by active censored partial samples."""
-    floor_values: list[int] = []
+    """Keep the strongest relevant lower bound from unfinished recoveries."""
+    if not partial_samples:
+        return 0
+    gap = round(delta_t, 3)
+    durations = sorted(int(sample["minutes_to_reach"]) for sample in complete_samples)
+    recoveries = _completed_preconditioning_by_gap(valid_samples)
+    floor = 0.0
     for sample in partial_samples:
-        if _partial_preconditioning_sample_expired(
-            sample,
-            valid_samples,
-            config,
-            now,
-            temperature_delta_scale,
-        ):
+        supported = _partial_preconditioning_support(
+            sample, recoveries, config, now, temperature_delta_scale
+        )
+        original = sample["delta_t"]
+        if supported is not None and supported >= min(original, gap):
             continue
         startup_minutes = int(sample["startup_minutes"])
         increment = max(
             1,
             ceil(startup_minutes * PARTIAL_PRECONDITIONING_FLOOR_INCREMENT_RATIO),
         )
-        floor_values.append(startup_minutes + increment)
-    return max(floor_values, default=0)
+        bound: float = startup_minutes + increment
+        if gap < original and len(durations) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+            # Scale only the variable effort. A slow system needs warm-up time
+            # even for a small gap. One exceptionally fast recovery is not proof.
+            scaled = 20 + (bound - 20) * gap / original
+            bound = min(bound, max(durations[1], scaled))
+        if supported is not None:
+            # Above the proven range retain protection for long failures,
+            # ramping it from 60 to 90 minutes over at least half a degree C.
+            if bound <= complete_estimate or startup_minutes <= 60:
+                continue
+            uncovered = min(original, gap) - supported
+            span = max(0.5 / temperature_delta_scale, original - supported)
+            weight = (uncovered / span) * min(1.0, (startup_minutes - 60) / 30)
+            bound = complete_estimate + (bound - complete_estimate) * weight
+        floor = max(floor, bound)
+    return ceil(round(floor, 9))
 
 
-def _partial_preconditioning_sample_expired(
+def _completed_preconditioning_by_gap(
+    samples: list[PreconditioningObservation],
+) -> list[tuple[datetime, PreconditioningObservation]]:
+    """Parse each recovery once and check the largest gaps first."""
+    completed = [
+        (created, sample)
+        for sample in samples
+        if sample["quality"] == "complete"
+        and (created := _parse_datetime(str(sample.get("created_at", "")))) is not None
+    ]
+    return sorted(completed, key=lambda item: item[1]["delta_t"], reverse=True)
+
+
+def _partial_preconditioning_support(
     sample: PreconditioningObservation,
-    valid_samples: list[PreconditioningObservation],
+    recoveries: list[tuple[datetime, PreconditioningObservation]],
     config: PreconditioningData,
     now: datetime,
-    temperature_delta_scale: float = 1.0,
-) -> bool:
-    """Return whether a partial sample should no longer influence prediction."""
-    sample_created = _parse_datetime(str(sample["created_at"]))
-    if sample_created is None:
-        return True
-    if (now - sample_created).total_seconds() > config["partial_expiry_days"] * 86400:
-        return True
-
-    later_similar_complete = [
-        other
-        for other in valid_samples
-        if other.get("quality") == "complete"
-        and other.get("reached") is True
-        and (other_created := _parse_datetime(str(other.get("created_at", "")))) is not None
-        and other_created > sample_created
-        and (
-            _sample_to_sample_preconditioning_distance(sample, other)
-            * temperature_delta_scale
-        ) < 2.0
-    ]
-    return len(later_similar_complete) >= 3
+    temperature_delta_scale: float,
+) -> float | None:
+    """Return the gap covered by three later successes, or None without proof."""
+    created = _parse_datetime(str(sample.get("created_at", "")))
+    if created is None or (now - created).total_seconds() > config["partial_expiry_days"] * 86400:
+        # Age retires the entire floor, even for an equally difficult day.
+        return sample["delta_t"]
+    count = 0
+    for other_created, other in recoveries:
+        if other_created <= created:
+            continue
+        distance = _sample_to_sample_preconditioning_distance(sample, other)
+        if round(distance * temperature_delta_scale, 9) < 2.0:
+            count += 1
+            if count == 3:
+                return other["delta_t"]
+    return None
 
 
 def _initial_preconditioning_model_lead(
@@ -2728,8 +2893,8 @@ def _weighted_percentile(
 
 
 def _round_up_to_next_5(value: float) -> int:
-    """Round a minute value up to the next 5-minute boundary."""
-    return int(ceil(value / 5) * 5)
+    """Ceil to five minutes without promoting floating-point residue."""
+    return ceil(round(value, 9) / 5) * 5
 
 
 def _parse_datetime(value: str) -> datetime | None:
@@ -2826,26 +2991,31 @@ def preconditioning_prediction_time_input(
 
     Relative complete-sample weights are stable after their creation dates.
     Partial samples retain the predictor's strict expiry boundary, including
-    after a clock rollback. Future complete samples conservatively keep the
-    exact clock until their age clamp no longer affects relative weights.
+    after a clock rollback. Future samples conservatively keep the exact clock
+    until their age clamp and eligibility for recent ties have stabilized.
     """
     if not config.get("enabled"):
         return None
-    expired_partials = []
-    future_complete = False
+    expiry_flags = []
+    future_sample = False
     for direction in PRECONDITIONING_OBSERVATION_DIRECTIONS:
+        recent = []
         for sample in preconditioning_observations_for_direction(learning, direction):
             if not _preconditioning_observation_is_valid(sample, direction, config):
                 continue
             created = _parse_datetime(str(sample.get("created_at", "")))
+            expired = created is None or (now - created).total_seconds() > config["partial_expiry_days"] * 86400
             if sample["quality"] == "partial":
-                expired_partials.append(
-                    created is None
-                    or (now - created).total_seconds() > config["partial_expiry_days"] * 86400
-                )
-            elif created is not None and created > now:
-                future_complete = True
-    return tuple(expired_partials), now if future_complete else None
+                expiry_flags.append(expired)
+            if config["adaptive_percentile_enabled"]:
+                recent.append((sample["quality"], expired))
+            if created is not None and created > now:
+                future_sample = True
+        # A completion ages out of the one-minute margin only. Its relative
+        # weight in the thermal estimate remains independent of the clock.
+        if len(recent) >= 10 and ("partial", False) in recent[-10:]:
+            expiry_flags.extend(expired for quality, expired in recent[-10:] if quality == "complete")
+    return tuple(expiry_flags), now if future_sample else None
 
 
 def trim_preconditioning_observations(
@@ -2959,6 +3129,7 @@ def _normalize_preconditioning_observation(
         observed_temp = None
     if observed_temp is not None:
         observation["observed_temp"] = observed_temp
+    observation.update(evaluation_fields({**raw_observation, "startup_minutes": startup_minutes}))
 
     invalid_reason = raw_observation.get("invalid_reason")
     if isinstance(invalid_reason, str) and invalid_reason:

@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](adaptive-preconditioning.md) · [Español](a
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-dev.20261120233407 |
-| Última sincronización | 2026-11-21 |
+| Versión de referencia | 1.9.3-dev.20261226214135 |
+| Última sincronización | 2026-12-26 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -147,7 +147,7 @@ Para refrigeración:
 delta = current temperature - target temperature
 ```
 
-Si la diferencia es menor que la Diferencia mínima de temperatura, Velair mantiene la hora habitual del bloque y no comienza antes.
+Si la diferencia es igual o menor que la Diferencia mínima de temperatura, Velair mantiene la hora habitual del bloque y no comienza antes.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 
@@ -161,10 +161,10 @@ Un equipo que ya está preacondicionando no retrasa los bloques ni los inicios a
 
 ## Ejemplo del modelo inicial
 
-Cuando no hay suficiente historial local, Velair utiliza el modelo inicial:
+El modelo inicial incluye 30 minutos fijos. La anticipación mínima descarta las previsiones demasiado cortas.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Situación:
@@ -179,11 +179,11 @@ Cálculo:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair aplica el objetivo programado a las `05:35` y mantiene las `07:00` como hora visible del objetivo de confort.
+Velair aplica el objetivo programado a las `05:15` y mantiene las `07:00` como hora visible del objetivo de confort.
 
 <a id="heating-with-learned-history"></a>
 
@@ -206,13 +206,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Con Percentil de confort en `80`, Velair elige un valor prudente entre las muestras completas similares. En este ejemplo es `35.0 min/°C`.
+Supongamos que las cinco muestras tienen la misma antigüedad y no hay lecturas exteriores. Con Percentil de confort en `80`, Velair elige un valor prudente entre las muestras completas similares. En este ejemplo es `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair redondea el adelanto final hacia arriba hasta el siguiente minuto admitido por el programador, en lugar de redondearlo por debajo del valor calculado.
+Velair redondea hacia arriba en pasos de cinco minutos. Los múltiplos exactos no cambian.
 
 ```text
 87.5 min -> 90 min
@@ -235,8 +235,8 @@ Cálculo:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Cuando el equipo disponga de suficientes observaciones de refrigeración, Velair utilizará solo ese historial. No se mezcla con el de calefacción porque la misma habitación y el mismo dispositivo pueden calentar y enfriar a ritmos distintos.
@@ -251,9 +251,17 @@ Las observaciones completas son ejemplos útiles en los que la habitación alcan
 
 Las observaciones parciales indican que Velair comenzó antes, pero la habitación no alcanzó el umbral objetivo a la hora de confort programada. Actúan como límites inferiores: Velair sabe que hacía falta más tiempo, pero no inventa una hora de finalización.
 
-Las observaciones inválidas se conservan solo para diagnóstico y no influyen en el modelo. Algunos ejemplos son diferencias mínimas, duraciones imposibles, sesiones interrumpidas, temperaturas ausentes, refuerzos, pausas o cambios de estado del programador.
+Las observaciones inválidas se conservan solo para diagnóstico y no influyen en el modelo. Una diferencia demasiado pequeña o un tiempo para alcanzar el objetivo fuera de los límites permitidos pueden invalidar la observación. Si la sesión se interrumpe o falta una temperatura necesaria, Velair suele omitir o descartar el intento sin guardar una muestra.
 
-Si después de antiguas observaciones parciales hay suficientes observaciones completas que demuestren que la habitación ya alcanza el objetivo de forma fiable, las parciales antiguas dejan de aumentar la predicción.
+Cuando las condiciones idénticas llenan la selección, cinco cambios en la misma dirección en los últimos siete intentos pueden dar entrada a muestras más recientes. Un día excepcional por sí solo no rompe el empate.
+
+Con al menos cinco observaciones completas similares, Velair puede reducir el margen de una parcial si hoy la diferencia es menor. Tres observaciones completas similares posteriores eliminan ese margen para las diferencias que cubren. Un intento largo puede seguir protegiendo los días más exigentes hasta que caduque.
+
+Con **Percentil dinámico de confort** activado y diez intentos válidos, si un intento reciente con un tiempo próximo al previsto se quedó corto y otro tardó más de lo previsto en completarse, Velair aún puede añadir hasta cinco minutos a una anticipación ya prevista.
+
+Por ejemplo, 150 minutos no bastaron para calentar de 16 a 18,5 °C. Con un objetivo de 18,5 °C a las 06:45 y la habitación ya a 17,65 °C, el mismo historial puede dar una anticipación de 80 minutos (05:25) en lugar de 180 (03:45). El resultado depende del historial de la habitación. Si la habitación se enfría más durante la espera, Velair puede recalcular el arranque.
+
+Velair comprueba por separado el confort a la hora programada. La habitación puede alcanzar el objetivo antes de tiempo y volver a enfriarse para las 06:45. Si alcanza el umbral hasta 15 minutos tarde, la muestra parcial sigue siendo parcial. Si faltan lecturas o están desactualizadas, el confort queda sin determinar. Esta comprobación no envía órdenes ni entrena el modelo.
 
 <a id="outdoor-temperature-sensor"></a>
 
@@ -311,7 +319,7 @@ El Preacondicionamiento adaptativo no comienza antes cuando:
 - la zona está pausada o tiene un refuerzo;
 - el siguiente bloque es `Off`;
 - el equipo no admite la dirección necesaria de calefacción o refrigeración;
-- la diferencia de temperatura es menor que la Diferencia mínima de temperatura;
+- la diferencia de temperatura es igual o menor que la Diferencia mínima de temperatura;
 - la temperatura necesaria no está disponible o no es numérica.
 
 <a id="lovelace"></a>

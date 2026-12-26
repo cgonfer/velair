@@ -6,7 +6,7 @@ var e = Object.defineProperty, t = (t, n) => {
 		enumerable: !0
 	});
 	return n || e(r, Symbol.toStringTag, { value: "Module" }), r;
-}, n = "20261225205408", r = "1.9.3-beta.20", i = globalThis, a = i.ShadowRoot && (i.ShadyCSS === void 0 || i.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, o = Symbol(), s = /* @__PURE__ */ new WeakMap(), c = class {
+}, n = "20261226223528", r = "1.9.3-beta.21", i = globalThis, a = i.ShadowRoot && (i.ShadyCSS === void 0 || i.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, o = Symbol(), s = /* @__PURE__ */ new WeakMap(), c = class {
 	constructor(e, t, n) {
 		if (this._$cssResult$ = !0, n !== o) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
 		this.cssText = e, this.t = t;
@@ -9562,7 +9562,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Löscht gespeicherte Zeitplandaten, einschließlich Zeitplänen, Vorlagen, Anzeigeeinstellungen der Zonen, aktiven temporären Anpassungen und Pausen, Richtlinien für externe Anpassungen und aktiven manuellen Anpassungen, Einstellungen für Komfort und Room Assist, Einstellungen und Lerndaten der adaptiven Vorkonditionierung sowie des Startverhaltens. Anschließend erstellt Velair zur Temperatureinheit passende Standardwerte für die derzeit verwalteten Thermostate. Deine Tab-Einstellungen bleiben im Konto gespeichert.",
 	confirmReset: "Alle gespeicherten Velair-Daten zurücksetzen? Ohne vorherigen Export kann dies nicht rückgängig gemacht werden.",
 	confirmResetPreconditioningLearning: "Adaptive Lerndaten der Vorkonditionierung für {direction} zurücksetzen? Zeitpläne und Einstellungen bleiben erhalten.",
-	confirmResetPreconditioningSettings: "Standardeinstellungen der Vorkonditionierung für dieses Thermostat wiederherstellen? Lerndaten bleiben erhalten.",
+	confirmResetPreconditioningSettings: "Standardeinstellungen der Vorkonditionierung für dieses Thermostat wiederherstellen? Heizversatz und Kühlversatz werden auf null gesetzt. Velair löscht die Lerndaten nur für Betriebsarten, deren Versatz sich ändert.",
 	resetDone: "Velair-Daten zurückgesetzt",
 	resetting: "Wird zurückgesetzt",
 	minTemperature: "Mindesttemperatur",
@@ -12739,7 +12739,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Deletes stored scheduling data, including schedules, templates, zone display settings, active boosts and pauses, external adjustment policies and active Manual adjustments, Comfort and Room Assist settings, Adaptive Preconditioning settings and learning, and startup behavior. It then recreates unit-aware defaults for the currently managed thermostats. Your account keeps its tab preferences.",
 	confirmReset: "Reset all stored Velair data? This cannot be undone unless you exported your data first.",
 	confirmResetPreconditioningLearning: "Reset adaptive preconditioning learning for {direction}? Schedules and settings will be kept.",
-	confirmResetPreconditioningSettings: "Restore the default preconditioning settings for this thermostat? Learning samples will be kept.",
+	confirmResetPreconditioningSettings: "Restore the default preconditioning settings for this thermostat? Heating and cooling offsets will return to zero. Velair will clear learning only for modes whose offset changes.",
 	resetDone: "Velair data reset",
 	resetting: "Resetting",
 	minTemperature: "Minimum temperature",
@@ -15925,7 +15925,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Borra los datos de planificación, incluidas las planificaciones, plantillas, preferencias de visualización de zonas, refuerzos y pausas activas, políticas de ajustes externos y ajustes manuales activos, ajustes de Confort y Room Assist, configuración y aprendizaje del preacondicionamiento adaptativo y el comportamiento al arrancar. Después recrea valores predeterminados adaptados a la unidad de los termostatos gestionados actualmente. Tu cuenta conserva sus preferencias de pestañas.",
 	confirmReset: "¿Restablecer todos los datos almacenados de Velair? No podrás deshacerlo salvo que hayas creado antes una exportación.",
 	confirmResetPreconditioningLearning: "¿Reiniciar el aprendizaje adaptativo de {direction}? Se conservarán las planificaciones y los ajustes.",
-	confirmResetPreconditioningSettings: "¿Restablecer los ajustes de preacondicionamiento de este termostato? Se conservarán las muestras de aprendizaje.",
+	confirmResetPreconditioningSettings: "¿Restaurar los ajustes predeterminados de preacondicionamiento de este termostato? Las compensaciones de calefacción y refrigeración volverán a cero. Velair solo borrará el aprendizaje de los modos cuya compensación cambie.",
 	resetDone: "Datos de Velair restablecidos",
 	resetting: "Restableciendo",
 	minTemperature: "Temperatura mínima",
@@ -18672,7 +18672,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Supprime les données de programmation enregistrées, dont les programmes, les modèles, les réglages d’affichage des zones, les forçages et pauses actifs, les règles d’ajustement externe et les réglages manuels actifs, les réglages de Confort et de Room Assist, les réglages et l’apprentissage de l’Anticipation adaptative ainsi que le comportement au démarrage. Velair recrée ensuite des valeurs par défaut adaptées à l’unité pour les thermostats actuellement gérés. Votre compte conserve ses préférences d’onglets.",
 	confirmReset: "Réinitialiser toutes les données Velair ? Cette action est irréversible, sauf si vous les avez exportées auparavant.",
 	confirmResetPreconditioningLearning: "Réinitialiser l’apprentissage de l’anticipation pour {direction} ? Les programmes et réglages seront conservés.",
-	confirmResetPreconditioningSettings: "Rétablir les réglages d’anticipation par défaut de ce thermostat ? Les échantillons d’apprentissage seront conservés.",
+	confirmResetPreconditioningSettings: "Rétablir les réglages d’anticipation par défaut de ce thermostat ? Les décalages de chauffage et de refroidissement seront remis à zéro. Velair effacera les données d’apprentissage uniquement pour les modes dont le décalage change.",
 	resetDone: "Données Velair réinitialisées",
 	resetting: "Réinitialisation",
 	minTemperature: "Température minimale",
@@ -21625,7 +21625,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Elimina i dati di programmazione memorizzati, incluse programmazioni, modelli, impostazioni di visualizzazione delle zone, incrementi e pause attivi, criteri per le regolazioni esterne e regolazioni manuali attive, impostazioni di Comfort e Room Assist, impostazioni e apprendimento del precondizionamento adattivo e comportamento all’avvio. Ricrea poi valori predefiniti adeguati all’unità per i termostati attualmente gestiti. Le preferenze delle schede restano associate al tuo account.",
 	confirmReset: "Reimpostare tutti i dati Velair memorizzati? Questa operazione non può essere annullata a meno che tu non abbia prima esportato i tuoi dati.",
 	confirmResetPreconditioningLearning: "Reimpostare l'apprendimento del precondizionamento adattivo per {direction}? Le programmazioni e le impostazioni verranno mantenute.",
-	confirmResetPreconditioningSettings: "Ripristinare le impostazioni predefinite di precondizionamento per questo termostato? Verranno conservati esempi di apprendimento.",
+	confirmResetPreconditioningSettings: "Ripristinare le impostazioni predefinite di precondizionamento per questo termostato? Gli scostamenti per il riscaldamento e il raffreddamento torneranno a zero. Velair cancellerà i dati di apprendimento solo per le modalità in cui lo scostamento cambia.",
 	resetDone: "Dati Velair reimpostati",
 	resetting: "Ripristino",
 	minTemperature: "Temperatura minima",
@@ -24307,7 +24307,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Verwijdert opgeslagen planningsgegevens, waaronder schema's, sjablonen, weergave-instellingen per zone, actieve tijdelijke aanpassingen en pauzes, beleid voor externe aanpassingen en actieve handmatige aanpassingen, instellingen voor Comfort en Room Assist, instellingen en leergegevens voor adaptieve voorconditionering en het opstartgedrag. Daarna maakt Velair standaardwaarden met de juiste eenheid voor de momenteel beheerde thermostaten. Je account behoudt zijn tabbladvoorkeuren.",
 	confirmReset: "Alle opgeslagen Velair-gegevens resetten? Dit kan alleen worden hersteld als je de gegevens eerst hebt geëxporteerd.",
 	confirmResetPreconditioningLearning: "Leerdata voor adaptieve voorconditionering voor {direction} resetten? Schema's en instellingen blijven behouden.",
-	confirmResetPreconditioningSettings: "De standaardinstellingen voor voorconditionering van deze thermostaat herstellen? Leermetingen blijven behouden.",
+	confirmResetPreconditioningSettings: "De standaardinstellingen voor voorconditionering van deze thermostaat herstellen? De verwarmingsverschuiving en de koelverschuiving worden op nul gezet. Velair wist de leermetingen alleen voor de standen waarvan de verschuiving verandert.",
 	resetDone: "Velair-gegevens gereset",
 	resetting: "Resetten",
 	minTemperature: "Minimumtemperatuur",
@@ -27260,7 +27260,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Usuwa zapisane dane harmonogramów, w tym harmonogramy, szablony, ustawienia wyświetlania stref, aktywne Wzmocnienia i Pauzy, zasady zmian zewnętrznych i aktywne Regulacje ręczne, ustawienia Komfortu i Room Assist, ustawienia i dane uczenia adaptacyjnego przygotowania temperatury oraz zachowanie przy uruchomieniu. Następnie odtwarza wartości domyślne dla obecnie zarządzanych termostatów z uwzględnieniem jednostki temperatury. Ustawienia kart pozostają zapisane na Twoim koncie.",
 	confirmReset: "Zresetować wszystkie zapisane dane Velair? Tej operacji nie można cofnąć, chyba że najpierw wyeksportowano dane.",
 	confirmResetPreconditioningLearning: "Zresetować uczenie adaptacyjnego warunkowania wstępnego dla {direction}? Harmonogramy i ustawienia zostaną zachowane.",
-	confirmResetPreconditioningSettings: "Przywrócić domyślne ustawienia wstępnego przygotowania dla tego termostatu? Próbki do nauki zostaną zachowane.",
+	confirmResetPreconditioningSettings: "Przywrócić domyślne ustawienia wstępnego przygotowania dla tego termostatu? Przesunięcia dla ogrzewania i chłodzenia wrócą do zera. Velair usunie dane uczenia tylko dla tych trybów, w których zmieni się przesunięcie.",
 	resetDone: "Reset danych Velair",
 	resetting: "Resetowanie",
 	minTemperature: "Minimalna temperatura",
@@ -30162,7 +30162,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Exclui os dados de programação armazenados, incluindo programações, modelos, configurações de exibição das zonas, reforços e pausas ativos, políticas de ajuste externo e ajustes manuais ativos, configurações de Conforto e Room Assist, configurações e aprendizado do Pré-condicionamento adaptativo e comportamento de inicialização. Em seguida, recria os padrões na unidade correta para os termostatos gerenciados atualmente. Sua conta mantém as preferências das abas.",
 	confirmReset: "Redefinir todos os dados Velair armazenados? Isso não pode ser desfeito a menos que você exporte seus dados primeiro.",
 	confirmResetPreconditioningLearning: "Redefinir o aprendizado de pré-condicionamento adaptativo para {direction}? As programações e configurações serão mantidas.",
-	confirmResetPreconditioningSettings: "Restaurar as configurações padrão de pré-condicionamento para este termostato? Amostras de aprendizagem serão mantidas.",
+	confirmResetPreconditioningSettings: "Restaurar as configurações padrão de pré-condicionamento deste termostato? Os deslocamentos de aquecimento e resfriamento voltarão a zero. O Velair apagará os dados de aprendizado apenas dos modos cujo deslocamento mudar.",
 	resetDone: "Redefinição de dados Velair",
 	resetting: "Redefinindo",
 	minTemperature: "Temperatura mínima",
@@ -33111,7 +33111,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Apaga os dados de programação guardados, incluindo programações, modelos, definições de visualização das zonas, reforços e pausas ativos, políticas de ajuste externo e ajustes manuais ativos, definições de Conforto e Room Assist, definições e aprendizagem do Pré-condicionamento adaptativo e comportamento de arranque. Em seguida, recria os valores predefinidos na unidade correta para os termóstatos geridos atualmente. A sua conta mantém as preferências dos separadores.",
 	confirmReset: "Repor todos os dados Velair armazenados? Isto não pode ser desfeito a menos que exporte os seus dados primeiro.",
 	confirmResetPreconditioningLearning: "Redefinir a aprendizagem adaptativa de pré-condicionamento para {direction}? As programações e definições serão mantidas.",
-	confirmResetPreconditioningSettings: "Restaurar as definições padrão de pré-condicionamento para este termóstato? As amostras de aprendizagem serão mantidas.",
+	confirmResetPreconditioningSettings: "Repor as definições de pré-condicionamento de origem deste termóstato? Os deslocamentos de aquecimento e arrefecimento voltarão a zero. O Velair apagará os dados de aprendizagem apenas dos modos cujo deslocamento mudar.",
 	resetDone: "Reposição de dados Velair",
 	resetting: "Redefinindo",
 	minTemperature: "Temperatura mínima",
@@ -36063,7 +36063,7 @@ var hc = /* @__PURE__ */ t({ de: () => gc }), gc = {
 	resetVelairDescription: "Удаляет сохранённые данные расписаний, включая расписания, шаблоны, настройки отображения зон, активные форсированные режимы и паузы, правила обработки внешних изменений и активные ручные настройки, настройки Комфорта и Room Assist, настройки и данные обучения адаптивной предварительной подготовки, а также поведение при запуске. Затем восстанавливает значения по умолчанию для управляемых термостатов с учётом единицы температуры. Настройки вкладок сохраняются в вашей учётной записи.",
 	confirmReset: "Сбросить все сохранённые данные Velair? Это действие нельзя отменить, если данные не были предварительно экспортированы.",
 	confirmResetPreconditioningLearning: "Сбросить адаптивное обучение предварительного прогрева для направления «{direction}»? Расписания и настройки будут сохранены.",
-	confirmResetPreconditioningSettings: "Восстановить настройки предварительного прогрева этого термостата по умолчанию? Обучающие выборки будут сохранены.",
+	confirmResetPreconditioningSettings: "Восстановить настройки предварительного прогрева этого термостата по умолчанию? Смещения при обогреве и охлаждении будут сброшены до нуля. Velair удалит данные обучения только для тех режимов, в которых изменится смещение.",
 	resetDone: "Данные Velair сброшены",
 	resetting: "Сброс",
 	minTemperature: "Минимальная температура",
@@ -40563,7 +40563,7 @@ var Wc = "https://github.com/cgonfer/velair", Gc = {
 		"pt-pt": "docs/user/shared-climate-supply.pt-pt.md",
 		ru: "docs/user/shared-climate-supply.ru.md"
 	}
-}, qc = "1.9.3-beta.20";
+}, qc = "1.9.3-beta.21";
 function Jc(e, t, n = {}) {
 	let r = K(t), [i, a] = (e === "index" ? "docs/README.md" : Gc[e]).split("#"), o = (n.availability ?? Kc)[i]?.[r], s = r !== "en" && o ? o : i, c = n.releaseVersion ?? qc;
 	return {
@@ -67326,7 +67326,7 @@ function nw(e) {
         ${rw(e._t("frontendBuild"), n)}
         ${rw(e._t("portableFormatVersion"), `v${r}`)}
         ${rw(e._t("internalStorageVersion"), `v${i} / v${a}`)}
-        ${rw(e._t("integrationVersion"), "1.9.3-beta.20")}
+        ${rw(e._t("integrationVersion"), "1.9.3-beta.21")}
       </div>
     </section>
 

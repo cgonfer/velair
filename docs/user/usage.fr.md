@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.20 |
-| Dernière synchronisation | 2026-12-25 |
+| Version de référence | 1.9.3-beta.21 |
+| Dernière synchronisation | 2026-12-26 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -1318,7 +1318,7 @@ dans Paramètres. Pour chaque appareil, il permet de :
 - définir une avance maximale jusqu’à 1440 minutes ;
 - définir les paramètres du modèle adaptatif et l’écart minimal de température ;
 - examiner séparément l’apprentissage du chauffage et du refroidissement ;
-- rétablir les paramètres d’ajustement par défaut sans supprimer les échantillons ;
+- rétablir les paramètres d’ajustement par défaut ;
 - réinitialiser une direction d’apprentissage sans affecter l’autre.
 
 La configuration est regroupée en temporisation et limites, modèle
@@ -1508,17 +1508,9 @@ L’onglet propose aussi une réinitialisation de l’apprentissage pour chaque
 direction. Elle recalibre séparément chauffage ou refroidissement à partir
 de zéro en conservant programmations, paramètres et historique de l’autre direction.
 
-L’action de restauration par appareil est distincte de cette réinitialisation.
-Elle rétablit seulement les paramètres d’ajustement du Préconditionnement
-adaptatif, garde l’activation actuelle, les paramètres du capteur de pièce et
-tous les échantillons enregistrés de chauffage et refroidissement.
+**Rétablir les réglages par défaut** remet à zéro les décalages de chauffage et de refroidissement et rétablit les autres réglages de préconditionnement de l’appareil. L’état d’activation et les réglages du capteur de pièce sont conservés. Velair efface les données d’apprentissage uniquement pour les modes dont le décalage change. Par exemple, avec un décalage de +2 °C en chauffage et de 0 °C en refroidissement, seules les données de chauffage sont effacées.
 
-Les observations partielles ne deviennent pas de faux temps d’achèvement.
-Elles servent de bornes inférieures : Velair sait que le temps nécessaire
-dépassait la fenêtre de démarrage tentée. Si assez d’observations complètes
-ultérieures prouvent qu’une avance moindre fonctionne, les anciennes
-observations partielles cessent de pousser la prédiction vers le haut.
-L’apprentissage reste ainsi prudent sans rendre permanentes les avances élevées.
+Un essai incomplet peut avancer le prochain démarrage. La marge peut diminuer les jours plus doux tout en protégeant les jours difficiles. Velair évalue le confort à l’heure prévue indépendamment de l’observation servant à l’apprentissage. [Exemples](adaptive-preconditioning.fr.md#partial-and-invalid-observations).
 
 Velair garde des historiques compacts séparés pour chauffage et refroidissement
 afin que l’usage saisonnier d’une direction n’élimine pas l’apprentissage de l’autre.

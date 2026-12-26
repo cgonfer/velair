@@ -1964,7 +1964,7 @@ export const fr = {
   "resetVelairDescription": "Supprime les données de programmation enregistrées, dont les programmes, les modèles, les réglages d’affichage des zones, les forçages et pauses actifs, les règles d’ajustement externe et les réglages manuels actifs, les réglages de Confort et de Room Assist, les réglages et l’apprentissage de l’Anticipation adaptative ainsi que le comportement au démarrage. Velair recrée ensuite des valeurs par défaut adaptées à l’unité pour les thermostats actuellement gérés. Votre compte conserve ses préférences d’onglets.",
   "confirmReset": "Réinitialiser toutes les données Velair ? Cette action est irréversible, sauf si vous les avez exportées auparavant.",
   "confirmResetPreconditioningLearning": "Réinitialiser l’apprentissage de l’anticipation pour {direction} ? Les programmes et réglages seront conservés.",
-  "confirmResetPreconditioningSettings": "Rétablir les réglages d’anticipation par défaut de ce thermostat ? Les échantillons d’apprentissage seront conservés.",
+  "confirmResetPreconditioningSettings": "Rétablir les réglages d’anticipation par défaut de ce thermostat ? Les décalages de chauffage et de refroidissement seront remis à zéro. Velair effacera les données d’apprentissage uniquement pour les modes dont le décalage change.",
   "resetDone": "Données Velair réinitialisées",
   "resetting": "Réinitialisation",
   "minTemperature": "Température minimale",

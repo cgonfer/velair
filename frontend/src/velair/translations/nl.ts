@@ -1699,7 +1699,7 @@ export const nl = {
   "resetVelairDescription": "Verwijdert opgeslagen planningsgegevens, waaronder schema's, sjablonen, weergave-instellingen per zone, actieve tijdelijke aanpassingen en pauzes, beleid voor externe aanpassingen en actieve handmatige aanpassingen, instellingen voor Comfort en Room Assist, instellingen en leergegevens voor adaptieve voorconditionering en het opstartgedrag. Daarna maakt Velair standaardwaarden met de juiste eenheid voor de momenteel beheerde thermostaten. Je account behoudt zijn tabbladvoorkeuren.",
   "confirmReset": "Alle opgeslagen Velair-gegevens resetten? Dit kan alleen worden hersteld als je de gegevens eerst hebt geëxporteerd.",
   "confirmResetPreconditioningLearning": "Leerdata voor adaptieve voorconditionering voor {direction} resetten? Schema's en instellingen blijven behouden.",
-  "confirmResetPreconditioningSettings": "De standaardinstellingen voor voorconditionering van deze thermostaat herstellen? Leermetingen blijven behouden.",
+  "confirmResetPreconditioningSettings": "De standaardinstellingen voor voorconditionering van deze thermostaat herstellen? De verwarmingsverschuiving en de koelverschuiving worden op nul gezet. Velair wist de leermetingen alleen voor de standen waarvan de verschuiving verandert.",
   "resetDone": "Velair-gegevens gereset",
   "resetting": "Resetten",
   "minTemperature": "Minimumtemperatuur",

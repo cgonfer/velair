@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](adaptive-preconditioning.md) · [Español](ad
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-dev.20261120233407 |
-| Ultima sincronizzazione | 2026-11-21 |
+| Versione di riferimento | 1.9.3-dev.20261226214135 |
+| Ultima sincronizzazione | 2026-12-26 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -146,7 +146,7 @@ Per il raffrescamento:
 delta = current temperature - target temperature
 ```
 
-Se la differenza è inferiore al delta minimo di temperatura, Velair mantiene l’orario normale del blocco e non anticipa l’avvio.
+Se la differenza è inferiore o uguale al delta minimo di temperatura, Velair mantiene l’orario normale del blocco e non anticipa l’avvio.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 ## Limiti del programma e altri climatizzatori
@@ -158,17 +158,17 @@ Un climatizzatore già in precondizionamento non ritarda i blocchi o gli avvii a
 <a id="initial-model-example"></a>
 ## Esempio con il modello iniziale
 
-Quando la cronologia locale non è sufficiente, Velair usa il modello iniziale:
+Il modello iniziale comprende 30 minuti fissi. L’inizio minimo esclude gli anticipi troppo brevi.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Situazione:
 
 - Blocco programmato: `21 °C`, `heat`, orario obiettivo `07:00`
 - Temperatura ambiente: `18 °C`
-- Anticipo minimo: `10 min`
+- Inizio minimo: `10 min`
 - Modello iniziale: `25 min/°C` o l’equivalente `13.89 min/°F`
 - Anticipo massimo: `24 h`
 
@@ -176,11 +176,11 @@ Calcolo:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair applica l’obiettivo programmato alle `05:35` e mantiene `07:00` come orario di comfort visibile.
+Velair applica l’obiettivo programmato alle `05:15` e mantiene `07:00` come orario di comfort visibile.
 
 <a id="heating-with-learned-history"></a>
 ## Riscaldamento con cronologia appresa
@@ -202,13 +202,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Con il percentile di comfort impostato a `80`, Velair sceglie un valore prudente fra i campioni completati simili. In questo esempio è `35.0 min/°C`.
+Supponiamo che i cinque campioni abbiano la stessa età e che manchino letture esterne. Con il percentile di comfort impostato a `80`, Velair sceglie un valore prudente fra i campioni completati simili. In questo esempio è `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair arrotonda l’anticipo finale per eccesso al minuto successivo supportato dal pianificatore, invece di arrotondarlo al di sotto del valore calcolato.
+Velair arrotonda per eccesso a intervalli di cinque minuti. I multipli esatti restano invariati.
 
 ```text
 87.5 min -> 90 min
@@ -222,7 +222,7 @@ Situazione:
 
 - Blocco programmato: `23 °C`, `cool`, orario obiettivo `22:00`
 - Temperatura ambiente: `27 °C`
-- Anticipo minimo: `10 min`
+- Inizio minimo: `10 min`
 - Modello iniziale: `25 min/°C`
 - Anticipo massimo: `24 h`
 
@@ -230,8 +230,8 @@ Calcolo:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Se in seguito il dispositivo dispone di abbastanza osservazioni di raffrescamento, Velair usa solo la cronologia del raffrescamento. La cronologia del riscaldamento non viene mescolata con quella del raffrescamento, perché la stessa stanza e lo stesso dispositivo possono riscaldare e raffrescare a velocità diverse.
@@ -245,9 +245,17 @@ Le osservazioni completate sono esempi utili in cui la stanza ha raggiunto in te
 
 Le osservazioni parziali indicano che Velair ha anticipato l’avvio ma la stanza non ha raggiunto la soglia obiettivo entro l’orario di comfort programmato. Costituiscono limiti inferiori: Velair sa che serviva più tempo, ma non inventa un orario di completamento fittizio.
 
-Le osservazioni non valide vengono conservate solo per la diagnostica e non alimentano il modello. Fra gli esempi ci sono delta molto piccoli, durate impossibili, sessioni interrotte, temperature mancanti, incrementi, pause o cambiamenti di stato del pianificatore.
+Le osservazioni non valide vengono conservate solo per la diagnostica e non alimentano il modello. Una differenza troppo piccola o un tempo per raggiungere l’obiettivo fuori dai limiti consentiti possono invalidare un’osservazione. Se la sessione si interrompe o manca una temperatura necessaria, Velair di norma salta o scarta il tentativo senza salvare un campione.
 
-Se alle vecchie osservazioni parziali seguono abbastanza osservazioni completate che dimostrano il raggiungimento affidabile dell’obiettivo, quelle vecchie osservazioni parziali smettono di aumentare forzatamente la previsione.
+Quando le condizioni identiche occupano tutta la selezione, cinque cambiamenti nello stesso senso negli ultimi sette tentativi possono far entrare nel calcolo campioni più recenti. Una sola giornata insolita non basta a risolvere la parità.
+
+Con almeno cinque osservazioni complete simili, Velair può ridurre il margine di un tentativo parziale se oggi la differenza è minore. Tre successi simili successivi eliminano quel margine per le differenze che coprono. Un tentativo lungo può continuare a proteggere le giornate più impegnative fino alla scadenza.
+
+Con **Percentuale di comfort dinamico** attiva e dieci tentativi validi, un insuccesso recente con un tempo vicino alla stima e un completamento più lento possono ancora aggiungere fino a cinque minuti a un anticipo già previsto.
+
+Ad esempio, 150 minuti non sono bastati per riscaldare da 16 a 18,5 °C. Con un obiettivo di 18,5 °C alle 06:45 e la stanza già a 17,65 °C, lo stesso storico può dare un anticipo di 80 minuti (05:25) invece di 180 (03:45). Il risultato dipende dallo storico della stanza. Se la stanza si raffredda ancora durante l’attesa, Velair può ricalcolare l’avvio.
+
+Velair verifica a parte il comfort all’ora programmata. La stanza può raggiungere l’obiettivo in anticipo e raffreddarsi di nuovo entro le 06:45. L’osservazione resta parziale anche se la soglia viene raggiunta con un ritardo fino a 15 minuti. Se le letture mancano o sono obsolete, il comfort rimane sconosciuto. La verifica non invia comandi e non modifica l’apprendimento.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Sensore di temperatura esterna
@@ -301,7 +309,7 @@ Il precondizionamento adattivo non anticipa l’avvio quando:
 - la zona è in pausa o ha un incremento attivo;
 - il prossimo blocco è `Off`;
 - il dispositivo non supporta la direzione necessaria di riscaldamento o raffrescamento;
-- la differenza di temperatura è inferiore al delta minimo;
+- la differenza di temperatura è inferiore o uguale al delta minimo;
 - la temperatura richiesta non è disponibile o non è numerica.
 
 <a id="lovelace"></a>

@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-dev.20261120233407 |
-| Letzte Synchronisierung | 2026-11-21 |
+| Referenzversion | 1.9.3-dev.20261226214135 |
+| Letzte Synchronisierung | 2026-12-26 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -143,7 +143,7 @@ Beim Kühlen:
 delta = current temperature - target temperature
 ```
 
-Ist die Differenz kleiner als die minimale Temperaturdifferenz, behält Velair die normale Blockzeit bei und startet nicht früher.
+Ist die Differenz höchstens so groß wie die minimale Temperaturdifferenz, behält Velair die normale Blockzeit bei und startet nicht früher.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 
@@ -156,17 +156,17 @@ Ein bereits vorkonditionierendes Klimagerät verzögert keine Blöcke oder vorge
 <a id="initial-model-example"></a>
 ## Beispiel für das Anfangsmodell
 
-Solange nicht genügend lokale Verlaufsdaten vorliegen, verwendet Velair das Anfangsmodell:
+Das Anfangsmodell enthält 30 feste Minuten. Der Mindestvorlauf schließt zu kurze Vorlaufzeiten aus.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Ausgangslage:
 
 - Geplanter Block: `21 °C`, `heat`, Zielzeit `07:00`
 - Raumtemperatur: `18 °C`
-- Minimaler Vorlauf: `10 min`
+- Mindestvorlauf: `10 min`
 - Anfangsmodell: `25 min/°C` oder entsprechend `13.89 min/°F`
 - Maximaler Vorlauf: `24 h`
 
@@ -174,11 +174,11 @@ Berechnung:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair wendet das geplante Ziel um `05:35` an und behält `07:00` als sichtbare Komfortzielzeit bei.
+Velair wendet das geplante Ziel um `05:15` an und behält `07:00` als sichtbare Komfortzielzeit bei.
 
 <a id="heating-with-learned-history"></a>
 ## Heizen mit gelerntem Verlauf
@@ -200,13 +200,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Bei einem Komfortperzentil von `80` wählt Velair einen konservativen Wert aus den ähnlichen abgeschlossenen Beispielen. Hier sind das `35.0 min/°C`.
+Alle fünf Beobachtungen seien gleich alt und ohne Außentemperaturwerte. Bei einem Komfortperzentil von `80` wählt Velair einen konservativen Wert aus den ähnlichen abgeschlossenen Beispielen. Hier sind das `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair rundet den endgültigen Vorlauf auf die nächste unterstützte Zeitplanerminute auf, statt unter den berechneten Wert abzurunden.
+Velair rundet in Fünf-Minuten-Schritten auf. Genaue Vielfache bleiben unverändert.
 
 ```text
 87.5 min -> 90 min
@@ -220,7 +220,7 @@ Ausgangslage:
 
 - Geplanter Block: `23 °C`, `cool`, Zielzeit `22:00`
 - Raumtemperatur: `27 °C`
-- Minimaler Vorlauf: `10 min`
+- Mindestvorlauf: `10 min`
 - Anfangsmodell: `25 min/°C`
 - Maximaler Vorlauf: `24 h`
 
@@ -228,8 +228,8 @@ Berechnung:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Liegen später genügend Kühlbeobachtungen vor, verwendet Velair ausschließlich den Kühlverlauf. Heiz- und Kühlverläufe werden nicht gemischt, weil derselbe Raum und dasselbe Gerät beim Heizen und Kühlen unterschiedliche Änderungsraten haben können.
@@ -243,9 +243,17 @@ Abgeschlossene Beobachtungen sind hilfreiche Beispiele, bei denen der Raum die Z
 
 Teilbeobachtungen bedeuten, dass Velair frühzeitig gestartet hat, der Raum die Zielschwelle jedoch bis zur geplanten Komfortzeit nicht erreicht hat. Sie dienen als Untergrenzen: Velair weiß, dass mehr Zeit erforderlich war, erfindet aber keine Abschlusszeit.
 
-Ungültige Beobachtungen werden ausschließlich zur Diagnose aufbewahrt und beeinflussen das Modell nicht. Beispiele sind winzige Differenzen, unmögliche Zeitdauern, unterbrochene Sitzungen, fehlende Temperaturen, temporäre Anpassungen, Pausen oder Zustandsänderungen des Zeitplaners.
+Ungültige Beobachtungen werden ausschließlich zur Diagnose aufbewahrt und beeinflussen das Modell nicht. Eine zu kleine Differenz oder eine Zeit bis zum Erreichen des Ziels außerhalb der zulässigen Grenzen kann eine Beobachtung ungültig machen. Bei einer Unterbrechung oder einem fehlenden Temperaturwert überspringt oder verwirft Velair den Versuch in der Regel, ohne eine Beobachtung zu speichern.
 
-Folgen auf ältere Teilbeobachtungen genügend abgeschlossene Beobachtungen, die ein inzwischen zuverlässiges Erreichen des Ziels belegen, erzwingen die älteren Teilbeobachtungen keine höhere Vorhersage mehr.
+Belegen identische Bedingungen alle Plätze, können fünf gleichgerichtete Änderungen in den letzten sieben Versuchen neuere Beobachtungen in die Berechnung einbringen. Ein einzelner Ausnahmetag löst diesen Gleichstand nicht auf.
+
+Bei mindestens fünf ähnlichen abgeschlossenen Beobachtungen kann Velair den Zuschlag aus einem Teilversuch verringern, wenn die heutige Differenz kleiner ist. Drei spätere ähnliche Erfolge heben ihn für die abgedeckten Differenzen auf. Ein langer Versuch kann bis zum Ablauf weiterhin schwierigere Tage absichern.
+
+Ist **Dynamisches Komfortperzentil** aktiviert und liegen zehn gültige Versuche vor, können ein aktueller Fehlversuch mit annähernd der geschätzten Dauer und ein langsamerer erfolgreicher Versuch den geplanten Vorlauf noch um bis zu fünf Minuten verlängern.
+
+Beispielsweise reichten 150 Minuten zum Heizen von 16 auf 18,5 °C nicht aus. Bei einem Ziel von 18,5 °C um 06:45 Uhr und bereits 17,65 °C im Raum kann derselbe Verlauf 80 Minuten Vorlauf (05:25 Uhr) statt 180 Minuten (03:45 Uhr) ergeben. Das Ergebnis hängt vom Verlauf des Raums ab. Kühlt der Raum in der Zwischenzeit weiter ab, kann Velair den Start neu berechnen.
+
+Velair prüft den Komfort zur geplanten Zeit gesondert. Ein Raum kann das Ziel früh erreichen und bis 06:45 Uhr wieder abkühlen. Eine Teilbeobachtung bleibt auch dann eine solche, wenn die Schwelle bis zu 15 Minuten später erreicht wird. Bei fehlenden oder veralteten Messwerten bleibt der Komfort unbekannt. Die Prüfung sendet keine Befehle und beeinflusst das Lernen nicht.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Außentemperatursensor
@@ -299,7 +307,7 @@ Die adaptive Vorkonditionierung startet nicht frühzeitig, wenn:
 - die Zone pausiert ist oder eine temporäre Anpassung aktiv ist;
 - der nächste Block `Off` ist;
 - das Klimagerät die erforderliche Heiz- oder Kühlrichtung nicht unterstützt;
-- die Temperaturdifferenz kleiner als die minimale Temperaturdifferenz ist;
+- die Temperaturdifferenz höchstens so groß wie die minimale Temperaturdifferenz ist;
 - die benötigte Temperatur nicht verfügbar oder nicht numerisch ist.
 
 <a id="lovelace"></a>

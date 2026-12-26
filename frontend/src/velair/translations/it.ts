@@ -2014,7 +2014,7 @@ export const it = {
   "resetVelairDescription": "Elimina i dati di programmazione memorizzati, incluse programmazioni, modelli, impostazioni di visualizzazione delle zone, incrementi e pause attivi, criteri per le regolazioni esterne e regolazioni manuali attive, impostazioni di Comfort e Room Assist, impostazioni e apprendimento del precondizionamento adattivo e comportamento all’avvio. Ricrea poi valori predefiniti adeguati all’unità per i termostati attualmente gestiti. Le preferenze delle schede restano associate al tuo account.",
   "confirmReset": "Reimpostare tutti i dati Velair memorizzati? Questa operazione non può essere annullata a meno che tu non abbia prima esportato i tuoi dati.",
   "confirmResetPreconditioningLearning": "Reimpostare l'apprendimento del precondizionamento adattivo per {direction}? Le programmazioni e le impostazioni verranno mantenute.",
-  "confirmResetPreconditioningSettings": "Ripristinare le impostazioni predefinite di precondizionamento per questo termostato? Verranno conservati esempi di apprendimento.",
+  "confirmResetPreconditioningSettings": "Ripristinare le impostazioni predefinite di precondizionamento per questo termostato? Gli scostamenti per il riscaldamento e il raffreddamento torneranno a zero. Velair cancellerà i dati di apprendimento solo per le modalità in cui lo scostamento cambia.",
   "resetDone": "Dati Velair reimpostati",
   "resetting": "Ripristino",
   "minTemperature": "Temperatura minima",

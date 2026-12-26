@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.20 |
-| Letzte Synchronisierung | 2026-12-25 |
+| Referenzversion | 1.9.3-beta.21 |
+| Letzte Synchronisierung | 2026-12-26 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -761,7 +761,7 @@ Der Tab listet verwaltete Klimaentitäten in der in den Einstellungen festgelegt
 - einen maximalen Vorlauf bis 1440 Minuten setzen;
 - adaptive Modellparameter und Mindesttemperaturdifferenz einstellen;
 - das Lernen für Heizen und Kühlen getrennt prüfen;
-- Abstimmungsparameter ohne Löschen der Lerndaten auf Standardwerte zurücksetzen;
+- Abstimmungsparameter auf Standardwerte zurücksetzen;
 - eine Lernrichtung zurücksetzen, ohne die andere zu beeinflussen.
 
 Die Konfiguration ist nach Zeitplanung und Grenzen, Lernmodell, Verlauf und optionalem Außenkontext gruppiert. Ohne Außenkontext ist auch dessen Sensorauswahl deaktiviert. Für nicht verfügbare Klimaentitäten lässt sich die Vorkonditionierung nicht aktivieren; der Tab erklärt den Grund.
@@ -829,9 +829,9 @@ Der Vorkonditionierungs-Tab zeigt den lokalen Lernstand je Klimaentität. Heizen
 
 Jede unterstützte Richtung hat eine kompakte Statuskarte mit Lernbereitschaft, aktiver Modellquelle sowie Anzahl vollständiger, teilweiser und ungültiger Beobachtungen. Eine eigene Rücksetzaktion je Richtung kalibriert Heizen oder Kühlen unabhängig von null neu und erhält Zeitpläne, Vorkonditionierungseinstellungen und den Verlauf der anderen Richtung.
 
-Die zonenbezogene Wiederherstellung ist davon getrennt. Sie setzt nur Abstimmungsparameter der adaptiven Vorkonditionierung zurück und erhält Aktivierungszustand, Raumsensoreinstellungen und sämtliche gespeicherten Heiz- und Kühlbeobachtungen.
+**Standardeinstellungen wiederherstellen** setzt die Vorkonditionierung für dieses Gerät auf die Standardwerte zurück. Der Aktivierungszustand und die separaten Raumsensoreinstellungen bleiben erhalten. Nur wenn sich der Versatz einer Betriebsart ändert, löscht Velair deren Lerndaten. Bei einem Heizversatz von +2 °C und einem Kühlversatz von 0 °C stehen anschließend beide Werte auf null. Nur die Lerndaten für das Heizen werden gelöscht.
 
-Teilbeobachtungen werden nicht als erfundene Abschlusszeiten verwendet. Sie dienen als Untergrenzen: Velair weiß, dass die benötigte Zeit länger als das versuchte Startfenster war. Zeigen genug spätere vollständige Beobachtungen, dass weniger Vorlauf funktioniert, treiben ältere Teilbeobachtungen die Prognose nicht länger nach oben. Das hält das Lernen vorsichtig, ohne hohe Vorläufe dauerhaft festzuschreiben.
+Ein unvollständiger Versuch kann einen späteren Start vorverlegen. An milderen Tagen kann der Zuschlag sinken, während schwierigere Tage abgesichert bleiben. Velair prüft den Komfort zur geplanten Zeit getrennt von der Lernbeobachtung. [Beispiele](adaptive-preconditioning.de.md#partial-and-invalid-observations).
 
 Velair führt getrennte kompakte Verläufe für Heizen und Kühlen, damit saisonale Nutzung einer Richtung nicht die Lerndaten der anderen verdrängt.
 

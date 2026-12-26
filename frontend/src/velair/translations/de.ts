@@ -1699,7 +1699,7 @@ export const de = {
   "resetVelairDescription": "Löscht gespeicherte Zeitplandaten, einschließlich Zeitplänen, Vorlagen, Anzeigeeinstellungen der Zonen, aktiven temporären Anpassungen und Pausen, Richtlinien für externe Anpassungen und aktiven manuellen Anpassungen, Einstellungen für Komfort und Room Assist, Einstellungen und Lerndaten der adaptiven Vorkonditionierung sowie des Startverhaltens. Anschließend erstellt Velair zur Temperatureinheit passende Standardwerte für die derzeit verwalteten Thermostate. Deine Tab-Einstellungen bleiben im Konto gespeichert.",
   "confirmReset": "Alle gespeicherten Velair-Daten zurücksetzen? Ohne vorherigen Export kann dies nicht rückgängig gemacht werden.",
   "confirmResetPreconditioningLearning": "Adaptive Lerndaten der Vorkonditionierung für {direction} zurücksetzen? Zeitpläne und Einstellungen bleiben erhalten.",
-  "confirmResetPreconditioningSettings": "Standardeinstellungen der Vorkonditionierung für dieses Thermostat wiederherstellen? Lerndaten bleiben erhalten.",
+  "confirmResetPreconditioningSettings": "Standardeinstellungen der Vorkonditionierung für dieses Thermostat wiederherstellen? Heizversatz und Kühlversatz werden auf null gesetzt. Velair löscht die Lerndaten nur für Betriebsarten, deren Versatz sich ändert.",
   "resetDone": "Velair-Daten zurückgesetzt",
   "resetting": "Wird zurückgesetzt",
   "minTemperature": "Mindesttemperatur",

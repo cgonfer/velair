@@ -9,8 +9,8 @@ Traductions: [Original en anglais](adaptive-preconditioning.md) · [Español](ad
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-dev.20261120233407 |
-| Dernière synchronisation | 2026-11-21 |
+| Version de référence | 1.9.3-dev.20261226214135 |
+| Dernière synchronisation | 2026-12-26 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -146,7 +146,7 @@ Pour le refroidissement :
 delta = current temperature - target temperature
 ```
 
-Si l’écart est inférieur à l’écart minimal de température, Velair conserve l’horaire normal du bloc et ne démarre pas en avance.
+Si l’écart est inférieur ou égal à l’écart minimal de température, Velair conserve l’horaire normal du bloc et ne démarre pas en avance.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 ## Limites du programme et autres équipements
@@ -158,17 +158,17 @@ Un équipement déjà en préconditionnement ne retarde pas les blocs ni les dé
 <a id="initial-model-example"></a>
 ## Exemple du modèle initial
 
-Lorsque l’historique local est insuffisant, Velair utilise le modèle initial :
+Le modèle initial comprend 30 minutes fixes. Le démarrage minimal écarte les avances trop courtes.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Scénario :
 
 - Bloc programmé : `21 °C`, `heat`, heure cible `07:00`
 - Température de la pièce : `18 °C`
-- Avance minimale : `10 min`
+- Démarrage minimal : `10 min`
 - Modèle initial : `25 min/°C` ou son équivalent `13.89 min/°F`
 - Avance maximale : `24 h`
 
@@ -176,11 +176,11 @@ Calcul :
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair applique la consigne programmée à `05:35` et conserve `07:00` comme heure cible de confort visible.
+Velair applique la consigne programmée à `05:15` et conserve `07:00` comme heure cible de confort visible.
 
 <a id="heating-with-learned-history"></a>
 ## Chauffage à partir de l’historique d’apprentissage
@@ -202,13 +202,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Avec le percentile de confort réglé à `80`, Velair choisit une valeur prudente parmi les échantillons complets similaires. Dans cet exemple, il s’agit de `35.0 min/°C`.
+Supposons que les cinq observations aient le même âge et qu’aucune mesure extérieure ne soit disponible. Avec le percentile de confort réglé à `80`, Velair choisit une valeur prudente parmi les échantillons complets similaires. Dans cet exemple, il s’agit de `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair arrondit l’avance finale vers le haut à la prochaine minute prise en charge par le planificateur, plutôt qu’en dessous de la valeur calculée.
+Velair arrondit au multiple de cinq minutes supérieur. Les multiples exacts restent inchangés.
 
 ```text
 87.5 min -> 90 min
@@ -222,7 +222,7 @@ Scénario :
 
 - Bloc programmé : `23 °C`, `cool`, heure cible `22:00`
 - Température de la pièce : `27 °C`
-- Avance minimale : `10 min`
+- Démarrage minimal : `10 min`
 - Modèle initial : `25 min/°C`
 - Avance maximale : `24 h`
 
@@ -230,8 +230,8 @@ Calcul :
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Si l’appareil dispose ensuite d’assez d’observations de refroidissement, Velair utilise uniquement cet historique. L’historique de chauffage n’est pas mélangé à celui du refroidissement, car une même pièce et un même appareil peuvent chauffer et refroidir à des vitesses différentes.
@@ -245,9 +245,17 @@ Les observations complètes sont des exemples utiles où la pièce a atteint le 
 
 Les observations partielles signifient que Velair a démarré en avance, mais que la pièce n’a pas atteint le seuil de consigne à l’heure de confort programmée. Elles servent de bornes inférieures : Velair sait qu’il fallait davantage de temps, sans inventer une durée d’achèvement.
 
-Les observations invalides sont conservées seulement pour le diagnostic et n’alimentent pas le modèle. Il peut s’agir d’écarts minuscules, de durées impossibles, de sessions interrompues, de températures manquantes, de forçages, de pauses ou de changements d’état du planificateur.
+Les observations invalides sont conservées seulement pour le diagnostic et n’alimentent pas le modèle. Un écart trop faible ou un délai pour atteindre la consigne hors des limites autorisées peut invalider une observation. Si la session est interrompue ou si une température requise manque, Velair ignore ou abandonne généralement la tentative sans enregistrer d’échantillon.
 
-Si des observations partielles anciennes sont suivies d’assez d’observations complètes montrant que la pièce atteint désormais la consigne de façon fiable, ces anciennes observations partielles cessent de pousser la prévision vers le haut.
+Quand les conditions identiques occupent toute la sélection, cinq changements dans le même sens sur les sept derniers essais peuvent faire entrer des observations plus récentes dans le calcul. Une journée exceptionnelle ne suffit pas à départager les observations.
+
+Avec au moins cinq observations complètes similaires, Velair peut réduire la marge liée à un essai partiel si l’écart du jour est plus faible. Trois réussites similaires ultérieures suppriment la marge pour les écarts qu’elles couvrent. Un essai prolongé peut continuer à protéger les journées difficiles jusqu’à son expiration.
+
+Avec **Percentile de confort dynamique** activé et dix essais valides, un échec récent avec un délai proche de la prévision et une réussite plus lente peuvent encore ajouter jusqu’à cinq minutes à une avance déjà prévue.
+
+Par exemple, 150 minutes n’ont pas suffi pour chauffer de 16 à 18,5 °C. Avec une consigne de 18,5 °C à 06:45 et une pièce déjà à 17,65 °C, le même historique peut donner une avance de 80 minutes (05:25) au lieu de 180 (03:45). Le résultat dépend de l’historique de la pièce. Si la pièce refroidit encore entre-temps, Velair peut recalculer le démarrage.
+
+Velair vérifie séparément le confort à l’heure prévue. La pièce peut atteindre la consigne en avance puis se refroidir avant 06:45. Une observation partielle le reste même si le seuil est atteint avec un retard de 15 minutes au plus. Des mesures absentes ou trop anciennes laissent le confort indéterminé. Cette vérification n’envoie aucune commande et ne modifie pas l’apprentissage.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Capteur de température extérieure
@@ -301,7 +309,7 @@ Le préconditionnement adaptatif ne démarre pas en avance lorsque :
 - la zone est en pause ou en forçage ;
 - le prochain bloc est `Off` ;
 - l’appareil ne prend pas en charge la direction de chauffage ou de refroidissement nécessaire ;
-- l’écart de température est inférieur à l’écart minimal de température ;
+- l’écart de température est inférieur ou égal à l’écart minimal de température ;
 - la température nécessaire est indisponible ou non numérique.
 
 <a id="lovelace"></a>

@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 from homeassistant.util import dt as dt_util
 
-from .models import normalize_preconditioning_data, temperature_target_from_mapping
+from .models import normalize_preconditioning_data, preconditioning_delta_for_mode, temperature_target_from_mapping
 from .target_format_policy import selected_range_boundary
 from .planned_return_targets import target_mode_id
 
@@ -143,15 +143,14 @@ def _arrival_preparation(owner, runtime, entity, zone, config, block, arrival,
         delta = config["minimum_delta_temperature"]
         if is_range and reference is not None:
             target = block[f"target_temp_{reference}"]
-            reached = temperature >= target - delta if mode == "heat" else temperature <= target + delta
+            reached = preconditioning_delta_for_mode(mode, target, temperature) <= delta
         elif is_range:
-            reached = block["target_temp_low"] - delta <= temperature <= block["target_temp_high"] + delta
-        elif mode == "heat":
-            reached = temperature >= block["temperature"] - delta
-        elif mode == "cool":
-            reached = temperature <= block["temperature"] + delta
+            reached = (preconditioning_delta_for_mode("heat", block["target_temp_low"], temperature) <= delta
+                       and preconditioning_delta_for_mode("cool", block["target_temp_high"], temperature) <= delta)
+        elif mode in ("heat", "cool"):
+            reached = preconditioning_delta_for_mode(mode, block["temperature"], temperature) <= delta
         else:
-            reached = abs(temperature - block["temperature"]) <= delta
+            reached = round(abs(temperature - block["temperature"]), 9) <= delta
     # Read the predictor's planned time, never the departure fallback of a latched event.
     if event is not None and (event.preconditioning_diagnostics is not None or dependency is not None):
         start = event.when

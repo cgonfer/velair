@@ -127,6 +127,18 @@ describe("settings actions", () => {
     }));
   });
 
+  it("lets the user cancel restoring defaults before any learning can be cleared", async () => {
+    const { api, state } = host();
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+
+    await resetZonePreconditioningSettings(state, "climate.office");
+
+    expect(window.confirm).toHaveBeenCalledWith("confirmResetPreconditioningSettings");
+    expect(api.resetZonePreconditioningSettings).not.toHaveBeenCalled();
+    expect(api.resetZonePreconditioningLearning).not.toHaveBeenCalled();
+    expect(state._applyScheduleData).not.toHaveBeenCalled();
+  });
+
   it("persists preconditioning resets from externally configured Lovelace cards", async () => {
     const { api, state } = host(true);
 

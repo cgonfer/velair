@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.20 |
-| Última sincronização | 2026-12-25 |
+| Versão de referência | 1.9.3-beta.21 |
+| Última sincronização | 2026-12-26 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -866,7 +866,7 @@ A aba Pré-condicionamento lista os termostatos gerenciados na ordem configurada
 - definir uma antecedência máxima de até 1440 minutos;
 - definir os parâmetros do modelo adaptativo e a diferença mínima de temperatura;
 - consultar separadamente o aprendizado de aquecimento e resfriamento;
-- restaurar os parâmetros de ajuste aos padrões sem apagar amostras de aprendizado;
+- restaurar os valores padrão dos parâmetros de ajuste;
 - redefinir o aprendizado de uma direção sem afetar a outra.
 
 A configuração é agrupada em horários e limites, modelo de aprendizado, histórico e contexto externo opcional. Quando o contexto externo é desativado, seu seletor de sensor também é desativado. Termostatos indisponíveis não podem ativar o pré-condicionamento, e a aba explica o motivo.
@@ -932,9 +932,9 @@ Cada direção suportada tem um cartão compacto de status mostrando se o aprend
 
 A aba também oferece uma ação de redefinir o aprendizado para cada direção suportada. Isso recalibra aquecimento ou resfriamento do zero de forma independente, mantendo programações, configurações de pré-condicionamento e o histórico de aprendizado da outra direção.
 
-A ação de restaurar por termostato é separada da redefinição do aprendizado. Ela restaura apenas os parâmetros de ajuste do pré-condicionamento adaptativo, mantém o estado atual de ativação, preserva as configurações do sensor do cômodo e todas as amostras armazenadas de aquecimento e resfriamento.
+**Restaurar configurações padrão** zera os deslocamentos de aquecimento e resfriamento e restaura os demais parâmetros de pré-condicionamento do termostato. O estado de ativação e as configurações do sensor do cômodo permanecem inalterados. O Velair apaga os dados de aprendizado apenas dos modos cujo deslocamento muda. Por exemplo, com um deslocamento de +2 °C no aquecimento e de 0 °C no resfriamento, apenas as amostras de aquecimento são apagadas.
 
-Observações parciais não viram tempos fictícios de conclusão. Elas funcionam como limites mínimos: o Velair sabe que o tempo necessário foi maior que a janela de antecipação tentada. Se observações completas posteriores suficientes comprovarem que uma antecedência menor funciona, observações parciais antigas deixam de forçar a previsão para cima. Isso mantém o aprendizado conservador sem tornar permanentes as antecedências altas.
+Uma tentativa incompleta pode antecipar um início futuro. Os dias mais amenos podem exigir menos margem, mantendo a proteção nos dias mais difíceis. O Velair avalia o conforto no horário programado separadamente da amostra usada no aprendizado. [Exemplos](adaptive-preconditioning.pt-br.md#partial-and-invalid-observations).
 
 O Velair mantém históricos compactos separados de aquecimento e resfriamento para que o uso sazonal em uma direção não elimine o aprendizado da outra.
 

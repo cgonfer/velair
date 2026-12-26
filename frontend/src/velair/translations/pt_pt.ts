@@ -1704,7 +1704,7 @@ export const pt_pt = {
   "resetVelairDescription": "Apaga os dados de programação guardados, incluindo programações, modelos, definições de visualização das zonas, reforços e pausas ativos, políticas de ajuste externo e ajustes manuais ativos, definições de Conforto e Room Assist, definições e aprendizagem do Pré-condicionamento adaptativo e comportamento de arranque. Em seguida, recria os valores predefinidos na unidade correta para os termóstatos geridos atualmente. A sua conta mantém as preferências dos separadores.",
   "confirmReset": "Repor todos os dados Velair armazenados? Isto não pode ser desfeito a menos que exporte os seus dados primeiro.",
   "confirmResetPreconditioningLearning": "Redefinir a aprendizagem adaptativa de pré-condicionamento para {direction}? As programações e definições serão mantidas.",
-  "confirmResetPreconditioningSettings": "Restaurar as definições padrão de pré-condicionamento para este termóstato? As amostras de aprendizagem serão mantidas.",
+  "confirmResetPreconditioningSettings": "Repor as definições de pré-condicionamento de origem deste termóstato? Os deslocamentos de aquecimento e arrefecimento voltarão a zero. O Velair apagará os dados de aprendizagem apenas dos modos cujo deslocamento mudar.",
   "resetDone": "Reposição de dados Velair",
   "resetting": "Redefinindo",
   "minTemperature": "Temperatura mínima",

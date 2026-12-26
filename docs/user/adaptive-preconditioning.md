@@ -270,7 +270,7 @@ For cooling:
 delta = current temperature - target temperature
 ```
 
-If the gap is smaller than Minimum temperature delta, Velair keeps the normal block time and does not start early.
+If the gap is at or below Minimum temperature delta, Velair keeps the normal block time and does not start early.
 
 ## Schedule Boundaries And Other Climates
 
@@ -280,10 +280,10 @@ A climate already preconditioning does not delay scheduled blocks or early start
 
 ## Initial Model Example
 
-When there is not enough local history, Velair uses the initial model:
+The initial model includes a fixed 30 minutes. Minimum start filters out short predictions.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Scenario:
@@ -298,11 +298,11 @@ Calculation:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair applies the scheduled target at `05:35` and keeps `07:00` as the visible comfort target time.
+Velair applies the scheduled target at `05:15` and keeps `07:00` as the visible comfort target time.
 
 ## Heating With Learned History
 
@@ -323,13 +323,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-With Comfort percentile set to `80`, Velair chooses a conservative value from the similar completed samples. In this example that is `35.0 min/°C`.
+Assume all five samples are equally recent, without outdoor readings. With Comfort percentile set to `80`, Velair chooses a conservative value from the similar completed samples. In this example that is `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair rounds the final lead up to the next supported scheduler minute instead of rounding below the calculated value.
+Velair rounds up in five-minute steps. Exact multiples stay unchanged.
 
 ```text
 87.5 min -> 90 min
@@ -350,8 +350,8 @@ Calculation:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 If the climate later has enough cooling observations, Velair uses cooling history only. Heating history is not mixed with cooling history because the same room and device may heat and cool at different rates.
@@ -364,9 +364,17 @@ Completed observations are useful examples where the room reached the target thr
 
 Partial observations mean Velair started early but the room did not reach the target threshold by the scheduled comfort time. They act as lower bounds: Velair knows more time was needed, but it does not invent a fake completion time.
 
-Invalid observations are kept only as diagnostics and do not drive the model. Examples include tiny deltas, impossible durations, interrupted sessions, missing temperatures, boosts, pauses, or scheduler state changes.
+Invalid observations are kept only as diagnostics and do not drive the model. A gap that is too small or a time to reach the target outside the allowed limits can make an observation invalid. If the session is interrupted or a required temperature is missing, Velair normally skips or discards the attempt without saving a sample.
 
-If older partial observations are followed by enough completed observations that prove the room now reaches target reliably, those older partial observations stop forcing the prediction upward.
+When identical conditions fill the selection, five consistent changes in the last seven attempts can bring newer samples into the calculation. One unusual day alone cannot break that tie.
+
+With at least five similar completions, Velair can reduce the extra time from a partial when today's gap is smaller. Three later similar completions remove that margin for the gaps they cover. A long attempt can still protect harder days until it expires.
+
+With **Dynamic comfort percentile** enabled and ten valid attempts, a recent miss close to the estimate and a slower completion can still add up to five minutes to an existing early start.
+
+For example, 150 minutes fell short when heating from 16 to 18.5 °C. With a target of 18.5 °C at 06:45 and a room already at 17.65 °C, the same history can give an 80-minute lead (05:25) instead of 180 minutes (03:45). The result depends on the room's history. If the room cools further while waiting, Velair can recalculate the start.
+
+Velair checks comfort separately at the scheduled time. A room can reach the target early and cool down again by 06:45. A partial can reach the threshold up to 15 minutes late and still count as partial. Missing or stale readings leave comfort unknown. This check neither sends commands nor trains the model.
 
 ## Outdoor Temperature Sensor
 
@@ -425,7 +433,7 @@ Adaptive Preconditioning does not start early when:
 - the zone is paused or boosted;
 - the next block is `Off`;
 - the climate does not support the needed heat or cool direction;
-- the temperature gap is smaller than Minimum temperature delta;
+- the temperature gap is at or below Minimum temperature delta;
 - the required temperature is unavailable or non-numeric.
 
 ## Lovelace

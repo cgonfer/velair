@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](usage.md) · [Español](usage.es.md) · [Fra
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.20 |
-| Última sincronización | 2026-12-25 |
+| Versión de referencia | 1.9.3-beta.21 |
+| Última sincronización | 2026-12-26 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -750,7 +750,7 @@ La pestaña Preparación del confort enumera los climatizadores gestionados en e
 - establecer un adelanto máximo de hasta 1440 minutos;
 - establecer los parámetros del modelo adaptativo y la diferencia mínima de temperatura;
 - inspeccionar por separado el aprendizaje de calefacción y refrigeración;
-- restaurar los parámetros de ajuste a sus valores predeterminados sin eliminar muestras de aprendizaje;
+- restaurar los parámetros de ajuste a sus valores predeterminados;
 - reiniciar una dirección de aprendizaje sin afectar a la otra.
 
 La configuración se agrupa en tiempos y límites, modelo de aprendizaje, historial y contexto exterior opcional. Cuando el contexto exterior está desactivado, también lo está su selector de sensor. Los climatizadores no disponibles no pueden habilitar la preparación, y la pestaña explica el motivo.
@@ -815,9 +815,9 @@ Cada dirección compatible tiene una tarjeta compacta de estado que muestra si e
 
 La pestaña también ofrece una acción para reiniciar el aprendizaje de cada dirección compatible. Recalibra calefacción o refrigeración desde cero de forma independiente, manteniendo los horarios, ajustes de preparación e historial de aprendizaje de la otra dirección.
 
-La acción de restaurar por climatizador es distinta del reinicio de aprendizaje. Solo restaura los parámetros de ajuste de Anticipación adaptativa, mantiene su estado actual de activación, conserva los ajustes del sensor de habitación y todas las muestras guardadas de calefacción y refrigeración.
+**Restablecer ajustes predeterminados** pone a cero las compensaciones de calefacción y refrigeración y restaura los demás ajustes de preacondicionamiento del termostato. Se mantienen el estado de activación y los ajustes del sensor de habitación. Velair solo borra el aprendizaje del modo cuya compensación cambia. Por ejemplo, si la compensación de calefacción era de +2 °C y la de refrigeración de 0 °C, se borran las muestras de calefacción y se conservan las de refrigeración.
 
-Las observaciones parciales no se convierten en tiempos ficticios de finalización. Actúan como límites inferiores: Velair sabe que el tiempo necesario fue mayor que la ventana de inicio intentada. Si suficientes observaciones completas posteriores demuestran que funciona un adelanto menor, las observaciones parciales antiguas dejan de forzar al alza la predicción. Esto mantiene el aprendizaje conservador sin hacer permanentes los adelantos elevados.
+Un intento incompleto puede adelantar un arranque futuro. Los días más suaves pueden necesitar menos margen y los más exigentes conservan la protección. Velair evalúa el confort a la hora programada por separado de la muestra de aprendizaje. [Ejemplos](adaptive-preconditioning.es.md#partial-and-invalid-observations).
 
 Velair mantiene historiales compactos separados de calefacción y refrigeración para que el uso estacional de una dirección no pueda desplazar el aprendizaje de la otra.
 

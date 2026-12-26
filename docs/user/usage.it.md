@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](usage.md) · [Español](usage.es.md) · [Fran
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.20 |
-| Ultima sincronizzazione | 2026-12-25 |
+| Versione di riferimento | 1.9.3-beta.21 |
+| Ultima sincronizzazione | 2026-12-26 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -740,7 +740,7 @@ La scheda Precondizionamento elenca i dispositivi gestiti nell’ordine configur
 - impostare un anticipo massimo, fino a 1440 minuti;
 - configurare i parametri del modello adattivo e la differenza minima di temperatura;
 - esaminare separatamente l’apprendimento del riscaldamento e del raffrescamento;
-- ripristinare i parametri di regolazione predefiniti senza cancellare i campioni di apprendimento;
+- ripristinare i parametri di regolazione predefiniti;
 - azzerare l’apprendimento di una direzione senza influire sull’altra.
 
 La configurazione è suddivisa in tempi e limiti, modello di apprendimento, cronologia e contesto esterno facoltativo. Quando il contesto esterno è disabilitato, anche il selettore del sensore è disabilitato. I dispositivi non disponibili non possono abilitare il precondizionamento e la scheda ne spiega il motivo.
@@ -804,9 +804,9 @@ Ogni direzione supportata ha una scheda di stato compatta che indica se l’appr
 
 La scheda offre anche un’azione di azzeramento dell’apprendimento per ogni direzione supportata. Ricalibra da zero riscaldamento o raffrescamento separatamente, conservando programmazioni, impostazioni di precondizionamento e cronologia dell’altra direzione.
 
-Il ripristino per dispositivo è distinto dall’azzeramento dell’apprendimento. Ripristina soltanto i parametri di regolazione del precondizionamento adattivo, conserva lo stato di abilitazione attuale, le impostazioni del sensore ambiente e tutti i campioni salvati di riscaldamento e raffrescamento.
+**Ripristina le impostazioni predefinite** azzera gli scostamenti di riscaldamento e raffreddamento e ripristina gli altri parametri di precondizionamento del dispositivo. Lo stato di attivazione e le impostazioni del sensore ambiente restano invariati. Velair cancella i dati di apprendimento solo per le modalità in cui cambia lo scostamento. Ad esempio, con +2 °C per il riscaldamento e 0 °C per il raffreddamento, vengono cancellati solo i campioni del riscaldamento.
 
-Le osservazioni parziali non diventano falsi tempi di completamento. Costituiscono limiti inferiori: Velair sa che il tempo necessario era superiore alla finestra di anticipo tentata. Se osservazioni complete successive sufficienti dimostrano che funziona un anticipo minore, quelle parziali più vecchie smettono di spingere la previsione verso l’alto. L’apprendimento rimane così prudente senza rendere permanenti gli anticipi elevati.
+Un tentativo incompleto può anticipare un avvio futuro. Nei giorni più miti il margine può ridursi senza perdere la protezione nei giorni più difficili. Velair valuta il comfort all’ora programmata separatamente dal campione usato per l’apprendimento. [Esempi](adaptive-preconditioning.it.md#partial-and-invalid-observations).
 
 Velair conserva cronologie compatte separate per riscaldamento e raffrescamento, affinché l’uso stagionale di una direzione non elimini l’apprendimento dell’altra.
 

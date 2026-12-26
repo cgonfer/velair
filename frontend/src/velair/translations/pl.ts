@@ -1795,7 +1795,7 @@ export const pl = {
   "resetVelairDescription": "Usuwa zapisane dane harmonogramów, w tym harmonogramy, szablony, ustawienia wyświetlania stref, aktywne Wzmocnienia i Pauzy, zasady zmian zewnętrznych i aktywne Regulacje ręczne, ustawienia Komfortu i Room Assist, ustawienia i dane uczenia adaptacyjnego przygotowania temperatury oraz zachowanie przy uruchomieniu. Następnie odtwarza wartości domyślne dla obecnie zarządzanych termostatów z uwzględnieniem jednostki temperatury. Ustawienia kart pozostają zapisane na Twoim koncie.",
   "confirmReset": "Zresetować wszystkie zapisane dane Velair? Tej operacji nie można cofnąć, chyba że najpierw wyeksportowano dane.",
   "confirmResetPreconditioningLearning": "Zresetować uczenie adaptacyjnego warunkowania wstępnego dla {direction}? Harmonogramy i ustawienia zostaną zachowane.",
-  "confirmResetPreconditioningSettings": "Przywrócić domyślne ustawienia wstępnego przygotowania dla tego termostatu? Próbki do nauki zostaną zachowane.",
+  "confirmResetPreconditioningSettings": "Przywrócić domyślne ustawienia wstępnego przygotowania dla tego termostatu? Przesunięcia dla ogrzewania i chłodzenia wrócą do zera. Velair usunie dane uczenia tylko dla tych trybów, w których zmieni się przesunięcie.",
   "resetDone": "Reset danych Velair",
   "resetting": "Resetowanie",
   "minTemperature": "Minimalna temperatura",

@@ -669,7 +669,7 @@ its absence when using an older backend.
     "portable_model": 36,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.20"
+    "integration": "1.9.3-beta.21"
   }
 }
 ```
@@ -741,7 +741,35 @@ the learning view explain a dated skipped transition without loading the full
 Diagnostics snapshot. It disappears when the relevant history is cleared,
 disabled or evicted; it is not part of portable learning observations.
 
+The learning and Diagnostics summaries for each direction can also include
+`last_evaluation` from the latest stored observation. It is absent for legacy
+samples without assessment fields. An early crossing can be followed by a
+shortfall at the scheduled time, as in this heating example:
+
+```json
+{
+  "last_evaluation": {
+    "scheduled_time": "2026-01-15T06:45:00+01:00",
+    "comfort_status": "shortfall",
+    "comfort_temp": 17.95,
+    "comfort_freshness": "reported",
+    "crossing_minutes": -10
+  }
+}
+```
+
+An `unknown` outcome can still have an observed crossing. A positive
+`crossing_minutes` can arrive after a partial was recorded. Clients must
+allow missing temperatures, freshness and crossing times. See
+[Passive comfort evaluation](adaptive-preconditioning.md#passive-comfort-evaluation)
+for the status values, timing and comparability rules.
+
 The actual lead is calculated per future event from the current temperature delta and the selected local model source (`initial_model` or `history`).
+
+Prediction counts describe the selected window. When exact matches overflow
+it, the rate can use additional identical completions even if the window
+contains fewer than five. Use the returned model source. See
+[Repeated identical conditions](adaptive-preconditioning.md#repeated-identical-conditions).
 
 Stored observations are trimmed per climate direction. `learning_history_size` limits useful `complete` and `partial` samples, while only the 10 newest `invalid` diagnostic samples are retained separately. Invalid samples cannot evict useful learning history. Heat and cool keep separate local histories, so seasonal cooling samples cannot evict heating samples, and heating samples cannot evict cooling samples.
 
@@ -1966,7 +1994,7 @@ await hass.connection.sendMessagePromise({
 });
 ```
 
-Restores default tuning parameters for one managed climate. The current enabled state, schedules, and all heat and cool learning samples are preserved.
+Restores default tuning parameters for one managed climate. The enabled state, schedules and Room Assist settings are preserved. Both `heating_setpoint_offset` and `cooling_setpoint_offset` return to zero. Each direction keeps its learning samples if its offset was already zero and clears them otherwise.
 
 ## Reset Zone Preconditioning Learning
 

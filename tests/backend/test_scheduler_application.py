@@ -11149,6 +11149,8 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
                 "mode": "heat",
                 "created_at": "2026-05-19T19:20:00+00:00",
                 "scheduled_time": "2026-05-19T20:00:00+00:00",
+                "comfort_status": "unknown",
+                "crossing_minutes": -40,
                 "start_time": "2026-05-19T18:30:00+00:00",
                 "target_temp": 21.0,
                 "initial_temp": 18.0,

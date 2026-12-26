@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.20 |
-| Laatst gesynchroniseerd | 2026-12-25 |
+| Referentieversie | 1.9.3-beta.21 |
+| Laatst gesynchroniseerd | 2026-12-26 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -757,7 +757,7 @@ Voorconditionering toont zones in de volgorde uit Instellingen. Per zone kun je:
 - maximale voorsprong instellen, tot 1440 minuten;
 - modelparameters en minimumtemperatuurverschil instellen;
 - verwarmings- en koelleren afzonderlijk bekijken;
-- afstelparameters herstellen zonder leergegevens te wissen;
+- de standaardwaarden van de afstelparameters herstellen;
 - één leerrichting herstellen zonder de andere te beïnvloeden.
 
 Configuratie is gegroepeerd in timing en grenzen, leermodel, geschiedenis en optionele buitencontext. Zonder buitencontext is de sensorkeuze uitgeschakeld. Onbeschikbare apparaten kunnen voorbereiding niet inschakelen; de reden wordt getoond. Elke afsteloptie heeft compacte contexthulp. Beweeg over, focus op of tik het informatie-icoon voor het effect van verhogen, verlagen of inschakelen.
@@ -807,9 +807,13 @@ Bij uitgeschakelde voorbereiding registreert Velair daarvoor geen temperatuurlui
 
 Velair houdt een compacte lokale leergeschiedenis van voorbereidingspogingen bij. Een vroege comfortstart opent een sessie; het bereiken van de doeldrempel of comforttijd slaat een waarneming op. Onderbreking door tijdelijke aanpassing, pauze, stop of schemawijziging verwerpt de sessie. De tab toont per apparaat afzonderlijk verwarmen en koelen; niet-ondersteunde richtingen zijn onbeschikbaar. Met voldoende volledige waarnemingen gebruikt Velair vergelijkbare geschiedenis in plaats van het beginmodel.
 
-Elke ondersteunde richting heeft een compacte kaart met leerbereidheid, actieve modelbron en aantallen volledige, gedeeltelijke en ongeldige waarnemingen. Per richting kun je leren vanaf nul herstellen, met behoud van schema's, instellingen en andere richting. De afzonderlijke herstelactie per apparaat herstelt alleen afstelparameters en behoudt inschakeltoestand, kamersensorinstellingen en alle verwarmings- en koelwaarnemingen.
+Elke ondersteunde richting heeft een compacte kaart met leerbereidheid, actieve modelbron en aantallen volledige, gedeeltelijke en ongeldige waarnemingen. Per richting kun je leren vanaf nul herstellen, met behoud van schema's, instellingen en andere richting.
 
-Gedeeltelijke waarnemingen worden geen verzonnen voltooiingstijden. Ze geven een ondergrens: de benodigde tijd was langer dan de tijd die voor de poging beschikbaar was. Bewijzen genoeg latere volledige waarnemingen dat minder voorsprong werkt, dan verhogen oudere gedeeltelijke waarnemingen de voorspelling niet meer. Zo blijft leren voorzichtig zonder hoge voorsprong blijvend te maken. Aparte verwarmings- en koelgeschiedenissen voorkomen dat seizoensgebruik de andere richting verdringt.
+**Standaardinstellingen herstellen** zet de verwarmingsverschuiving en de koelverschuiving op nul en herstelt de overige instellingen voor voorconditionering. De in- of uitgeschakelde toestand en de instellingen van de kamersensor blijven behouden. Velair wist de leermetingen alleen voor de standen waarvan de verschuiving verandert. Bij een verschuiving van +2 °C voor verwarming en 0 °C voor koeling worden bijvoorbeeld alleen de leermetingen voor verwarming gewist.
+
+Een onvoltooide poging kan een toekomstige start vervroegen. Op mildere dagen kan de marge kleiner zijn, terwijl moeilijkere dagen beschermd blijven. Velair beoordeelt het comfort op het geplande tijdstip los van de waarneming voor het leerproces. [Voorbeelden](adaptive-preconditioning.nl.md#partial-and-invalid-observations).
+
+Aparte verwarmings- en koelgeschiedenissen voorkomen dat seizoensgebruik de andere richting verdringt.
 
 Alle berekeningen en instellingen blijven lokaal in Home Assistant; klimaatgeschiedenis en schema's gaan niet naar externe diensten. Technische uitleg over leerstatus, API en voorspelregels staat in [Adaptive preconditioning internals](../developer/adaptive-preconditioning.md).
 

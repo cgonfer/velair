@@ -872,6 +872,7 @@ def _convert_scheduler_temperatures(
                         "target_temp_high",
                         "initial_temp",
                         "observed_temp",
+                        "comfort_temp",
                         "outdoor_temp_start",
                         "outdoor_temp_target",
                     ):

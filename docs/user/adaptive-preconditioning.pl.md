@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](adaptive-preconditioning.md) · [
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-dev.20261120233407 |
-| Ostatnia synchronizacja | 2026-11-21 |
+| Wersja odniesienia | 1.9.3-dev.20261226214135 |
+| Ostatnia synchronizacja | 2026-12-26 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -143,7 +143,7 @@ Dla chłodzenia:
 delta = current temperature - target temperature
 ```
 
-Jeśli różnica jest mniejsza od minimalnej różnicy temperatury, Velair zachowuje zwykły czas bloku i nie rozpoczyna wcześniej.
+Jeśli różnica nie przekracza minimalnej różnicy temperatury, Velair zachowuje zwykły czas bloku i nie rozpoczyna wcześniej.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 
@@ -156,17 +156,17 @@ Urządzenie, które już wstępnie ogrzewa lub chłodzi pomieszczenie, nie opó�
 <a id="initial-model-example"></a>
 ## Przykład modelu początkowego
 
-Gdy lokalna historia jest niewystarczająca, Velair używa modelu początkowego:
+Model początkowy uwzględnia stałe 30 minut. Minimalny start wyklucza zbyt krótkie wyprzedzenia.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Przykład:
 
 - zaplanowany blok: `21 °C`, `heat`, czas docelowy `07:00`;
 - temperatura pomieszczenia: `18 °C`;
-- minimalne wyprzedzenie: `10 min`;
+- Minimalny start: `10 min`
 - model początkowy: `25 min/°C` lub równoważne `13.89 min/°F`;
 - maksymalne wyprzedzenie: `24 h`.
 
@@ -174,11 +174,11 @@ Obliczenie:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair stosuje zaplanowaną temperaturę o `05:35` i zachowuje `07:00` jako widoczny czas docelowego komfortu.
+Velair stosuje zaplanowaną temperaturę o `05:15` i zachowuje `07:00` jako widoczny czas docelowego komfortu.
 
 <a id="heating-with-learned-history"></a>
 ## Ogrzewanie z wykorzystaniem historii uczenia
@@ -200,13 +200,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Przy percentylu komfortu ustawionym na `80` Velair wybiera ostrożną wartość z podobnych zakończonych próbek. W tym przykładzie jest to `35.0 min/°C`.
+Załóżmy, że wszystkie pięć próbek jest w tym samym wieku i nie ma odczytów zewnętrznych. Przy percentylu komfortu ustawionym na `80` Velair wybiera ostrożną wartość z podobnych zakończonych próbek. W tym przykładzie jest to `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair zaokrągla końcowe wyprzedzenie w górę do następnej obsługiwanej minuty harmonogramu, zamiast poniżej obliczonej wartości.
+Velair zaokrągla w górę do wielokrotności pięciu minut. Dokładne wielokrotności pozostają bez zmian.
 
 ```text
 87.5 min -> 90 min
@@ -220,7 +220,7 @@ Przykład:
 
 - zaplanowany blok: `23 °C`, `cool`, czas docelowy `22:00`;
 - temperatura pomieszczenia: `27 °C`;
-- minimalne wyprzedzenie: `10 min`;
+- Minimalny start: `10 min`
 - model początkowy: `25 min/°C`;
 - maksymalne wyprzedzenie: `24 h`.
 
@@ -228,8 +228,8 @@ Obliczenie:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Gdy encja zbierze później dostatecznie dużo obserwacji chłodzenia, Velair użyje wyłącznie historii chłodzenia. Nie miesza jej z ogrzewaniem, ponieważ to samo pomieszczenie i urządzenie mogą ogrzewać i chłodzić z różną szybkością.
@@ -243,9 +243,17 @@ Zakończone obserwacje są użytecznymi przykładami osiągnięcia progu tempera
 
 Częściowe obserwacje oznaczają, że Velair rozpoczął wcześniej, ale pomieszczenie nie osiągnęło progu do zaplanowanej chwili komfortu. Stanowią dolne ograniczenia: Velair wie, że potrzebne było więcej czasu, ale nie wymyśla fikcyjnego czasu zakończenia.
 
-Nieprawidłowe obserwacje służą wyłącznie diagnostyce i nie wpływają na model. Przykłady to znikome różnice, niemożliwe czasy, przerwane sesje, brakujące temperatury, wzmocnienia, pauzy i zmiany stanu harmonogramu.
+Nieprawidłowe obserwacje służą wyłącznie diagnostyce i nie wpływają na model. Zbyt mała różnica temperatur lub czas osiągnięcia celu poza dozwolonym zakresem mogą unieważnić obserwację. Jeśli sesja zostanie przerwana lub brakuje wymaganego odczytu temperatury, Velair zwykle pomija lub odrzuca próbę bez zapisywania próbki.
 
-Jeśli po starszych częściowych obserwacjach pojawi się dostatecznie wiele zakończonych obserwacji potwierdzających niezawodne osiąganie celu, starsze częściowe obserwacje przestają zwiększać prognozę.
+Gdy identyczne warunki zajmują wszystkie miejsca, pięć zmian w tym samym kierunku w ostatnich siedmiu próbach może włączyć nowsze próbki do obliczeń. Jeden nietypowy dzień nie rozstrzyga remisu.
+
+Mając przynajmniej pięć podobnych pełnych obserwacji, Velair może zmniejszyć zapas czasu z próby częściowej, gdy dzisiejsza różnica jest mniejsza. Trzy późniejsze podobne sukcesy usuwają zapas dla różnic, które obejmują. Długa próba może chronić trudniejsze dni aż do wygaśnięcia.
+
+Przy włączonej opcji **Percentyl komfortu dynamicznego** i dziesięciu prawidłowych próbach ostatnia nieudana próba o czasie zbliżonym do prognozy oraz wolniejsza udana próba mogą jeszcze zwiększyć zaplanowane wyprzedzenie o maksymalnie pięć minut.
+
+Na przykład 150 minut nie wystarczyło na ogrzanie z 16 do 18,5 °C. Gdy celem jest 18,5 °C o 06:45, a w pokoju jest już 17,65 °C, ta sama historia może dać wyprzedzenie 80 minut (05:25) zamiast 180 (03:45). Wynik zależy od historii pomieszczenia. Jeśli podczas oczekiwania pokój dalej się ochłodzi, Velair może ponownie obliczyć czas startu.
+
+Velair osobno sprawdza komfort o zaplanowanej porze. Pokój może osiągnąć cel wcześniej i do 06:45 znów się ochłodzić. Obserwacja pozostaje częściowa, nawet jeśli próg zostanie osiągnięty z opóźnieniem do 15 minut. Przy brakujących lub nieaktualnych odczytach komfort pozostaje nieznany. Ta kontrola nie wysyła poleceń ani nie wpływa na uczenie.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Czujnik temperatury zewnętrznej
@@ -299,7 +307,7 @@ Adaptacyjne przygotowanie nie rozpoczyna wcześniej, gdy:
 - strefa jest wstrzymana lub ma aktywne wzmocnienie;
 - następny blok to `Wyłączony`;
 - encja nie obsługuje wymaganego kierunku ogrzewania lub chłodzenia;
-- różnica temperatur jest mniejsza od minimalnej;
+- różnica temperatur nie przekracza minimalnej;
 - wymagana temperatura jest niedostępna lub nieliczbowa.
 
 <a id="lovelace"></a>

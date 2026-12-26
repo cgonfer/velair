@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](adaptive-preconditioning.md) · [Español](adapt
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-dev.20261120233407 |
-| Laatst gesynchroniseerd | 2026-11-21 |
+| Referentieversie | 1.9.3-dev.20261226214135 |
+| Laatst gesynchroniseerd | 2026-12-26 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -143,7 +143,7 @@ Voor koelen:
 delta = current temperature - target temperature
 ```
 
-Als het verschil kleiner is dan het minimale temperatuurverschil, houdt Velair de normale bloktijd aan en begint het niet eerder.
+Als het verschil kleiner is dan of gelijk is aan het minimale temperatuurverschil, houdt Velair de normale bloktijd aan en begint het niet eerder.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 
@@ -156,17 +156,17 @@ Een toestel dat al voorconditioneert, vertraagt geen schemablokken of vervroegde
 <a id="initial-model-example"></a>
 ## Voorbeeld met het beginmodel
 
-Als er nog onvoldoende lokale geschiedenis is, gebruikt Velair het beginmodel:
+Het beginmodel bevat 30 vaste minuten. De minimale voorsprong sluit te korte voorspellingen uit.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Situatie:
 
 - Gepland blok: `21 °C`, `heat`, doeltijd `07:00`
 - Kamertemperatuur: `18 °C`
-- Minimale voorbereidingstijd: `10 min`
+- Minimale voorsprong: `10 min`
 - Beginmodel: `25 min/°C` of de equivalente `13.89 min/°F`
 - Maximale voorbereidingstijd: `24 h`
 
@@ -174,11 +174,11 @@ Berekening:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair past de geplande doeltemperatuur om `05:35` toe en blijft `07:00` tonen als het tijdstip waarop comfort gewenst is.
+Velair past de geplande doeltemperatuur om `05:15` toe en blijft `07:00` tonen als het tijdstip waarop comfort gewenst is.
 
 <a id="heating-with-learned-history"></a>
 ## Verwarmen met opgebouwde leergegevens
@@ -200,13 +200,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Bij een comfortpercentiel van `80` kiest Velair een conservatieve waarde uit de vergelijkbare voltooide waarnemingen. In dit voorbeeld is dat `35.0 min/°C`.
+Neem aan dat alle vijf de waarnemingen even oud zijn en er geen buitenmetingen zijn. Bij een comfortpercentiel van `80` kiest Velair een conservatieve waarde uit de vergelijkbare voltooide waarnemingen. In dit voorbeeld is dat `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair rondt de uiteindelijke voorbereidingstijd naar boven af op de eerstvolgende ondersteunde plannerminuut, zodat de afgeronde waarde niet onder de berekende tijd ligt.
+Velair rondt naar boven af in stappen van vijf minuten. Exacte veelvouden blijven gelijk.
 
 ```text
 87.5 min -> 90 min
@@ -220,7 +220,7 @@ Situatie:
 
 - Gepland blok: `23 °C`, `cool`, doeltijd `22:00`
 - Kamertemperatuur: `27 °C`
-- Minimale voorbereidingstijd: `10 min`
+- Minimale voorsprong: `10 min`
 - Beginmodel: `25 min/°C`
 - Maximale voorbereidingstijd: `24 h`
 
@@ -228,8 +228,8 @@ Berekening:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Als het klimaatapparaat later voldoende koelwaarnemingen heeft, gebruikt Velair uitsluitend de koelgeschiedenis. Verwarmings- en koelgeschiedenis worden niet gemengd: dezelfde kamer en hetzelfde apparaat kunnen met verschillende snelheden verwarmen en koelen.
@@ -243,9 +243,17 @@ Voltooide waarnemingen zijn bruikbare voorbeelden waarbij de kamer op tijd de do
 
 Gedeeltelijke waarnemingen betekenen dat Velair eerder is gestart, maar de kamer de doeldrempel niet vóór het geplande comforttijdstip bereikte. Ze vormen een ondergrens: Velair weet dat meer tijd nodig was, maar verzint geen tijdstip waarop het doel zou zijn bereikt.
 
-Ongeldige waarnemingen worden alleen voor diagnose bewaard en sturen het model niet aan. Voorbeelden zijn zeer kleine temperatuurverschillen, onmogelijke duurwaarden, onderbroken sessies, ontbrekende temperaturen, tijdelijke aanpassingen, pauzes of wijzigingen in de plannerstatus.
+Ongeldige waarnemingen worden alleen voor diagnose bewaard en sturen het model niet aan. Een te klein temperatuurverschil of een tijd tot het bereiken van het doel buiten de toegestane grenzen kan een waarneming ongeldig maken. Als de sessie wordt onderbroken of een vereiste temperatuur ontbreekt, slaat Velair de poging meestal over of breekt die af zonder een waarneming op te slaan.
 
-Als na oudere gedeeltelijke waarnemingen voldoende voltooide waarnemingen volgen die aantonen dat de kamer het doel nu betrouwbaar bereikt, dwingen die oudere gedeeltelijke waarnemingen de voorspelling niet langer omhoog.
+Als identieke omstandigheden alle plaatsen innemen, kunnen vijf veranderingen in dezelfde richting in de laatste zeven pogingen recentere waarnemingen in de berekening brengen. Eén uitzonderlijke dag doorbreekt die gelijke stand niet.
+
+Met minstens vijf vergelijkbare voltooide waarnemingen kan Velair de extra tijd van een gedeeltelijke poging verkorten als het verschil vandaag kleiner is. Drie latere vergelijkbare successen nemen die marge weg voor de verschillen die ze dekken. Een lange poging kan moeilijkere dagen blijven beschermen totdat deze vervalt.
+
+Met **Dynamisch comfortpercentiel** ingeschakeld en tien geldige pogingen kunnen een recente mislukte poging met een duur dicht bij de schatting en een tragere geslaagde poging nog maximaal vijf minuten aan een al geplande voorsprong toevoegen.
+
+Zo waren 150 minuten onvoldoende om van 16 naar 18,5 °C te verwarmen. Met een doel van 18,5 °C om 06:45 en een kamer die al 17,65 °C is, kan dezelfde geschiedenis een voorsprong van 80 minuten (05:25) opleveren in plaats van 180 (03:45). De uitkomst hangt af van de geschiedenis van de kamer. Als de kamer tijdens het wachten verder afkoelt, kan Velair de start opnieuw berekenen.
+
+Velair controleert het comfort op het geplande tijdstip afzonderlijk. Een kamer kan het doel vroeg bereiken en tegen 06:45 weer afkoelen. Een gedeeltelijke waarneming blijft gedeeltelijk als de drempel tot 15 minuten te laat wordt bereikt. Bij ontbrekende of verouderde metingen blijft het comfort onbekend. Deze controle verstuurt geen opdrachten en beïnvloedt het leren niet.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Buitentemperatuursensor
@@ -299,7 +307,7 @@ Adaptieve voorconditionering begint niet eerder wanneer:
 - de zone gepauzeerd is of een tijdelijke aanpassing heeft;
 - het volgende blok `Uit` is;
 - het apparaat de benodigde verwarmings- of koelrichting niet ondersteunt;
-- het temperatuurverschil kleiner is dan het ingestelde minimum;
+- het temperatuurverschil kleiner is dan of gelijk is aan het ingestelde minimum;
 - de benodigde temperatuur niet beschikbaar of niet numeriek is.
 
 <a id="lovelace"></a>

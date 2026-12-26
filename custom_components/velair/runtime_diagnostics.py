@@ -20,6 +20,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 
 from .climate_manager import STATE_UNAVAILABLE, STATE_UNKNOWN
+from .preconditioning_evaluation import last_evaluation
 from .const import (
     DIAGNOSTIC_HISTORY_CATEGORIES,
     DOMAIN,
@@ -1625,6 +1626,7 @@ def _learning_summary(value: Any) -> dict[str, Any] | None:
         observations = item.get("observations") if isinstance(item, dict) else None
         summary[direction] = {
             "observation_count": len(observations) if isinstance(observations, list) else 0,
+            **(last_evaluation(observations) if isinstance(observations, list) else {}),
         }
     return summary
 

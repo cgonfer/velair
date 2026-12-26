@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.20 |
-| Ostatnia synchronizacja | 2026-12-25 |
+| Wersja odniesienia | 1.9.3-beta.21 |
+| Ostatnia synchronizacja | 2026-12-26 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -748,7 +748,7 @@ Karta wyświetla urządzenia w kolejności skonfigurowanej w Ustawieniach i pozw
 - ustawiać maksymalne wyprzedzenie do 1440 minut;
 - ustawiać parametry modelu adaptacyjnego i minimalną różnicę temperatury;
 - przeglądać osobno uczenie ogrzewania i chłodzenia;
-- przywracać domyślne parametry dostrajania bez usuwania próbek uczenia;
+- przywracać domyślne parametry dostrajania;
 - resetować uczenie jednego kierunku bez wpływu na drugi.
 
 Konfiguracja grupuje ustawienia czasu i limitów, modelu, historii oraz opcjonalnego kontekstu temperatury na zewnątrz. Wyłączenie tego kontekstu wyłącza także wybór jego czujnika. Dla niedostępnej encji nie można włączyć przygotowania temperatury; panel wyjaśnia przyczynę.
@@ -803,9 +803,13 @@ Velair zachowuje również niewielką lokalną historię prób przygotowania. Ro
 
 Karta przygotowania pokazuje stan lokalnego uczenia osobno dla każdego urządzenia. Ogrzewanie i chłodzenie są śledzone oddzielnie, a kierunek nieobsługiwany przez encję jest pokazany jako niedostępny. Po zgromadzeniu dostatecznej liczby pełnych obserwacji dla obsługiwanego kierunku Velair może używać podobnej lokalnej historii zamiast modelu początkowego. Każdy obsługiwany kierunek ma kompaktową kartę informującą o gotowości uczenia, aktywnym źródle modelu oraz liczbach próbek pełnych, częściowych i nieprawidłowych.
 
-Karta udostępnia też reset uczenia dla każdego obsługiwanego kierunku. Rozpoczyna on kalibrację ogrzewania lub chłodzenia od zera, niezależnie, zachowując harmonogramy, ustawienia przygotowania i historię drugiego kierunku. Przywrócenie parametrów urządzenia jest osobną operacją: przywraca wyłącznie parametry dostrajania adaptacyjnego przygotowania, zachowuje bieżący stan włączenia, ustawienia czujnika pokojowego i każdą zapisaną próbkę ogrzewania oraz chłodzenia.
+Karta udostępnia też reset uczenia dla każdego obsługiwanego kierunku. Rozpoczyna on kalibrację ogrzewania lub chłodzenia od zera, niezależnie, zachowując harmonogramy, ustawienia przygotowania i historię drugiego kierunku.
 
-Obserwacje częściowe nie stają się fikcyjnymi czasami zakończenia. Stanowią dolne granice: Velair wie, że wymagany czas był dłuższy od wypróbowanego okna przygotowania. Jeśli wystarczająca liczba późniejszych pełnych obserwacji potwierdzi, że mniejsze wyprzedzenie działa, starsze obserwacje częściowe przestają wymuszać zwiększanie prognozy. Uczenie pozostaje ostrożne, ale wysokie wyprzedzenie nie staje się trwałe. Velair zachowuje osobne kompaktowe historie ogrzewania i chłodzenia, aby sezonowe używanie jednego kierunku nie usuwało historii drugiego. Wszystkie ustawienia i obliczenia działają lokalnie w Home Assistant; Velair nie wysyła historii urządzeń ani harmonogramów do usług zewnętrznych. Szczegóły dla programistów dotyczące stanów uczenia, wyników API i zasad prognozowania opisuje [mechanizm adaptacyjnego przygotowania](../developer/adaptive-preconditioning.md).
+**Przywróć ustawienia domyślne** zeruje przesunięcia ogrzewania i chłodzenia oraz przywraca pozostałe domyślne parametry przygotowania urządzenia. Stan włączenia funkcji i ustawienia czujnika pokojowego pozostają bez zmian. Velair usuwa dane uczenia tylko dla trybów, w których zmienia się przesunięcie. Na przykład przy przesunięciu +2 °C dla ogrzewania i 0 °C dla chłodzenia usuwane są tylko próbki dla ogrzewania.
+
+Niepełna próba może przyspieszyć przyszły start. W łagodniejsze dni zapas może się zmniejszyć, a trudniejsze dni nadal są chronione. Velair ocenia komfort o zaplanowanej porze niezależnie od próbki używanej do uczenia. [Przykłady](adaptive-preconditioning.pl.md#partial-and-invalid-observations).
+
+Velair zachowuje osobne kompaktowe historie ogrzewania i chłodzenia, aby sezonowe używanie jednego kierunku nie usuwało historii drugiego. Wszystkie ustawienia i obliczenia działają lokalnie w Home Assistant; Velair nie wysyła historii urządzeń ani harmonogramów do usług zewnętrznych. Szczegóły dla programistów dotyczące stanów uczenia, wyników API i zasad prognozowania opisuje [mechanizm adaptacyjnego przygotowania](../developer/adaptive-preconditioning.md).
 
 <a id="environmental-comfort"></a>
 ## Komfort otoczenia

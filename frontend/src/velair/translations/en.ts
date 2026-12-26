@@ -2045,7 +2045,7 @@ export const en = {
   "resetVelairDescription": "Deletes stored scheduling data, including schedules, templates, zone display settings, active boosts and pauses, external adjustment policies and active Manual adjustments, Comfort and Room Assist settings, Adaptive Preconditioning settings and learning, and startup behavior. It then recreates unit-aware defaults for the currently managed thermostats. Your account keeps its tab preferences.",
   "confirmReset": "Reset all stored Velair data? This cannot be undone unless you exported your data first.",
   "confirmResetPreconditioningLearning": "Reset adaptive preconditioning learning for {direction}? Schedules and settings will be kept.",
-  "confirmResetPreconditioningSettings": "Restore the default preconditioning settings for this thermostat? Learning samples will be kept.",
+  "confirmResetPreconditioningSettings": "Restore the default preconditioning settings for this thermostat? Heating and cooling offsets will return to zero. Velair will clear learning only for modes whose offset changes.",
   "resetDone": "Velair data reset",
   "resetting": "Resetting",
   "minTemperature": "Minimum temperature",

@@ -331,7 +331,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -347,7 +347,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -411,7 +411,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -427,7 +427,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -472,8 +472,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+Here the room reached the threshold eight minutes early. Comfort at 07:00 is still unknown. A later passive check can update the stored observation without emitting this event again.
 
 An invalid observation also includes `invalid_reason`.
 

@@ -921,7 +921,9 @@ next-event display. Repeat applicable scenarios for heating, cooling and native
    prediction of `18:00`. Verify the early start is suppressed, `Off` applies
    at `19:00` and heating at `20:00`. Repeat with a preceding temperature or
    option-only block. Check an `Off` block at `22:00` the previous evening does
-   not prevent a `05:35` early start for `07:00` without an intervening block.
+   not prevent a `05:15` early start for `07:00` without an intervening block.
+   Use the [initial model example](../user/adaptive-preconditioning.md#initial-model-example)
+   with an empty history, a 3 °C gap and 25 minutes per degree.
 3. Enter `until_next_block` Manual adjustment at `18:05` in the preceding
    scenario. Verify its deadline is `19:00`, then `Off` is authoritative.
    Repeat without the intervening `Off`: the deadline is the nominal comfort
@@ -2023,9 +2025,29 @@ Heat-only example:
 9. Confirm cooling is shown as not supported for that heat-only climate.
 10. Disable outdoor context and confirm its sensor selector is disabled and displays the disabled state.
 11. Make the test climate unavailable and confirm the enable switch explains why it is disabled on desktop and mobile widths.
-12. Change several tuning values, restore defaults, and confirm the enabled state and learning sample counts are unchanged.
+12. With both offsets at zero, change other tuning values and restore defaults. Confirm the warning explains when learning is cleared. Check that the enabled state and learning sample counts are unchanged.
+13. On a test thermostat that supports both heating and cooling, set a heating offset of +2 °C and leave the cooling offset at zero. Collect samples in both directions. Cancel the restore and verify nothing changes. Confirm the restore and verify that both offsets are zero, only heating samples are cleared, and Room Assist settings remain unchanged. Repeat with the offsets reversed, then with both offsets nonzero.
 
-If you only need to verify next-event scheduling, Home Assistant Developer Tools > States can temporarily change the displayed `current_temperature` for a climate state. This is useful for checking whether Velair calculates an early start, but it is not a complete learning test because Velair may still call services on the real climate entity when the event is due.
+### Scheduled comfort and learning
+
+Use the simulated climate and the [December example](adaptive-preconditioning.md#a-smaller-gap-after-a-long-attempt).
+Inspect the latest observation in the learning export after each run.
+
+1. Replay 18 December with the room at 17.65 °C. Expect a 05:25 start
+   for 18.5 °C at 06:45. Report 18.4 °C at 06:35 and 17.95 °C at 06:45.
+   Confirm one `complete` observation with `crossing_minutes` of `-10`
+   and `comfort_status` of `shortfall`.
+2. Keep the room below 18.4 °C until 06:52. The partial observation should
+   record a seven-minute delay and remain partial. Repeat with a first
+   crossing at 07:01 and verify that no delay is recorded.
+3. After an early crossing, withhold reports for at least 15 minutes before
+   the scheduled time. Confirm `unknown` comfort. Repeat with a restart
+   between the crossing and the block. The original observation must survive.
+4. Mirror the checks for cooling. Verify the passive check adds no climate
+   commands, temporary offsets or duplicate observation events.
+
+Use a simulated climate throughout. Changing a real climate's displayed
+`current_temperature` in Developer Tools still allows service calls to the device.
 
 ## Planned Return Arrival Recovery
 

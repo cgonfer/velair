@@ -55,6 +55,7 @@ from .config_helpers import (
     should_apply_active_schedule_on_startup,
 )
 from .external_execution.models import ExternalScheduleRequiredError
+from .preconditioning_evaluation import last_evaluation
 from .models import (
     DEFAULT_COMFORT_TEMPERATURE_MAX,
     DEFAULT_COMFORT_TEMPERATURE_MIN,
@@ -3661,6 +3662,7 @@ def _build_preconditioning_direction_summary(
         "model_source": model_source,
         "comfort_percentile": active_comfort_percentile,
         "similar_sample_count": preconditioning["similar_sample_count"],
+        **last_evaluation(directional),
     }
 
 

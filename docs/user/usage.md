@@ -1791,7 +1791,7 @@ The Preconditioning tab lists managed climates in the order configured in Settin
 - set a maximum lead time, up to 1440 minutes;
 - set the adaptive model parameters and minimum temperature difference;
 - inspect heat and cool learning independently;
-- restore tuning parameters to their defaults without deleting learning samples;
+- restore tuning parameters to their defaults;
 - reset one learning direction without affecting the other.
 
 Configuration is grouped into timing and limits, learning model, history, and optional outdoor context. When outdoor context is disabled, its sensor selector is disabled as well. Unavailable climates cannot enable preconditioning and the tab explains why.
@@ -1925,9 +1925,9 @@ Each supported direction has a compact status card showing whether learning is r
 
 The tab also provides a reset learning action for each supported direction. This recalibrates heat or cool from zero independently while keeping schedules, preconditioning settings, and the other direction's learning history.
 
-The per-climate restore action is separate from learning reset. It restores only Adaptive Preconditioning tuning parameters, keeps the current enabled state, preserves room sensor settings, and preserves every stored heat and cool sample.
+**Restore default settings** resets both heating and cooling offsets to zero and restores the thermostat’s other preconditioning defaults. It keeps the enabled state and room sensor settings. Velair clears learning only for modes whose offset changes. For example, with a heating offset of +2 °C and a cooling offset of 0 °C, Velair clears heating samples and keeps cooling samples.
 
-Partial observations do not become fake completion times. They act as lower bounds, meaning Velair knows the required time was longer than the attempted start window. If enough later complete observations prove that less lead time is working, older partial observations stop forcing the prediction upward. This keeps learning conservative without making high leads permanent.
+An incomplete attempt can add time to a future start. Easier days can need less margin while harder days remain protected. Velair evaluates comfort at the scheduled time separately from the sample used for learning. [Examples](adaptive-preconditioning.md#partial-and-invalid-observations).
 
 Velair keeps separate compact histories for heat and cool so seasonal use in one direction cannot evict learning from the other.
 

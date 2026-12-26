@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](automation-events.md) · [Español](automatio
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.2 |
-| Ultima sincronizzazione | 2026-11-15 |
+| Versione di riferimento | 1.9.3-dev.20261226212756 |
+| Ultima sincronizzazione | 2026-12-26 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -282,7 +282,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -298,7 +298,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -355,7 +355,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -371,7 +371,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -414,8 +414,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+In questo caso la stanza ha raggiunto la soglia otto minuti prima. Il comfort alle 07:00 è ancora sconosciuto. Una verifica passiva successiva può aggiornare l’osservazione salvata senza emettere di nuovo questo evento.
 
 Un’osservazione non valida include anche `invalid_reason`.
 

@@ -8,8 +8,8 @@ Traduções: [Original em inglês](adaptive-preconditioning.md) · [Español](ad
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-dev.20261120233407 |
-| Última sincronização | 2026-11-21 |
+| Versão de referência | 1.9.3-dev.20261226214135 |
+| Última sincronização | 2026-12-26 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -145,7 +145,7 @@ Para arrefecimento:
 delta = current temperature - target temperature
 ```
 
-Se a diferença for menor que o delta mínimo de temperatura, o Velair mantém o horário normal do bloco e não antecipa o início.
+Se a diferença for menor ou igual ao delta mínimo de temperatura, o Velair mantém o horário normal do bloco e não antecipa o início.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 
@@ -158,10 +158,10 @@ Um equipamento já em pré-condicionamento não atrasa blocos nem inícios antec
 <a id="initial-model-example"></a>
 ## Exemplo com o modelo inicial
 
-Quando não há histórico local suficiente, o Velair usa o modelo inicial:
+O modelo inicial inclui 30 minutos fixos. O início mínimo exclui antecipações demasiado curtas.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Cenário:
@@ -176,11 +176,11 @@ Cálculo:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-O Velair aplica a temperatura-alvo programada às `05:35` e mantém `07:00` como o horário visível desejado para o conforto.
+O Velair aplica a temperatura-alvo programada às `05:15` e mantém `07:00` como o horário visível desejado para o conforto.
 
 <a id="heating-with-learned-history"></a>
 ## Aquecimento com histórico de aprendizagem
@@ -202,13 +202,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Com o percentil de conforto definido em `80`, o Velair escolhe um valor conservador entre as amostras completas semelhantes. Neste exemplo, é `35.0 min/°C`.
+Suponha que as cinco amostras têm a mesma idade e que não há leituras exteriores. Com o percentil de conforto definido em `80`, o Velair escolhe um valor conservador entre as amostras completas semelhantes. Neste exemplo, é `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-O Velair arredonda a antecedência final para cima, até ao próximo minuto compatível com o agendador, em vez de arredondar abaixo do valor calculado.
+O Velair arredonda por excesso em intervalos de cinco minutos. Os múltiplos exatos mantêm-se.
 
 ```text
 87.5 min -> 90 min
@@ -230,8 +230,8 @@ Cálculo:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Se o dispositivo acumular observações suficientes de arrefecimento, o Velair utilizará apenas esse histórico. O histórico de aquecimento não é misturado com o de arrefecimento, pois a mesma divisão e o mesmo dispositivo podem aquecer e arrefecer a ritmos diferentes.
@@ -245,9 +245,17 @@ Observações completas são exemplos úteis em que a divisão atingiu o limite 
 
 Observações parciais indicam que o Velair começou antecipadamente, mas a divisão não atingiu o limite da temperatura-alvo até o horário de conforto programado. Elas funcionam como limites inferiores: o Velair sabe que era necessário mais tempo, mas não inventa um horário de conclusão.
 
-Observações inválidas são mantidas apenas para diagnóstico e não orientam o modelo. Exemplos incluem diferenças mínimas, durações impossíveis, sessões interrompidas, temperaturas ausentes, reforços, pausas ou mudanças de estado do agendador.
+Observações inválidas são mantidas apenas para diagnóstico e não orientam o modelo. Uma diferença demasiado pequena ou um tempo para atingir o objetivo fora dos limites permitidos podem invalidar a observação. Se a sessão for interrompida ou faltar uma temperatura necessária, o Velair normalmente ignora ou descarta a tentativa sem guardar uma amostra.
 
-Se observações parciais antigas forem seguidas por observações completas suficientes que comprovem que a divisão agora atinge a temperatura-alvo de forma fiável, as parciais antigas deixam de aumentar a previsão.
+Quando condições idênticas ocupam toda a seleção, cinco alterações no mesmo sentido nas últimas sete tentativas podem incluir amostras mais recentes no cálculo. Um único dia atípico não desfaz o empate.
+
+Com pelo menos cinco observações completas semelhantes, o Velair pode reduzir a margem de uma tentativa parcial se a diferença de hoje for menor. Três sucessos semelhantes posteriores eliminam essa margem para as diferenças que abrangem. Uma tentativa longa pode continuar a proteger os dias mais exigentes até expirar.
+
+Com o **Percentil de conforto dinâmico** ativado e dez tentativas válidas, uma tentativa recente sem sucesso com duração próxima da estimativa e uma conclusão mais lenta ainda podem acrescentar até cinco minutos à antecedência já prevista.
+
+Por exemplo, 150 minutos não chegaram para aquecer de 16 para 18,5 °C. Com um objetivo de 18,5 °C às 06:45 e a divisão já a 17,65 °C, o mesmo histórico pode dar uma antecedência de 80 minutos (05:25) em vez de 180 (03:45). O resultado depende do histórico da divisão. Se a divisão arrefecer mais durante a espera, o Velair pode recalcular o arranque.
+
+O Velair verifica o conforto em separado à hora programada. A divisão pode atingir o objetivo antes da hora e voltar a arrefecer até às 06:45. Uma observação parcial continua parcial se o limiar for atingido com até 15 minutos de atraso. Se as leituras faltarem ou estiverem desatualizadas, o conforto fica por determinar. Esta verificação não envia comandos nem altera a aprendizagem.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Sensor de temperatura exterior
@@ -301,7 +309,7 @@ O pré-condicionamento adaptativo não antecipa o início quando:
 - a zona está pausada ou com reforço;
 - o próximo bloco é `Off`;
 - o dispositivo não aceita a direção necessária de aquecimento ou arrefecimento;
-- a diferença de temperatura é menor que o delta mínimo de temperatura;
+- a diferença de temperatura é menor ou igual ao delta mínimo de temperatura;
 - a temperatura necessária está indisponível ou não é numérica.
 
 <a id="lovelace"></a>

@@ -50,6 +50,7 @@ from .delivery_guard import (
 )
 from .preconditioning_dependencies import resolve_dependencies, occurrence_id
 from .preconditioning_offset import displace_target
+from .preconditioning_evaluation import LATE_WINDOW, comfort_reading
 from .climate_manager import ClimateManager
 from .group_climate_manager import GroupClimateManager
 from .target_format_policy import selected_range_boundary
@@ -165,6 +166,7 @@ from .models import (
     normalize_external_change_policy,
     temperature_target_from_mapping,
     preconditioning_observations_for_direction,
+    preconditioning_delta_for_mode,
     predict_preconditioning_lead,
     trim_preconditioning_observations,
     validate_pause_id,
@@ -329,6 +331,20 @@ class _PreconditioningSession:
 
 
 @dataclass(frozen=True, slots=True)
+class _ComfortWatch:
+    """Track one saved sample without retaining any authority over the device."""
+
+    session: _PreconditioningSession
+    observation: PreconditioningObservation
+    late: bool
+
+    @property
+    def deadline(self) -> datetime:
+        target = dt_util.as_utc(self.session.target_when)
+        return target + LATE_WINDOW if self.late else target
+
+
+@dataclass(frozen=True, slots=True)
 class _ResolvedPreconditioningTarget:
     """One scalar prediction boundary resolved from a scalar or range target."""
 
@@ -461,6 +477,7 @@ class VelairScheduler:
             _AppliedPreconditioningTarget,
         ] = {}
         self._preconditioning_sessions: dict[str, _PreconditioningSession] = {}
+        self._comfort_watches: dict[str, _ComfortWatch] = {}
         self._preconditioning_offset_calculations: dict[str, ClimateEvent] = {}
         self._preconditioning_offset_delivery_receipts: dict[str, tuple[ClimateEvent, dict | None]] = {}
         self._learning_transition_keys: dict[tuple[str, str], tuple] = {}
@@ -634,6 +651,11 @@ class VelairScheduler:
                 if current is replacement:
                     current.update(fields)
             raise
+        else:
+            # A committed change of schedule, source or manual authority breaks
+            # comparability even if the previous settings are restored later.
+            for entity in entities & self._comfort_watches.keys():
+                self._cancel_comfort_watch(entity)
         finally:
             for entity in affected:
                 count = self._projection_pending_entities[entity] - 1
@@ -2846,7 +2868,7 @@ class VelairScheduler:
         thresholds = deepcopy(intent.get("thresholds", {}))
         thresholds[direction] = {"target": comfort, "start_temperature": stop, "stop_temperature": stop}
         return {"source": "preconditioning", "valid": True, "direction": direction,
-                "demand": room_temperature < stop if direction == "heat" else room_temperature > stop,
+                "demand": preconditioning_delta_for_mode(direction, comfort, room_temperature) > delta,
                 "thresholds": thresholds,
                 "preparation_key": self._preconditioning_event_key(state.entity_id, event.weekday, event.start, event.target_when)}
 
@@ -6722,6 +6744,9 @@ class VelairScheduler:
             raise
         if previous_session is not None and previous_session.direction == direction:
             self._report_learning_interruption(previous_session)
+        watch = self._comfort_watches.get(entity_id)
+        if watch and watch.session.direction == direction:
+            self._cancel_comfort_watch(entity_id)
         await self._async_restore_delivery_after_failed_mutation(entity_id)
         self.async_schedule_next_event()
 
@@ -8908,6 +8933,7 @@ class VelairScheduler:
             return True
         expirations = [self._get_global_mode_expiration(), self._get_next_zone_override_expiration()]
         expirations.extend(session.target_when for session in self._preconditioning_sessions.values())
+        expirations.extend(watch.deadline for watch in self._comfort_watches.values())
         expirations.extend(marker.target_when for marker in self._applied_preconditioning_targets.values()
                            if not marker.retired and marker.offset is not None)
         return any(instant is not None and dt_util.as_utc(instant) <= cutoff for instant in expirations)
@@ -9725,8 +9751,8 @@ class VelairScheduler:
             boundary = event.temperature if event.temperature is not None else (
                 event.target_temp_low if boundary_name == "low" else event.target_temp_high)
             delta = self._preconditioning_minimum_delta(event.entity_id)
-            if current is not None and boundary is not None and (
-                    current >= boundary - delta if marker.direction == "heat" else current <= boundary + delta):
+            if (current is not None and boundary is not None
+                    and preconditioning_delta_for_mode(marker.direction, boundary, current) <= delta):
                 self._hass.async_create_task(self._async_observe_preconditioning_temperature(
                     event.entity_id, dt_util.now(), current))
 
@@ -9781,8 +9807,9 @@ class VelairScheduler:
             return None
         temperature = self._current_temperature(entity_id)
         delta = config["minimum_delta_temperature"]
-        if temperature is None or (temperature >= resolved.boundary_temperature - delta
-                                   if resolved.direction == "heat" else temperature <= resolved.boundary_temperature + delta):
+        if temperature is None or preconditioning_delta_for_mode(
+            resolved.direction, resolved.boundary_temperature, temperature
+        ) <= delta:
             return None
         return resolved
 
@@ -10009,8 +10036,8 @@ class VelairScheduler:
                     event.target_temp_low if boundary_name == "low" else event.target_temp_high)
                 delta = self._preconditioning_minimum_delta(entity_id)
                 reached = (temperature is not None and math.isfinite(temperature) and boundary is not None
-                           and marker.direction in ("heat", "cool") and (
-                               temperature >= boundary - delta if marker.direction == "heat" else temperature <= boundary + delta))
+                           and marker.direction in ("heat", "cool")
+                           and preconditioning_delta_for_mode(marker.direction, boundary, temperature) <= delta)
                 completed = (not force and reached and dt_util.as_utc(now) < dt_util.as_utc(marker.target_when)
                              and marker.accepted_at is not None and dt_util.as_utc(marker.accepted_at) <= dt_util.as_utc(now)
                              and self._completed_preconditioning_allowed(entity_id, now)
@@ -10125,6 +10152,7 @@ class VelairScheduler:
 
     def _clear_applied_preconditioning_targets_for_entity(self, entity_id: str) -> None:
         """Forget applied early-start markers for one zone after schedule changes."""
+        self._cancel_comfort_watch(entity_id)
         self._invalidate_room_sensor_assist_preparation_intent(entity_id)
         self._preconditioning_offset_delivery_receipts.pop(entity_id, None)
         self._attempted_preconditioning_events = {
@@ -10315,8 +10343,7 @@ class VelairScheduler:
             reference = selected_range_boundary(self._data["zones"].get(entity_id, {}), mode)
             if reference is not None:
                 target = target_range[f"target_temp_{reference}"]
-                needs = (current_temperature < target - minimum_delta if mode == "heat"
-                         else current_temperature > target + minimum_delta)
+                needs = preconditioning_delta_for_mode(mode, target, current_temperature) > minimum_delta
                 return _ResolvedPreconditioningTarget("range", mode, target, reference) if needs else None
             if mode != "heat_cool":
                 return None
@@ -10324,9 +10351,9 @@ class VelairScheduler:
             high = target_range["target_temp_high"]
             if low is None or high is None:
                 return None
-            if current_temperature < low - minimum_delta:
+            if preconditioning_delta_for_mode("heat", low, current_temperature) > minimum_delta:
                 return _ResolvedPreconditioningTarget("range", "heat", low, "low")
-            if current_temperature > high + minimum_delta:
+            if preconditioning_delta_for_mode("cool", high, current_temperature) > minimum_delta:
                 return _ResolvedPreconditioningTarget("range", "cool", high, "high")
             return None
 
@@ -10339,7 +10366,7 @@ class VelairScheduler:
                 _ResolvedPreconditioningTarget(
                     "scalar", "heat", target_temperature, "temperature"
                 )
-                if current_temperature < target_temperature - minimum_delta
+                if preconditioning_delta_for_mode("heat", target_temperature, current_temperature) > minimum_delta
                 else None
             )
 
@@ -10348,18 +10375,18 @@ class VelairScheduler:
                 _ResolvedPreconditioningTarget(
                     "scalar", "cool", target_temperature, "temperature"
                 )
-                if current_temperature > target_temperature + minimum_delta
+                if preconditioning_delta_for_mode("cool", target_temperature, current_temperature) > minimum_delta
                 else None
             )
 
         if mode not in PRECONDITIONING_AUTO_MODES:
             return None
 
-        if current_temperature < target_temperature - minimum_delta:
+        if preconditioning_delta_for_mode("heat", target_temperature, current_temperature) > minimum_delta:
             return _ResolvedPreconditioningTarget(
                 "scalar", "heat", target_temperature, "temperature"
             )
-        if current_temperature > target_temperature + minimum_delta:
+        if preconditioning_delta_for_mode("cool", target_temperature, current_temperature) > minimum_delta:
             return _ResolvedPreconditioningTarget(
                 "scalar", "cool", target_temperature, "temperature"
             )
@@ -11190,7 +11217,7 @@ class VelairScheduler:
         session = self._preconditioning_sessions.get(event.entity_id)
         observing = session is not None and session.target_when == event.target_when
         target = resolved.boundary_temperature if resolved else event.temperature
-        delta = None if initial is None or target is None else ((target - initial) if direction == "heat" else (initial - target))
+        delta = None if initial is None or target is None else preconditioning_delta_for_mode(direction, target, initial)
         reason = None
         if not observing:
             if initial is None:
@@ -11261,11 +11288,12 @@ class VelairScheduler:
             return
         startup_minutes = max(
             0,
-            int(round((event.target_when - started_at).total_seconds() / 60)),
+            int(round((dt_util.as_utc(event.target_when) - dt_util.as_utc(started_at)).total_seconds() / 60)),
         )
         if startup_minutes <= 0:
             return
 
+        self._cancel_comfort_watch(event.entity_id)
         previous_session = self._preconditioning_sessions.get(event.entity_id)
         if previous_session is not None and (
             previous_session.target_when != event.target_when
@@ -11298,15 +11326,21 @@ class VelairScheduler:
         )
         self._refresh_preconditioning_listener()
 
+    def _preconditioning_listener_entities(self) -> set[str]:
+        """Only late crossings need a listener after learning has ended."""
+        active = set(self._preconditioning_sessions) | {
+            key.split("|", 1)[0] for key, marker in self._applied_preconditioning_targets.items()
+            if not marker.retired and marker.accepted_at is not None and marker.direction in ("heat", "cool")}
+        active.update(entity for entity, watch in self._comfort_watches.items() if watch.late)
+        return active
+
     def _refresh_preconditioning_listener(self) -> None:
-        """Subscribe to climate state changes while learning sessions are active."""
+        """Subscribe to temperature changes for active and late observations."""
         if self._unsub_preconditioning_listener is not None:
             self._unsub_preconditioning_listener()
             self._unsub_preconditioning_listener = None
 
-        active_entities = set(self._preconditioning_sessions) | {
-            key.split("|", 1)[0] for key, marker in self._applied_preconditioning_targets.items()
-            if not marker.retired and marker.accepted_at is not None and marker.direction in ("heat", "cool")}
+        active_entities = self._preconditioning_listener_entities()
         if not active_entities:
             return
 
@@ -11330,11 +11364,18 @@ class VelairScheduler:
         if not isinstance(source_entity_id, str):
             return
 
-        active_entities = set(self._preconditioning_sessions) | {
-            key.split("|", 1)[0] for key, marker in self._applied_preconditioning_targets.items()
-            if not marker.retired and marker.accepted_at is not None and marker.direction in ("heat", "cool")}
-        for entity_id in active_entities:
+        for entity_id in self._preconditioning_listener_entities():
             if self._temperature_source_entity_id(entity_id) != source_entity_id:
+                continue
+            watch = self._comfort_watches.get(entity_id)
+            if watch and watch.late and entity_id not in self._preconditioning_sessions:
+                # This path must never re-enter offset retirement or learning.
+                now = dt_util.now()
+                reading = self._scheduled_comfort_reading(watch.session, now, new_state, late=True)
+                if not reading or dt_util.as_utc(now) > watch.deadline:
+                    self._cancel_comfort_watch(entity_id)
+                elif reading["comfort_status"] != "shortfall":
+                    self._hass.async_create_task(self._async_store_comfort_readings([(watch, reading)], now))
                 continue
             temperature = self._temperature_from_source_state(
                 entity_id,
@@ -11521,17 +11562,135 @@ class VelairScheduler:
         finally:
             await self._async_save_completed_preconditioning(entity_id)
 
+    def _cancel_comfort_watch(self, entity_id: str) -> None:
+        watch = self._comfort_watches.pop(entity_id, None)
+        if watch and watch.late:
+            self._refresh_preconditioning_listener()
+
+    def _comparable_comfort_target(self, session: _PreconditioningSession, now: datetime) -> bool:
+        """Reject a new occurrence, changed reference or loss of scheduled control."""
+        entity = session.entity_id
+        if (not self._completed_preconditioning_allowed(entity, now)
+                or self._timer_authority_pending(entity)
+                or session.temperature_source_entity_id != self._temperature_source_entity_id(entity)):
+            return False
+        mode = self._current_hvac_mode(entity)
+        if mode not in (session.direction, "auto", "heat_cool"):
+            return False
+        if session.hvac_mode is not None and mode != session.hvac_mode:
+            return False
+        event = self._current_schedule_event(entity, now)
+        if (event is None or dt_util.as_utc(event.when) != dt_util.as_utc(session.target_when)
+                or (event.weekday, event.start) != (session.weekday, session.start)):
+            return False
+        if session.target_kind == "range":
+            return (self._range_session_supported(session)
+                    and (event.target_temp_low, event.target_temp_high)
+                    == (session.target_temp_low, session.target_temp_high))
+        return event.temperature == session.target_temperature
+
+    def _scheduled_comfort_reading(
+        self, session: _PreconditioningSession, now: datetime, state, *, late: bool = False,
+    ) -> dict:
+        if not _comfort_state_available(state) or not self._comparable_comfort_target(session, now):
+            return {}
+        reported = getattr(state, "last_reported", None)
+        if isinstance(reported, datetime) and reported.tzinfo is not None:
+            # A delayed timer cannot backdate a new report. Likewise a reading
+            # from before the scheduled start cannot establish a late crossing.
+            if (dt_util.as_utc(reported) > dt_util.as_utc(session.target_when)) != late:
+                return {}
+        temperature = self._temperature_from_source_state(
+            session.entity_id, session.temperature_source_entity_id, state)
+        if temperature is None:
+            return {}
+        low = high = session.target_temperature
+        if session.target_kind == "range" and self._current_hvac_mode(session.entity_id) == "heat_cool":
+            low, high = session.target_temp_low, session.target_temp_high
+        return comfort_reading(
+            session.direction, temperature, low, high,
+            self._preconditioning_minimum_delta(session.entity_id),
+            reported, now,
+        )
+
+    def _begin_comfort_assessment(
+        self, session: _PreconditioningSession, sample: PreconditioningObservation, now: datetime,
+        scheduled_reading: dict | None,
+    ) -> None:
+        """Remember the first crossing without extending the learning session."""
+        elapsed = dt_util.as_utc(now) - dt_util.as_utc(session.target_when)
+        sample["comfort_status"] = "unknown"
+        if elapsed < timedelta(0) and sample["reached"]:
+            sample["crossing_minutes"] = min(-1, round(elapsed.total_seconds() / 60))
+            self._comfort_watches[session.entity_id] = _ComfortWatch(session, sample, late=False)
+        elif timedelta(0) <= elapsed < timedelta(minutes=1):
+            if scheduled_reading is None:
+                state = self.climate_state(session.temperature_source_entity_id)
+                scheduled_reading = self._scheduled_comfort_reading(session, now, state)
+            sample.update(scheduled_reading)
+            if sample["reached"] and sample["comfort_status"] in ("comfortable", "overshoot"):
+                sample["crossing_minutes"] = 0
+            if sample["quality"] == "partial" and sample["comfort_status"] == "shortfall":
+                self._comfort_watches[session.entity_id] = _ComfortWatch(session, sample, late=True)
+
+    async def _async_store_comfort_readings(
+        self, readings: list[tuple[_ComfortWatch, dict]], now: datetime,
+    ) -> None:
+        """Batch same-time assessments. Never recreate reset or imported rows."""
+        async with self._preconditioning_learning_mutation_lock:
+            changed = False
+            for watch, reading in readings:
+                session, sample = watch.session, watch.observation
+                entity = session.entity_id
+                if self._comfort_watches.get(entity) is not watch:
+                    continue
+                self._cancel_comfort_watch(entity)
+                learning = self._data.get("preconditioning_learning", {}).get(entity, {})
+                history = preconditioning_observations_for_direction(learning, session.direction)
+                if not reading or not any(row is sample for row in history):
+                    continue
+                elapsed = dt_util.as_utc(now) - dt_util.as_utc(session.target_when)
+                if watch.late and timedelta(0) < elapsed <= LATE_WINDOW:
+                    sample["crossing_minutes"] = max(1, round(elapsed.total_seconds() / 60))
+                elif not watch.late and timedelta(0) <= elapsed < timedelta(minutes=1):
+                    sample.update(reading)
+                else:
+                    continue
+                changed = True
+            if not changed:
+                return
+            try:
+                with self._projection_save_scope(entities=()):
+                    await self._async_save_data()
+            except Exception:
+                _LOGGER.warning("Could not save scheduled comfort assessments", exc_info=True)
+            self._async_write_state()
+
     async def _async_expire_preconditioning_sessions(self, now: datetime) -> None:
         """Close learning sessions whose comfort time has passed."""
-        for entity_id in {key.split("|", 1)[0] for key, marker in self._applied_preconditioning_targets.items()
-                          if not marker.retired and marker.offset is not None and marker.target_when <= now}:
-            await self._async_retire_preconditioning_offset(entity_id, now)
+        readings = []
+        for watch in list(self._comfort_watches.values()):
+            if dt_util.as_utc(now) < watch.deadline:
+                continue
+            if watch.late:
+                self._cancel_comfort_watch(watch.session.entity_id)
+            else:
+                state = self.climate_state(watch.session.temperature_source_entity_id)
+                readings.append((watch, self._scheduled_comfort_reading(watch.session, now, state)))
+        # Capture the nominal readings together. A device acknowledgement
+        # during offset withdrawal can otherwise overwrite its last report.
         expired_sessions = [
-            session
+            (session, self._scheduled_comfort_reading(
+                session, now, self.climate_state(session.temperature_source_entity_id)))
             for session in self._preconditioning_sessions.values()
-            if session.target_when <= now
+            if dt_util.as_utc(session.target_when) <= dt_util.as_utc(now)
         ]
-        for session in expired_sessions:
+        for entity_id in {key.split("|", 1)[0] for key, marker in self._applied_preconditioning_targets.items()
+                          if not marker.retired and marker.offset is not None and dt_util.as_utc(marker.target_when) <= dt_util.as_utc(now)}:
+            await self._async_retire_preconditioning_offset(entity_id, now)
+        for session, reading in expired_sessions:
+            if self._preconditioning_sessions.get(session.entity_id) is not session:
+                continue
             if session.target_kind == "range" and not self._range_session_supported(session):
                 self._discard_preconditioning_session(session.entity_id, report=False)
                 continue
@@ -11548,11 +11707,13 @@ class VelairScheduler:
                 else "partial"
             )
             await self._async_finish_preconditioning_session(
-                session, now, current_temperature, quality=quality)
+                session, now, current_temperature, quality=quality, scheduled_reading=reading)
+        if readings:
+            await self._async_store_comfort_readings(readings, now)
 
     async def _async_finish_preconditioning_session(
         self, session: _PreconditioningSession, completed_at: datetime,
-        observed_temperature: float, *, quality: str,
+        observed_temperature: float, *, quality: str, scheduled_reading: dict | None = None,
     ) -> None:
         try:
             await self._async_retire_preconditioning_offset(
@@ -11560,7 +11721,8 @@ class VelairScheduler:
             async with self._preconditioning_learning_mutation_lock:
                 if self._preconditioning_sessions.get(session.entity_id) is not session:
                     return
-                await self._async_finish_preconditioning_session_locked(session, completed_at, observed_temperature, quality=quality)
+                await self._async_finish_preconditioning_session_locked(
+                    session, completed_at, observed_temperature, quality=quality, scheduled_reading=scheduled_reading)
         finally:
             await self._async_save_completed_preconditioning(session.entity_id)
 
@@ -11571,6 +11733,7 @@ class VelairScheduler:
         observed_temperature: float,
         *,
         quality: str,
+        scheduled_reading: dict | None = None,
     ) -> None:
         """Persist one useful local learning observation and close the session."""
         if (session.entity_id in self._room_sensor_schedules.entries
@@ -11591,7 +11754,7 @@ class VelairScheduler:
             return
         minutes_observed = max(
             0,
-            int(round((completed_at - session.started_at).total_seconds() / 60)),
+            int(round((dt_util.as_utc(completed_at) - dt_util.as_utc(session.started_at)).total_seconds() / 60)),
         )
         reached = quality == "complete"
         observation: PreconditioningObservation = {
@@ -11657,6 +11820,7 @@ class VelairScheduler:
             self._preconditioning_history_size(session.entity_id),
         )
         stored_sample_count = len(direction_learning["observations"])
+        self._begin_comfort_assessment(session, observation, completed_at, scheduled_reading)
         self._discard_preconditioning_session(session.entity_id, report=False)
         completion_staged = self._stage_completed_preconditioning_save(session.entity_id)
         try:
@@ -11847,15 +12011,15 @@ class VelairScheduler:
     ) -> bool:
         """Return whether a learning session reached its comfort threshold."""
         minimum_delta = self._preconditioning_minimum_delta(session.entity_id)
-        if session.direction == "heat":
-            return temperature >= session.target_temperature - minimum_delta
-        return temperature <= session.target_temperature + minimum_delta
+        return preconditioning_delta_for_mode(
+            session.direction, session.target_temperature, temperature
+        ) <= minimum_delta
 
     def _preconditioning_session_delta(self, session: _PreconditioningSession) -> float:
         """Return initial required temperature movement for one session."""
-        if session.direction == "heat":
-            return session.target_temperature - session.start_temperature
-        return session.start_temperature - session.target_temperature
+        return preconditioning_delta_for_mode(
+            session.direction, session.target_temperature, session.start_temperature
+        )
 
     def _preconditioning_minimum_delta(self, entity_id: str) -> float:
         """Return the configured target threshold for one zone."""
@@ -11911,6 +12075,7 @@ class VelairScheduler:
         """Forget all runtime learning sessions."""
         sessions = list(self._preconditioning_sessions.values())
         self._preconditioning_sessions.clear()
+        self._comfort_watches.clear()
         if report:
             for session in sessions:
                 self._report_learning_interruption(session)
@@ -17035,6 +17200,7 @@ class VelairScheduler:
                 )
             )
 
+        candidates.extend(watch.deadline for watch in self._comfort_watches.values())
         candidates.extend(marker.target_when for marker in self._applied_preconditioning_targets.values()
                           if not marker.retired and marker.offset is not None)
 
