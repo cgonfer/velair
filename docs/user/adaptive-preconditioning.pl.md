@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](adaptive-preconditioning.md) · [
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-dev.20261226214135 |
-| Ostatnia synchronizacja | 2026-12-26 |
+| Wersja odniesienia | 1.9.3-beta.22 |
+| Ostatnia synchronizacja | 2026-12-27 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -259,6 +259,8 @@ Velair osobno sprawdza komfort o zaplanowanej porze. Pokój może osiągnąć ce
 ## Czujnik temperatury zewnętrznej
 
 Czujnik temperatury zewnętrznej jest opcjonalny.
+
+Wybierz **Użyj czujnika globalnego**, aby pobierać temperaturę ze źródła wskazanego w sekcji [Ustawienia → Czujniki zewnętrzne](usage.pl.md#outdoor-sensors). Możesz zachować osobny czujnik dla tej strefy lub wyłączyć uwzględnianie warunków zewnętrznych. Zmiana wspólnego źródła może wpłynąć na najbliższe godziny rozpoczęcia przygotowania, również w ramach funkcji **Planowany powrót**. Wcześniejsze obserwacje zachowują odczyty z chwili zapisu.
 
 Jeśli go skonfigurujesz, Velair zapisuje jego wartość jako lokalny kontekst obserwacji, a następnie porównuje bieżące warunki z podobnymi wcześniejszymi obserwacjami. Nie wywołuje usług pogodowych, nie wymaga internetu i nie dodaje stałej poprawki do modelu początkowego.
 

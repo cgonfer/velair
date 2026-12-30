@@ -8,8 +8,8 @@ Traduções: [Original em inglês](comfort.md) · [Español](comfort.es.md) · [
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.11 |
-| Última sincronização | 2026-11-07 |
+| Versão de referência | 1.9.3-beta.22 |
+| Última sincronização | 2026-12-27 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -163,7 +163,9 @@ O valor compatível de Condição ambiental descrito abaixo não muda. Automaç�
 <a id="indoor-vs-outdoor"></a>
 ## Ambiente interno e externo
 
-A comparação externa opcional acrescenta contexto sem alterar a condição interna de Conforto. Ative **Indoor vs outdoor** no painel recolhido **Configuração de conforto**, selecione explicitamente um sensor de temperatura exterior e, se quiser, um sensor exterior de humidade. Desativar preserva as escolhas para ativar novamente sem reconfigurar.
+A comparação externa opcional acrescenta contexto sem alterar a condição interna de Conforto. Ative **Interior e exterior** no painel recolhido **Configuração de conforto**, selecione um sensor de temperatura exterior e, se quiser, um sensor exterior de humidade. Desativar preserva as escolhas para ativar novamente sem reconfigurar.
+
+Para qualquer uma das leituras, escolha **Utilizar sensor global** para seguir a fonte em [Definições → Sensores exteriores](usage.pt-pt.md#outdoor-sensors). Pode combinar um sensor local de temperatura com a humidade partilhada ou vice-versa. Se a fonte global de humidade selecionada for removida, o Velair indicará que falta a leitura. Para utilizar apenas a temperatura, escolha a opção sem humidade exterior em Conforto.
 
 O painel em tempo real fica separado do gráfico. Mostra temperaturas interna e externa e a sua diferença, humidades absolutas interna e externa e a humidade relativa que o ar externo teria após atingir a temperatura interna atual, ao aquecer ou arrefecer conforme necessário. As duas áreas são simétricas em ecrãs largos e empilhadas no telemóvel.
 

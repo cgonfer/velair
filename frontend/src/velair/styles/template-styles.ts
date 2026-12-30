@@ -211,8 +211,20 @@ export const templateStyles = css`
   transform: translateY(-50%);
 }
 
+.disabled-add-help { display: inline-flex; position: relative; }
+.disabled-add-help .inline-help-overlay { cursor: not-allowed; }
+.template-placeholder.compact > .disabled-add-help {
+  position: absolute;
+  right: 12px;
+  inset-block: 0;
+  height: fit-content;
+  margin-block: auto;
+}
+
 @media (any-pointer: coarse) {
-  .template-placeholder.compact > .icon-button { height: 44px; width: 44px; }
+  .draft-add-row .disabled-add-help { padding: 5px; }
+  .template-placeholder.compact > .icon-button,
+  .template-placeholder.compact > .disabled-add-help > .icon-button { height: 44px; width: 44px; }
 }
 
 .template-editor {

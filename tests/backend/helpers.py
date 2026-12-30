@@ -25,6 +25,18 @@ def _install_homeassistant_stubs() -> None:
     components.__path__ = []
     sys.modules["homeassistant.components"] = components
 
+    notifications = ModuleType("homeassistant.components.persistent_notification")
+
+    def async_create(hass, message, title=None, notification_id=None):
+        hass.notifications.append({
+            "message": message, "title": title,
+            "notification_id": notification_id or str(len(hass.notifications)),
+        })
+
+    notifications.async_create = async_create
+    components.persistent_notification = notifications
+    sys.modules[notifications.__name__] = notifications
+
     websocket_api = ModuleType("homeassistant.components.websocket_api")
     websocket_api.ActiveConnection = object
     websocket_api.async_register_command = lambda *args, **kwargs: None
@@ -43,6 +55,7 @@ def _install_homeassistant_stubs() -> None:
         SENSOR="sensor",
         SELECT="select",
         SWITCH="switch",
+        BINARY_SENSOR="binary_sensor",
     )
     sys.modules["homeassistant.const"] = const
 
@@ -315,6 +328,7 @@ class FakeHass:
     def __init__(self, *, language: str = "en", logbook_enabled: bool = False) -> None:
         self.config = SimpleNamespace(language=language)
         self.bus = FakeBus()
+        self.notifications: list[dict] = []
         self.services = FakeServices(logbook_enabled=logbook_enabled)
         self.states = FakeStates()
 

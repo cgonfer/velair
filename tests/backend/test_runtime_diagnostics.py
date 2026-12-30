@@ -427,6 +427,32 @@ class RuntimeDiagnosticsTest(unittest.TestCase):
             comfort["absolute_humidity"],
         )
 
+    def test_outdoor_references_report_and_watch_only_effective_sensors(self) -> None:
+        data = self.runtime["storage"].data
+        data["settings"] = {"outdoor_sensors": {
+            "temperature_entity_id": "sensor.roof", "humidity_entity_id": "sensor.roof_rh",
+        }}
+        zone = data["zones"]["climate.living_room"]
+        zone["comfort"].update(
+            enabled=True, outdoor_comparison_enabled=True,
+            outdoor_temperature_entity_id="sensor.local", use_global_outdoor_humidity=True,
+            outdoor_humidity_entity_id="sensor.dormant_rh",
+        )
+        zone["preconditioning"].update(
+            enabled=True, use_outdoor_temperature=True, use_global_outdoor_temperature=True,
+            outdoor_temperature_entity_id="sensor.dormant",
+        )
+        self.manager._runtime = self.runtime
+        self.assertEqual(set(self.manager._active_associated_sensor_ids()), {
+            "sensor.private_room", "sensor.local", "sensor.roof", "sensor.roof_rh",
+        })
+        data["settings"]["outdoor_sensors"]["temperature_entity_id"] = "sensor.new"
+        unit = self.manager.snapshot(self.runtime)["units"]["climate.living_room"]
+        self.assertEqual({row["purpose"]: row["entity_id"] for row in unit["sensors"]}, {
+            "room_temperature": "sensor.private_room", "outdoor_temperature": "sensor.new",
+            "comfort_outdoor_temperature": "sensor.local", "comfort_outdoor_humidity": "sensor.roof_rh",
+        })
+
     def test_snapshot_preserves_outdoor_comparison_contract(self) -> None:
         outdoor = self.manager.snapshot(self.runtime)["units"][
             "climate.living_room"

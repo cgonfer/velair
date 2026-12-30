@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](adaptive-preconditioning.md) · [Español](adapt
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-dev.20261226214135 |
-| Laatst gesynchroniseerd | 2026-12-26 |
+| Referentieversie | 1.9.3-beta.22 |
+| Laatst gesynchroniseerd | 2026-12-27 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -259,6 +259,8 @@ Velair controleert het comfort op het geplande tijdstip afzonderlijk. Een kamer 
 ## Buitentemperatuursensor
 
 De buitentemperatuursensor is optioneel.
+
+Kies **Globale sensor gebruiken** om de temperatuurbron onder [Instellingen → Buitensensoren](usage.nl.md#outdoor-sensors) te volgen. Je kunt voor deze zone ook een eigen sensor behouden of de buitencontext uitschakelen. Een wijziging van de gedeelde bron kan komende starttijden beïnvloeden, ook bij de voorbereiding voor Geplande terugkeer. Eerdere waarnemingen behouden de meetwaarden die destijds zijn vastgelegd.
 
 Als deze is ingesteld, bewaart Velair de waarde als lokale context bij waarnemingen en vergelijkt het later de huidige omstandigheden met vergelijkbare eerdere waarnemingen. Velair raadpleegt geen weerservices, heeft geen internetverbinding nodig en voegt geen vaste correctie aan het beginmodel toe.
 

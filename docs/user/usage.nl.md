@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.21 |
-| Laatst gesynchroniseerd | 2026-12-26 |
+| Referentieversie | 1.9.3-beta.22 |
+| Laatst gesynchroniseerd | 2026-12-27 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -21,6 +21,25 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 Deze handleiding legt Velair uit vanuit het perspectief van een Home Assistant-gebruiker.
 
 Gebruik [Kamergroepen](room-groups.nl.md) als meerdere apparaten dezelfde kamer regelen. De groep bezit één schema, profieltoewijzing en leermodel; Overzicht blijft individuele apparaten tonen. Stel leden in bij Kamergroepen en weergavevolgorde bij Instellingen.
+
+Als meerdere binnenunits een buitenunit delen die niet tegelijk kan verwarmen en koelen, open je **Instellingen → HVAC-compatibiliteit**. Kies **Compatibiliteitsgroep toevoegen**, geef de groep een unieke naam en selecteer minstens twee beheerde klimaatapparaten. Elk apparaat kan bij één compatibiliteitsgroep horen, ook als de bewaking uitstaat. Leden van dezelfde kamergroep kunnen verschillende buitenunits gebruiken. De bewaking laat schema’s, handmatige aanpassingen en apparaatopdrachten ongemoeid.
+
+Bij elke nieuwe groep staan **Bewaking inschakelen** en **Blijvende meldingen** aan. Schakel meldingen uit als je zelf automatiseringen wilt maken met de [binaire sensor voor HVAC-modusconflicten](sensors.nl.md#hvac-mode-conflict). Velair kan de modi melden die Home Assistant ziet, maar kan niet voorkomen dat de installatie blokkeert.
+
+De kop **HVAC-compatibiliteit** toont **Conflict** zodra een bewaakte groep tegengestelde modi heeft. Anders zie je **Niet beschikbaar** als een sensor ontbreekt of niet beschikbaar is, **Onbekend** bij onvolledige metingen of **OK** als alle bewaakte groepen vrij van conflicten zijn. Uitgeschakelde groepen tellen niet mee. Zonder actieve groepen toont de kop geen status.
+
+Klap de sectie uit om de status per groep te zien. Selecteer een rij om de groep te bewerken of gebruik het prullenbakpictogram om de groep en de sensor na bevestiging te verwijderen. Eerdere meldingen blijven in Home Assistant staan.
+
+<a id="outdoor-sensors"></a>
+## Buitensensoren
+
+Gebruiken meerdere kamers hetzelfde weerstation? Kies dan onder **Instellingen → Buitensensoren** de temperatuursensor, de luchtvochtigheidssensor of beide. Bij het opslaan blijven bestaande sensorkeuzes intact, ook als ze naar dezelfde entiteit verwijzen.
+
+Kies **Globale sensor gebruiken** voor elke buitenmeting afzonderlijk in [Comfort](comfort.nl.md#indoor-vs-outdoor) of voor de buitentemperatuur in [Voorconditionering](adaptive-preconditioning.nl.md#outdoor-temperature-sensor). Een wijziging van de globale sensor geldt alleen voor deze koppelingen. Als je de sensor wist, blijft de meting onbeschikbaar totdat je een nieuwe bron kiest. Kies voor een uitzondering een specifieke sensor in de betreffende functie. De buitenweergave van de thermostaatkaart behoudt haar eigen sensorkeuze.
+
+Kies **Toepassen op zones** om meerdere kamers tegelijk in te stellen. Wissel tussen **Comfort** en **Voorconditionering** om per kamer de metingen te kiezen. **Alles selecteren** omvat alle beschikbare metingen in de huidige lijst, ook die met een andere lokale sensor. Vink metingen uit die je lokaal wilt houden. Metingen die al een globale sensor gebruiken, blijven gekoppeld en tellen niet als wijzigingen. Controleer het totaal en het aantal vervangingen en kies **Toepassen** om beide lijsten samen op te slaan.
+
+In een kamergroep geldt Comfort voor elk lid. Als slechts enkele leden afwijkende lokale sensoren hebben, verschijnt bij het selecteren van een meting een aparte optie om deze te **vervangen**. **Alles selecteren** vinkt ook die optie aan. Vink deze uit om de lokale sensoren van die leden te behouden. Voorconditionering geldt voor de groep en slaat extern bestuurde zones over. Alle aan-uitschakelaars behouden hun huidige stand.
 
 <a id="library-order"></a>
 ## Bibliotheekvolgorde
@@ -934,7 +953,11 @@ Instellingen kan een JSON-bestand met versie exporteren en importeren. Het kan t
 
 Exports behouden beide sjabloonkoppelingen, presetverwijzingen, voorconditioneringsmasterrelaties, doel- en referentiebeleid, kamergroepeigenaarschap en gedeelde configuratie. Zone-instellingen behouden ook optionele Room Assist-sensorschema’s en het gekozen afremniveau, het aantal afremstappen voor Hoog per zone en afzonderlijke minimale aanvraag-/terugnamemarges en de optionele schemadoelbegrenzing, onafhankelijk van temperatuurschema’s en profielen. Geaccepteerde masteruitvoeringsankers blijven lokaal. Schema- en profielexports nemen benodigde sjablonen en presets automatisch op als extra geselecteerde onderdelen. Bij groepsgegevens worden vereiste kamergroepen, schema's en profielen ook opgenomen, zelfs vanuit een leerexport. Imports valideren de gecombineerde configuratie inclusief bestaande gebruikers van vervangen gedeelde bronnen. Presets worden op stabiele sleutel samengevoegd: overeenkomsten vervangen, ontbrekende lokale behouden. Zone-instellingen bewaren ook Apparaat uitschakelen en de minimale aan-/uitduur, onafhankelijk van temperatuurschema’s en profielen.
 
-Exports met een zone waarvoor **Automatisch opnieuw verzenden** uitstaat, gebruiken model 37. Bij oudere back-ups van zones staat deze optie standaard aan.
+Selecteer **Instellingen** en **Thermostaatschema's** om zowel de ID’s van de globale buitensensoren als de koppelingen naar die sensoren over te zetten. Als je alleen de zones overzet, verwijzen de koppelingen naar de globale sensoren van het doelsysteem. Exports met globale buitensensoren of verwijzingen ernaar vereisen model 39.
+
+Exporteer **Instellingen** om HVAC-compatibiliteitsgroepen en hun meldingsvoorkeuren mee te nemen. Bestanden met deze groepen vereisen minstens model 38. Het doelsysteem moet alle geselecteerde klimaatapparaten beheren. Back-ups bevatten geen details over conflicten.
+
+In andere gevallen gebruiken exports met een zone waarvoor **Automatisch opnieuw verzenden** uitstaat model 37. Bij oudere back-ups van zones staat deze optie standaard aan.
 
 In andere gevallen gebruiken exports met **Vorige configuratie herstellen** voor Geplande terugkeer model 36 en vereisen een importfunctie die deze bestemming ondersteunt. Andere exports met een zone met **Nul** als beginpunt van de temperatuurstappen gebruiken model 35. De importfunctie moet dit beginpunt ondersteunen. Oudere back-ups van zones gebruiken **Apparaatminimum**. Anders gebruiken exports model 34 als ze een ingestelde vraagbron voor een gedeelde toevoer of thermostaat bevatten. Voor die bestanden is Velair 1.9.3-beta.11 of een compatibele latere versie nodig. Exports zonder een van deze instellingen gebruiken model 33, dat Velair 1.9.3-beta.9 en compatibele latere versies kunnen importeren. Oudere ondersteunde imports gebruiken hysterese als geen vraagbron is ingesteld. Als de instellingen voor Apparaat uitschakelen ontbreken, blijft die functie uit en staan beide minimumtijden op nul. Bewaar bij een mogelijke downgrade een export van je vorige versie. Zie [het back-upvoorbeeld](linked-schedule-examples.nl.md#back-up-the-whole-setup).
 

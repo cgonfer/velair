@@ -1,6 +1,7 @@
 import { DOMAIN } from "../constants";
 import type { PanelNavigationPreferences, PanelNavigationUpdate } from "../domain/panel-navigation";
 import type {
+  ApplyOutdoorSensorsRequest,
   HomeAssistant,
   PlannedReturnConfig, PlannedReturnStatus,
   ComfortSettings,
@@ -323,11 +324,16 @@ export class VelairApiClient {
     return this.hass.callService(DOMAIN, "resume");
   }
 
-  public updateSettings(settings: Partial<PanelSettings>): Promise<ScheduleResponse> {
+  public updateSettings(settings: Partial<PanelSettings>, expectedRevision?: number): Promise<ScheduleResponse> {
     return this.hass.connection.sendMessagePromise<ScheduleResponse>({
       type: "velair/update_settings",
       ...settings,
+      ...(expectedRevision !== undefined ? { expected_revision: expectedRevision } : {}),
     });
+  }
+
+  public applyOutdoorSensors(request: ApplyOutdoorSensorsRequest): Promise<ScheduleResponse> {
+    return this.hass.connection.sendMessagePromise({ type: "velair/apply_outdoor_sensors", ...request });
   }
 
   public updateExternalChangePolicy(

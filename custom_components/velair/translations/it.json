@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "Conflitto di modalità HVAC · {group}"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Prossimo evento programmato"
@@ -721,6 +726,10 @@
     "notification_temperature_reset_message": "Questa versione di Velair ha trovato dati Celsius pubblicati in un formato precedente mentre Home Assistant utilizza Fahrenheit. La pianificazione è stata interrotta. [Apri Velair](/velair) e usa Reimposta Velair per creare valori predefiniti sicuri in Fahrenheit.",
     "notification_temperature_unit_changed_title": "Velair: unità di temperatura modificata",
     "notification_temperature_unit_changed_message": "Home Assistant ora utilizza un’unità di temperatura diversa da quella dei dati salvati di Velair. La pianificazione è stata interrotta per evitare di applicare temperature errate. [Apri Velair](/velair), verifica la modifica e converti tutte le temperature salvate nell’unità attuale.",
+    "notification_hvac_conflict_title": "Velair · Conflitto di modalità HVAC",
+    "notification_hvac_conflict_observed_title": "Velair · Conflitto di modalità HVAC",
+    "notification_hvac_conflict_observed_message": "Home Assistant ha segnalato modalità opposte nel gruppo {group}.\n\nRiscaldamento — {heating}\n\nRaffrescamento — {cooling}\n\nControlla il sensore del gruppo per conoscere lo stato attuale.",
+    "notification_hvac_conflict_message": "{entity} ha cambiato modalità da {previous} a {mode} nel gruppo {group}.\n\nRiscaldamento — {heating}\n\nRaffrescamento — {cooling}\n\nQuesto riepilogo mostra le modalità selezionate al momento del rilevamento. Controlla il sensore del gruppo per conoscere lo stato attuale.",
     "notification_supply_correction_heat_title": "Velair ha richiesto lo spegnimento di un’alimentazione condivisa",
     "notification_supply_correction_heat_message": "Home Assistant ha segnalato che {name} ({output}) dell’alimentazione condivisa «{supply_name}» era acceso senza un comando corrispondente di Velair. Velair ha richiesto lo spegnimento perché non c’era una richiesta stimata di riscaldamento. Consulta l’Attività dell’interruttore e i registri del dispositivo per verificare lo stato segnalato. [Apri Controllo alimentazione](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair ha richiesto lo spegnimento di un’alimentazione condivisa",

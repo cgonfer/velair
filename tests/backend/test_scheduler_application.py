@@ -8181,7 +8181,7 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
             [("set_temperature", self.entity_id, 23.0, True, "heat")],
         )
 
-    async def test_room_sensor_assist_uses_due_preconditioning_without_session(
+    async def test_room_sensor_assist_previews_due_target_but_waits_for_scheduler(
         self,
     ) -> None:
         self.climate.steps[self.entity_id] = 0.5
@@ -8220,6 +8220,8 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
         await self.refresh_assist_current(self.scheduler,
             self.entity_id
         )
+        self.assertEqual(self.climate.calls, [])
+        await self.scheduler._handle_timer(NOW)
 
         self.assertEqual(
             self.climate.calls,
@@ -9526,7 +9528,7 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
         )
         self.data["zones"][self.entity_id]["schedule"]["tuesday"] = [
             {
-                "start": "18:00",
+                "start": "17:30",
                 "action": ACTION_SET_TEMPERATURE,
                 "temperature": 26,
                 "hvac_mode": "heat",
@@ -9537,7 +9539,7 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
             target_temperature=26,
             hvac_mode="heat",
             weekday="tuesday",
-            start="18:00",
+            start="17:30",
             reason="current_schedule",
         )
 
@@ -9554,9 +9556,10 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
         self.assertEqual(status["target_temp_step"], 0.5)
 
         self.climate.steps[self.entity_id] = 0.3
+        # Exercise a current block, not a forecast awaiting scheduler delivery.
         self.data["zones"][self.entity_id]["schedule"]["tuesday"] = [
             {
-                "start": "19:00",
+                "start": "18:00",
                 "action": ACTION_SET_TEMPERATURE,
                 "temperature": 27,
                 "hvac_mode": "heat",
@@ -9567,7 +9570,7 @@ class VelairSchedulerPreconditioningTest(_PreparedSchedulerFixture, unittest.Iso
             target_temperature=27,
             hvac_mode="heat",
             weekday="tuesday",
-            start="19:00",
+            start="18:00",
             reason="current_schedule",
         )
 

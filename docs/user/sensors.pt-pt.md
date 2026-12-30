@@ -8,8 +8,8 @@ Traduções: [Original em inglês](sensors.md) · [Español](sensors.es.md) · [
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.16 |
-| Última sincronização | 2026-12-22 |
+| Versão de referência | 1.9.3-beta.22 |
+| Última sincronização | 2026-12-27 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -30,6 +30,7 @@ As IDs de entidades apresentadas são exemplos. O Home Assistant pode acrescenta
 | **Próximo evento agendado** | Integração Velair | Mostrar a próxima ação planeada do Velair. |
 | **Estado do agendador** | Integração Velair | Verificar se a programação está inativa, programada, pausada ou com uma substituição temporária. |
 | **Estado de diagnóstico** | Integração Velair | Alertar para problemas de funcionamento do Velair. |
+| **Conflito de modos HVAC** | Cada grupo de compatibilidade HVAC ativo | Detetar modos opostos numa unidade exterior partilhada. |
 | **Temperatura-alvo ativa** | Cada equipamento gerido | Mostrar a temperatura-alvo atualmente sob controlo do Velair. |
 | **Programação da zona** | Cada equipamento gerido | Consultar o bloco atual e a próxima alteração mesmo durante uma pausa. |
 | **Condição ambiental** | Cada equipamento gerido | Consultar o estado do Conforto, a qualidade dos dados, as métricas derivadas e o contexto exterior. |
@@ -42,6 +43,26 @@ As IDs de entidades apresentadas são exemplos. O Home Assistant pode acrescenta
 | **Room Assist** | Cada equipamento gerido | Mostrar o estado do Room Assist e o contexto da temperatura-alvo aplicada. |
 
 O Velair também cria entidades que permitem alterações, como **Programação automática** e **Modo**. São controlos, não sensores; consulte o [guia de utilização](usage.pt-pt.md#home-assistant-entities).
+
+<a id="hvac-mode-conflict"></a>
+## Conflito de modos HVAC
+
+Em [Definições](usage.pt-pt.md), crie um grupo para as unidades interiores que partilham uma unidade exterior. Procure o sensor binário **Conflito de modos HVAC** do grupo no Home Assistant. Este monitoriza o modo selecionado mesmo quando uma unidade interior indica que está em espera. Nunca altera um equipamento de climatização nem interrompe uma programação.
+
+| Estado | Significado |
+| --- | --- |
+| `on` | Pelo menos um membro indica `heat` e outro indica `cool`, mesmo que um terceiro esteja indisponível. |
+| `off` | Todos os membros indicam `heat`, `cool` ou `off` e não há modos opostos. |
+| `unknown` | Não é possível confirmar um conflito e pelo menos um modo está ausente ou é diferente dos três anteriores, como `auto`, `heat_cool`, `fan_only` ou `dry`. |
+| `unavailable` | A monitorização foi desativada após a criação do sensor. Remover o grupo também remove o sensor. |
+
+O atributo `velair_hvac_group_id` associa o sensor ao grupo em Definições, mesmo que mude o nome da entidade. O Recorder exclui este identificador.
+
+Durante um conflito, `heating_entities` e `cooling_entities` indicam os membros atuais de cada lado. Os atributos `conflict_started_at` e `conflict_updated_at` indicam a primeira observação e a última alteração à composição do conflito. Quando o Velair observa uma mudança de modo, `trigger_entity`, `previous_mode` e `new_mode` descrevem a mudança sem identificar quem a fez. Por exemplo, uma automação pode observar o sensor com um acionador de estado sem `from` nem `to` e verificar se o estado é `on` numa condição. Assim, também deteta quando outra unidade se junta ao conflito.
+
+Quando o conflito termina, os campos do último registo do conflito recebem o prefixo `last_` e é acrescentado `last_conflict_resolved_at`. Um estado desconhecido não confirma a resolução. Estes detalhes ficam em memória e são excluídos dos atributos guardados pelo Recorder. As alterações do sensor podem continuar a gerar registos de estado. Reiniciar ou recarregar o Velair, desativar a monitorização ou alterar os membros apaga estes detalhes.
+
+Com **Notificações persistentes**, o Velair envia um registo separado quando uma mudança de modo cria um conflito ou acrescenta outra unidade ao conflito. A saída de uma unidade não gera um aviso. O Velair nunca altera nem dispensa avisos anteriores, mesmo após a resolução ou a desativação das notificações. Consulte o sensor para ver o estado atual. A configuração inicial, o recarregamento e uma nova ligação com o mesmo modo não repetem alertas. As notificações são independentes da gravação e podem acumular-se até serem dispensadas ou até o Home Assistant reiniciar.
 
 <a id="global-sensors"></a>
 ## Sensores globais

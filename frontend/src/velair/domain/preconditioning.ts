@@ -75,6 +75,7 @@ export function preconditioningSettings(
     min_start_minutes: Number(value?.min_start_minutes ?? 10),
     fallback_minutes_per_degree: Number(value?.fallback_minutes_per_degree ?? defaultMinutesPerDegree(temperatureUnit)),
     use_outdoor_temperature: value?.use_outdoor_temperature ?? true,
+    use_global_outdoor_temperature: value?.use_global_outdoor_temperature ?? false,
     outdoor_temperature_entity_id: value?.outdoor_temperature_entity_id ?? null,
     room_temperature_entity_id: value?.room_temperature_entity_id ?? null,
     room_sensor_assist_enabled: value?.room_sensor_assist_enabled ?? false,

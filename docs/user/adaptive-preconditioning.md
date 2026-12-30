@@ -380,6 +380,12 @@ Velair checks comfort separately at the scheduled time. A room can reach the tar
 
 The outdoor temperature sensor is optional.
 
+Choose **Use global sensor** to follow the temperature source in
+[Settings → Outdoor sensors](usage.md#outdoor-sensors). You can keep a separate
+sensor for this zone or turn outdoor context off. A change to the shared source
+can affect upcoming start times, including preparation for Planned Return.
+Existing observations keep the readings recorded at the time.
+
 If configured, Velair stores its value as local context for observations and later compares current conditions with similar past observations. It does not call weather services, does not require internet, and does not apply a fixed offset to the initial model.
 
 If the outdoor sensor is unavailable when a sample is saved, Velair simply stores the observation without that context.

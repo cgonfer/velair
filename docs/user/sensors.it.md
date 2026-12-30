@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](sensors.md) · [Español](sensors.es.md) · [
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.16 |
-| Ultima sincronizzazione | 2026-12-22 |
+| Versione di riferimento | 1.9.3-beta.22 |
+| Ultima sincronizzazione | 2026-12-27 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -30,6 +30,7 @@ Gli ID delle entità qui mostrati sono esempi. Home Assistant può aggiungere su
 | **Prossimo evento programmato** | Integrazione Velair | Mostrare la prossima azione pianificata. |
 | **Stato della programmazione** | Integrazione Velair | Verificare se la programmazione è inattiva, pianificata, in pausa o sostituita. |
 | **Stato della diagnostica** | Integrazione Velair | Avvisare sullo stato del funzionamento di Velair. |
+| **Conflitto di modalità HVAC** | Ogni gruppo di compatibilità HVAC attivo | Rilevare modalità opposte su un’unità esterna condivisa. |
 | **Temperatura obiettivo attiva** | Ogni dispositivo gestito | Mostrare l’obiettivo attualmente controllato da Velair. |
 | **Programmazione della zona** | Ogni dispositivo gestito | Consultare il blocco corrente e la prossima modifica anche durante una pausa. |
 | **Condizione ambientale** | Ogni dispositivo gestito | Leggere stato Comfort, qualità dei dati, misure derivate e contesto esterno. |
@@ -42,6 +43,26 @@ Gli ID delle entità qui mostrati sono esempi. Home Assistant può aggiungere su
 | **Room Assist** | Ogni dispositivo gestito | Mostrare stato di Room Assist e contesto dell’obiettivo applicato. |
 
 Velair crea anche entità modificabili come **Programmazione automatica** e **Modalità**. Sono controlli, non sensori; consulta la [guida all’uso](usage.it.md#home-assistant-entities).
+
+<a id="hvac-mode-conflict"></a>
+## Conflitto di modalità HVAC
+
+In [Impostazioni](usage.it.md) crea un gruppo per le unità interne che condividono un’unità esterna. Cerca il relativo sensore binario **Conflitto di modalità HVAC** in Home Assistant. Il sensore monitora la modalità selezionata anche quando un’unità interna segnala di essere inattiva. Non modifica mai il funzionamento dei dispositivi e non sospende le programmazioni.
+
+| Stato | Significato |
+| --- | --- |
+| `on` | Almeno un membro segnala `heat` e un altro `cool`, anche se un terzo non è disponibile. |
+| `off` | Tutti i membri segnalano `heat`, `cool` oppure `off` e non ci sono modalità opposte. |
+| `unknown` | Non è possibile confermare un conflitto e almeno una modalità manca o è diversa dalle tre indicate, ad esempio `auto`, `heat_cool`, `fan_only` o `dry`. |
+| `unavailable` | Il monitoraggio è stato disattivato dopo la creazione del sensore. Eliminando il gruppo si elimina anche il sensore. |
+
+L’attributo `velair_hvac_group_id` collega il sensore al suo gruppo in Impostazioni anche se rinomini l’entità. Recorder esclude questo identificativo.
+
+Durante un conflitto, `heating_entities` e `cooling_entities` elencano i membri attuali di ciascuna parte. `conflict_started_at` indica il momento del primo rilevamento e `conflict_updated_at` quello dell’ultima variazione nella composizione del conflitto. Quando Velair osserva un cambio di modalità, `trigger_entity`, `previous_mode` e `new_mode` lo descrivono senza identificare chi l’ha effettuato. Ad esempio, un’automazione può monitorare il sensore con un trigger di stato senza `from` né `to` e controllare tramite una condizione che lo stato sia `on`. Così rileva anche quando un’altra unità si aggiunge a un conflitto in corso.
+
+Quando il conflitto si risolve, i campi dell’ultima istantanea del conflitto acquisiscono il prefisso `last_` e si aggiunge `last_conflict_resolved_at`. Uno stato sconosciuto non conferma la risoluzione. Questi dettagli restano in memoria e sono esclusi dagli attributi salvati da Recorder. Le modifiche del sensore possono comunque generare registrazioni di stato. L’istantanea viene cancellata se riavvii o ricarichi Velair, disattivi il monitoraggio o modifichi i membri del gruppo.
+
+L’opzione **Notifiche persistenti** invia un’istantanea separata quando un cambio di modalità crea un conflitto o vi aggiunge un’unità. Se un’unità esce dal conflitto non viene inviato alcun avviso. Velair non modifica né elimina mai gli avvisi precedenti, anche dopo la risoluzione o la disattivazione delle notifiche. Controlla il sensore per conoscere lo stato attuale. La configurazione iniziale, il ricaricamento e una riconnessione che segnala la stessa modalità non ripetono gli avvisi. Le notifiche sono indipendenti dalla registrazione dei dati e possono accumularsi finché non le elimini o Home Assistant si riavvia.
 
 <a id="global-sensors"></a>
 ## Sensori globali

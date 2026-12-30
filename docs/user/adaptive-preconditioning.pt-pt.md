@@ -8,8 +8,8 @@ Traduções: [Original em inglês](adaptive-preconditioning.md) · [Español](ad
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-dev.20261226214135 |
-| Última sincronização | 2026-12-26 |
+| Versão de referência | 1.9.3-beta.22 |
+| Última sincronização | 2026-12-27 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -261,6 +261,8 @@ O Velair verifica o conforto em separado à hora programada. A divisão pode ati
 ## Sensor de temperatura exterior
 
 O sensor de temperatura exterior é opcional.
+
+Escolha **Utilizar sensor global** para seguir a fonte de temperatura em [Definições → Sensores exteriores](usage.pt-pt.md#outdoor-sensors). Pode manter um sensor separado para esta zona ou desativar o contexto exterior. Uma alteração na fonte partilhada pode afetar as próximas horas de início, incluindo a preparação para o Regresso planeado. As observações anteriores mantêm as leituras registadas na altura.
 
 Se configurado, o Velair armazena o seu valor como contexto local das observações e depois compara as condições atuais com observações anteriores semelhantes. Não consulta serviços meteorológicos, não exige internet e não aplica uma correção fixa ao modelo inicial.
 

@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.21 |
-| Ostatnia synchronizacja | 2026-12-26 |
+| Wersja odniesienia | 1.9.3-beta.22 |
+| Ostatnia synchronizacja | 2026-12-27 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -21,6 +21,25 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 Ten poradnik opisuje Velair z perspektywy użytkownika Home Assistant.
 
 Używaj [Grup pomieszczeń](room-groups.pl.md), gdy kilka urządzeń steruje jednym pokojem. Grupa ma jeden harmonogram, przypisanie profilu i model uczenia; przegląd nadal pokazuje urządzenia indywidualnie. Skład ustawisz na karcie Grupy pomieszczeń, a kolejność w Ustawieniach.
+
+Jeśli kilka jednostek wewnętrznych korzysta z jednej jednostki zewnętrznej, która nie może jednocześnie ogrzewać i chłodzić, otwórz **Ustawienia → Zgodność trybów HVAC**. Wybierz **Dodaj grupę zgodności**, nadaj jej unikatową nazwę i wybierz co najmniej dwa zarządzane urządzenia klimatyczne. Każde urządzenie może należeć tylko do jednej grupy zgodności, nawet gdy monitorowanie jest wyłączone. Urządzenia w tej samej grupie pomieszczeń mogą korzystać z różnych jednostek zewnętrznych. Monitorowanie nie zmienia harmonogramów, regulacji ręcznych ani poleceń wysyłanych do urządzeń.
+
+W każdej nowej grupie opcje **Włącz monitorowanie** i **Trwałe powiadomienia** są domyślnie włączone. Możesz wyłączyć powiadomienia i używać [czujnika konfliktu trybów HVAC](sensors.pl.md#hvac-mode-conflict) we własnych automatyzacjach. Velair zgłasza tryby widoczne w Home Assistant. Nie może zapobiec zablokowaniu urządzenia.
+
+Nagłówek **Zgodność trybów HVAC** pokazuje stan **Konflikt**, gdy w którejkolwiek monitorowanej grupie wybrano przeciwne tryby. W pozostałych przypadkach pojawia się **Niedostępny**, gdy brakuje czujnika lub jest on niedostępny, **Nieznany**, gdy odczyty są niepełne, lub **OK**, gdy w żadnej monitorowanej grupie nie ma konfliktu. Wyłączone grupy są pomijane. Gdy nie ma aktywnych grup, nagłówek nie pokazuje stanu.
+
+Rozwiń sekcję, aby sprawdzić stan każdej grupy. Wybierz wiersz, aby edytować grupę, lub ikonę kosza, aby po potwierdzeniu usunąć grupę wraz z czujnikiem. Wcześniejsze powiadomienia pozostają w Home Assistant.
+
+<a id="outdoor-sensors"></a>
+## Czujniki zewnętrzne
+
+Jeśli kilka pomieszczeń korzysta z tej samej stacji pogodowej, w sekcji **Ustawienia → Czujniki zewnętrzne** wybierz jej czujnik temperatury, wilgotności lub oba. Zapisanie ich nie zmienia dotychczasowych ustawień czujników, nawet jeśli wskazują tę samą encję.
+
+Wybierz **Użyj czujnika globalnego** osobno dla każdego odczytu zewnętrznego w sekcji [Komfort](comfort.pl.md#indoor-vs-outdoor) lub dla temperatury zewnętrznej w sekcji [Przygotowanie wstępne](adaptive-preconditioning.pl.md#outdoor-temperature-sensor). Zmiana czujnika globalnego dotyczy tylko tych ustawień. Po usunięciu przypisania odczyt będzie niedostępny do czasu wybrania nowego źródła. Aby zrobić wyjątek, wybierz konkretny czujnik w danej funkcji. Karta klimatu zachowuje własny wybór źródła danych zewnętrznych.
+
+Aby skonfigurować kilka pomieszczeń naraz, wybierz **Zastosuj do stref**. Przełączaj się między sekcjami **Komfort** i **Przygotowanie wstępne**, aby wybrać odczyty dla każdego pomieszczenia. Opcja **Zaznacz wszystko** obejmuje wszystkie dostępne odczyty z bieżącej listy, również te z innym czujnikiem lokalnym. Odznacz odczyty, które mają pozostać lokalne. Odczyty już powiązane z czujnikiem globalnym zachowują powiązanie i nie są liczone jako zmiany. Sprawdź łączną liczbę wybranych pozycji i liczbę zamian, a następnie wybierz **Zastosuj**, aby zapisać obie listy razem.
+
+W grupie pomieszczeń ustawienia komfortu dotyczą każdego urządzenia. Jeśli tylko niektóre urządzenia mają inne czujniki lokalne, po zaznaczeniu odczytu pojawi się osobna opcja **Zastąp**. Opcja **Zaznacz wszystko** obejmuje też tę opcję. Odznacz ją, aby zachować lokalne czujniki tych urządzeń. Przygotowanie wstępne dotyczy całej grupy i pomija strefy sterowane zewnętrznie. Wszystkie przełączniki zachowują swój stan.
 
 <a id="library-order"></a>
 ## Kolejność w bibliotekach
@@ -954,7 +973,11 @@ Ustawienia eksportują/importują wersjonowany JSON zawierający:
 
 Eksport zachowuje oba powiązania szablonów, odwołania presetów, zależności nadrzędnego przygotowania, polityki formatów i odniesień, własność grup pomieszczeń i wspólną konfigurację. Ustawienia stref zachowują również opcjonalne harmonogramy czujników Room Assist, wybrany poziom hamowania, liczbę kroków silnego hamowania dla każdej strefy oraz osobne minimalne marginesy żądania/wycofania i opcjonalne ograniczenie celu harmonogramu, niezależnie od harmonogramów temperatury i profili. Przyjęte kotwice wykonania nadrzędnego pozostają lokalne. Eksport harmonogramów lub profili automatycznie dołącza wymagane szablony i presety jako dodatkowe sekcje. Przy danych grup dołączane są wymagane grupy, harmonogramy i profile, także przy eksporcie uczenia. Import sprawdza łączną konfigurację, w tym istniejących użytkowników zastępowanych zasobów. Presety są scalane po stałym kluczu: zgodne zastępowane, nieobecne lokalne zachowane. Ustawienia strefy zachowują też Wyłączanie urządzenia i minimalne czasy pracy/postoju niezależnie od harmonogramów termicznych i Profili.
 
-Jeśli eksport zawiera strefę z wyłączoną opcją **Automatyczne ponawianie poleceń**, Velair używa modelu 37. Dla stref ze starszych kopii zapasowych ponawianie jest domyślnie włączone.
+Aby przenieść identyfikatory globalnych czujników zewnętrznych oraz ustawienia, które z nich korzystają, uwzględnij sekcje **Ustawienia** i **Harmonogramy termostatów**. Jeśli przeniesiesz tylko strefy, odczyty globalne będą pochodzić z czujników w instalacji docelowej. Eksport zawierający globalne czujniki zewnętrzne lub odwołania do nich wymaga modelu 39.
+
+Wyeksportuj sekcję **Ustawienia**, aby uwzględnić grupy zgodności trybów HVAC i ich ustawienia powiadomień. Pliki zawierające te grupy wymagają modelu 38. Instalacja docelowa musi zarządzać wszystkimi wybranymi urządzeniami klimatycznymi. Kopie zapasowe nie zawierają szczegółów konfliktów.
+
+W pozostałych przypadkach, jeśli eksport zawiera strefę z wyłączoną opcją **Automatyczne ponawianie poleceń**, Velair używa modelu 37. Dla stref ze starszych kopii zapasowych ponawianie jest domyślnie włączone.
 
 W przeciwnym razie eksport zawierający Planowany powrót z opcją **Przywróć poprzednią konfigurację** używa modelu 36 i wymaga importera obsługującego ten cel. W pozostałych przypadkach eksport zawierający strefę z opcją **Zero** jako punktem odniesienia kroku temperatury używa modelu 35 i wymaga importera obsługującego to ustawienie. Starsze kopie zapasowe stref korzystają z opcji **Minimum urządzenia**. W pozostałych przypadkach eksport używa modelu 34, jeśli zawiera skonfigurowane źródło zapotrzebowania wspólnego zasilania lub termostatu. Takie pliki wymagają Velair 1.9.3-beta.11 lub zgodnej nowszej wersji. Eksport bez żadnego z tych ustawień używa modelu 33. Można go zaimportować w Velair 1.9.3-beta.9 i zgodnych nowszych wersjach. Starsze obsługiwane importy używają histerezy, jeśli źródła zapotrzebowania nie skonfigurowano. Jeśli brakuje ustawień Wyłączania urządzenia, funkcja pozostaje wyłączona, a oba czasy minimalne wynoszą zero. Zachowaj eksport z poprzedniej wersji na wypadek powrotu do niej. Zobacz [przykład kopii zapasowej](linked-schedule-examples.pl.md#back-up-the-whole-setup).
 

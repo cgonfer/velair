@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.16 |
-| Letzte Synchronisierung | 2026-12-22 |
+| Referenzversion | 1.9.3-beta.22 |
+| Letzte Synchronisierung | 2026-12-27 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -30,6 +30,7 @@ Die hier gezeigten Entitäts-IDs sind Beispiele. Home Assistant kann Zusätze an
 | **Nächstes geplantes Ereignis** | Velair-Integration | Die nächste geplante Velair-Aktion anzeigen. |
 | **Zeitplanstatus** | Velair-Integration | Prüfen, ob die Planung inaktiv, geplant, pausiert oder übersteuert ist. |
 | **Diagnosestatus** | Velair-Integration | Bei Laufzeitproblemen von Velair warnen. |
+| **HVAC-Moduskonflikt** | Jede aktivierte HVAC-Kompatibilitätsgruppe | Gegensätzliche Modi bei gemeinsamem Außengerät erkennen. |
 | **Aktive Solltemperatur** | Jedes verwaltete Klimagerät | Das aktuelle von Velair gesteuerte Ziel anzeigen. |
 | **Zonenzeitplan** | Jedes verwaltete Klimagerät | Aktuellen Block und nächste Änderung auch während einer Pause ablesen. |
 | **Raumklima** | Jedes verwaltete Klimagerät | Komfortzustand, Datenqualität, abgeleitete Messgrößen und Außenkontext lesen. |
@@ -42,6 +43,26 @@ Die hier gezeigten Entitäts-IDs sind Beispiele. Home Assistant kann Zusätze an
 | **Room Assist** | Jedes verwaltete Klimagerät | Laufzeitzustand und angewendeten Zielkontext von Room Assist anzeigen. |
 
 Velair erstellt außerdem beschreibbare Entitäten wie **Automatische Zeitplanung** und **Modus**. Sie sind Bedienelemente statt Sensoren; siehe [Verwendungsanleitung](usage.de.md#home-assistant-entities).
+
+<a id="hvac-mode-conflict"></a>
+## HVAC-Moduskonflikt
+
+Lege in den [Einstellungen](usage.de.md) eine Gruppe für die Innengeräte an, die sich ein Außengerät teilen. Suche in Home Assistant nach dem zugehörigen Binärsensor **HVAC-Moduskonflikt**. Er überwacht den ausgewählten Modus auch dann, wenn ein Innengerät Leerlauf meldet. Er ändert keine Klimageräteeinstellungen und pausiert keine Zeitpläne.
+
+| Zustand | Bedeutung |
+| --- | --- |
+| `on` | Mindestens ein Mitglied meldet `heat` und ein anderes `cool`, auch wenn ein drittes Mitglied nicht verfügbar ist. |
+| `off` | Alle Mitglieder melden `heat`, `cool` oder `off` und es liegen keine gegensätzlichen Modi vor. |
+| `unknown` | Es lässt sich kein Konflikt bestätigen und mindestens ein Modus fehlt oder liegt außerhalb dieser drei Werte, etwa `auto`, `heat_cool`, `fan_only` oder `dry`. |
+| `unavailable` | Die Überwachung wurde nach dem Erstellen des Sensors deaktiviert. Wenn du die Gruppe entfernst, wird auch ihr Sensor entfernt. |
+
+Das Attribut `velair_hvac_group_id` verknüpft den Sensor mit seiner Gruppe in den Einstellungen, auch wenn du die Entität umbenennst. Recorder speichert diese Kennung nicht.
+
+Während eines Konflikts listen `heating_entities` und `cooling_entities` die aktuellen Mitglieder beider Seiten auf. `conflict_started_at` und `conflict_updated_at` geben die erste Beobachtung und die letzte Änderung der Zusammensetzung an. Erkennt Velair einen Moduswechsel, beschreiben `trigger_entity`, `previous_mode` und `new_mode` die Änderung. Wer sie ausgelöst hat, geht daraus nicht hervor. Du kannst den Sensor etwa in einer Automation mit einem Zustandsauslöser ohne `from` oder `to` überwachen und in einer Bedingung auf `on` prüfen. So erkennst du auch, wenn ein weiteres Gerät an einem bestehenden Konflikt beteiligt ist.
+
+Nach der Auflösung erhalten die Felder der letzten Konfliktaufnahme das Präfix `last_`. Hinzu kommt `last_conflict_resolved_at`. Ein unbekannter Zustand bestätigt keine Auflösung. Diese Angaben liegen im Arbeitsspeicher und werden von Recorder nicht als Attribute gespeichert. Sensoränderungen können weiterhin Zustandseinträge erzeugen. Ein Neustart oder Neuladen von Velair, das Deaktivieren der Überwachung oder eine Änderung der Gruppenmitglieder löscht die Momentaufnahme.
+
+Mit **Dauerhafte Benachrichtigungen** sendet Velair eine eigene Momentaufnahme, wenn ein Moduswechsel einen Konflikt auslöst oder ein weiteres Gerät daran beteiligt. Scheidet ein Gerät aus dem Konflikt aus, gibt es keine Meldung. Velair ändert oder entfernt frühere Benachrichtigungen nie, auch wenn der Konflikt behoben ist oder du Benachrichtigungen deaktivierst. Prüfe den aktuellen Status am Sensor. Bei der Ersteinrichtung, beim Neuladen oder bei einer erneuten Verbindung mit demselben Modus werden Warnungen nicht wiederholt. Benachrichtigungen sind von der Aufzeichnung unabhängig und können sich ansammeln, bis du sie schließt oder Home Assistant neu startet.
 
 <a id="global-sensors"></a>
 ## Globale Sensoren

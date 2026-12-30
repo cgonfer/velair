@@ -6,7 +6,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 from .helpers import ACTION_SET_TEMPERATURE, ACTION_TURN_OFF, MODE_PAUSED, NOW, empty_week_schedule, scheduler_module
@@ -111,6 +111,63 @@ class SchedulerDeadlineTest(unittest.IsolatedAsyncioTestCase):
         self.clock[0] = scheduled + timedelta(minutes=3)
         await self.scheduler._handle_timer(scheduled)
         self.assertEqual(self.climate.calls, [("set_temperature", self.entity, 22.0, True, "heat")])
+
+    async def start_early_heating(self, following, *, offset=0):
+        self.zone["preconditioning"].update(
+            fallback_minutes_per_degree=10, heating_setpoint_offset=offset,
+        )
+        self.climate.limits[self.entity] = (5, 35)
+        self.climate.steps[self.entity] = 0.5
+        state = self.hass.states[self.entity]
+        state.attributes["current_temperature"] = 17
+        self.zone["schedule"]["tuesday"] = [
+            self.block("12:00", 15), self.block("19:00", 20), *following,
+        ]
+        self.scheduler.async_schedule_next_event()
+        await self.scheduler._handle_timer(NOW)
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity, 20 + offset, True, "heat")])
+        state.attributes["temperature"] = 20 + offset
+        self.climate.calls.clear()
+
+    async def test_partial_learning_does_not_drop_off_at_delayed_callback(self):
+        await self.start_early_heating([{"start": "19:15", "action": ACTION_TURN_OFF}])
+        self.clock[0] = NOW + timedelta(minutes=75)
+        await self.scheduler._handle_timer(NOW + timedelta(hours=1))
+        await self.scheduler._handle_timer(self.clock[0])
+        self.assertEqual(self.climate.calls, [("turn_off", self.entity)])
+        observations = self.data["preconditioning_learning"][self.entity]["heat"]["observations"]
+        self.assertEqual([item["quality"] for item in observations], ["partial"])
+
+    async def test_late_expiry_with_offset_applies_only_latest_target(self):
+        await self.start_early_heating([
+            {"start": "19:15", "action": ACTION_TURN_OFF}, self.block("19:20", 16),
+        ], offset=2)
+        self.clock[0] = NOW + timedelta(minutes=82)
+        await self.scheduler._handle_timer(NOW + timedelta(hours=1))
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity, 16.0, True, "heat")])
+
+    async def test_learning_write_failure_does_not_block_off_or_next_timer(self):
+        await self.start_early_heating([
+            {"start": "19:15", "action": ACTION_TURN_OFF}, self.block("19:45", 16),
+        ], offset=2)
+        self.clock[0] = NOW + timedelta(minutes=80)
+        with (
+            patch.object(self.scheduler, "_async_save_data", AsyncMock(side_effect=OSError("storage"))),
+            patch.object(scheduler_module, "async_track_point_in_time") as track,
+            self.assertLogs(scheduler_module._LOGGER, level="WARNING"),
+        ):
+            await self.scheduler._handle_timer(NOW + timedelta(hours=1))
+        self.assertEqual(self.climate.calls, [("turn_off", self.entity)])
+        self.assertIn(NOW + timedelta(minutes=105), [call.args[2] for call in track.call_args_list])
+
+    async def test_expiry_before_off_keeps_already_applied_start(self):
+        await self.start_early_heating([{"start": "19:15", "action": ACTION_TURN_OFF}])
+        self.clock[0] = NOW + timedelta(minutes=74)
+        await self.scheduler._handle_timer(NOW + timedelta(hours=1))
+        self.assertEqual(self.climate.calls, [])
+        self.clock[0] += timedelta(minutes=1)
+        await self.scheduler._handle_timer(self.clock[0])
+        self.assertEqual(self.climate.calls, [("turn_off", self.entity)])
 
     async def test_global_pause_resumes_directly_with_due_preconditioning(self):
         self.zone["schedule"]["tuesday"] = [self.block("17:00", 19), self.block("20:00")]

@@ -179,6 +179,7 @@ def _install_homeassistant_stubs() -> dict[str, list]:
         SENSOR="sensor",
         SELECT="select",
         SWITCH="switch",
+        BINARY_SENSOR="binary_sensor",
     )
     sys.modules["homeassistant.const"] = const
 

@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](sensors.md) · [Español](sensors
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.16 |
-| Ostatnia synchronizacja | 2026-12-22 |
+| Wersja odniesienia | 1.9.3-beta.22 |
+| Ostatnia synchronizacja | 2026-12-27 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -30,6 +30,7 @@ Pokazane identyfikatory encji są przykładami. Home Assistant może dodawać do
 | Następne zaplanowane zdarzenie | Integracja | Następne planowane działanie. |
 | Stan harmonogramu | Integracja | Bezczynność, plan, pauza lub nadpisanie. |
 | Stan diagnostyki | Integracja | Ostrzeżenia stanu działania. |
+| **Konflikt trybów HVAC** | Każda włączona grupa zgodności trybów HVAC | Wykrywanie przeciwnych trybów przy wspólnej jednostce zewnętrznej. |
 | Aktywna temperatura docelowa | Każda encja | Bieżący cel zarządzany przez Velair. |
 | **Harmonogram strefy** | Każda encja | Odczyt bieżącego bloku i następnej zmiany również podczas pauzy. |
 | Warunki otoczenia | Każda encja | Komfort, jakość, wskaźniki pochodne i kontekst zewnętrzny. |
@@ -42,6 +43,26 @@ Pokazane identyfikatory encji są przykładami. Home Assistant może dodawać do
 | Room Assist | Każda encja | Stan i zastosowana korekta. |
 
 Zapisywalne encje automatycznego harmonogramu i Trybu są sterowaniem, nie czujnikami; zobacz [poradnik](usage.pl.md#home-assistant-entities).
+
+<a id="hvac-mode-conflict"></a>
+## Konflikt trybów HVAC
+
+W sekcji [Ustawienia](usage.pl.md) utwórz grupę dla jednostek wewnętrznych ze wspólną jednostką zewnętrzną. W Home Assistant znajdź czujnik binarny tej grupy o nazwie **Konflikt trybów HVAC**. Sprawdza wybrany tryb, nawet gdy jednostka wewnętrzna zgłasza bezczynność. Nie zmienia ustawień urządzeń ani nie wstrzymuje harmonogramów.
+
+| Stan | Znaczenie |
+| --- | --- |
+| `on` | Co najmniej jedno urządzenie zgłasza `heat`, a inne `cool`, nawet jeśli trzecie jest niedostępne. |
+| `off` | Każde urządzenie zgłasza `heat`, `cool` lub `off` i nie ma przeciwnych trybów. |
+| `unknown` | Nie można potwierdzić konfliktu, a przynajmniej jedno urządzenie nie zgłasza trybu lub zgłasza inny tryb, np. `auto`, `heat_cool`, `fan_only` lub `dry`. |
+| `unavailable` | Monitorowanie wyłączono po utworzeniu czujnika. Usunięcie grupy usuwa również jej czujnik. |
+
+Atrybut `velair_hvac_group_id` łączy czujnik z grupą w ustawieniach nawet po zmianie nazwy encji. Recorder pomija ten identyfikator.
+
+Podczas konfliktu atrybuty `heating_entities` i `cooling_entities` zawierają listy urządzeń po obu stronach konfliktu. Znaczniki `conflict_started_at` i `conflict_updated_at` wskazują moment pierwszego wykrycia i ostatniej zmiany składu tych list. Gdy Velair wykryje zmianę trybu, opisują ją atrybuty `trigger_entity`, `previous_mode` i `new_mode`. Nie wskazują, kto wprowadził zmianę. W automatyzacji można na przykład użyć wyzwalacza stanu czujnika bez pól `from` i `to`, a w warunku sprawdzić, czy stan to `on`. Pozwala to również wykryć dołączenie kolejnej jednostki do trwającego konfliktu.
+
+Po ustąpieniu konfliktu pola opisujące jego ostatni stan otrzymują przedrostek `last_`. Pojawia się też pole `last_conflict_resolved_at`. Stan nieznany nie potwierdza zakończenia konfliktu. Dane te są przechowywane w pamięci, a Recorder nie zapisuje ich jako atrybutów. Zmiany czujnika nadal mogą tworzyć wpisy stanu. Ponowne uruchomienie lub przeładowanie Velair, wyłączenie monitorowania albo zmiana składu grupy usuwa te dane.
+
+Gdy włączono **Trwałe powiadomienia**, każda zmiana trybu, która wywołuje konflikt lub dodaje do niego kolejną jednostkę, powoduje wysłanie osobnego powiadomienia ze stanem z chwili wykrycia. Wycofanie się jednostki z konfliktu nie powoduje powiadomienia. Velair nie aktualizuje ani nie usuwa wcześniejszych powiadomień, nawet po ustąpieniu konfliktu lub wyłączeniu powiadomień. Sprawdź bieżący stan czujnika grupy. Pierwsza konfiguracja, przeładowanie i ponowne połączenie z tym samym trybem nie powodują ponowienia alertów. Powiadomienia są niezależne od rejestrowania historii i mogą się gromadzić do ich zamknięcia lub ponownego uruchomienia Home Assistant.
 
 <a id="global-sensors"></a>
 ## Czujniki globalne

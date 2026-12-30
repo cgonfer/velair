@@ -327,6 +327,8 @@ export function defaultComfortSettings(unit: string): ComfortSettings {
     co2_poor: 1500,
     stale_after_minutes: 120,
     outdoor_comparison_enabled: false,
+    use_global_outdoor_temperature: false,
+    use_global_outdoor_humidity: false,
     outdoor_temperature_entity_id: null,
     outdoor_humidity_entity_id: null,
     ventilation_temperature_threshold: isFahrenheit ? 1.8 : 1,

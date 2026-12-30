@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](sensors.md) · [Español](sensors.es.md) · [Fra
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.16 |
-| Laatst gesynchroniseerd | 2026-12-22 |
+| Referentieversie | 1.9.3-beta.22 |
+| Laatst gesynchroniseerd | 2026-12-27 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -30,6 +30,7 @@ De entiteits-ID's hier zijn voorbeelden. Home Assistant kan achtervoegsels toevo
 | **Volgende geplande gebeurtenis** | Velair-integratie | De volgende geplande Velair-actie tonen. |
 | **Plannerstatus** | Velair-integratie | Controleren of planning inactief, gepland, gepauzeerd of tijdelijk overschreven is. |
 | **Diagnosestatus** | Velair-integratie | Waarschuwen over Velair-runtimegezondheid. |
+| **HVAC-modusconflict** | Elke ingeschakelde HVAC-compatibiliteitsgroep | Tegengestelde modi bij een gedeelde buitenunit herkennen. |
 | **Actieve doeltemperatuur** | Elk beheerd klimaatapparaat | Het huidige door Velair beheerde doel tonen. |
 | **Zoneschema** | Elk beheerd klimaatapparaat | Het huidige blok en de volgende wijziging bekijken, ook tijdens een pauze. |
 | **Omgevingsconditie** | Elk beheerd klimaatapparaat | Comfort-status, gegevenskwaliteit, afgeleide metingen en buitencontext lezen. |
@@ -42,6 +43,26 @@ De entiteits-ID's hier zijn voorbeelden. Home Assistant kan achtervoegsels toevo
 | **Room Assist** | Elk beheerd klimaatapparaat | Actuele Room Assist-status en toegepaste doelcontext tonen. |
 
 Velair maakt ook bewerkbare entiteiten aan, zoals **Automatische planning** en **Modus**. Dit zijn bedieningsentiteiten, geen sensoren; zie de [gebruikshandleiding](usage.nl.md#home-assistant-entities).
+
+<a id="hvac-mode-conflict"></a>
+## HVAC-modusconflict
+
+Maak in [Instellingen](usage.nl.md) een groep voor de binnenunits die een buitenunit delen. Zoek in Home Assistant naar de bijbehorende binaire sensor **HVAC-modusconflict**. Die bewaakt de geselecteerde modus ook als een binnenunit meldt dat hij inactief is. De sensor wijzigt geen klimaatapparaten en pauzeert geen schema’s.
+
+| Status | Betekenis |
+| --- | --- |
+| `on` | Minstens één lid meldt `heat` en een ander `cool`, ook als een derde lid niet beschikbaar is. |
+| `off` | Elk lid meldt `heat`, `cool` of `off` en er zijn geen tegengestelde modi. |
+| `unknown` | Er kan geen conflict worden bevestigd en minstens één modus ontbreekt of valt buiten deze drie waarden, zoals `auto`, `heat_cool`, `fan_only` of `dry`. |
+| `unavailable` | De bewaking is uitgeschakeld nadat de sensor is aangemaakt. Als je de groep verwijdert, verdwijnt ook de sensor. |
+
+Het attribuut `velair_hvac_group_id` koppelt de sensor aan de groep in Instellingen, ook als je de entiteit hernoemt. Recorder slaat deze ID niet op.
+
+Tijdens een conflict geven `heating_entities` en `cooling_entities` de huidige leden aan elke kant weer. `conflict_started_at` en `conflict_updated_at` geven aan wanneer het conflict voor het eerst is waargenomen en wanneer de samenstelling voor het laatst is gewijzigd. Als Velair een moduswijziging waarneemt, beschrijven `trigger_entity`, `previous_mode` en `new_mode` die wijziging. Ze geven niet aan wie de wijziging heeft aangebracht. Een automatisering kan de sensor bijvoorbeeld volgen met een statustrigger zonder `from` of `to` en in een voorwaarde controleren of de status `on` is. Zo merk je het ook als er een extra unit bij een bestaand conflict komt.
+
+Na afloop van het conflict krijgen de velden van de laatste momentopname van het conflict het voorvoegsel `last_` en komt het veld `last_conflict_resolved_at` erbij. Een onbekende status bevestigt niet dat het conflict is opgelost. Deze details blijven in het geheugen en Recorder slaat ze niet als attributen op. Sensorwijzigingen kunnen nog wel statusregels opleveren. De momentopname wordt gewist als je Velair opnieuw start of laadt, de bewaking uitschakelt of de groepsleden wijzigt.
+
+Met **Blijvende meldingen** stuurt Velair een aparte momentopname wanneer een moduswijziging een conflict veroorzaakt of een extra unit bij een conflict betrekt. Als een unit niet meer bij het conflict betrokken is, krijg je daar geen melding van. Velair wijzigt of verwijdert eerdere meldingen nooit, ook niet als het conflict is opgelost of je meldingen uitschakelt. Controleer de huidige status via de sensor. Bij de eerste installatie, bij het opnieuw laden en bij het herstellen van een verbinding met dezelfde modus worden waarschuwingen niet herhaald. Meldingen staan los van de registratie en kunnen zich opstapelen totdat je ze wegklikt of Home Assistant opnieuw opstart.
 
 <a id="global-sensors"></a>
 ## Globale sensoren

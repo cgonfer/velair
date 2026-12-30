@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 import math
 
+from .outdoor_sensors import outdoor_source
 from .room_groups import comfort_settings
 
 
@@ -112,7 +113,21 @@ class ComfortProjection:
         preconditioning = physical.get("preconditioning")
         fallback = (preconditioning.get("room_temperature_entity_id")
                     if isinstance(preconditioning, dict) else None)
-        return (True, raw, owner._comfort_temperature_unit(entity), fallback), raw
+        if owner._projection_save_depth and isinstance(raw, dict):
+            # A live sensor report can arrive before an assignment is durable.
+            # Keep unrelated pending Comfort edits visible as usual.
+            saved = comfort_settings(owner._outdoor_data, entity)
+            raw = {**raw, **{key: saved.get(key) for key in (
+                "use_global_outdoor_temperature", "use_global_outdoor_humidity",
+                "outdoor_temperature_entity_id", "outdoor_humidity_entity_id",
+            )}}
+        # Only the globals followed by this physical climate affect its cache.
+        sources = tuple(
+            outdoor_source(owner._outdoor_data, raw, metric)
+            for metric in ("temperature", "humidity")
+            if isinstance(raw, dict) and raw.get(f"use_global_outdoor_{metric}")
+        )
+        return (True, raw, owner._comfort_temperature_unit(entity), fallback, sources), raw
 
     def _settings_entry(self, entity):
         owner = self.owner

@@ -9,6 +9,8 @@ import {
   weekdayName,
 } from "../i18n";
 import { climateStateSignature } from "../domain/climate";
+import { outdoorSensorId } from "../domain/outdoor-sensors";
+import { compatibilitySensorsChanged } from "../domain/hvac-compatibility";
 import { everydayControlLevel, everydayHumidityEntity, everydayRunningMode, everydayWindowEntities, everydayWindowIndicatorsEnabled } from "../domain/everyday-climate";
 import {
   climateCardAvailabilitySignature,
@@ -34,6 +36,7 @@ import type { SupportedLanguage, TranslationKey } from "../translations";
 
 type CardContextHost = {
   readonly hass?: HomeAssistant;
+  readonly view?: VelairCardView;
   _config: VelairCardConfig;
   _hasExternalConfig?: boolean;
   _data?: ScheduleResponse;
@@ -89,6 +92,9 @@ export function shouldUpdateForHass(
     || languageFromHass(value) !== languageFromHass(oldValue)) {
     return true;
   }
+  if ((host.view === "settings" || host._config.view === "settings")
+    && host._data?.settings?.hvac_compatibility_groups?.some(group => group.enabled)
+    && compatibilitySensorsChanged(value, oldValue)) return true;
   if (host._config.view === "climate-everyday") {
     const config = host._config;
     const showWindows = everydayWindowIndicatorsEnabled(config);
@@ -200,7 +206,7 @@ export function preconditioningInputsChanged(
     }
 
     const outdoorEntityId = preconditioning.use_outdoor_temperature
-      ? preconditioning.outdoor_temperature_entity_id
+      ? outdoorSensorId(preconditioning, host._data?.settings?.outdoor_sensors, "temperature")
       : null;
     return Boolean(
       outdoorEntityId &&

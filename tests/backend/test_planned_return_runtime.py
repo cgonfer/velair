@@ -451,6 +451,25 @@ class PlannedReturnRuntimeTest(unittest.IsolatedAsyncioTestCase):
                 changed.assert_not_called()
                 fired.assert_not_called()
 
+    async def test_planned_return_refreshes_global_outdoor_input_without_rewriting_learning(self):
+        zone = self.data["zones"]["climate.salon"]
+        zone["preconditioning"].update(enabled=True, use_global_outdoor_temperature=True,
+                                       outdoor_temperature_entity_id="sensor.local")
+        for sensor, value in (("sensor.local", "25"), ("sensor.roof", "12"), ("sensor.garden", "7")):
+            self.hass.states[sensor] = SimpleNamespace(state=value, attributes={"unit_of_measurement": "°C"})
+        await self.scheduler.async_update_settings({"outdoor_sensors": {"temperature_entity_id": "sensor.roof"}})
+        await self.depart()
+        learning = deepcopy(self.data["preconditioning_learning"])
+        self.assertTrue(self.runtime.plans(NOW))
+        with patch.object(scheduler_module, "predict_preconditioning_lead",
+                          wraps=scheduler_module.predict_preconditioning_lead) as predict:
+            await self.scheduler.async_update_settings({"outdoor_sensors": {"temperature_entity_id": "sensor.garden"}})
+            self.assertTrue(self.runtime.plans(NOW))
+            self.assertTrue(predict.called)
+            self.assertEqual({call.kwargs["outdoor_temp_target"] for call in predict.call_args_list}, {7})
+        self.assertEqual(self.data["preconditioning_learning"], learning)
+        self.assertEqual(zone["preconditioning"]["outdoor_temperature_entity_id"], "sensor.local")
+
     async def test_real_prediction_heat_cool_range_and_learning(self):
         for mode, current, goal, expected_direction in [
             ('heat', 16, {'temperature': 21}, 'heat'),

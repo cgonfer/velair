@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.21 |
-| Última sincronização | 2026-12-26 |
+| Versão de referência | 1.9.3-beta.22 |
+| Última sincronização | 2026-12-27 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -21,6 +21,25 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 Este guia explica o Velair do ponto de vista de quem usa o Home Assistant.
 
 Use [Grupos de divisão](room-groups.pt-pt.md) quando vários dispositivos controlam o mesma divisão. O grupo tem uma programação, atribuição de Perfil e modelo de aprendizagem; a Visão geral continua mostrando os dispositivos individuais. Configure os membros no separador Grupos de divisão e a ordem de exibição em Definições.
+
+Se várias unidades interiores partilharem uma unidade exterior que não possa aquecer e arrefecer em simultâneo, abra **Definições → Compatibilidade HVAC**. Escolha **Adicionar grupo de compatibilidade**, dê um nome único ao grupo e selecione pelo menos dois equipamentos de climatização geridos. Cada equipamento só pode pertencer a um grupo de compatibilidade, mesmo com a monitorização desativada. Os membros de um grupo de divisão podem utilizar unidades exteriores diferentes. A monitorização mantém as programações, os ajustes manuais e os comandos dos equipamentos inalterados.
+
+As opções **Ativar monitorização** e **Notificações persistentes** estão ativas por predefinição em cada novo grupo. Desative as notificações para utilizar as suas próprias automações com o [sensor de conflito de modos HVAC](sensors.pt-pt.md#hvac-mode-conflict). O Velair pode indicar os modos que o Home Assistant deteta, mas não consegue evitar um bloqueio do equipamento.
+
+O cabeçalho de **Compatibilidade HVAC** indica **Conflito** se algum grupo monitorizado tiver modos opostos. Caso contrário, indica **Indisponível** se faltar um sensor ou este estiver indisponível, **Desconhecido** se as leituras estiverem incompletas ou **OK** se nenhum grupo monitorizado apresentar conflitos. Os grupos desativados são ignorados. Sem grupos ativos, o cabeçalho não apresenta qualquer estado.
+
+Expanda a secção para ver o estado de cada grupo. Selecione uma linha para editar o grupo ou utilize o ícone do caixote do lixo para remover o grupo e o respetivo sensor após confirmação. As notificações anteriores mantêm-se no Home Assistant.
+
+<a id="outdoor-sensors"></a>
+## Sensores exteriores
+
+Se várias divisões utilizarem a mesma estação meteorológica, escolha o sensor de temperatura, o de humidade ou ambos em **Definições → Sensores exteriores**. Ao guardar, as seleções existentes mantêm-se inalteradas, mesmo quando apontam para a mesma entidade.
+
+Escolha **Utilizar sensor global** para cada leitura exterior pretendida em [Conforto](comfort.pt-pt.md#indoor-vs-outdoor) ou para a temperatura exterior em [Pré-condicionamento](adaptive-preconditioning.pt-pt.md#outdoor-temperature-sensor). Alterar o sensor global só afeta essas seleções. Se remover a fonte global, a leitura ficará indisponível até escolher outra fonte. Para abrir uma exceção, escolha um sensor específico nessa funcionalidade. O cartão do termóstato mantém a sua própria seleção para a temperatura exterior.
+
+Para configurar várias divisões de uma só vez, escolha **Aplicar às zonas**. Alterne entre **Conforto** e **Pré-condicionamento** para selecionar as leituras de cada divisão. **Selecionar tudo** inclui todas as leituras disponíveis na lista atual, mesmo as que utilizam outro sensor local. Desmarque as que pretende manter locais. As leituras que já utilizam um sensor global permanecem associadas e não contam como alterações. Reveja o total e o número de substituições e escolha **Aplicar** para guardar as duas listas em conjunto.
+
+Num grupo de divisão, o Conforto aplica-se a cada membro. Se apenas alguns membros utilizarem outros sensores locais, ao selecionar uma leitura surgirá uma opção separada para **Substituir**. **Selecionar tudo** também assinala essa opção. Desmarque-a para manter os sensores locais desses membros. O Pré-condicionamento aplica-se ao grupo e ignora zonas com controlo externo. Todas as opções de ativação mantêm o estado atual.
 
 <a id="library-order"></a>
 ## Ordem das bibliotecas
@@ -1109,7 +1128,9 @@ O ficheiro pode conter:
 
 As exportações portáteis preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração partilhada dos grupos de divisão. As definições de zona também preservam programações opcionais de sensores do Room Assist, o nível de travagem selecionado, o número de passos da travagem Elevada por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como secções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizagem. Importações validam a configuração combinada, incluindo consumidores existentes de recursos partilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do ficheiro permanecem. Os ajustes de zona também preservam o Desligamento do equipamento e os seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis.
 
-As exportações que incluem uma zona com **Novas tentativas automáticas de envio** desativadas usam o modelo 37. As cópias de segurança anteriores das zonas mantêm esta opção ativada por predefinição. Nos restantes casos, as exportações que incluem o Regresso planeado com **Restaurar configuração anterior** usam o modelo 36 e requerem um importador compatível com esse destino. As restantes exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte da procura configurada
+Inclua **Definições** e **Programações do termostato** para transferir os IDs dos sensores exteriores globais e as seleções que os utilizam. Se importar apenas as zonas, as seleções globais seguirão os sensores do destino. As exportações com sensores exteriores globais ou referências aos mesmos requerem o modelo portátil 39.
+
+Exporte **Definições** para incluir os grupos de compatibilidade HVAC e as respetivas preferências de notificação. Os ficheiros com estes grupos requerem o modelo portátil 38. O destino tem de gerir todos os equipamentos de climatização selecionados. As cópias de segurança não incluem os detalhes dos incidentes. Nos restantes casos, as exportações que incluem uma zona com **Novas tentativas automáticas de envio** desativadas usam o modelo 37. As cópias de segurança anteriores das zonas mantêm esta opção ativada por predefinição. Nos restantes casos, as exportações que incluem o Regresso planeado com **Restaurar configuração anterior** usam o modelo 36 e requerem um importador compatível com esse destino. As restantes exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte da procura configurada
 para um fornecimento partilhado ou termóstato. Estes ficheiros requerem o Velair
 1.9.3-beta.11 ou uma versão posterior compatível. As exportações sem nenhuma destas definições usam o modelo 33, que o Velair 1.9.3-beta.9 e versões posteriores
 compatíveis podem importar. As importações antigas suportadas usam histerese

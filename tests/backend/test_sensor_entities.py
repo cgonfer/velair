@@ -1147,6 +1147,7 @@ class SensorTranslationTest(unittest.TestCase):
             return entries
 
         source_entries = flatten(translations["en"])
+        self.assertIn("{group}", source_entries["entity.binary_sensor.hvac_conflict.name"])
         for language, translation in translations.items():
             # Development catalogues may omit new canonical strings and fall
             # back to English. Release coverage is checked by translations:check;
@@ -1156,6 +1157,8 @@ class SensorTranslationTest(unittest.TestCase):
                 required = set(flatten(translations["en"]["entity"]))
                 if language != "en" and "zone_schedule" not in translation["entity"]["sensor"]:
                     required = {key for key in required if not key.startswith("sensor.zone_schedule.")}
+                if language != "en" and "binary_sensor" not in translation["entity"]:
+                    required.discard("binary_sensor.hvac_conflict.name")
                 self.assertEqual(set(flatten(translation["entity"])), required)
                 self.assertLessEqual(set(entries), set(source_entries))
                 for key, value in entries.items():

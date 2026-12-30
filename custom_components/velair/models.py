@@ -15,6 +15,7 @@ from .room_assist_braking import normalize_high_braking_steps
 from .preconditioning_evaluation import evaluation_fields
 from .planned_return_targets import target_from_mapping, target_mode_id, validate_return_target
 from .library_order import library_settings, normalize_library_order
+from .hvac_compatibility_config import normalize_hvac_compatibility_groups
 
 from .const import (
     ACTION_SET_CLIMATE_OPTIONS,
@@ -216,6 +217,7 @@ class PreconditioningData(TypedDict):
     min_start_minutes: int
     fallback_minutes_per_degree: float
     use_outdoor_temperature: bool
+    use_global_outdoor_temperature: NotRequired[bool]
     outdoor_temperature_entity_id: str | None
     room_temperature_entity_id: str | None
     room_sensor_schedule: NotRequired[dict[str, Any]]
@@ -275,6 +277,8 @@ class ComfortData(TypedDict):
     co2_poor: int
     stale_after_minutes: int
     outdoor_comparison_enabled: bool
+    use_global_outdoor_temperature: NotRequired[bool]
+    use_global_outdoor_humidity: NotRequired[bool]
     outdoor_temperature_entity_id: str | None
     outdoor_humidity_entity_id: str | None
     ventilation_temperature_threshold: float
@@ -442,6 +446,8 @@ class PanelSettingsData(TypedDict):
     max_temperature: float
     shared_demand_groups: NotRequired[list[dict[str, Any]]]
     shared_demand_cleanup: NotRequired[list[str]]
+    hvac_compatibility_groups: NotRequired[list[dict[str, Any]]]
+    outdoor_sensors: NotRequired[dict[str, str | None]]
 
 
 class GlobalData(TypedDict):
@@ -1135,11 +1141,11 @@ def normalize_schedule_data(
             "base_mode_id": active_mode_id,
             "zone_profile_overrides": overrides,
         },
-        "settings": {
-            **library_settings(normalize_panel_settings(data.get("settings"), climate_entities),
-                               {**data, "profiles": profiles, "modes": modes, "templates": templates}),
-            "zone_order": normalize_panel_settings(data.get("settings"), physical_entities)["zone_order"],
-        },
+        "settings": library_settings(
+            normalize_panel_settings(data.get("settings"), climate_entities,
+                                     physical_entities=physical_entities, loading=True),
+            {**data, "profiles": profiles, "modes": modes, "templates": templates},
+        ),
         "templates": templates,
         "templates_seeded": templates_seeded,
         "templates_seeded_version": templates_seeded_version,
@@ -1827,9 +1833,31 @@ def validate_block_preset_color(value: Any) -> str | None:
     return value
 
 
+_OUTDOOR_SENSOR_KEYS = ("temperature_entity_id", "humidity_entity_id")
+
+
+def normalize_outdoor_sensors(raw, *, loading=False) -> dict[str, str | None]:
+    """Validate optional sensor IDs without requiring a current HA reading."""
+    if not isinstance(raw, dict) or raw.keys() - set(_OUTDOOR_SENSOR_KEYS):
+        if not loading:
+            raise ValueError("Invalid outdoor sensor settings")
+        raw = raw if isinstance(raw, dict) else {}
+    sensors = {}
+    for key in _OUTDOOR_SENSOR_KEYS:
+        value = raw.get(key)
+        sensor = normalize_sensor_entity_id(value)
+        if value is not None and sensor is None and not loading:
+            raise ValueError(f"{key} must be a sensor entity or null")
+        sensors[key] = sensor
+    return sensors
+
+
 def normalize_panel_settings(
     raw_settings: Any,
     climate_entities: list[str],
+    *,
+    physical_entities: list[str] | None = None,
+    loading: bool = False,
 ) -> PanelSettingsData:
     """Normalize stored panel preferences."""
     settings = raw_settings if isinstance(raw_settings, dict) else {}
@@ -1838,12 +1866,21 @@ def normalize_panel_settings(
         first_weekday = "monday"
 
     known_entities = set(climate_entities)
+    physical = known_entities if physical_entities is None else set(physical_entities)
+    outdoor = {}
+    if "outdoor_sensors" in settings:
+        outdoor = normalize_outdoor_sensors(settings["outdoor_sensors"], loading=loading)
+    compatibility = []
+    if "hvac_compatibility_groups" in settings:
+        compatibility = normalize_hvac_compatibility_groups(
+            settings["hvac_compatibility_groups"], physical, loading=loading
+        )
     raw_zone_order = settings.get("zone_order", [])
     zone_order = (
         [
             entity_id
             for entity_id in raw_zone_order
-            if isinstance(entity_id, str) and entity_id in known_entities
+            if isinstance(entity_id, str) and entity_id in physical
         ]
         if isinstance(raw_zone_order, list)
         else []
@@ -1876,6 +1913,8 @@ def normalize_panel_settings(
            if "library_order" in settings else {}),
         "min_temperature": min_temperature,
         "max_temperature": max_temperature,
+        **({"hvac_compatibility_groups": compatibility} if compatibility else {}),
+        **({"outdoor_sensors": outdoor} if any(outdoor.values()) else {}),
         **({"shared_demand_groups": deepcopy(settings["shared_demand_groups"])}
            if "shared_demand_groups" in settings else {}),
         **({"shared_demand_cleanup": deepcopy(settings["shared_demand_cleanup"])}
@@ -2090,6 +2129,8 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
             maximum=120,
         ),
         "use_outdoor_temperature": bool(data.get("use_outdoor_temperature", True)),
+        **({"use_global_outdoor_temperature": True}
+           if data.get("use_global_outdoor_temperature") is True else {}),
         "outdoor_temperature_entity_id": _normalize_optional_entity_id(
             data.get("outdoor_temperature_entity_id")
         ),
@@ -2287,6 +2328,10 @@ def normalize_comfort_data(
         "outdoor_comparison_enabled": bool(
             data.get("outdoor_comparison_enabled", False)
         ),
+        **({"use_global_outdoor_temperature": True}
+           if data.get("use_global_outdoor_temperature") is True else {}),
+        **({"use_global_outdoor_humidity": True}
+           if data.get("use_global_outdoor_humidity") is True else {}),
         "outdoor_temperature_entity_id": normalize_sensor_entity_id(
             data.get("outdoor_temperature_entity_id")
         ),

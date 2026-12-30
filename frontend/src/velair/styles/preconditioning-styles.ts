@@ -363,6 +363,16 @@ export const preconditioningStyles = css`
   grid-template-columns: minmax(0, 1fr) minmax(150px, 1.4fr);
 }
 
+.preconditioning-sensor-row:has(.preconditioning-global-source) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.preconditioning-global-source {
+  color: var(--secondary-text-color);
+  overflow-wrap: anywhere;
+}
+
 .preconditioning-sensor-row.inactive select {
   background: color-mix(in srgb, var(--disabled-text-color) 10%, var(--card-background-color));
   border-style: dashed;

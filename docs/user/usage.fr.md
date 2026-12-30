@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.21 |
-| Dernière synchronisation | 2026-12-26 |
+| Version de référence | 1.9.3-beta.22 |
+| Dernière synchronisation | 2026-12-27 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -22,6 +22,25 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 Ce guide présente Velair du point de vue d’un utilisateur de Home Assistant.
 
 Utilisez les [Groupes de pièce](room-groups.fr.md) lorsque plusieurs équipements contrôlent une même pièce. Le groupe possède une programmation, une affectation de Profil et un modèle d’apprentissage ; la Vue d’ensemble conserve les appareils individuels. Configurez les membres dans Groupes de pièce et l’ordre d’affichage dans Paramètres.
+
+Si plusieurs unités intérieures partagent une unité extérieure qui ne peut pas chauffer et refroidir en même temps, ouvrez **Réglages → Compatibilité HVAC**. Choisissez **Ajouter un groupe de compatibilité**, donnez-lui un nom unique et sélectionnez au moins deux équipements gérés. Chaque équipement ne peut appartenir qu’à un seul groupe de compatibilité, même si la surveillance est désactivée. Les membres d’un même groupe de pièce peuvent utiliser des unités extérieures différentes. La surveillance ne modifie ni les programmations, ni les réglages manuels, ni les commandes envoyées aux équipements.
+
+Les options **Activer la surveillance** et **Notifications persistantes** sont activées par défaut pour chaque nouveau groupe. Désactivez les notifications pour utiliser vos propres automatisations avec le capteur [Conflit de modes HVAC](sensors.fr.md#hvac-mode-conflict). Velair peut signaler les modes détectés par Home Assistant, mais ne peut pas empêcher un blocage de l’équipement.
+
+L’en-tête **Compatibilité HVAC** affiche **Conflit** si au moins un groupe surveillé présente des modes opposés. Sinon, il affiche **Indisponible** si un capteur est absent ou indisponible, **Inconnu** si les relevés sont incomplets ou **OK** si aucun groupe surveillé ne présente de conflit. Les groupes désactivés sont exclus. Si aucun groupe n’est actif, l’en-tête n’affiche aucun état.
+
+Dépliez la section pour voir l’état de chaque groupe. Sélectionnez une ligne pour modifier le groupe ou utilisez la corbeille pour supprimer le groupe et son capteur après confirmation. Les notifications précédentes restent dans Home Assistant.
+
+<a id="outdoor-sensors"></a>
+## Capteurs extérieurs
+
+Si plusieurs pièces utilisent la même station météo, choisissez son capteur de température, son capteur d’humidité ou les deux dans **Réglages → Capteurs extérieurs**. L’enregistrement préserve les sélections existantes, même si elles désignent la même entité.
+
+Choisissez **Utiliser le capteur global** séparément pour chaque mesure extérieure dans [Confort](comfort.fr.md#indoor-vs-outdoor) ou pour la température extérieure dans [Anticipation](adaptive-preconditioning.fr.md#outdoor-temperature-sensor). Seules ces sélections suivent les changements de capteur global. Si vous retirez celui-ci, la mesure reste indisponible jusqu’au choix d’une nouvelle source. Pour faire une exception, sélectionnez un capteur précis dans la fonction concernée. La carte de thermostat conserve son propre choix pour l’affichage de la température extérieure.
+
+Pour configurer plusieurs pièces à la fois, choisissez **Appliquer aux zones**. Passez de **Confort** à **Anticipation** pour sélectionner les mesures de chaque pièce. **Tout sélectionner** inclut toutes les mesures disponibles dans la liste affichée, même celles qui utilisent un autre capteur local. Décochez celles que vous voulez garder en local. Les mesures déjà liées à un capteur global le restent et ne comptent pas comme des modifications. Vérifiez le total et le nombre de remplacements, puis choisissez **Appliquer** pour enregistrer les deux listes ensemble.
+
+Dans un groupe de pièce, les réglages de Confort s’appliquent à chaque membre. Si seuls certains membres utilisent d’autres capteurs locaux, la sélection d’une mesure fait apparaître une option **Remplacer** distincte. **Tout sélectionner** coche aussi cette option. Décochez-la pour conserver les capteurs locaux de ces membres. L’anticipation s’applique au groupe et ignore les zones sous contrôle externe. Tous les interrupteurs conservent leur état.
 
 <a id="library-order"></a>
 ## Ordre des bibliothèques
@@ -1851,7 +1870,11 @@ Le fichier peut contenir :
 
 Les exports conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les réglages de zone conservent aussi l’Arrêt de l’équipement et ses durées minimales de marche/d’arrêt, indépendamment des programmations thermiques et Profils.
 
-Les exports qui incluent une zone avec l’option **Nouvelles tentatives d’envoi automatiques** désactivée utilisent le modèle 37. Les anciennes sauvegardes de zones activent cette option par défaut. Sinon, les exports qui incluent Retour prévu avec **Rétablir la configuration précédente** utilisent le modèle 36 et nécessitent un outil d’import compatible avec cette destination. Sinon, les exports qui incluent une zone avec l’alignement **Zéro** utilisent le modèle 35 et nécessitent un outil d’import qui prend en charge l’alignement du pas de température. Les sauvegardes de zones antérieures utilisent **Minimum de l’appareil**. Dans les autres cas, les exports utilisent le modèle 34 lorsqu’ils incluent une source de demande configurée pour une alimentation partagée ou un thermostat. Ces fichiers nécessitent Velair 1.9.3-beta.11 ou une version ultérieure compatible. Les exports sans aucun de ces réglages utilisent le modèle 33, que Velair 1.9.3-beta.9 et les versions ultérieures compatibles peuvent importer. Les imports anciens compatibles utilisent l’hystérésis lorsqu’aucune source de demande n’est configurée. En l’absence des réglages d’Arrêt de l’équipement, cette fonction reste désactivée et les deux durées minimales valent zéro. Conservez un export de votre version précédente si vous envisagez d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
+Incluez **Réglages** et **Programmes des thermostats** pour transférer les identifiants des capteurs extérieurs globaux et les sélections qui les utilisent. Si vous exportez uniquement les zones, les sélections globales utilisent les capteurs de destination. Les exports contenant des capteurs extérieurs globaux ou des références à ces capteurs nécessitent le modèle portable 39.
+
+Exportez **Réglages** pour inclure les groupes de compatibilité HVAC et leurs préférences de notification. Les fichiers contenant ces groupes nécessitent le modèle portable 38. L’installation de destination doit gérer tous les équipements sélectionnés. Les sauvegardes omettent les détails des incidents.
+
+Sinon, les exports qui incluent une zone avec l’option **Nouvelles tentatives d’envoi automatiques** désactivée utilisent le modèle 37. Les anciennes sauvegardes de zones activent cette option par défaut. Sinon, les exports qui incluent Retour prévu avec **Rétablir la configuration précédente** utilisent le modèle 36 et nécessitent un outil d’import compatible avec cette destination. Sinon, les exports qui incluent une zone avec l’alignement **Zéro** utilisent le modèle 35 et nécessitent un outil d’import qui prend en charge l’alignement du pas de température. Les sauvegardes de zones antérieures utilisent **Minimum de l’appareil**. Dans les autres cas, les exports utilisent le modèle 34 lorsqu’ils incluent une source de demande configurée pour une alimentation partagée ou un thermostat. Ces fichiers nécessitent Velair 1.9.3-beta.11 ou une version ultérieure compatible. Les exports sans aucun de ces réglages utilisent le modèle 33, que Velair 1.9.3-beta.9 et les versions ultérieures compatibles peuvent importer. Les imports anciens compatibles utilisent l’hystérésis lorsqu’aucune source de demande n’est configurée. En l’absence des réglages d’Arrêt de l’équipement, cette fonction reste désactivée et les deux durées minimales valent zéro. Conservez un export de votre version précédente si vous envisagez d’y revenir. Consultez [l’exemple de sauvegarde](linked-schedule-examples.fr.md#back-up-the-whole-setup).
 
 À l’import, Velair permet de choisir les sections à écraser. L’import
 remplace les données sélectionnées : exportez d’abord si vous avez besoin

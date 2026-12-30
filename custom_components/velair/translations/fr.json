@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "Conflit de modes HVAC · {group}"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Prochain événement programmé"
@@ -721,6 +726,10 @@
     "notification_temperature_reset_message": "Cette version de Velair a trouvé des données publiées dans un ancien format en Celsius alors que Home Assistant utilise les Fahrenheit. La planification est arrêtée. [Ouvrez Velair](/velair) et utilisez Réinitialiser Velair pour créer des valeurs par défaut sûres en Fahrenheit.",
     "notification_temperature_unit_changed_title": "Velair : unité de température modifiée",
     "notification_temperature_unit_changed_message": "Home Assistant utilise désormais une unité de température différente de celle des données enregistrées dans Velair. La planification est arrêtée pour éviter d’appliquer des consignes incorrectes. [Ouvrez Velair](/velair), vérifiez le changement et convertissez toutes les températures enregistrées dans l’unité actuelle.",
+    "notification_hvac_conflict_title": "Velair · Conflit de modes HVAC",
+    "notification_hvac_conflict_observed_title": "Velair · Conflit de modes HVAC",
+    "notification_hvac_conflict_observed_message": "Home Assistant a signalé des modes opposés dans le groupe {group}.\n\nChauffage — {heating}\n\nRefroidissement — {cooling}\n\nConsultez le capteur du groupe pour connaître l’état actuel.",
+    "notification_hvac_conflict_message": "{entity} est passé de {previous} à {mode} dans le groupe {group}.\n\nChauffage — {heating}\n\nRefroidissement — {cooling}\n\nCet aperçu montre les modes sélectionnés au moment de la détection. Consultez le capteur du groupe pour connaître l’état actuel.",
     "notification_supply_correction_heat_title": "Velair a demandé l’arrêt d’une alimentation partagée",
     "notification_supply_correction_heat_message": "Home Assistant a signalé que {name} ({output}), associé à l’alimentation partagée « {supply_name} », était en marche sans commande correspondante de Velair. Velair a demandé l’arrêt en l’absence de demande estimée de chauffage. Consultez l’Activité de l’interrupteur et les journaux de l’appareil pour comprendre l’état signalé. [Ouvrir Contrôle de l’alimentation](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair a demandé l’arrêt d’une alimentation partagée",

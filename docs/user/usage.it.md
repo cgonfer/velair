@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](usage.md) · [Español](usage.es.md) · [Fran
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.21 |
-| Ultima sincronizzazione | 2026-12-26 |
+| Versione di riferimento | 1.9.3-beta.22 |
+| Ultima sincronizzazione | 2026-12-27 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -22,6 +22,25 @@ Traduzioni: [Originale in inglese](usage.md) · [Español](usage.es.md) · [Fran
 Questa guida spiega Velair dal punto di vista di un utente Home Assistant.
 
 Usa [Gruppi stanza](room-groups.it.md) quando più dispositivi controllano la stessa stanza. Il gruppo possiede una programmazione, un’assegnazione di Profilo e un modello di apprendimento; la Panoramica continua a mostrare i singoli dispositivi. Configura i membri in Gruppi stanza e l’ordine di visualizzazione nelle Impostazioni.
+
+Se più unità interne condividono un’unità esterna che non può riscaldare e raffrescare contemporaneamente, apri **Impostazioni → Compatibilità HVAC**. Scegli **Aggiungi gruppo di compatibilità**, assegna un nome univoco al gruppo e seleziona almeno due dispositivi gestiti. Ogni dispositivo può appartenere a un solo gruppo di compatibilità, anche quando il monitoraggio è disattivato. I membri di uno stesso gruppo stanza possono usare unità esterne diverse. Il monitoraggio lascia invariate le programmazioni, le regolazioni manuali e i comandi inviati ai dispositivi.
+
+Le opzioni **Attiva monitoraggio** e **Notifiche persistenti** sono attive per impostazione predefinita in ogni nuovo gruppo. Disattiva le notifiche per usare le tue automazioni con il sensore [Conflitto di modalità HVAC](sensors.it.md#hvac-mode-conflict). Velair può segnalare le modalità rilevate da Home Assistant, ma non può impedire il blocco dell’apparecchio.
+
+L’intestazione **Compatibilità HVAC** mostra **Conflitto** se almeno un gruppo monitorato presenta modalità opposte. Altrimenti mostra **Non disponibile** se un sensore manca o non è disponibile, **Sconosciuto** se le letture sono incomplete oppure **OK** se nessun gruppo monitorato presenta conflitti. I gruppi disattivati sono esclusi. Se non ci sono gruppi attivi, l’intestazione non mostra alcuno stato.
+
+Espandi la sezione per vedere lo stato di ciascun gruppo. Seleziona una riga per modificare il gruppo o usa il cestino per eliminare il gruppo e il relativo sensore dopo la conferma. Le notifiche precedenti restano in Home Assistant.
+
+<a id="outdoor-sensors"></a>
+## Sensori esterni
+
+Se più stanze usano la stessa stazione meteo, scegli il sensore di temperatura, quello di umidità o entrambi in **Impostazioni → Sensori esterni**. Il salvataggio mantiene le selezioni esistenti, anche quando puntano alla stessa entità.
+
+Scegli **Usa sensore globale** separatamente per ciascuna lettura esterna in [Comfort](comfort.it.md#indoor-vs-outdoor) o per la temperatura esterna in [Precondizionamento](adaptive-preconditioning.it.md#outdoor-temperature-sensor). Cambiando il sensore globale si aggiornano solo queste selezioni. Se lo rimuovi, la lettura resta indisponibile finché non scegli una nuova fonte. Per fare un’eccezione, seleziona un sensore specifico nella funzione interessata. La scheda termostato conserva la propria selezione per la visualizzazione della temperatura esterna.
+
+Per configurare più stanze contemporaneamente, scegli **Applica alle zone**. Passa da **Comfort** a **Precondizionamento** per selezionare le letture di ogni stanza. **Seleziona tutto** include tutte le letture disponibili nell’elenco corrente, anche quelle che usano un sensore locale diverso. Deseleziona quelle che vuoi mantenere locali. Le letture che usano già un sensore globale restano collegate e non vengono conteggiate come modifiche. Controlla il totale e il numero di sostituzioni, poi scegli **Applica** per salvare entrambi gli elenchi insieme.
+
+In un gruppo stanza, le impostazioni di Comfort si applicano a ciascun membro. Se solo alcuni membri usano sensori locali diversi, selezionando una lettura compare un’opzione **Sostituisci** separata. **Seleziona tutto** attiva anche questa opzione. Deselezionala per mantenere i sensori locali di quei membri. Il precondizionamento si applica al gruppo ed esclude le zone con controllo esterno. Tutti gli interruttori conservano il loro stato.
 
 <a id="library-order"></a>
 ## Ordine delle librerie
@@ -971,7 +990,11 @@ Il file può contenere:
 
 Le esportazioni conservano i due tipi di collegamento ai modelli, riferimenti ai preset, relazioni di Master del precondizionamento, politiche di formato e riferimento dell’obiettivo, appartenenza ai gruppi e configurazione condivisa. Le impostazioni di zona conservano anche le programmazioni facoltative dei sensori Room Assist, il livello di frenata selezionato, il numero di passi di frenata Alto per zona, i margini minimi separati di richiesta e ritiro e il limite facoltativo dell’obiettivo programmato, indipendentemente dalle programmazioni di temperatura e dai Profili. I riferimenti di esecuzione accettata del master restano locali e non vengono esportati. Esportare programmazioni o Profili include modelli e preset necessari come sezioni aggiuntive selezionate. Se sono coinvolti dati di gruppo, vengono inclusi anche gruppi, programmazioni e Profili necessari, persino partendo dall’esportazione dell’apprendimento. L’importazione valida la configurazione combinata, inclusi i consumatori esistenti delle risorse sostituite. I preset si uniscono per chiave stabile: le corrispondenti vengono sostituite e i preset locali assenti restano. Le impostazioni di zona conservano anche lo Spegnimento dell’apparecchio e i tempi minimi acceso/spento, indipendentemente da programmazioni termiche e Profili.
 
-Le esportazioni che includono una zona con **Ripeti invio automaticamente** disattivato usano il modello 37. Nei backup precedenti delle zone, l’opzione è attiva per impostazione predefinita.
+Includi **Impostazioni** e **Programmazioni dei termostati** per trasferire gli ID dei sensori esterni globali e le selezioni che li usano. Se esporti solo le zone, le selezioni globali seguono i sensori di destinazione. Le esportazioni che includono sensori esterni globali o riferimenti a questi sensori richiedono il modello portatile 39.
+
+Esporta **Impostazioni** per includere i gruppi di compatibilità HVAC e le relative preferenze di notifica. I file contenenti questi gruppi richiedono il modello portatile 38. L’installazione di destinazione deve gestire tutti i dispositivi selezionati. I backup non includono i dettagli degli incidenti.
+
+Negli altri casi, le esportazioni che includono una zona con **Ripeti invio automaticamente** disattivato usano il modello 37. Nei backup precedenti delle zone, l’opzione è attiva per impostazione predefinita.
 
 Negli altri casi, le esportazioni che includono Ritorno programmato con **Ripristina la configurazione precedente** usano il modello 36 e richiedono un importatore compatibile con questa destinazione. Negli altri casi, le esportazioni che includono una zona con allineamento **Zero** usano il modello 35 e richiedono un importatore che supporti l’allineamento degli incrementi di temperatura. I backup precedenti delle zone usano **Minimo del dispositivo**. Negli altri casi, le esportazioni usano il modello 34 quando includono una fonte della richiesta configurata per un’alimentazione condivisa o per un termostato. Questi file richiedono Velair 1.9.3-beta.11 o una versione successiva compatibile. Le esportazioni senza nessuna di queste impostazioni usano il modello 33, che può essere importato da Velair 1.9.3-beta.9 e dalle versioni successive compatibili. Le importazioni da versioni precedenti compatibili usano l’isteresi se la fonte della richiesta non è configurata. Se mancano le impostazioni dello Spegnimento dell’apparecchio, la funzione resta disabilitata ed entrambi i tempi minimi rimangono a zero. Conserva un’esportazione della versione precedente se hai bisogno di ritornare a quella versione. Vedi [l’esempio di backup](linked-schedule-examples.it.md#back-up-the-whole-setup).
 

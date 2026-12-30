@@ -500,11 +500,13 @@ export const sensorsStyles = css`
   border-color: color-mix(in srgb, var(--primary-color) 36%, var(--divider-color));
 }
 
+.sensor-status-pill.ok,
 .sensor-status-pill.holding {
   background: color-mix(in srgb, var(--success-color, #43a047) 12%, transparent);
   border-color: color-mix(in srgb, var(--success-color, #43a047) 36%, var(--divider-color));
 }
 
+.sensor-status-pill.unknown,
 .sensor-status-pill.blocked,
 .sensor-status-pill.unavailable {
   background: color-mix(in srgb, var(--warning-color, #f9a825) 14%, transparent);

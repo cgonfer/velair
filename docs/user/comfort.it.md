@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](comfort.md) · [Español](comfort.es.md) · [
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.0-beta.11 |
-| Ultima sincronizzazione | 2026-11-07 |
+| Versione di riferimento | 1.9.3-beta.22 |
+| Ultima sincronizzazione | 2026-12-27 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -164,7 +164,9 @@ Il valore compatibile della condizione ambientale descritto sotto non cambia. Le
 <a id="indoor-vs-outdoor"></a>
 ## Interno ed esterno
 
-Il confronto esterno facoltativo aggiunge contesto senza cambiare la condizione Comfort interna. Abilita **Indoor vs outdoor** (confronto interno/esterno) nel pannello chiuso **Configurazione comfort**, seleziona esplicitamente un sensore di temperatura esterna e, se vuoi, un sensore di umidità esterna. Disattivare il confronto conserva le scelte dei sensori per poterlo riabilitare senza riconfigurare.
+Il confronto esterno facoltativo aggiunge contesto senza cambiare la condizione di Comfort interna. Attiva **Interno ed esterno** nel pannello chiuso **Configurazione comfort**, seleziona un sensore di temperatura esterna e, se vuoi, un sensore di umidità esterna. Disattivando il confronto conservi le scelte dei sensori per poterlo riattivare senza riconfigurarlo.
+
+Per ciascuna lettura, scegli **Usa sensore globale** per seguire la fonte indicata in [Impostazioni → Sensori esterni](usage.it.md#outdoor-sensors). Puoi combinare un sensore di temperatura locale con un sensore di umidità condiviso o viceversa. Se rimuovi la fonte globale di umidità selezionata, Velair segnala che manca la lettura. Per usare solo la temperatura, scegli **Non confrontare l’umidità esterna** in Comfort.
 
 Il pannello dello stato resta separato dal grafico. Mostra temperatura interna ed esterna con la differenza, umidità assoluta interna ed esterna e l’umidità relativa che l’aria esterna avrebbe dopo aver raggiunto la temperatura interna attuale. Le due aree sono simmetriche su schermi più larghi e disposte una sotto l’altra su mobile.
 

@@ -933,6 +933,7 @@ export const cardStyles = [baseStyles, cardSurfaceStyles, climateCardStyles, com
       display: none;
     }
 
+    .icon-button.danger.block-delete,
     .editable-block .icon-button.danger {
       background: transparent;
       border-color: transparent;
@@ -943,6 +944,7 @@ export const cardStyles = [baseStyles, cardSurfaceStyles, climateCardStyles, com
       width: 38px;
     }
 
+    .icon-button.danger.block-delete:hover,
     .editable-block .icon-button.danger:hover {
       background: color-mix(in srgb, var(--error-color, #c62828) 10%, transparent);
       border-color: transparent;

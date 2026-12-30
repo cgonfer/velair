@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.21 |
-| Letzte Synchronisierung | 2026-12-26 |
+| Referenzversion | 1.9.3-beta.22 |
+| Letzte Synchronisierung | 2026-12-27 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -21,6 +21,25 @@
 Dieses Handbuch erklärt Velair aus Sicht eines Home-Assistant-Nutzers.
 
 Verwende [Raumgruppen](room-groups.de.md), wenn mehrere Geräte denselben Raum steuern. Die Gruppe besitzt einen Zeitplan, eine Profilzuordnung und ein Lernmodell; die Übersicht zeigt weiterhin Einzelgeräte. Mitgliedschaft wird im Tab Raumgruppen, Anzeigereihenfolge in den Einstellungen konfiguriert.
+
+Wenn mehrere Innengeräte ein Außengerät nutzen, das nicht gleichzeitig heizen und kühlen kann, öffne **Einstellungen → HVAC-Kompatibilität**. Wähle **Kompatibilitätsgruppe hinzufügen**, vergib einen eindeutigen Namen und wähle mindestens zwei verwaltete Klimageräte aus. Jedes Klimagerät kann nur einer Kompatibilitätsgruppe angehören, auch bei deaktivierter Überwachung. Die Mitglieder einer Raumgruppe können unterschiedliche Außengeräte nutzen. Die Überwachung lässt Zeitpläne, manuelle Anpassungen und Gerätebefehle unverändert.
+
+Bei neuen Gruppen sind **Überwachung aktivieren** und **Dauerhafte Benachrichtigungen** eingeschaltet. Du kannst die Benachrichtigungen ausschalten und den [Binärsensor für HVAC-Moduskonflikte](sensors.de.md#hvac-mode-conflict) für eigene Automationen verwenden. Velair kann die in Home Assistant erkennbaren Modi melden, aber keine Sperre des Geräts verhindern.
+
+Die Überschrift **HVAC-Kompatibilität** zeigt **Konflikt**, sobald in einer überwachten Gruppe gegensätzliche Modi ausgewählt sind. Andernfalls erscheint **Nicht verfügbar**, wenn ein Sensor fehlt oder nicht verfügbar ist, **Unbekannt** bei unvollständigen Messwerten oder **OK**, wenn alle überwachten Gruppen konfliktfrei sind. Deaktivierte Gruppen zählen nicht mit. Ohne aktive Gruppen erscheint kein Status in der Überschrift.
+
+Klappe den Abschnitt auf, um den Status der einzelnen Gruppen zu sehen. Wähle eine Zeile zum Bearbeiten aus oder entferne die Gruppe und ihren Sensor nach Bestätigung über das Papierkorbsymbol. Frühere Benachrichtigungen bleiben in Home Assistant erhalten.
+
+<a id="outdoor-sensors"></a>
+## Außensensoren
+
+Nutzen mehrere Räume dieselbe Wetterstation, wähle unter **Einstellungen → Außensensoren** ihren Temperatur- oder Luftfeuchtigkeitssensor oder beide aus. Beim Speichern bleibt die bisherige Sensorauswahl in den Räumen unverändert, auch wenn sie auf dieselbe Entität verweist.
+
+Wähle **Globalen Sensor verwenden** in [Komfort](comfort.de.md#indoor-vs-outdoor) für jeden der beiden Außenwerte einzeln oder in der [Vorkonditionierung](adaptive-preconditioning.de.md#outdoor-temperature-sensor) für die Außentemperatur. Änderst du den globalen Sensor, betrifft das nur diese Verknüpfungen. Entfernst du ihn, bleibt der Messwert bis zur Auswahl einer neuen Quelle nicht verfügbar. Für eine Ausnahme wählst du in der jeweiligen Funktion einen bestimmten Sensor aus. Die Außenanzeige der Klimakarte behält ihre eigene Auswahl.
+
+Um mehrere Räume gleichzeitig einzurichten, wähle **Auf Zonen anwenden**. Wechsle zwischen **Komfort** und **Vorkonditionierung**, um die Messwerte für jeden Raum auszuwählen. **Alle auswählen** erfasst alle verfügbaren Messwerte der aktuellen Liste, auch solche mit einem anderen lokalen Sensor. Entferne das Häkchen bei Werten, die lokal bleiben sollen. Bereits global verknüpfte Werte bleiben verknüpft und zählen nicht als Änderungen. Prüfe die Gesamtzahl und die Anzahl der Ersetzungen. Mit **Anwenden** speicherst du beide Listen zusammen.
+
+In einer Raumgruppe gilt Komfort für jedes Mitglied. Haben nur einige Mitglieder abweichende lokale Sensoren, erscheint bei der Auswahl eines Messwerts eine separate Option zum **Ersetzen**. **Alle auswählen** aktiviert auch diese Option. Deaktiviere sie, um die lokalen Sensoren dieser Mitglieder zu behalten. Die Vorkonditionierung gilt für die Gruppe und überspringt extern gesteuerte Zonen. Alle Ein-/Ausschalter behalten ihre Stellung.
 
 <a id="library-order"></a>
 ## Bibliotheksreihenfolge
@@ -994,7 +1013,11 @@ Die Einstellungen können eine versionierte JSON-Datei exportieren und importier
 
 Exporte erhalten beide Vorlagenverknüpfungen, Presetreferenzen, Vorkonditionierungs-Masterbeziehungen, Zielformat- und Referenzrichtlinien sowie Raumgruppenzuständigkeit und gemeinsame Konfiguration. Zoneneinstellungen erhalten auch optionale Room-Assist-Sensorzeitpläne, die gewählte Bremsstufe, die zonenspezifische Schrittzahl für Stark sowie separate Mindestanforderungs- und Mindestrücknahmeabstände und die optionale Zeitplanzielbegrenzung, unabhängig von Temperaturzeitplänen und Profilen. Akzeptierte Master-Ausführungsanker bleiben lokal. Zeitplan- oder Profilexporte enthalten benötigte Vorlagen und Presets als zusätzliche Auswahl. Sind Gruppen beteiligt, werden erforderliche Raumgruppen, Zeitpläne und Profile ebenfalls eingeschlossen, auch bei einem Lernexport. Importe prüfen die Gesamtkonfiguration einschließlich bestehender Nutzer ersetzter gemeinsamer Ressourcen. Presets werden nach stabilem Schlüssel zusammengeführt: passende ersetzt, nicht enthaltene lokale erhalten. Zoneneinstellungen erhalten auch Geräteabschaltung samt Mindestlauf-/Mindeststillstandszeit unabhängig von Temperaturzeitplänen und Profilen.
 
-Enthält ein Export eine Zone, in der **Automatisches erneutes Senden** deaktiviert ist, verwendet er Modell 37. Bei älteren Zonensicherungen ist die Option standardmäßig aktiviert.
+Wähle **Einstellungen** und **Thermostatzeitpläne**, um sowohl die IDs der globalen Außensensoren als auch die Verknüpfungen mit diesen Sensoren zu übertragen. Überträgst du nur die Zonen, verwenden die Verknüpfungen die globalen Sensoren des Zielsystems. Exporte mit globalen Außensensoren oder Verweisen darauf erfordern Modell 39.
+
+Exportiere die **Einstellungen**, um HVAC-Kompatibilitätsgruppen und ihre Benachrichtigungseinstellungen zu übernehmen. Dateien mit diesen Gruppen erfordern mindestens Modell 38. Das Zielsystem muss alle ausgewählten Klimageräte verwalten. Einzelheiten zu Konflikten sind in Sicherungen nicht enthalten.
+
+Andernfalls verwendet ein Export mit einer Zone, in der **Automatisches erneutes Senden** deaktiviert ist, Modell 37. Bei älteren Zonensicherungen ist die Option standardmäßig aktiviert.
 
 Andernfalls verwenden Exporte mit der Rückkehroption **Vorherige Konfiguration wiederherstellen** Modell 36 und erfordern einen Importer, der diese Option unterstützt. Andere Exporte mit einer Zone, deren Temperaturschritte bei **Null** beginnen, verwenden Modell 35 und erfordern einen Importer, der den Ausgangspunkt der Temperaturschritte unterstützt. Für ältere Zonensicherungen gilt **Geräteminimum**. Ansonsten verwenden Exporte Modell 34, wenn sie eine eingestellte Bedarfsquelle für eine gemeinsame Versorgung oder ein Thermostat enthalten. Diese Dateien erfordern Velair 1.9.3-beta.11 oder eine kompatible neuere Version. Exporte ohne eine dieser Einstellungen verwenden Modell 33. Dieses Modell lässt sich ab Velair 1.9.3-beta.9 und mit kompatiblen neueren Versionen importieren. Ältere unterstützte Importe verwenden Hysterese, wenn keine Bedarfsquelle eingestellt ist. Fehlen die Einstellungen für die Geräteabschaltung, bleibt sie deaktiviert und beide Mindestzeiten stehen auf null. Bewahre für ein Downgrade einen Export deiner vorherigen Version auf. Siehe das [Sicherungsbeispiel](linked-schedule-examples.de.md#back-up-the-whole-setup).
 

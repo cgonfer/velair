@@ -1,6 +1,9 @@
 import { css } from "lit";
 import { fontSize, fontWeight } from "./typography";
 
+// Only top-level Settings panels share the startup row's icon and title columns.
+const panelSummary = css`.settings-disclosure:is([data-section="outdoor-sensors"], [data-section="hvac-compatibility"]) > summary`;
+
 export const settingsStyles = css`
 .sensor-ids-maintenance-action { margin: 8px 0 12px; min-width: 0; }
 .sensor-ids-review-trigger.help-community-link { background: none; box-sizing: border-box; cursor: pointer; font: inherit; grid-template-columns: 18px minmax(0, 1fr); text-align: start; width: 100%; }
@@ -52,11 +55,13 @@ export const settingsStyles = css`
   display: block;
 }
 
-.settings-startup {
+.settings-startup,
+${panelSummary} {
   align-items: center;
   display: grid;
   gap: 12px;
   grid-template-columns: 36px minmax(0, 1fr) auto;
+  padding: 12px;
 }
 
 .settings-temperature {
@@ -111,7 +116,8 @@ export const settingsStyles = css`
   justify-self: end;
 }
 
-.settings-startup-icon {
+.settings-startup-icon,
+${panelSummary} > ha-icon:first-child {
   --mdc-icon-size: 24px;
   color: var(--primary-color);
   justify-self: center;

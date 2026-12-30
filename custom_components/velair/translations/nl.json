@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "{group} HVAC-modusconflict"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Volgende geplande gebeurtenis"
@@ -721,6 +726,10 @@
     "notification_temperature_reset_message": "Deze versie van Velair heeft eerder gepubliceerde Celsius-gegevens in een oud formaat gevonden terwijl Home Assistant Fahrenheit gebruikt. De planning is gestopt. [Open Velair](/velair) en gebruik Velair resetten om veilige standaardwaarden in Fahrenheit aan te maken.",
     "notification_temperature_unit_changed_title": "Velair: temperatuureenheid gewijzigd",
     "notification_temperature_unit_changed_message": "Home Assistant gebruikt nu een andere temperatuureenheid dan de opgeslagen gegevens van Velair. De planning is gestopt om onjuiste doeltemperaturen te voorkomen. [Open Velair](/velair), controleer de wijziging en zet alle opgeslagen temperaturen om naar de huidige eenheid.",
+    "notification_hvac_conflict_title": "Velair · HVAC-modusconflict",
+    "notification_hvac_conflict_observed_title": "Velair · HVAC-modusconflict",
+    "notification_hvac_conflict_observed_message": "Home Assistant heeft tegengestelde modi gemeld in {group}.\n\nVerwarmen — {heating}\n\nKoelen — {cooling}\n\nControleer de huidige status via de groepssensor.",
+    "notification_hvac_conflict_message": "In {group} is {entity} overgeschakeld van {previous} naar {mode}.\n\nVerwarmen — {heating}\n\nKoelen — {cooling}\n\nDeze momentopname toont de geselecteerde modi op het moment van detectie. Controleer de huidige status via de groepssensor.",
     "notification_supply_correction_heat_title": "Velair heeft gevraagd een gedeelde toevoer uit te schakelen",
     "notification_supply_correction_heat_message": "Home Assistant meldde dat {name} ({output}) voor gedeelde toevoer ‘{supply_name}’ aan stond zonder bijbehorende opdracht van Velair. Velair heeft gevraagd de schakelaar uit te zetten omdat er geen geschatte verwarmingsvraag was. Raadpleeg Activiteit voor de schakelaar en de apparaatlogboeken om de gemelde status te onderzoeken. [Toevoerregeling openen](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair heeft gevraagd een gedeelde toevoer uit te schakelen",

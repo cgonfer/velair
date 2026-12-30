@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "{group} HVAC mode conflict"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Next scheduled event"
@@ -725,6 +730,10 @@
     "notification_temperature_reset_message": "This Velair version found published legacy Celsius data while Home Assistant uses Fahrenheit. The scheduler has stopped. [Open Velair](/velair) and use Reset Velair to create safe Fahrenheit defaults.",
     "notification_temperature_unit_changed_title": "Velair temperature unit changed",
     "notification_temperature_unit_changed_message": "Home Assistant now uses a different temperature unit from Velair's stored data. The scheduler has stopped to avoid applying incorrect targets. [Open Velair](/velair), review the change, and migrate all stored temperatures to the current unit.",
+    "notification_hvac_conflict_title": "Velair · HVAC mode conflict",
+    "notification_hvac_conflict_observed_title": "Velair · HVAC mode conflict",
+    "notification_hvac_conflict_observed_message": "Home Assistant reported opposing modes in {group}.\n\nHeat — {heating}\n\nCool — {cooling}\n\nCheck the group sensor for the current status.",
+    "notification_hvac_conflict_message": "{entity} changed from {previous} to {mode} in {group}.\n\nHeat — {heating}\n\nCool — {cooling}\n\nThis snapshot shows the selected modes at detection. Check the group sensor for the current status.",
     "notification_supply_correction_heat_title": "Velair requested switch-off for a shared supply",
     "notification_supply_correction_heat_message": "Home Assistant reported {name} ({output}) on for shared supply \"{supply_name}\" without a matching Velair command. Velair requested switch-off because there was no estimated heating demand. Check the switch’s Activity and device logs to investigate the reported state. [Open Supply control](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair requested switch-off for a shared supply",

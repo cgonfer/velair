@@ -83,6 +83,35 @@ class ComfortScopedUpdatesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(f.s.get_comfort_assessment(ENTITIES[0])["temperature"]["entity_id"], preferred)
         self.assertIn(ENTITIES[0], dispatch.call_args.args[2])
 
+    async def test_outdoor_events_keep_committed_sources_during_failed_assignments(self):
+        f = self.prepare()
+        entity = ENTITIES[0]
+        await f.s.async_update_settings({"outdoor_sensors": {"temperature_entity_id": fixtures.ALTERNATE}})
+        await f.s.async_update_zone_comfort(entity, {
+            "outdoor_comparison_enabled": True, "outdoor_temperature_entity_id": SOURCES[1],
+        })
+        fired = []
+        f.hass.bus.async_fire = lambda kind, payload: fired.append(kind)
+
+        async def fail_during_report():
+            f.s._handle_comfort_state_change(SimpleNamespace(data={"entity_id": SOURCES[0]}))
+            self.assertEqual(f.s.get_comfort_assessment(entity)["outdoor"]["temperature"]["entity_id"], expected)
+            self.assertEqual(fired, [])
+            raise OSError("save failed")
+
+        expected = SOURCES[1]
+        with patch.object(f.s, "_async_save_data", side_effect=fail_during_report):
+            with self.assertRaises(OSError):
+                await f.s.async_apply_outdoor_sensors(
+                    [entity], ["comfort_temperature"], True, expected_revision=f.data["configuration_revision"])
+        await f.s.async_update_zone_comfort(entity, {"use_global_outdoor_temperature": True})
+        fired.clear()
+        expected = fixtures.ALTERNATE
+        with patch.object(f.s, "_async_save_data", side_effect=fail_during_report):
+            with self.assertRaises(OSError):
+                await f.s.async_update_settings({"outdoor_sensors": {"temperature_entity_id": "sensor.missing"}})
+        self.assertEqual(f.s.get_comfort_assessment(entity)["outdoor"]["temperature"]["entity_id"], expected)
+
     async def test_pending_save_defers_comfort_push_until_commit_or_rollback(self):
         for fail, saved_entity in ((False, ENTITIES[0]), (True, ENTITIES[0]),
                                    (False, ENTITIES[1]), (True, ENTITIES[1])):

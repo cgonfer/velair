@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](usage.md) · [Español](usage.es.md) · [Fra
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.21 |
-| Última sincronización | 2026-12-26 |
+| Versión de referencia | 1.9.3-beta.22 |
+| Última sincronización | 2026-12-27 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -22,6 +22,25 @@ Traducciones: [Original en inglés](usage.md) · [Español](usage.es.md) · [Fra
 Esta guía explica Velair desde el punto de vista de un usuario de Home Assistant.
 
 Usa [Grupos de habitación](room-groups.es.md) cuando varios equipos controlan la misma habitación. El grupo tiene una programación, asignación de Perfil y modelo de aprendizaje; Resumen sigue mostrando los dispositivos individuales. Configura los miembros en Grupos de habitación y el orden de aparición en Ajustes.
+
+Si varias unidades interiores comparten una unidad exterior que no puede calentar y enfriar a la vez, abre **Ajustes → Compatibilidad HVAC**. Elige **Añadir grupo de compatibilidad**, asigna un nombre único al grupo y selecciona al menos dos equipos gestionados. Cada equipo solo puede pertenecer a un grupo de compatibilidad, aunque la supervisión esté desactivada. Los miembros de un mismo grupo de habitación pueden usar distintas unidades exteriores. La supervisión no modifica las programaciones, los ajustes manuales ni las órdenes enviadas a los equipos.
+
+**Activar supervisión** y **Notificaciones persistentes** están activados por defecto en cada grupo nuevo. Puedes desactivar las notificaciones y crear tus propias automatizaciones con el sensor de [Conflicto de modos HVAC](sensors.es.md#hvac-mode-conflict). Velair puede informar de los modos que detecta Home Assistant, pero no puede evitar que el equipo se bloquee.
+
+La cabecera de **Compatibilidad HVAC** muestra **Conflicto** si algún grupo supervisado tiene modos opuestos. En caso contrario, muestra **No disponible** si falta un sensor o no está disponible, **Desconocido** si las lecturas están incompletas u **OK** si todos los grupos supervisados están libres de conflictos. Se excluyen los grupos desactivados. Si no hay grupos activos, la cabecera no muestra ningún estado.
+
+Despliega la sección para consultar el estado de cada grupo. Selecciona una fila para editar el grupo o usa la papelera para eliminarlo junto con su sensor tras confirmar la acción. Las notificaciones anteriores se conservan en Home Assistant.
+
+<a id="outdoor-sensors"></a>
+## Sensores exteriores
+
+Si varias habitaciones usan la misma estación meteorológica, selecciona su sensor de temperatura, su sensor de humedad o ambos en **Ajustes → Sensores exteriores**. Al guardarlos se conservan las selecciones existentes, aunque apunten a la misma entidad.
+
+Elige **Usar sensor global** para cada lectura exterior que quieras compartir en [Confort](comfort.es.md#indoor-vs-outdoor) o para la temperatura exterior en [Preacondicionamiento](adaptive-preconditioning.es.md#outdoor-temperature-sensor). Al cambiar el sensor global solo se actualizan esas selecciones. Si lo quitas, la lectura deja de estar disponible hasta que elijas otra fuente. Para hacer una excepción, elige un sensor concreto en la función correspondiente. La tarjeta del termostato conserva su propia selección para la temperatura exterior.
+
+Para configurar varias habitaciones a la vez, elige **Aplicar a zonas**. Alterna entre **Confort** y **Preacondicionamiento** para seleccionar las lecturas de cada habitación. **Seleccionar todo** incluye todas las lecturas disponibles en la lista actual, incluso las que usan otro sensor local. Desmarca las que quieras mantener como locales. Las que ya usan un sensor global siguen vinculadas y no cuentan como cambios. Revisa el total y el número de sustituciones y pulsa **Aplicar** para guardar las dos listas a la vez.
+
+En un grupo de habitación, Confort se aplica a cada miembro. Si solo algunos miembros usan otros sensores locales, al seleccionar una lectura aparece la opción **Sustituir** por separado. **Seleccionar todo** también la marca. Desmárcala para conservar los sensores locales de esos miembros. El preacondicionamiento se aplica al grupo y omite las zonas con control externo. Todos los interruptores conservan su estado.
 
 <a id="library-order"></a>
 ## Orden de las bibliotecas
@@ -990,7 +1009,11 @@ El archivo puede contener:
 
 Las exportaciones conservan los dos tipos de vínculo de plantillas, referencias a presets, relaciones de Maestro de preacondicionamiento, políticas de formato y referencia del objetivo, pertenencia a grupos y configuración compartida. Los ajustes de zona también conservan las programaciones opcionales de sensores de Room Assist, el nivel de frenado seleccionado, el número de pasos de frenado Alto por zona, los márgenes mínimos independientes de solicitud y retirada y el límite opcional del objetivo programado, independientemente de las programaciones de temperatura y los Perfiles. Las referencias de ejecución aceptada del maestro permanecen locales y no se exportan. Exportar programaciones o Perfiles incluye las plantillas y presets necesarios como secciones adicionales seleccionadas. Si hay datos de grupo, se incluyen también los grupos, programaciones y Perfiles necesarios, incluso al partir de una exportación de aprendizaje. Las importaciones validan la configuración combinada, incluidos consumidores existentes de recursos sustituidos. Los presets se combinan por clave estable: las coincidentes se sustituyen y los presets locales ausentes permanecen. Los ajustes de zona también conservan el Apagado del equipo y sus tiempos mínimos encendido/apagado, independientemente de los horarios térmicos y los Perfiles.
 
-Las exportaciones que incluyen alguna zona con **Reintentos automáticos de entrega** desactivados usan el modelo 37. Las copias anteriores de las zonas mantienen los reintentos activados por defecto. En los demás casos, las exportaciones que incluyen Regreso a casa con **Restaurar configuración anterior** usan el modelo 36 y requieren un importador compatible con ese destino. En los demás casos, las exportaciones que incluyen una zona con alineación **Cero** usan el modelo 35 y requieren un importador compatible con la alineación del paso de temperatura. Las copias anteriores de las zonas usan **Mínimo del dispositivo**. En los demás casos, las exportaciones usan el modelo 34 cuando incluyen una fuente de demanda configurada para un suministro compartido o un termostato. Esos archivos requieren Velair 1.9.3-beta.11 o una versión posterior compatible. Las exportaciones sin ninguno de estos ajustes usan el modelo 33, que se puede importar desde Velair 1.9.3-beta.9 y versiones posteriores compatibles. Las importaciones antiguas compatibles usan histéresis si no se ha configurado una fuente de demanda. Si faltan los ajustes de Apagado del equipo, este queda desactivado con ambos tiempos mínimos a cero. Si necesitas volver a una versión anterior, conserva una exportación de esa versión. Consulta [el ejemplo de copia](linked-schedule-examples.es.md#back-up-the-whole-setup).
+Incluye **Ajustes** y **Planificación de termostatos** para transferir los ID de los sensores exteriores globales y las selecciones que los usan. Si solo exportas las zonas, las selecciones globales usarán los sensores del destino. Las exportaciones que incluyen sensores exteriores globales o referencias a ellos requieren el modelo portátil 39.
+
+Exporta **Ajustes** para incluir los grupos de compatibilidad HVAC y sus preferencias de notificación. Los archivos con estos grupos requieren el modelo portátil 38. La instalación de destino debe gestionar todos los equipos seleccionados. Las copias omiten los detalles de los incidentes.
+
+En los demás casos, las exportaciones que incluyen alguna zona con **Reintentos automáticos de entrega** desactivados usan el modelo 37. Las copias anteriores de las zonas mantienen los reintentos activados por defecto. En los demás casos, las exportaciones que incluyen Regreso a casa con **Restaurar configuración anterior** usan el modelo 36 y requieren un importador compatible con ese destino. En los demás casos, las exportaciones que incluyen una zona con alineación **Cero** usan el modelo 35 y requieren un importador compatible con la alineación del paso de temperatura. Las copias anteriores de las zonas usan **Mínimo del dispositivo**. En los demás casos, las exportaciones usan el modelo 34 cuando incluyen una fuente de demanda configurada para un suministro compartido o un termostato. Esos archivos requieren Velair 1.9.3-beta.11 o una versión posterior compatible. Las exportaciones sin ninguno de estos ajustes usan el modelo 33, que se puede importar desde Velair 1.9.3-beta.9 y versiones posteriores compatibles. Las importaciones antiguas compatibles usan histéresis si no se ha configurado una fuente de demanda. Si faltan los ajustes de Apagado del equipo, este queda desactivado con ambos tiempos mínimos a cero. Si necesitas volver a una versión anterior, conserva una exportación de esa versión. Consulta [el ejemplo de copia](linked-schedule-examples.es.md#back-up-the-whole-setup).
 
 Al importar, Velair permite elegir qué secciones sobrescribir. La importación sustituye los datos seleccionados, así que exporta primero si necesitas un punto de recuperación. Las definiciones de Perfiles y Modos se pueden exportar e importar, pero su selección activa no. Velair conserva los ID de Perfiles activos que sigan existiendo y solo vuelve a los horarios predeterminados cuando no queda ninguno.
 

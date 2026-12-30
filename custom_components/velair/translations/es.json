@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "Conflicto de modos HVAC · {group}"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Próximo evento programado"
@@ -721,6 +726,10 @@
     "notification_temperature_reset_message": "Esta versión de Velair ha encontrado datos antiguos en Celsius mientras Home Assistant utiliza Fahrenheit. El planificador se ha detenido. [Abre Velair](/velair) y utiliza Restablecer Velair para crear valores predeterminados seguros en Fahrenheit.",
     "notification_temperature_unit_changed_title": "Velair: ha cambiado la unidad de temperatura",
     "notification_temperature_unit_changed_message": "Home Assistant utiliza ahora una unidad de temperatura distinta de la de los datos guardados de Velair. El planificador se ha detenido para evitar aplicar consignas incorrectas. [Abre Velair](/velair), revisa el cambio y migra todas las temperaturas guardadas a la unidad actual.",
+    "notification_hvac_conflict_title": "Velair · Conflicto de modos HVAC",
+    "notification_hvac_conflict_observed_title": "Velair · Conflicto de modos HVAC",
+    "notification_hvac_conflict_observed_message": "Home Assistant ha detectado modos opuestos en {group}.\n\nCalefacción — {heating}\n\nRefrigeración — {cooling}\n\nConsulta el sensor del grupo para conocer el estado actual.",
+    "notification_hvac_conflict_message": "{entity} ha pasado de {previous} a {mode} en {group}.\n\nCalefacción — {heating}\n\nRefrigeración — {cooling}\n\nEste aviso muestra los modos seleccionados al detectar el conflicto. Consulta el sensor del grupo para conocer el estado actual.",
     "notification_supply_correction_heat_title": "Velair solicitó apagar un suministro compartido",
     "notification_supply_correction_heat_message": "Home Assistant informó que {name} ({output}), del suministro compartido «{supply_name}», estaba encendido sin una orden de Velair asociada. Velair solicitó apagarlo porque no había demanda estimada de calefacción. Consulta Actividad y los registros del dispositivo para investigar el estado comunicado. [Abrir Control de suministro](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair solicitó apagar un suministro compartido",

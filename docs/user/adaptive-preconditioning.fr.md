@@ -9,8 +9,8 @@ Traductions: [Original en anglais](adaptive-preconditioning.md) · [Español](ad
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-dev.20261226214135 |
-| Dernière synchronisation | 2026-12-26 |
+| Version de référence | 1.9.3-beta.22 |
+| Dernière synchronisation | 2026-12-27 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -261,6 +261,8 @@ Velair vérifie séparément le confort à l’heure prévue. La pièce peut att
 ## Capteur de température extérieure
 
 Le capteur de température extérieure est facultatif.
+
+Choisissez **Utiliser le capteur global** pour suivre la source de température définie dans [Réglages → Capteurs extérieurs](usage.fr.md#outdoor-sensors). Vous pouvez conserver un capteur propre à cette zone ou désactiver la prise en compte des conditions extérieures. Changer la source partagée peut modifier les prochaines heures de démarrage, y compris pour la préparation du Retour prévu. Les observations antérieures conservent les mesures enregistrées à l’époque.
 
 S’il est configuré, Velair enregistre sa valeur comme contexte local des observations, puis compare les conditions actuelles à des observations passées similaires. Il ne consulte pas de service météo, ne nécessite pas Internet et n’applique pas de décalage fixe au modèle initial.
 

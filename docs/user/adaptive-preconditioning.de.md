@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-dev.20261226214135 |
-| Letzte Synchronisierung | 2026-12-26 |
+| Referenzversion | 1.9.3-beta.22 |
+| Letzte Synchronisierung | 2026-12-27 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -259,6 +259,8 @@ Velair prüft den Komfort zur geplanten Zeit gesondert. Ein Raum kann das Ziel f
 ## Außentemperatursensor
 
 Der Außentemperatursensor ist optional.
+
+Wähle **Globalen Sensor verwenden**, um die Temperaturquelle unter [Einstellungen → Außensensoren](usage.de.md#outdoor-sensors) zu nutzen. Du kannst für diese Zone auch einen eigenen Sensor behalten oder den Außenkontext deaktivieren. Änderungen an der gemeinsamen Quelle können künftige Startzeiten beeinflussen, auch bei der Vorbereitung für die geplante Rückkehr. Frühere Beobachtungen behalten die damals erfassten Messwerte.
 
 Ist er konfiguriert, speichert Velair seinen Wert als lokalen Kontext zu den Beobachtungen und vergleicht später die aktuellen Bedingungen mit ähnlichen früheren Beobachtungen. Es werden keine Wetterdienste aufgerufen; eine Internetverbindung ist nicht erforderlich, und das Anfangsmodell erhält keinen festen Zuschlag.
 

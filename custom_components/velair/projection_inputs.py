@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import fields, is_dataclass
 from math import isnan
 
+from .outdoor_sensors import outdoor_source
+
 _THERMAL_CAPABILITIES = (
     "supported_features", "hvac_modes", "min_temp", "max_temp",
     "target_temp_step", "temperature_unit", "unit_of_measurement",
@@ -51,7 +53,7 @@ def thermal_input(owner, entity, config):
     source_attributes = source.attributes if source is not None else {}
     outdoor = None
     if config.get("use_outdoor_temperature"):
-        outdoor_entity = config.get("outdoor_temperature_entity_id")
+        outdoor_entity = outdoor_source(owner._outdoor_data, config, "temperature")
         outdoor_state = owner.climate_state(outdoor_entity) if outdoor_entity else None
         outdoor_attributes = outdoor_state.attributes if outdoor_state is not None else {}
         outdoor = (outdoor_entity, getattr(outdoor_state, "state", None),

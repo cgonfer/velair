@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](comfort.md) · [Español](comfort.es.md) · [Fra
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.11 |
-| Laatst gesynchroniseerd | 2026-11-07 |
+| Referentieversie | 1.9.3-beta.22 |
+| Laatst gesynchroniseerd | 2026-12-27 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -171,7 +171,9 @@ De hieronder beschreven compatibele waarde voor Omgevingsconditie verandert niet
 <a id="indoor-vs-outdoor"></a>
 ## Binnen en buiten vergelijken
 
-Een optionele buitenvergelijking voegt context toe zonder de binnenconditie van Comfort te veranderen. Schakel **Indoor vs outdoor** in het ingeklapte paneel **Comfortconfiguratie** in, kies expliciet een buitentemperatuursensor en eventueel een buitenluchtvochtigheidssensor. Bij uitschakelen blijven deze sensorkeuzes bewaard, zodat je de vergelijking opnieuw kunt inschakelen zonder alles opnieuw in te stellen.
+Een optionele buitenvergelijking voegt context toe zonder de binnenconditie van Comfort te veranderen. Schakel **Binnen en buiten** in het ingeklapte paneel **Comfortconfiguratie** in, kies een buitentemperatuursensor en eventueel een buitenluchtvochtigheidssensor. Bij uitschakelen blijven deze sensorkeuzes bewaard, zodat je de vergelijking opnieuw kunt inschakelen zonder alles opnieuw in te stellen.
+
+Kies per meting **Globale sensor gebruiken** om de bron onder [Instellingen → Buitensensoren](usage.nl.md#outdoor-sensors) te volgen. Je kunt een lokale temperatuursensor combineren met een gedeelde luchtvochtigheidssensor of andersom. Als je de geselecteerde globale bron voor luchtvochtigheid wist, meldt Velair dat de meting ontbreekt. Kies in Comfort **Buitenluchtvochtigheid niet vergelijken** om alleen de temperatuur te gebruiken.
 
 Het actuele paneel blijft gescheiden van de grafiek. Het toont binnen- en buitentemperatuur met hun verschil, absolute luchtvochtigheid binnen en buiten en de relatieve luchtvochtigheid die buitenlucht zou hebben na het bereiken van de huidige binnentemperatuur. Op brede schermen staan de twee gebieden naast elkaar; op mobiel onder elkaar.
 

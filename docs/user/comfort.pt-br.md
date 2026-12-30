@@ -8,8 +8,8 @@ Traduções: [Original em inglês](comfort.md) · [Español](comfort.es.md) · [
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.11 |
-| Última sincronização | 2026-11-07 |
+| Versão de referência | 1.9.3-beta.22 |
+| Última sincronização | 2026-12-27 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -163,7 +163,9 @@ O valor compatível de Condição ambiental descrito abaixo não muda. Automaç�
 <a id="indoor-vs-outdoor"></a>
 ## Ambiente interno e externo
 
-A comparação externa opcional acrescenta contexto sem alterar a condição interna de Conforto. Habilite **Outdoor comparison** no painel recolhido **Configuração de conforto**, selecione explicitamente um sensor de temperatura externa e, se quiser, um sensor externo de umidade. Desabilitar preserva as escolhas para habilitar novamente sem reconfigurar.
+A comparação externa opcional acrescenta contexto sem alterar a condição interna de Conforto. Habilite **Interior e exterior** no painel recolhido **Configuração de conforto**, selecione um sensor de temperatura externa e, se quiser, um sensor externo de umidade. Desabilitar preserva as escolhas para habilitar novamente sem reconfigurar.
+
+Para qualquer uma das leituras, escolha **Usar sensor global** para acompanhar a fonte em [Configurações → Sensores externos](usage.pt-br.md#outdoor-sensors). Você pode combinar um sensor local de temperatura com a umidade compartilhada ou vice-versa. Se a fonte global de umidade selecionada for removida, o Velair indicará que falta a leitura. Para usar apenas a temperatura, escolha a opção sem umidade externa em Conforto.
 
 O painel em tempo real fica separado do gráfico. Mostra temperaturas interna e externa e sua diferença, umidades absolutas interna e externa e a umidade relativa que o ar externo teria após atingir a temperatura interna atual, ao aquecer ou resfriar conforme necessário. As duas áreas são simétricas em telas amplas e empilhadas no celular.
 

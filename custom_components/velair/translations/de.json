@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "{group} HVAC-Moduskonflikt"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Nächstes geplantes Ereignis"
@@ -725,6 +730,10 @@
     "notification_temperature_reset_message": "Diese Velair-Version hat ältere veröffentlichte Celsius-Daten gefunden, während Home Assistant Fahrenheit verwendet. Die Zeitplanung wurde angehalten. [Velair öffnen](/velair) und Velair zurücksetzen verwenden, um sichere Standardwerte in Fahrenheit anzulegen.",
     "notification_temperature_unit_changed_title": "Velair: Temperatureinheit geändert",
     "notification_temperature_unit_changed_message": "Home Assistant verwendet jetzt eine andere Temperatureinheit als die gespeicherten Velair-Daten. Die Zeitplanung wurde angehalten, um falsche Sollwerte zu vermeiden. [Velair öffnen](/velair), die Änderung prüfen und alle gespeicherten Temperaturen in die aktuelle Einheit umwandeln.",
+    "notification_hvac_conflict_title": "Velair · HVAC-Moduskonflikt",
+    "notification_hvac_conflict_observed_title": "Velair · HVAC-Moduskonflikt",
+    "notification_hvac_conflict_observed_message": "Home Assistant hat in {group} gegensätzliche Modi gemeldet.\n\nHeizen — {heating}\n\nKühlen — {cooling}\n\nPrüfe den aktuellen Status am Gruppensensor.",
+    "notification_hvac_conflict_message": "{entity} hat in {group} von {previous} zu {mode} gewechselt.\n\nHeizen — {heating}\n\nKühlen — {cooling}\n\nDiese Momentaufnahme zeigt die ausgewählten Modi zum Zeitpunkt der Erkennung. Prüfe den aktuellen Status am Gruppensensor.",
     "notification_supply_correction_heat_title": "Velair hat das Abschalten einer gemeinsamen Versorgung angefordert",
     "notification_supply_correction_heat_message": "Home Assistant hat {name} ({output}) für die gemeinsame Versorgung „{supply_name}“ als eingeschaltet gemeldet, ohne dass ein passender Velair-Befehl vorlag. Velair hat das Abschalten angefordert, da kein geschätzter Heizbedarf bestand. Prüfe die Aktivität des Schalters und die Geräteprotokolle, um den gemeldeten Zustand zu untersuchen. [Versorgungssteuerung öffnen](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair hat das Abschalten einer gemeinsamen Versorgung angefordert",

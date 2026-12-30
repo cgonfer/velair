@@ -15,6 +15,7 @@ export type HassState = {
     current_temperature?: number;
     current_humidity?: number;
     device_class?: string;
+    velair_hvac_group_id?: string;
     fan_mode?: string;
     fan_modes?: string[];
     friendly_name?: string;
@@ -90,6 +91,7 @@ export type HassEntityNameItem = { type: "entity" | "device" | "parent_device" |
   | { type: "text"; text: string };
 
 export type HassEntityRegistryEntry = {
+  platform?: string;
   name?: string | null;
   original_name?: string | null;
   device_id?: string | null;
@@ -446,6 +448,7 @@ export type PreconditioningSettings = {
   min_start_minutes: number;
   fallback_minutes_per_degree: number;
   use_outdoor_temperature: boolean;
+  use_global_outdoor_temperature?: boolean;
   outdoor_temperature_entity_id: string | null;
   room_temperature_entity_id: string | null;
   room_sensor_schedule?: RoomSensorSchedule | RoomSensorScheduleSummary;
@@ -485,6 +488,8 @@ export type ComfortSettings = {
   co2_poor: number;
   stale_after_minutes: number;
   outdoor_comparison_enabled: boolean;
+  use_global_outdoor_temperature?: boolean;
+  use_global_outdoor_humidity?: boolean;
   outdoor_temperature_entity_id: string | null;
   outdoor_humidity_entity_id: string | null;
   ventilation_temperature_threshold: number;
@@ -1212,6 +1217,26 @@ export type RoomGroupPreview = {
 
 export type LibraryKind = "profiles" | "modes" | "templates" | "block_presets" | "room_groups" | "shared_demand_groups";
 
+export type OutdoorSensors = {
+  temperature_entity_id?: string | null;
+  humidity_entity_id?: string | null;
+};
+
+export type OutdoorSensorField = "comfort_temperature" | "comfort_humidity" | "preconditioning_temperature";
+
+export type ApplyOutdoorSensorsRequest = {
+  assignments: Array<{ zone_id: string; field: OutdoorSensorField; replace_custom: boolean }>;
+  expected_revision: number;
+};
+
+export type HvacCompatibilityGroup = {
+  id: string;
+  name: string;
+  members: string[];
+  enabled: boolean;
+  notifications: boolean;
+};
+
 export type PanelSettings = {
   library_order?: Partial<Record<Exclude<LibraryKind, "room_groups">, string[]>>;
   entity_name_display?: EntityNameDisplay;
@@ -1222,6 +1247,8 @@ export type PanelSettings = {
   max_temperature?: number;
   apply_active_schedule_on_startup?: boolean;
   shared_demand_groups?: SharedSupply[];
+  hvac_compatibility_groups?: HvacCompatibilityGroup[];
+  outdoor_sensors?: OutdoorSensors;
 };
 
 export type OperationStatus = {

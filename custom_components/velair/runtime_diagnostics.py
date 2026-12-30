@@ -19,6 +19,7 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 
+from .outdoor_sensors import outdoor_source
 from .climate_manager import STATE_UNAVAILABLE, STATE_UNKNOWN
 from .preconditioning_evaluation import last_evaluation
 from .const import (
@@ -723,7 +724,7 @@ class RuntimeDiagnosticsManager:
                     ),
                 ),
                 (
-                    preconditioning.get("outdoor_temperature_entity_id"),
+                    outdoor_source(data, preconditioning, "temperature"),
                     bool(
                         preconditioning.get("enabled")
                         and preconditioning.get("use_outdoor_temperature")
@@ -745,14 +746,14 @@ class RuntimeDiagnosticsManager:
                     bool(comfort.get("enabled")),
                 ),
                 (
-                    comfort.get("outdoor_temperature_entity_id"),
+                    outdoor_source(data, comfort, "temperature"),
                     bool(
                         comfort.get("enabled")
                         and comfort.get("outdoor_comparison_enabled")
                     ),
                 ),
                 (
-                    comfort.get("outdoor_humidity_entity_id"),
+                    outdoor_source(data, comfort, "humidity"),
                     bool(
                         comfort.get("enabled")
                         and comfort.get("outdoor_comparison_enabled")
@@ -1276,7 +1277,7 @@ class RuntimeDiagnosticsManager:
             ),
             (
                 "outdoor_temperature",
-                preconditioning.get("outdoor_temperature_entity_id"),
+                outdoor_source(data, preconditioning, "temperature"),
                 bool(
                     preconditioning.get("enabled")
                     and preconditioning.get("use_outdoor_temperature")
@@ -1302,7 +1303,7 @@ class RuntimeDiagnosticsManager:
             ),
             (
                 "comfort_outdoor_temperature",
-                comfort_config.get("outdoor_temperature_entity_id"),
+                outdoor_source(data, comfort_config, "temperature"),
                 bool(
                     comfort_config.get("enabled")
                     and comfort_config.get("outdoor_comparison_enabled")
@@ -1310,7 +1311,7 @@ class RuntimeDiagnosticsManager:
             ),
             (
                 "comfort_outdoor_humidity",
-                comfort_config.get("outdoor_humidity_entity_id"),
+                outdoor_source(data, comfort_config, "humidity"),
                 bool(
                     comfort_config.get("enabled")
                     and comfort_config.get("outdoor_comparison_enabled")

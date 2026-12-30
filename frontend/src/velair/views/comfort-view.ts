@@ -1,7 +1,10 @@
 import { html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 import { renderInlineHelp } from "./inline-help";
 import { renderDocumentationHelp } from "./documentation-links";
+import { outdoorSensorId } from "../domain/outdoor-sensors";
+import { outdoorSensorSelection } from "./outdoor-sensor-option";
 import {
   comfortCo2Position,
   DERIVED_COMFORT_METRIC_ORDER,
@@ -978,6 +981,7 @@ function renderOutdoorComparisonConfiguration(
   entityId: string,
   settings: ComfortSettings,
 ) {
+  const hasHumidity = Boolean(outdoorSensorId(settings, host._data?.settings?.outdoor_sensors, "humidity"));
   return html`
     <section class="comfort-config-section comfort-outdoor-config-section">
       <header>
@@ -992,12 +996,12 @@ function renderOutdoorComparisonConfiguration(
         ></ha-switch>
       </header>
       <p class="comfort-config-description">
-        ${ventilationGuidanceDescription(host, entityId, settings)}
+        ${ventilationGuidanceDescription(host, entityId, settings, hasHumidity)}
       </p>
       ${settings.outdoor_comparison_enabled ? html`
         <div class="comfort-config-rows comfort-outdoor-config-rows">
-          ${renderOutdoorSensorPicker(host, entityId, settings.outdoor_temperature_entity_id, "temperature", "comfortOutdoorTemperatureSensor", true)}
-          ${renderOutdoorSensorPicker(host, entityId, settings.outdoor_humidity_entity_id, "humidity", "comfortOutdoorHumiditySensor", false)}
+          ${renderOutdoorSensorPicker(host, entityId, settings, "temperature", "comfortOutdoorTemperatureSensor", true)}
+          ${renderOutdoorSensorPicker(host, entityId, settings, "humidity", "comfortOutdoorHumiditySensor", false)}
         </div>
         <div class="comfort-ventilation-guidance-config">
           <h4><ha-icon icon="mdi:window-open-variant"></ha-icon>${host._t("comfortVentilationGuidance")}</h4>
@@ -1013,7 +1017,7 @@ function renderOutdoorComparisonConfiguration(
               0.1,
               host._temperatureUnit(entityId),
             )}
-            ${settings.outdoor_humidity_entity_id ? html`
+            ${hasHumidity ? html`
               ${renderComfortNumber(
                 host,
                 entityId,
@@ -1048,13 +1052,14 @@ function ventilationGuidanceDescription(
   host: ComfortViewHost,
   entityId: string,
   settings: ComfortSettings,
+  hasHumidity: boolean,
 ): string {
   const temperature = formatComfortDelta(
     host,
     entityId,
     settings.ventilation_temperature_threshold,
   );
-  if (!settings.outdoor_humidity_entity_id) {
+  if (!hasHumidity) {
     return host._t("comfortVentilationGuidanceDescription", { temperature });
   }
   const humidityValue = settings.ventilation_humidity_threshold;
@@ -1077,40 +1082,44 @@ function ventilationGuidanceDescription(
 function renderOutdoorSensorPicker(
   host: ComfortViewHost,
   entityId: string,
-  configuredValue: string | null,
+  settings: ComfortSettings,
   kind: "temperature" | "humidity",
   labelKey: TranslationKey,
   required: boolean,
 ) {
-  const options = comfortSensorOptions(host.hass, configuredValue ?? "", kind);
-  const field = kind === "temperature"
-    ? "outdoor_temperature_entity_id"
-    : "outdoor_humidity_entity_id";
+  const selection = outdoorSensorSelection(host, settings, kind);
+  const options = comfortSensorOptions(host.hass, selection.localId, kind);
   return html`
     <label class="comfort-config-row comfort-picker-row">
       ${renderComfortLabel(host, entityId, labelKey)}
       <span class="select-wrap comfort-select-wrap">
         <span class="comfort-select-control">
           <select
-            .value=${configuredValue ?? ""}
-            value=${configuredValue ?? ""}
+            .value=${live(selection.value)}
+            value=${selection.value}
             aria-required=${String(required)}
             ?disabled=${host._settingsSaving}
-            @change=${(event: Event) => host._saveZoneComfort(entityId, {
-              [field]: (event.currentTarget as HTMLSelectElement).value || null,
-            })}
+            @change=${(event: Event) => {
+              if (!host._settingsSaving) {
+                host._saveZoneComfort(entityId, selection.patch((event.currentTarget as HTMLSelectElement).value));
+              }
+            }}
           >
-            <option value="" .selected=${!configuredValue}>${host._t(required ? "comfortOutdoorSelectTemperature" : "comfortOutdoorNoHumidity")}</option>
+            <option value="" .selected=${!selection.value}>${host._t(required ? "comfortOutdoorSelectTemperature" : "comfortOutdoorNoHumidity")}</option>
+            ${selection.globalOption}
             ${repeat(
               options,
               (option) => option.entityId,
               (option) => html`<option
                 value=${option.entityId}
-                .selected=${option.entityId === configuredValue}
+                .selected=${option.entityId === selection.value}
               >${option.label} · ${option.entityId}</option>`,
             )}
           </select>
         </span>
+        ${selection.selectedSource ? html`
+          <small class="comfort-selected-entity" title=${selection.selectedSource}>${selection.selectedSource}</small>
+        ` : nothing}
       </span>
     </label>
   `;
@@ -1800,6 +1809,7 @@ function configuredDirectComfortSources(
   assessment?: ComfortAssessment,
 ): string[] {
   const roomSensor = host._data?.zones[entityId]?.preconditioning?.room_temperature_entity_id;
+  const outdoor = host._data?.settings?.outdoor_sensors;
   const sources = [
     settings.temperature_entity_id || roomSensor,
     settings.temperature_fallback_enabled && hasComfortBackup("temperature", settings, assessment?.temperature)
@@ -1809,7 +1819,7 @@ function configuredDirectComfortSources(
       ? assessment?.humidity?.fallback_entity_id : null,
     settings.co2_entity_id,
     ...(settings.outdoor_comparison_enabled
-      ? [settings.outdoor_temperature_entity_id, settings.outdoor_humidity_entity_id]
+      ? [outdoorSensorId(settings, outdoor, "temperature"), outdoorSensorId(settings, outdoor, "humidity")]
       : []),
     ...Object.values(settings.derived_metrics)
       .filter((metric) => metric.enabled && metric.source === "entity")

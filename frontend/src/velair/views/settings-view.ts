@@ -1,6 +1,8 @@
 import { controlUnitIds, controlUnitState } from "../domain/control-units";
 import { html, nothing } from "lit";
 import "../components/target-range-settings-element";
+import "../components/hvac-compatibility-settings-element";
+import "../components/outdoor-sensors-settings-element";
 import type { ZoneRowOptions } from "../components/target-range-settings-element";
 import { languageFromHass } from "../i18n";
 import { VELAIR_FRONTEND_BUILD, VELAIR_RELEASE_VERSION } from "../build-info";
@@ -69,6 +71,13 @@ export function renderSettingsView(host: SettingsViewHost, zoneIds: string[]) {
       </section>
 
       ${renderExternalSystemsSettings(host)}
+
+      ${!host._hasExternalConfig && host._data ? html`
+        <velair-outdoor-sensors-settings .host=${host} .data=${host._data}
+          .saving=${host._settingsSaving}></velair-outdoor-sensors-settings>
+        <velair-hvac-compatibility-settings .host=${host} .hass=${host.hass} .data=${host._data}
+          .saving=${host._settingsSaving}></velair-hvac-compatibility-settings>
+      ` : nothing}
 
       ${renderPortabilitySettings(host)}
 

@@ -12,6 +12,56 @@ The group owns one schedule, Profile assignment and learning model; Overview
 continues to show the individual devices. Configure membership in the Room groups
 tab and display order in Settings.
 
+If several indoor units share an outdoor unit that cannot heat and cool at
+the same time, open **Settings → HVAC compatibility**. Choose **Add compatibility
+group**, give it a unique name and select at least two managed climates. Each
+climate can belong to one compatibility group, even when monitoring is disabled.
+Members of one Room group can use different outdoor units. This monitor leaves
+schedules, Manual adjustments and equipment commands unchanged.
+
+**Enable monitoring** and **Persistent notifications** start on for each new
+group. Turn off notifications to use your own automations with the
+[HVAC mode conflict sensor](sensors.md#hvac-mode-conflict). Velair can report
+the modes that Home Assistant sees. It cannot prevent an equipment lockout.
+
+The **HVAC compatibility** heading shows **Conflict** if any monitored group
+has opposing modes. Otherwise it shows **Unavailable** for a missing or
+unavailable sensor, **Unknown** for incomplete readings, or **OK** when all
+monitored groups are clear. Disabled groups do not count. With no active
+groups, the heading has no status.
+
+Expand the section to see each group's status. Select a row to edit the
+group, or use its trash icon to remove the group and its sensor after
+confirmation. Earlier notifications remain in Home Assistant.
+
+## Outdoor sensors
+
+If several rooms use the same weather station, choose its temperature sensor,
+humidity sensor or both under **Settings → Outdoor sensors**. Saving them leaves
+existing sensor selections alone, even when they point to the same entity.
+
+Choose **Use global sensor** individually for either outdoor reading in
+[Comfort](comfort.md#indoor-vs-outdoor) or for outdoor temperature in
+[Preconditioning](adaptive-preconditioning.md#outdoor-temperature-sensor).
+Changing the global sensor updates only those selections. Clearing it leaves
+the reading unavailable until you choose a new source. To make an exception,
+pick a specific sensor in that feature. The Climate Card's outdoor display
+keeps its own selection.
+
+To set up several rooms at once, choose **Apply to zones**. Switch between
+**Comfort** and **Preconditioning** to select readings for each room.
+**Select all** includes every available reading in the current list, even
+those with a different local sensor. Clear any reading you want to keep
+local. Readings already using a global sensor stay linked and do not count
+as changes. Review the total and the number of replacements, then choose
+**Apply** to save both lists together.
+
+For a Room group, Comfort applies to each member. If only some members have
+different local sensors, selecting a reading reveals a separate **Replace**
+option. **Select all** checks that option too. Clear it to keep those members'
+local sensors. Preconditioning applies to the group and skips externally
+controlled zones. All on/off switches keep their current state.
+
 ## Library order
 
 Use the **Move up** and **Move down** buttons beside saved entries to arrange
@@ -2196,7 +2246,15 @@ even when starting from a learning export. Imports validate the combined configu
 consumers of replaced shared resources. Presets merge by stable key: matching keys
 are replaced, while local presets absent from the file remain.
 
-Exports that include a zone with **Automatic delivery retries** turned off use
+Include **Settings** and **Thermostat schedules** to transfer both global outdoor sensor IDs
+and the choices that use them. With zones alone, global choices follow the
+destination's sensors. Exports with global outdoor sensors or references
+require portable model 39.
+
+Export **Settings** to include HVAC compatibility groups and their notification
+preferences. Files containing these groups require portable model 38. The
+destination must manage all selected climates. Backups omit incident details.
+Otherwise, exports that include a zone with **Automatic delivery retries** turned off use
 model 37. Older zone backups default to retries on.
 Otherwise, exports that include Planned Return with **Restore previous setup** use
 model 36 and require an importer that supports this destination. Other

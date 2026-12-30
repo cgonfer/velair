@@ -1287,6 +1287,47 @@ Confirm that:
 - changing only a user profile language does not rename existing entities,
   because Home Assistant stores their original names at entity creation.
 
+## Outdoor sensors
+
+1. Configure a shared temperature and humidity source in Settings. Verify that
+   an existing zone with the same explicit sensor stays independent.
+2. In **Apply to zones**, choose **Select all** in Comfort. Verify all readings
+   are checked, including local replacements in mixed groups. Already global
+   readings stay disabled and do not count as changes. Clear one replacement,
+   switch to Preconditioning and select a zone. Return to Comfort and check
+   both counts and the exception. Cancel, reopen and repeat the selection.
+   Apply and verify each zone, including individual Room group members.
+   Check disabled features stay off. On iPhone and iPad in both orientations,
+   scroll to the last zone and check that Cancel and Apply stay reachable.
+3. Replace one global source and verify Comfort readings, ventilation guidance,
+   Diagnostics and Preconditioning inputs on heating and cooling zones. Clear
+   the global sensor and confirm there is no fallback to a former local value.
+4. Choose a local sensor again. Restart and round-trip portable model v39
+   with both settings and zones. Try settings-only and zones-only imports.
+   Verify the Climate Card's outdoor display keeps its own selection.
+
+## HVAC compatibility
+
+1. In Settings create one group of two managed climates that share an outdoor
+   unit. Include a physical Room group member. Leave a second group disabled.
+   Confirm that only the enabled group creates a problem sensor.
+2. With virtual devices, select Heat and Cool while both actions are idle.
+   Check for one immutable notification and both entity IDs on the sensor.
+   Add another opposing unit to the conflict by changing a third configured
+   member from Off. Verify a separate notice and updated lists. Remove one
+   participant, then clear the conflict. Earlier notices should be unchanged.
+3. Check that temperature and activity changes cause no sensor writes, commands
+   or notifications. Confirm the conflict attributes are absent in Recorder.
+   Disconnect one of two opposing devices and verify the sensor becomes
+   unknown. Restore the same mode and check for no duplicate notice.
+4. Disable notifications and repeat the conflict. Verify the sensor still
+   works. Rename the group, disable and re-enable it, and reload the integration.
+   Verify stable identity and silent reconstruction. Removing the group must
+   remove the sensor without dismissing notifications.
+5. Round-trip Settings with these groups through portable model v38. Reject a
+   stale settings revision, duplicate membership or an unmanaged climate.
+   Verify an export without compatibility groups retains the older model.
+
 ## Services
 
 Confirm these services are available in Developer Tools > Actions:

@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "{group} · Конфликт режимов HVAC"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Следующее запланированное событие"
@@ -725,6 +730,10 @@
     "notification_temperature_reset_message": "Эта версия Velair обнаружила ранее опубликованные данные в градусах Цельсия в старом формате, а Home Assistant использует градусы Фаренгейта. Планировщик остановлен. [Откройте Velair](/velair) и выберите Сбросить Velair, чтобы создать безопасные значения по умолчанию в градусах Фаренгейта.",
     "notification_temperature_unit_changed_title": "Velair: единица температуры изменена",
     "notification_temperature_unit_changed_message": "Home Assistant теперь использует единицу температуры, отличную от единицы сохранённых данных Velair. Планировщик остановлен, чтобы избежать применения неверных уставок. [Откройте Velair](/velair), проверьте изменение и переведите все сохранённые температуры в текущую единицу.",
+    "notification_hvac_conflict_title": "Velair · Конфликт режимов HVAC",
+    "notification_hvac_conflict_observed_title": "Velair · Конфликт режимов HVAC",
+    "notification_hvac_conflict_observed_message": "Home Assistant сообщил о противоположных режимах в группе «{group}».\n\nОбогрев — {heating}\n\nОхлаждение — {cooling}\n\nТекущее состояние можно проверить по датчику группы.",
+    "notification_hvac_conflict_message": "В группе «{group}» устройство {entity} сменило режим с «{previous}» на «{mode}».\n\nОбогрев — {heating}\n\nОхлаждение — {cooling}\n\nЗдесь показаны режимы, выбранные в момент обнаружения конфликта. Текущее состояние можно проверить по датчику группы.",
     "notification_supply_correction_heat_title": "Velair запросил отключение общей подачи",
     "notification_supply_correction_heat_message": "Home Assistant сообщил, что выключатель {name} ({output}) общей подачи «{supply_name}» включён, хотя соответствующей команды Velair не было. Velair запросил отключение, поскольку расчётной потребности в отоплении не было. Проверьте раздел «Активность» для выключателя и журналы устройства, чтобы выяснить причину зарегистрированного состояния. [Открыть Управление подачей](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair запросил отключение общей подачи",

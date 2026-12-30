@@ -156,7 +156,7 @@ describe("portable preconditioning learning", () => {
     };
     const roundTrip = JSON.parse(JSON.stringify(current)) as VelairPortablePayload;
 
-    expect(PORTABLE_MODEL_VERSION).toBe(37);
+    expect(PORTABLE_MODEL_VERSION).toBe(39);
     expect(validatePortablePayload(roundTrip)).toEqual({ ok: true, sections: ["zones"] });
     expect(roundTrip.sections.zones).toEqual(current.sections.zones);
     expect(validatePortablePayload({ ...roundTrip, model_version: 13 })).toEqual({ ok: true, sections: ["zones"] });
@@ -200,6 +200,20 @@ describe("portable preconditioning learning", () => {
       } },
     } };
     expect(validatePortablePayload(withoutRetries)).toEqual({ ok: true, sections: ["zones"] });
+    const withCompatibility = { ...roundTrip, model_version: 38, sections: {
+      settings: { hvac_compatibility_groups: [{
+        id: "upstairs", name: "Upstairs", members: ["climate.office", "climate.bedroom"],
+        enabled: true, notifications: false,
+      }] },
+    } };
+    expect(validatePortablePayload(JSON.parse(JSON.stringify(withCompatibility)))).toEqual({ ok: true, sections: ["settings"] });
+    const withOutdoorSensors = { ...roundTrip, model_version: 39, sections: {
+      settings: { outdoor_sensors: { temperature_entity_id: "sensor.garden" } },
+      zones: { "climate.office": { comfort: { use_global_outdoor_temperature: true } } },
+    } };
+    expect(validatePortablePayload(JSON.parse(JSON.stringify(withOutdoorSensors)))).toEqual({
+      ok: true, sections: ["zones", "settings"],
+    });
     expect(validatePortablePayload({ ...roundTrip, model_version: PORTABLE_MODEL_VERSION + 1 })).toEqual({
       ok: false,
       errorKey: "invalidImportFile",

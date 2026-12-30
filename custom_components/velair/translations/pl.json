@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "{group} · Konflikt trybów HVAC"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Następne zaplanowane zdarzenie"
@@ -725,6 +730,10 @@
     "notification_temperature_reset_message": "Ta wersja Velair znalazła opublikowane wcześniej dane w stopniach Celsjusza w starym formacie, podczas gdy Home Assistant używa stopni Fahrenheita. Harmonogram został zatrzymany. [Otwórz Velair](/velair) i użyj opcji Zresetuj Velair, aby utworzyć bezpieczne wartości domyślne w stopniach Fahrenheita.",
     "notification_temperature_unit_changed_title": "Velair: zmieniono jednostkę temperatury",
     "notification_temperature_unit_changed_message": "Home Assistant używa teraz innej jednostki temperatury niż zapisane dane Velair. Harmonogram został zatrzymany, aby uniknąć zastosowania nieprawidłowych nastaw. [Otwórz Velair](/velair), sprawdź zmianę i przelicz wszystkie zapisane temperatury na bieżącą jednostkę.",
+    "notification_hvac_conflict_title": "Velair · Konflikt trybów HVAC",
+    "notification_hvac_conflict_observed_title": "Velair · Konflikt trybów HVAC",
+    "notification_hvac_conflict_observed_message": "Home Assistant zgłosił przeciwne tryby w grupie {group}.\n\nOgrzewanie — {heating}\n\nChłodzenie — {cooling}\n\nSprawdź bieżący stan czujnika grupy.",
+    "notification_hvac_conflict_message": "W grupie {group} urządzenie {entity} zmieniło tryb z {previous} na {mode}.\n\nOgrzewanie — {heating}\n\nChłodzenie — {cooling}\n\nTo zestawienie przedstawia tryby wybrane w chwili wykrycia konfliktu. Sprawdź bieżący stan czujnika grupy.",
     "notification_supply_correction_heat_title": "Velair zażądał wyłączenia wspólnego zasilania",
     "notification_supply_correction_heat_message": "Home Assistant zgłosił, że przełącznik {name} ({output}) wspólnego zasilania „{supply_name}” był włączony bez odpowiadającego polecenia Velair. Velair zażądał wyłączenia, ponieważ nie było szacowanego zapotrzebowania na ogrzewanie. Sprawdź Aktywność przełącznika i dzienniki urządzenia, aby ustalić przyczynę zgłoszonego stanu. [Otwórz Sterowanie zasilaniem](/velair/supply-control).",
     "notification_supply_correction_cool_title": "Velair zażądał wyłączenia wspólnego zasilania",

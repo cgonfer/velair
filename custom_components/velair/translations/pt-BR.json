@@ -35,6 +35,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hvac_conflict": {
+        "name": "Conflito de modos HVAC em {group}"
+      }
+    },
     "sensor": {
       "next_climate_event": {
         "name": "Próximo evento agendado"
@@ -725,6 +730,10 @@
     "notification_temperature_reset_message": "Esta versão do Velair encontrou dados Celsius publicados em um formato antigo enquanto o Home Assistant usa Fahrenheit. A programação foi interrompida. [Abra o Velair](/velair) e use Redefinir Velair para criar valores padrão seguros em Fahrenheit.",
     "notification_temperature_unit_changed_title": "Velair: unidade de temperatura alterada",
     "notification_temperature_unit_changed_message": "O Home Assistant agora usa uma unidade de temperatura diferente da dos dados salvos do Velair. A programação foi interrompida para evitar aplicar temperaturas alvo incorretas. [Abra o Velair](/velair), revise a alteração e converta todas as temperaturas salvas para a unidade atual.",
+    "notification_hvac_conflict_title": "Velair · Conflito de modos HVAC",
+    "notification_hvac_conflict_observed_title": "Velair · Conflito de modos HVAC",
+    "notification_hvac_conflict_observed_message": "O Home Assistant detectou modos opostos em {group}.\n\nAquecimento — {heating}\n\nRefrigeração — {cooling}\n\nConsulte o sensor do grupo para ver o status atual.",
+    "notification_hvac_conflict_message": "{entity} passou de {previous} para {mode} em {group}.\n\nAquecimento — {heating}\n\nRefrigeração — {cooling}\n\nEste registro mostra os modos selecionados no momento da detecção. Consulte o sensor do grupo para ver o status atual.",
     "notification_supply_correction_heat_title": "O Velair solicitou o desligamento de um fornecimento compartilhado",
     "notification_supply_correction_heat_message": "O Home Assistant informou que {name} ({output}), do fornecimento compartilhado “{supply_name}”, estava ligado sem um comando correspondente do Velair. O Velair solicitou o desligamento porque não havia demanda estimada de aquecimento. Consulte a Atividade do interruptor e os registros do dispositivo para investigar o estado informado. [Abrir Controle do fornecimento](/velair/supply-control).",
     "notification_supply_correction_cool_title": "O Velair solicitou o desligamento de um fornecimento compartilhado",

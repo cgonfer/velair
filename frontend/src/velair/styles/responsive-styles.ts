@@ -147,10 +147,6 @@ export const responsiveStyles = css`
       justify-content: flex-end;
     }
 
-    .settings-startup {
-      grid-template-columns: 32px minmax(0, 1fr) auto;
-    }
-
     .portability-grid {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -229,6 +225,7 @@ export const responsiveStyles = css`
       margin: 0;
     }
 
+    .icon-button.danger.block-delete,
     .editable-block .icon-button,
     .editable-block .icon-button.danger,
     .advanced-climate-options summary,

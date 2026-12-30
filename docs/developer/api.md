@@ -666,10 +666,10 @@ its absence when using an older backend.
   "templates": [],
   "versions": {
     "export_format": "velair_portable_data",
-    "portable_model": 36,
+    "portable_model": 39,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.21"
+    "integration": "1.9.3-beta.22"
   }
 }
 ```
@@ -1234,6 +1234,58 @@ climate names, and `entity_context` uses entity names with disambiguating Home
 Assistant context. Invalid API values are rejected. The preference is persisted
 with the other panel settings and included in settings exports/imports; it never
 changes climate identifiers or scheduler behavior.
+
+### Global outdoor sensors
+
+Send `outdoor_sensors` in `velair/update_settings`. Its optional
+`temperature_entity_id` and `humidity_entity_id` accept a `sensor.*` ID or
+`null` to clear that source. Omitted keys keep their values. Use the current
+`configuration_revision` as `expected_revision` to reject stale edits.
+
+Comfort accepts `use_global_outdoor_temperature` and
+`use_global_outdoor_humidity`. Preconditioning accepts only the temperature
+flag. These booleans default to false. When true, the corresponding local
+outdoor entity ID remains stored but inactive, even if the global source is
+missing. Schedule responses retain local IDs and expose global sources under
+`settings.outdoor_sensors`. Exports with global sources or active references
+require portable model 39. Imported references use the destination settings
+when the settings section is omitted.
+
+```ts
+await hass.connection.sendMessagePromise({
+  type: "velair/apply_outdoor_sensors",
+  expected_revision: schedule.configuration_revision,
+  assignments: [
+    { zone_id: "climate.living_room", field: "comfort_temperature" },
+    { zone_id: "climate.living_room", field: "comfort_humidity", replace_custom: true },
+    { zone_id: "climate.office", field: "preconditioning_temperature" }
+  ]
+});
+```
+
+Send a nonempty list of unique zone and field pairs. Each optional
+`replace_custom` applies only to its pair and defaults to false. The original
+format with nonempty `zone_ids`, `fields` and an optional shared `replace_custom`
+still applies every listed field to every listed zone. Mixing the two formats
+rejects the request. Use managed control unit IDs. Group selections
+apply Comfort to all physical members and Preconditioning to the group.
+Externally controlled zones skip Preconditioning. The command sets the selected
+flags in one save and returns the schedule. Different local IDs are protected
+unless `replace_custom` is true. Unconfigured global sources, unknown targets
+and stale revisions reject the entire request. Feature switches are unchanged.
+
+### HVAC compatibility
+
+For outdoor-unit monitoring, send `hvac_compatibility_groups` in
+`velair/update_settings` with the current `configuration_revision` as
+`expected_revision`. A stale revision returns `revision_conflict`. Omitting the
+list in a settings update preserves it. An empty list removes all monitors.
+Each item has a stable `id` (1–100 ASCII letters, digits, hyphens or underscores),
+a unique case-insensitive `name` (1–100 trimmed characters), `members` (two or
+more distinct managed physical climate IDs), and booleans `enabled` and
+`notifications` (both default to true). Membership is exclusive across these
+groups, independent of room ownership. Settings exports containing groups use
+portable model 38. See the [sensor contract](../user/sensors.md#hvac-mode-conflict).
 
 Templates are capability-neutral storage. They can contain optional climate
 settings from any managed climate. Filtering happens later when a template is
@@ -2425,7 +2477,7 @@ Exports including `planned_return` with `destination_target: { kind: "previous" 
 require at least model 36. Imports declaring an earlier model with this target are rejected.
 The export contains the choice only, never the episode's `previous_selection`.
 If any exported zone disables automatic delivery retries, the export uses
-model 37 regardless of the destination.
+at least model 37 regardless of the destination.
 
 ### Per-Room Preparation Diagnostics
 
@@ -2535,7 +2587,9 @@ inherits its supply's source. Numeric hysteresis overrides still apply when that
 thermostat uses `hysteresis` and are preserved while it uses activity. Exports
 without these fields use model 33 unless a zone uses zero alignment (model 35),
 the export includes the previous setup destination (model 36), or a zone has
-automatic delivery retries disabled (model 37).
+automatic delivery retries disabled (model 37). Including HVAC compatibility
+groups in Settings raises the model to 38. Global outdoor sensors or references
+to them require model 39, including when the same export contains HVAC groups.
 
 With `thermostat_activity`, the controller uses the physical climate's
 `hvac_action` for the compatible supply direction. Room groups evaluate their

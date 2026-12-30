@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import ExitStack, asynccontextmanager, contextmanager
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Collection, Iterator
 from copy import deepcopy
 from dataclasses import dataclass, replace
 import hashlib
@@ -109,6 +109,8 @@ from .const import (
     MANUAL_CONTROL_PAUSE_ID,
 )
 from .library_order import library_settings, ordered_library_items, reordered_settings
+from .outdoor_sensors import assignment_changes, outdoor_source
+from .hvac_compatibility_config import normalize_hvac_compatibility_groups
 from .schedule_resources import (
     ConfigurationResourceError, destinations, materialize_day, normalize_binding,
     normalize_config, normalize_links, profile_has_resource_references, resource_usages, resolution_metadata, resolve_binding, resolve_week, template_blocks,
@@ -452,6 +454,8 @@ class VelairScheduler:
         if external_execution is not None:
             external_execution.set_update_callback(self._async_write_state)
         self._async_save_data = async_save_data
+        self._hvac_compatibility_groups = data.get("settings", {}).get("hvac_compatibility_groups", [])
+        self.hvac_compatibility_changed: Callable[[list[dict]], None] | None = None
         self._timer_lock = asyncio.Lock()
         self._timer_cursor: datetime | None = None
         self._timer_generation = 0
@@ -1181,29 +1185,12 @@ class VelairScheduler:
             self._dependency_episode(), (self._planned_return.episode or {}).get("state"),
         )
 
-    def _delivery_projection_is_current(self, entity_id, event, *, requested_at=None):
+    def _delivery_projection_is_current(self, entity_id, event, *, requested_at=None, target_accepted=False):
         """Check current authority while preserving an accepted final service."""
         if self._pending_external_change_blocks_delivery(entity_id, event):
             return False
         if self._projection_authority_entities(entity_id) & self._projection_pending_entities.keys():
             return False
-        receipt = self._preconditioning_offset_delivery_receipts.get(entity_id)
-        if receipt is not None and receipt[1] is not None and receipt[0] == event:
-            # Once the final service accepted an extra, sensor drift may make
-            # the predictive early-start window disappear. Keep that accepted
-            # receipt while its original schedule authority remains unchanged.
-            now = dt_util.now()
-            block = self._schedule_projection.block(entity_id, event.weekday, event.start)
-            planned = self._planned_return.target(entity_id, now)
-            same_planned = planned is not None and (planned.weekday, planned.start, planned.target_when, _event_control_intent(planned)) == (
-                event.weekday, event.start, event.target_when, _event_control_intent(event))
-            same_block = block is not None and _event_control_intent(self._projection_event(entity_id, event.weekday, block, event.when)) == _event_control_intent(event)
-            if (event.target_when is not None and now < event.target_when and (same_block or same_planned)
-                    and self.mode == MODE_AUTO and not self._stopped
-                    and not self._temperature_migration_blocked and not self._is_zone_override_active(entity_id, now)
-                    and self._data["zones"].get(entity_id, {}).get("enabled")
-                    and self._dependency_delivery_allowed(event)):
-                return True
         sources = set(self.physical_members(entity_id))
         sources.add(self._temperature_source_entity_id(entity_id))
         unavailable = any(getattr(self._hass.states.get(source), "state", None) in (None, "unknown", "unavailable")
@@ -1224,7 +1211,10 @@ class VelairScheduler:
                     self._projection_event(entity_id, event.weekday, block, event.when)) == _event_control_intent(event)
             current = self._schedule_projection.current(entity_id, now)
             return current is not None and _event_control_intent(current) == _event_control_intent(event) and dt_util.as_utc(current.when) == dt_util.as_utc(event.target_when or event.when)
-        current = self._resolve_authoritative_delivery_event(entity_id, requested_event=event, requested_at=requested_at)
+        current = self._resolve_authoritative_delivery_event(
+            entity_id, requested_event=event, requested_at=requested_at,
+            target_accepted=target_accepted,
+        )
         if current is None:
             return False
         return (
@@ -1496,6 +1486,8 @@ class VelairScheduler:
                                 self._data.clear()
                                 self._data.update(previous)
                                 raise
+                            if portable:
+                                self._publish_hvac_compatibility_groups()
                             if changed:
                                 self._planned_return.stop()
                             for entity in changed:
@@ -3452,6 +3444,9 @@ class VelairScheduler:
         self, entity_id: str, preconditioning: dict
     ) -> None:
         """Reject explicitly supplied thermal tuning outside runtime-unit bounds."""
+        if ("use_global_outdoor_temperature" in preconditioning
+                and type(preconditioning["use_global_outdoor_temperature"]) is not bool):
+            raise ValueError("use_global_outdoor_temperature must be a boolean")
         validate_equipment_shutdown_settings({
             **self._data["zones"].get(entity_id, {}).get("preconditioning", {}),
             **preconditioning,
@@ -6054,31 +6049,60 @@ class VelairScheduler:
                     pass
                 raise
 
-    async def async_update_settings(self, settings: dict) -> PanelSettingsData:
+    def get_hvac_compatibility_groups(self) -> list[dict]:
+        """Return committed physical membership, never a staged settings edit."""
+        return deepcopy(self._hvac_compatibility_groups)
+
+    @callback
+    def _publish_hvac_compatibility_groups(self) -> None:
+        """Reconfigure observation only after a successful settings commit."""
+        groups = self._data["settings"].get("hvac_compatibility_groups", [])
+        if groups == self._hvac_compatibility_groups:
+            return
+        self._hvac_compatibility_groups = groups
+        if self.hvac_compatibility_changed is not None:
+            try:
+                self.hvac_compatibility_changed(self.get_hvac_compatibility_groups())
+            except Exception:
+                _LOGGER.exception("Could not refresh the HVAC compatibility monitor")
+
+    async def async_update_settings(
+        self, settings: dict, *, expected_revision: int | None = None
+    ) -> PanelSettingsData:
         """Update persisted panel settings."""
         async with self._profile_mutation_lock:
+            if expected_revision is not None and (
+                type(expected_revision) is not int
+                or expected_revision != self._data.get("configuration_revision", 0)
+            ):
+                raise ConfigurationResourceError("revision_conflict", "Configuration changed, reload before saving")
             return await self._async_update_settings_locked(settings)
 
     async def _async_update_settings_locked(self, settings: dict) -> PanelSettingsData:
         """Serialize panel settings with configuration and supply transactions."""
         if "library_order" in settings:
             raise ValueError("Use the library reorder operation to change display order")
+        if isinstance(settings.get("outdoor_sensors"), dict):
+            settings = {**settings, "outdoor_sensors": {
+                **self._data["settings"].get("outdoor_sensors", {}),
+                **settings["outdoor_sensors"],
+            }}
         next_settings = normalize_panel_settings(
             {
                 **self._data["settings"],
                 **settings,
             },
             list(self._data["zones"]),
+            physical_entities=self._configured_physical_entities(),
         )
-        physical_settings = normalize_panel_settings(
-            {**self._data["settings"], **settings}, self._configured_physical_entities())
-        next_settings["zone_order"] = physical_settings["zone_order"]
         previous_settings = self._data["settings"]
         previous_revision = self._data.get("configuration_revision", 0)
-        order_changed = any(next_settings.get(field) != previous_settings.get(field)
-                            for field in ("unit_order", "zone_order"))
+        revision_changed = any(
+            next_settings.get(field) != previous_settings.get(field)
+            for field in ("unit_order", "zone_order", "hvac_compatibility_groups", "outdoor_sensors")
+        )
         self._data["settings"] = next_settings
-        if order_changed:
+        if revision_changed:
             self._data["configuration_revision"] = previous_revision + 1
         try:
             with self._projection_save_scope():
@@ -6088,8 +6112,64 @@ class VelairScheduler:
             self._data["settings"] = previous_settings
             self._data["configuration_revision"] = previous_revision
             raise
-        self._async_write_state()
+        self._publish_hvac_compatibility_groups()
+        previous = previous_settings.get("outdoor_sensors", {})
+        current = next_settings.get("outdoor_sensors", {})
+        if previous != current:
+            replan = previous.get("temperature_entity_id") != current.get("temperature_entity_id") and any(
+                config.get("enabled") and config.get("use_outdoor_temperature")
+                and config.get("use_global_outdoor_temperature")
+                for config in self._schedule_projection.preconditioning.values()
+            )
+            self._publish_outdoor_sources(replan)
+        else:
+            self._async_write_state()
         return next_settings
+
+    @callback
+    def _publish_outdoor_sources(self, replan: bool) -> None:
+        """Refresh readings and subscriptions only after a successful save."""
+        self._async_update_comfort_snapshots(fire_events=True)
+        if replan:
+            self.async_schedule_next_event(configuration=False)
+        else:
+            self._refresh_comfort_listener()
+            self._async_write_state()
+
+    async def async_apply_outdoor_sensors(
+        self, zone_ids: list[str] | None = None, fields: list[str] | None = None,
+        replace_custom=_MISSING, *, expected_revision: int, assignments: list[dict] | None = None,
+    ) -> None:
+        """Assign references once, retaining each zone's explicit IDs and switches."""
+        async with self._profile_mutation_lock, self._preconditioning_learning_mutation_lock:
+            revision = self._data.get("configuration_revision", 0)
+            if type(expected_revision) is not int or expected_revision != revision:
+                raise ConfigurationResourceError("revision_conflict", "Configuration changed, reload before saving")
+            if assignments is not None and replace_custom is not _MISSING:
+                raise ValueError("Specify replacement per assignment")
+            changes = list(assignment_changes(
+                self._data, zone_ids, fields,
+                False if replace_custom is _MISSING else replace_custom, assignments,
+            ))
+            if not changes:
+                return
+            previous = [(container, key, container.get(key)) for container, key, _ in changes]
+            for container, key, value in changes:
+                container[key] = value
+            self._data["configuration_revision"] = revision + 1
+            try:
+                with self._projection_save_scope():
+                    await self._async_save_data()
+            except BaseException:
+                self._data["configuration_revision"] = revision
+                for container, key, value in previous:
+                    if value is None:
+                        container.pop(key, None)
+                    else:
+                        container[key] = value
+                raise
+            self._prepare_runtime_projection(configuration=True)
+            self._publish_outdoor_sources(any(key == "preconditioning" for _, key, _ in changes))
 
     async def async_set_zone_execution(
         self, entity_id: str, provider: str | None
@@ -6539,7 +6619,8 @@ class VelairScheduler:
         """Update persisted comfort monitoring settings for one zone."""
         if entity_id not in self._configured_physical_entities():
             raise ValueError("Comfort requires a configured physical climate entity")
-        for field in ("temperature_fallback_enabled", "humidity_fallback_enabled"):
+        for field in ("temperature_fallback_enabled", "humidity_fallback_enabled",
+                      "use_global_outdoor_temperature", "use_global_outdoor_humidity"):
             if field in comfort and not isinstance(comfort[field], bool):
                 raise ValueError(f"{field} must be a boolean")
         if (
@@ -6660,12 +6741,19 @@ class VelairScheduler:
                      else self._data["zones"][entity_id])
         key = entity_id if self.owner_for_entity(entity_id) != entity_id else "comfort"
         previous = deepcopy(container.get(key))
+        revision = self._data.get("configuration_revision", 0)
+        if any(current_comfort.get(field) != next_comfort.get(field) for field in (
+            "outdoor_temperature_entity_id", "outdoor_humidity_entity_id",
+            "use_global_outdoor_temperature", "use_global_outdoor_humidity",
+        )):
+            self._data["configuration_revision"] = revision + 1
         container[key] = next_comfort
         try:
             with self._projection_save_scope():
                 await self._async_save_data()
             self._prepare_runtime_projection(configuration=True)
-        except Exception:
+        except BaseException:
+            self._data["configuration_revision"] = revision
             if previous is None:
                 container.pop(key, None)
             else:
@@ -7994,6 +8082,11 @@ class VelairScheduler:
     ) -> None:
         """Serialize portable replacement with profile mutations."""
         async with self._profile_mutation_lock:
+            if settings is not None and "hvac_compatibility_groups" in settings:
+                groups = normalize_hvac_compatibility_groups(
+                    settings["hvac_compatibility_groups"], self._configured_physical_entities()
+                )
+                settings = {**settings, "hvac_compatibility_groups": groups}
             if preconditioning_learning is not None:
                 preconditioning_learning = deepcopy(preconditioning_learning)
                 target_zones = zones if zones is not None else self._data["zones"]
@@ -8364,6 +8457,7 @@ class VelairScheduler:
                     nonlocal import_persisted
                     import_persisted = True
                     release_learning_lock()
+                    self._publish_hvac_compatibility_groups()
 
                 try:
                     cancelled = await self._async_apply_profile_transition(
@@ -8408,6 +8502,7 @@ class VelairScheduler:
                     await rollback_portable_mutation()
                     raise
                 release_learning_lock()
+                self._publish_hvac_compatibility_groups()
                 await publish_imported_external_schedules()
                 self._async_write_state()
                 report_import_interruptions()
@@ -8422,6 +8517,7 @@ class VelairScheduler:
                 await rollback_portable_mutation()
                 raise
             release_learning_lock()
+            self._publish_hvac_compatibility_groups()
             report_import_interruptions()
             await publish_imported_external_schedules()
             for entity in resource_changed_targets:
@@ -8433,6 +8529,7 @@ class VelairScheduler:
 
     async def async_prepare_data_reset(self) -> None:
         """Clear runtime-only state before storage-owned reset replacement."""
+        self._publish_hvac_compatibility_groups()
         for entity_id in self._data["zones"]:
             self._invalidate_climate_delivery(entity_id)
         self._clear_preconditioning_sessions()
@@ -8705,6 +8802,28 @@ class VelairScheduler:
                     self._room_sensor_listener_dirty = False
                     self._refresh_room_sensor_assist_listener()
 
+    def _blocks_after_expired_preconditioning(
+        self, cursor: datetime, now: datetime,
+    ) -> dict[str, ClimateEvent]:
+        """Keep crossed blocks when learning or offset retirement refreshes the forecast."""
+        # A temporary offset can outlive its learning session.
+        targets = {
+            marker.event.entity_id: marker.target_when
+            for marker in self._applied_preconditioning_targets.values()
+            if marker.event is not None and not marker.retired and marker.offset is not None
+        }
+        targets.update((entity, session.target_when) for entity, session in self._preconditioning_sessions.items())
+        crossed = {}
+        cutoff = dt_util.as_utc(now)
+        for entity_id, target_when in targets.items():
+            nominal = dt_util.as_utc(target_when)
+            if nominal >= cutoff:
+                continue
+            current = self._current_schedule_event(entity_id, now)
+            if current is not None and dt_util.as_utc(current.when) > max(cursor, nominal):
+                crossed[entity_id] = current
+        return crossed
+
     async def _handle_timer(
         self, now: datetime, *, generation: int | None = None,
         drain_deferred: bool = False,
@@ -8734,7 +8853,8 @@ class VelairScheduler:
                     reference_changes = await self._async_drain_room_sensor_sources(action_now)
                     expired_overrides = await self._async_clear_expired_zone_overrides(action_now)
                     resumed = await self._async_clear_expired_global_mode(action_now)
-                    await self._async_expire_preconditioning_sessions(action_now)
+                    crossed = self._blocks_after_expired_preconditioning(cursor, action_now)
+                    await self._async_expire_preconditioning_sessions(action_now, timer_owned=crossed.keys())
                     if self._stopped or self._temperature_migration_blocked or epoch != self._timer_epoch:
                         return
                     if resumed and self.mode == MODE_AUTO:
@@ -8743,7 +8863,9 @@ class VelairScheduler:
                     if self.mode == MODE_AUTO:
                         scan_cursor = min((cursor, *self._deferred_timer_cursors.values())) if drain_deferred else cursor
                         scan_from = (scan_cursor - timedelta(microseconds=1)).astimezone(now.tzinfo)
-                        for event in self._iter_future_events(scan_from, clear_applied=False):
+                        events = self._iter_future_events(scan_from, clear_applied=False)
+                        events.extend(crossed.values())
+                        for event in events:
                             entity_cursor = self._deferred_timer_cursors.get(event.entity_id, cursor) if drain_deferred else cursor
                             if self._timer_authority_pending(event.entity_id):
                                 self._defer_timer_entity(event.entity_id, entity_cursor)
@@ -10498,6 +10620,11 @@ class VelairScheduler:
             return None
         return config.get("room_temperature_entity_id")
 
+    @property
+    def _outdoor_data(self):
+        """Keep live sensor callbacks on committed sources until storage succeeds."""
+        return self._schedule_projection.configuration_data if self._projection_save_depth else self._data
+
     def _outdoor_temperature(
         self,
         entity_id: str,
@@ -10506,7 +10633,7 @@ class VelairScheduler:
         """Return optional local outdoor temperature for adaptive prediction."""
         if not config["use_outdoor_temperature"]:
             return None
-        outdoor_entity_id = config.get("outdoor_temperature_entity_id")
+        outdoor_entity_id = outdoor_source(self._outdoor_data, config, "temperature")
         if not outdoor_entity_id:
             return None
         return self._external_temperature(entity_id, outdoor_entity_id)
@@ -10604,6 +10731,7 @@ class VelairScheduler:
             } if resolved.action == ACTION_SET_TEMPERATURE else {}
             pending = self._data["zones"].get(resolved.entity_id, {}).get("pending_boost_return")
             effective = keep_return_event(resolved, pending, self._climate_manager)
+            previous_receipt = self._preconditioning_offset_delivery_receipts.get(resolved.entity_id)
             return_preparation = self._planned_return.preparation_for_delivery(resolved)
             return_episode = self._dependency_episode()
             acceptance = None
@@ -10649,11 +10777,16 @@ class VelairScheduler:
             def is_current():
                 # A mode echo can change limits before the next physical call,
                 # even if the capability listener has already rebuilt the schedule.
+                receipt = self._preconditioning_offset_delivery_receipts.get(resolved.entity_id)
                 return (
                     resume_allowed()
                     and not interrupted_members(current_delivery_receipt())
                     and authority_context == self._delivery_authority_context(resolved.entity_id)
-                    and self._delivery_projection_is_current(resolved.entity_id, resolved, requested_at=applied_at)
+                    and self._delivery_projection_is_current(
+                        resolved.entity_id, resolved, requested_at=applied_at,
+                        target_accepted=(receipt is not None and receipt is not previous_receipt
+                                         and receipt[0] is effective),
+                    )
                 )
 
             def retry_interrupted_mode(receipt):
@@ -10714,6 +10847,7 @@ class VelairScheduler:
         requested_event: ClimateEvent | None = None,
         requested_at: datetime | None = None,
         fallback_target=_MISSING,
+        target_accepted: bool = False,
     ) -> ClimateEvent | None:
         """Resolve the physical intent that currently owns one climate."""
         if self._projection_authority_entities(entity_id) & self._projection_pending_entities.keys():
@@ -10763,7 +10897,12 @@ class VelairScheduler:
         completed_target = self._completed_preconditioning_event(entity_id, now)
         if completed_target is not None:
             return completed_target
-        planned_target = self._planned_return.target(entity_id, requested_at or now)
+        planned_at = requested_at or now
+        if (requested_event is not None and requested_event.target_when is not None
+                and dt_util.as_utc(planned_at) < dt_util.as_utc(now)):
+            # A return can take control while a weekly start is in flight.
+            planned_at = now
+        planned_target = self._planned_return.target(entity_id, planned_at)
         if planned_target is not None:
             return planned_target
         behavior = self._profile_zone_behavior(entity_id)
@@ -10794,11 +10933,20 @@ class VelairScheduler:
         ):
             marker = self._applied_preconditioning_targets.get(self._preconditioning_event_key(
                 entity_id, requested_event.weekday, requested_event.start, requested_event.target_when))
-            if marker is not None and marker.retired:
-                current = self._room_sensor_assist_target_event(entity_id)
-                if current is not None and (current.weekday, current.start, current.target_when, _event_control_intent(current)) == (
-                        requested_event.weekday, requested_event.start, requested_event.target_when, _event_control_intent(requested_event)):
-                    return current
+            # A reading during the final service may move or remove the
+            # forecast. Keep the accepted occurrence through commit and any
+            # confirmation retries, subject to the same live control checks.
+            if target_accepted or marker is not None:
+                block = self._schedule_projection.block(entity_id, requested_event.weekday, requested_event.start)
+                if (block is not None and self._data["zones"].get(entity_id, {}).get("enabled")
+                        and self._preconditioning_window_is_valid(
+                            entity_id, self._schedule_projection.schedule(entity_id),
+                            marker.active_from if marker is not None else requested_event.when,
+                            requested_event.target_when)
+                        and _event_control_intent(self._projection_event(
+                            entity_id, requested_event.weekday, block, requested_event.when,
+                        )) == _event_control_intent(requested_event)):
+                    return requested_event
             fresh_due = next(
                 (
                     candidate
@@ -11666,7 +11814,9 @@ class VelairScheduler:
                 _LOGGER.warning("Could not save scheduled comfort assessments", exc_info=True)
             self._async_write_state()
 
-    async def _async_expire_preconditioning_sessions(self, now: datetime) -> None:
+    async def _async_expire_preconditioning_sessions(
+        self, now: datetime, *, timer_owned: Collection[str] = (),
+    ) -> None:
         """Close learning sessions whose comfort time has passed."""
         readings = []
         for watch in list(self._comfort_watches.values()):
@@ -11687,7 +11837,8 @@ class VelairScheduler:
         ]
         for entity_id in {key.split("|", 1)[0] for key, marker in self._applied_preconditioning_targets.items()
                           if not marker.retired and marker.offset is not None and dt_util.as_utc(marker.target_when) <= dt_util.as_utc(now)}:
-            await self._async_retire_preconditioning_offset(entity_id, now)
+            # A later block in this timer scan owns the replacement command.
+            await self._async_retire_preconditioning_offset(entity_id, now, restore=entity_id not in timer_owned)
         for session, reading in expired_sessions:
             if self._preconditioning_sessions.get(session.entity_id) is not session:
                 continue
@@ -11826,7 +11977,13 @@ class VelairScheduler:
         try:
             with self._projection_save_scope():
                 await self._async_save_data()
-        except BaseException:
+        except BaseException as err:
+            # Expiry supplies a scheduled reading (possibly empty). A failed
+            # sample write must not interrupt delivery or disarm the next timer.
+            if scheduled_reading is not None and isinstance(err, Exception):
+                _LOGGER.warning("Could not save expired preconditioning observation for %s",
+                                session.entity_id, exc_info=True)
+                return
             if completion_staged:
                 _LOGGER.warning("Completed preconditioning for %s could not be saved; restart continuity is unavailable", session.entity_id, exc_info=True)
             raise
@@ -13042,6 +13199,9 @@ class VelairScheduler:
         event = self._room_sensor_assist_target_event(entity_id)
         if (
             event is None
+            # Only the scheduler may start a forecast. Recheck under the
+            # delivery lock so queued sensor updates follow committed starts.
+            or (event.target_when is not None and not self._is_applied_preconditioning_event(event))
             or event.weekday != weekday
             or event.start != start
             or event.hvac_mode != hvac_mode
@@ -14780,7 +14940,7 @@ class VelairScheduler:
             assessment,
             humidity_monitored=config["humidity_enabled"],
             outdoor_humidity_configured=bool(
-                config.get("outdoor_humidity_entity_id")
+                config.get("use_global_outdoor_humidity") or config.get("outdoor_humidity_entity_id")
             ),
             outdoor_comfort_zone=outdoor_comfort_zone,
         )
@@ -14896,7 +15056,7 @@ class VelairScheduler:
         self, entity_id: str, config: ComfortData
     ) -> dict[str, object]:
         """Return a validated explicit outdoor temperature sensor reading."""
-        source_entity_id = config.get("outdoor_temperature_entity_id")
+        source_entity_id = outdoor_source(self._outdoor_data, config, "temperature")
         unit = self._comfort_temperature_unit(entity_id)
         if not source_entity_id:
             metric = self._unavailable_comfort_metric(
@@ -14942,11 +15102,11 @@ class VelairScheduler:
         self, config: ComfortData
     ) -> dict[str, object]:
         """Return a validated optional explicit outdoor humidity reading."""
-        source_entity_id = config.get("outdoor_humidity_entity_id")
+        source_entity_id = outdoor_source(self._outdoor_data, config, "humidity")
         if not source_entity_id:
             metric = self._unavailable_comfort_metric(
                 "outdoor_humidity", source="sensor", entity_id=None,
-                availability="not_monitored",
+                availability="missing" if config.get("use_global_outdoor_humidity") else "not_monitored",
             )
             metric["unit"] = "%"
             return metric
@@ -15748,9 +15908,9 @@ class VelairScheduler:
                 config.get("temperature_entity_id"),
                 config.get("humidity_entity_id") if config["humidity_enabled"] else None,
                 config.get("co2_entity_id"),
-                config.get("outdoor_temperature_entity_id")
+                outdoor_source(self._outdoor_data, config, "temperature")
                 if config["outdoor_comparison_enabled"] else None,
-                config.get("outdoor_humidity_entity_id")
+                outdoor_source(self._outdoor_data, config, "humidity")
                 if config["outdoor_comparison_enabled"] else None,
                 preconditioning.get("room_temperature_entity_id"),
                 *(
@@ -15779,8 +15939,8 @@ class VelairScheduler:
             ]
             if config["outdoor_comparison_enabled"]:
                 candidates.extend((
-                    config.get("outdoor_temperature_entity_id"),
-                    config.get("outdoor_humidity_entity_id"),
+                    outdoor_source(self._outdoor_data, config, "temperature"),
+                    outdoor_source(self._outdoor_data, config, "humidity"),
                 ))
             candidates.extend(
                 metric_config.get("entity_id")
@@ -15813,8 +15973,8 @@ class VelairScheduler:
                 sources.add(source)
                 direct.add(source)
             if config["outdoor_comparison_enabled"]:
-                for source in (config.get("outdoor_temperature_entity_id"),
-                               config.get("outdoor_humidity_entity_id")):
+                for source in (outdoor_source(self._outdoor_data, config, "temperature"),
+                               outdoor_source(self._outdoor_data, config, "humidity")):
                     sources.add(source)
                     direct.add(source)
             for metric in config["derived_metrics"].values():

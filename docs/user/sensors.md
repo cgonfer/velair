@@ -19,6 +19,7 @@ rename entities, so use the actual entity IDs from your own entity registry.
 | **Next scheduled event** | Velair integration | Showing the next planned Velair action. |
 | **Scheduler status** | Velair integration | Checking whether scheduling is idle, scheduled, paused, or overridden. |
 | **Diagnostics status** | Velair integration | Alerting on Velair runtime health. |
+| **HVAC mode conflict** | Each enabled HVAC compatibility group | Detecting opposing modes on a shared outdoor unit. |
 | **Active target temperature** | Each managed climate | Showing the current Velair-owned target. |
 | **Zone schedule** | Each managed climate | Reading the current programmed block and the next change, even during a pause. |
 | **Environmental condition** | Each managed climate | Reading Comfort state, data quality, derived metrics, and outdoor context. |
@@ -33,6 +34,46 @@ rename entities, so use the actual entity IDs from your own entity registry.
 Velair also creates writable entities such as **Automatic scheduling** and
 **Mode**. They are control surfaces rather than sensors; see the
 [usage guide](usage.md#home-assistant-entities).
+
+## HVAC mode conflict
+
+Create a group in [Settings](usage.md) for the indoor units sharing one outdoor
+unit. Look for its **HVAC mode conflict** binary sensor in Home Assistant.
+It watches the selected mode even when an indoor unit reports an idle action.
+It never changes a climate or pauses a schedule.
+
+| State | Meaning |
+| --- | --- |
+| `on` | At least one member reports `heat` and another reports `cool`, even if a third member is unavailable. |
+| `off` | Every member reports `heat`, `cool` or `off` and no opposing modes are present. |
+| `unknown` | No conflict can be confirmed and at least one mode is missing or outside those three, such as `auto`, `heat_cool`, `fan_only` or `dry`. |
+| `unavailable` | Monitoring was disabled after the sensor was created. Removing the group also removes its sensor. |
+
+The `velair_hvac_group_id` attribute links the sensor to its group in Settings
+even if you rename the entity. Recorder excludes this identifier.
+
+During a conflict, `heating_entities` and `cooling_entities` list the current
+members on each side. `conflict_started_at` and `conflict_updated_at` give the
+first observation and latest composition change. When Velair observes a mode
+change, `trigger_entity`, `previous_mode` and `new_mode` describe it. They do
+not identify who made it. For example, an automation can watch the sensor with
+a state trigger without `from` or `to` and check for `on` in a condition. This
+also catches an additional unit joining an existing conflict.
+
+When the conflict clears, the last conflicting snapshot has the prefix
+`last_` on its fields, plus `last_conflict_resolved_at`. An unknown state
+does not confirm resolution. These details live in memory and are excluded
+from Recorder attributes. Changes to the sensor can still create state rows.
+Restarting or reloading Velair, disabling monitoring or changing membership
+clears the snapshot.
+
+**Persistent notifications** sends a separate snapshot when a mode change
+creates a conflict or adds a conflicting unit. A unit leaving the conflict
+does not generate a notice. Velair never revises or dismisses earlier notices,
+even after resolution or when you turn notifications off. Check the sensor
+for the current status. Initial setup, reload and a reconnection reporting
+the same mode do not repeat alerts. Notifications are separate from recording
+and may accumulate until dismissed or Home Assistant restarts.
 
 ## Global Sensors
 

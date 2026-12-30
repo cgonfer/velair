@@ -13,6 +13,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_point_in_time, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
+from .outdoor_sensors import outdoor_source
 from .models import WEEKDAYS, ClimateEvent, temperature_target_from_mapping, normalize_preconditioning_data, preconditioning_observations_for_direction
 from .planned_return_preparation import preparation_status
 from .planned_return_targets import target_from_mapping, target_key, target_mode_id
@@ -277,7 +278,7 @@ class PlannedReturnRuntime:
         source = owner._temperature_source_entity_id(entity)
         outdoor = None
         if config.get("use_outdoor_temperature"):
-            outdoor = (config.get("outdoor_temperature_entity_id"), owner._outdoor_temperature(entity, config))
+            outdoor = (outdoor_source(owner._outdoor_data, config, "temperature"), owner._outdoor_temperature(entity, config))
         members = owner._data.get("room_groups", {}).get(entity, {}).get("members", ())
         zone = owner._data["zones"].get(entity, {})
         return input_value((

@@ -98,6 +98,7 @@ from .planned_return_targets import target_from_mapping
 from .library_order import LIBRARIES, library_settings, ordered_library_items, project_library_order
 from .room_assist_braking import validate_high_braking_steps
 from .storage import STORAGE_VERSION, convert_portable_temperature_data
+from .outdoor_sensors import OUTDOOR_FIELDS
 from .selection_requests import climate_entity_id, climate_entity_ids, profile_id, profile_ids
 from .room_groups import member_to_unit, normalize_room_groups, control_unit_ids
 from .save_timing import measure_save_phase, trace_save_operation, trace_schedule_save
@@ -115,7 +116,7 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 37
+EXPORT_MODEL_VERSION = 39
 DEFAULT_EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
@@ -283,6 +284,7 @@ PRECONDITIONING_SCHEMA = vol.Schema(
             vol.Range(min=5 / 9, max=120),
         ),
         vol.Optional("use_outdoor_temperature"): bool,
+        vol.Optional("use_global_outdoor_temperature"): bool,
         vol.Optional("outdoor_temperature_entity_id"): vol.Any(None, cv.entity_id),
         vol.Optional("room_temperature_entity_id"): vol.Any(None, cv.entity_id),
         vol.Optional("room_sensor_schedule"): normalize_room_sensor_schedule,
@@ -366,6 +368,8 @@ COMFORT_SCHEMA = vol.Schema(
             vol.Range(min=5, max=1440),
         ),
         vol.Optional("outdoor_comparison_enabled"): bool,
+        vol.Optional("use_global_outdoor_temperature"): bool,
+        vol.Optional("use_global_outdoor_humidity"): bool,
         vol.Optional("outdoor_temperature_entity_id"): vol.Any(
             None, _sensor_entity_id
         ),
@@ -448,6 +452,7 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_skip_planned_return)
     websocket_api.async_register_command(hass, ws_arrive_planned_return)
     websocket_api.async_register_command(hass, ws_update_settings)
+    websocket_api.async_register_command(hass, ws_apply_outdoor_sensors)
     websocket_api.async_register_command(hass, ws_reorder_library)
     websocket_api.async_register_command(hass, ws_update_shared_demand)
     websocket_api.async_register_command(hass, ws_resume_shared_demand)
@@ -1590,6 +1595,12 @@ def _entity_name_display(value: Any) -> str:
 
 PANEL_SETTINGS_WS_SCHEMA = {
     vol.Required("type"): f"{DOMAIN}/update_settings",
+    vol.Optional("outdoor_sensors"): {
+        vol.Optional("temperature_entity_id"): vol.Any(None, _sensor_entity_id),
+        vol.Optional("humidity_entity_id"): vol.Any(None, _sensor_entity_id),
+    },
+    vol.Optional("hvac_compatibility_groups"): [dict],
+    vol.Optional("expected_revision"): vol.All(int, vol.Range(min=0)),
     vol.Optional("first_weekday"): vol.In(WEEKDAYS),
     vol.Optional("zone_order"): vol.All(cv.ensure_list, [cv.entity_id]),
     vol.Optional("unit_order"): vol.All(cv.ensure_list, [climate_entity_id]),
@@ -1598,6 +1609,47 @@ PANEL_SETTINGS_WS_SCHEMA = {
     vol.Optional("max_temperature"): vol.Coerce(float),
     vol.Optional(CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP): bool,
 }
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/apply_outdoor_sensors",
+    vol.Optional("zone_ids"): vol.All([climate_entity_id], vol.Length(min=1)),
+    vol.Optional("fields"): vol.All([vol.In(OUTDOOR_FIELDS)], vol.Length(min=1)),
+    vol.Optional("replace_custom"): bool,
+    vol.Optional("assignments"): vol.All([{
+        vol.Required("zone_id"): climate_entity_id,
+        vol.Required("field"): vol.In(OUTDOOR_FIELDS),
+        vol.Optional("replace_custom"): bool,
+    }], vol.Length(min=1)),
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.async_response
+async def ws_apply_outdoor_sensors(hass, connection, msg) -> None:
+    """Assign global references to the selected outdoor sources in one save."""
+    runtime = _get_runtime(hass)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    if _reject_temperature_migration_mutation(runtime, connection, msg):
+        return
+    try:
+        if "assignments" in msg:
+            if any(key in msg for key in ("zone_ids", "fields", "replace_custom")):
+                raise ValueError("Do not combine assignments with bulk zone or field options")
+            options = {"assignments": msg["assignments"]}
+        else:
+            options = {
+                "zone_ids": msg.get("zone_ids"),
+                "fields": msg.get("fields"),
+                "replace_custom": msg.get("replace_custom", False),
+            }
+        await runtime["scheduler"].async_apply_outdoor_sensors(
+            **options, expected_revision=msg["expected_revision"],
+        )
+    except ValueError as err:
+        _send_configuration_error(connection, msg, err, "invalid_settings")
+        return
+    connection.send_result(msg["id"], _build_schedule_response(runtime))
 
 
 REORDER_LIBRARY_WS_SCHEMA = {
@@ -1642,19 +1694,11 @@ async def ws_update_settings(
 
     if _reject_temperature_migration_mutation(runtime, connection, msg):
         return
-    if CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP in msg:
-        entry = runtime["entry"]
-        next_options = {
-            **entry.options,
-            CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP: bool(
-                msg[CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP]
-            ),
-        }
-        hass.config_entries.async_update_entry(entry, options=next_options)
-
     updates = {
         key: msg[key]
         for key in (
+            "outdoor_sensors",
+            "hvac_compatibility_groups",
             "first_weekday",
             "zone_order",
             "unit_order",
@@ -1667,11 +1711,23 @@ async def ws_update_settings(
 
     scheduler = runtime["scheduler"]
     try:
-        await scheduler.async_update_settings(updates)
+        if "expected_revision" in msg:
+            await scheduler.async_update_settings(updates, expected_revision=msg["expected_revision"])
+        else:
+            await scheduler.async_update_settings(updates)
     except ValueError as err:
-        connection.send_error(msg["id"], "invalid_settings", str(err))
+        _send_configuration_error(connection, msg, err, "invalid_settings")
         return
 
+    if CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP in msg:
+        entry = runtime["entry"]
+        next_options = {
+            **entry.options,
+            CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP: bool(
+                msg[CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP]
+            ),
+        }
+        hass.config_entries.async_update_entry(entry, options=next_options)
     connection.send_result(msg["id"], _build_schedule_response(runtime))
 
 
@@ -2984,6 +3040,10 @@ def _build_export_payload(
         model_version = 36
     if any("automatic_delivery_retries" in zone for zone in exported_sections.get("zones", {}).values()):
         model_version = 37
+    if exported_sections.get("settings", {}).get("hvac_compatibility_groups"):
+        model_version = 38
+    if _exports_outdoor_sensors(exported_sections):
+        model_version = 39
     return {
         "format": EXPORT_FORMAT,
         "model_version": model_version,
@@ -2991,6 +3051,23 @@ def _build_export_payload(
         "exported_at": datetime.now(UTC).isoformat(),
         "sections": exported_sections,
     }
+
+
+def _exports_outdoor_sensors(sections: dict[str, Any]) -> bool:
+    """A reference needs model 39 even in a zones-only export."""
+    if "outdoor_sensors" in sections.get("settings", {}):
+        return True
+    for zone in sections.get("zones", {}).values():
+        if zone.get("preconditioning", {}).get("use_global_outdoor_temperature"):
+            return True
+        if _uses_global_comfort_sensor(zone.get("comfort", {})):
+            return True
+    return any(_uses_global_comfort_sensor(config)
+               for config in sections.get("member_comfort", {}).values())
+
+
+def _uses_global_comfort_sensor(config: dict[str, Any]) -> bool:
+    return bool(config.get("use_global_outdoor_temperature") or config.get("use_global_outdoor_humidity"))
 
 
 def _build_import_data(
@@ -3108,7 +3185,7 @@ def _build_import_data(
             raise ValueError("Member Comfort settings must belong to configured grouped climates")
         _validate_portable_zone_schedules(
             {entity: {"comfort": config} for entity, config in members.items()},
-            {entity: {} for entity in owned}, payload_unit,
+            {entity: {} for entity in owned}, payload_unit, payload["model_version"],
         )
     _hydrate_portable_temperature_defaults(selected_payload, payload_unit)
     payload_sections = convert_portable_temperature_data(
@@ -3137,6 +3214,10 @@ def _build_import_data(
         raw_settings = payload_sections["settings"]
         if not isinstance(raw_settings, dict):
             raise ValueError("Settings section is not valid")
+        if "hvac_compatibility_groups" in raw_settings and payload["model_version"] < 38:
+            raise ValueError("HVAC compatibility groups require portable model 38")
+        if "outdoor_sensors" in raw_settings and payload["model_version"] < 39:
+            raise ValueError("Global outdoor sensors require portable model 39")
         from .shared_demand_config import normalize_groups
 
         # Importing configuration must not energize a physical supply.
@@ -3149,9 +3230,12 @@ def _build_import_data(
         raw_settings.pop("shared_demand_cleanup", None)
         # Local retirement intent is merged at the locked scheduler commit,
         # never from an unlocked preview of a concurrent staged save.
+        physical = getattr(storage, "_climate_entities", None)
+        if physical is None:
+            physical = [entity for entity in storage.data["zones"] if entity.startswith("climate.")]
+            physical.extend(member_to_unit(storage.data.get("room_groups", {})))
         import_data["settings"] = normalize_panel_settings(
-            raw_settings,
-            list(current_zones),
+            raw_settings, list(current_zones), physical_entities=physical
         )
         if CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP in raw_settings:
             import_data[CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP] = bool(
@@ -3717,6 +3801,21 @@ def _normalize_import_zones(
     return merged_zones
 
 
+def _validate_portable_outdoor_flags(
+    config: dict[str, Any], model_version: int, *, comfort: bool
+) -> None:
+    """Reject malformed or unsupported references before normalization."""
+    for key in ("use_global_outdoor_temperature", "use_global_outdoor_humidity"):
+        if key not in config:
+            continue
+        if model_version < 39:
+            raise ValueError("Global outdoor sensors require portable model 39")
+        if not comfort and key == "use_global_outdoor_humidity":
+            raise ValueError("Preconditioning does not use outdoor humidity")
+        if not isinstance(config[key], bool):
+            raise ValueError(f"{key} must be a boolean")
+
+
 def _validate_portable_zone_schedules(
     raw_zones: Any,
     current_zones: dict[str, Any],
@@ -3785,6 +3884,7 @@ def _validate_portable_zone_schedules(
                     f"Room Assist deadband for {entity_id} must be between 0 and {maximum:g}"
                 )
         if isinstance(preconditioning, dict):
+            _validate_portable_outdoor_flags(preconditioning, model_version, comfort=False)
             maximum = 9.0 if temperature_unit == FAHRENHEIT else 5.0
             for key in ("heating_setpoint_offset", "cooling_setpoint_offset"):
                 if key not in preconditioning:
@@ -3834,6 +3934,7 @@ def _validate_portable_zone_schedules(
                             f"Derived Comfort metric {metric} for {entity_id} must use a sensor entity"
                         )
         if isinstance(comfort, dict):
+            _validate_portable_outdoor_flags(comfort, model_version, comfort=True)
             for field in ("temperature_fallback_enabled", "humidity_fallback_enabled"):
                 if field in comfort and not isinstance(comfort[field], bool):
                     raise ValueError(
