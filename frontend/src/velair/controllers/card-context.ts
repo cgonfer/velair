@@ -1,5 +1,5 @@
-import { controlUnitId, expandedControlUnitIds, filteredPhysicalClimateIds, orderedControlUnitIds } from "../domain/control-units";
-import { climateCardConfiguredActions } from "../domain/climate-card-actions";
+import { controlUnitId, everydayClimateEntityIds, expandedControlUnitIds, filteredPhysicalClimateIds, orderedControlUnitIds } from "../domain/control-units";
+import { climateCardConfiguredActions, everydayClimateConfiguredActions } from "../domain/climate-card-actions";
 import { LOVELACE_CARD_VIEWS, PANEL_VIEWS } from "../constants";
 import {
   dictionaryLabel,
@@ -9,11 +9,15 @@ import {
   weekdayName,
 } from "../i18n";
 import { climateStateSignature } from "../domain/climate";
+import { outdoorSensorId } from "../domain/outdoor-sensors";
+import { compatibilitySensorsChanged } from "../domain/hvac-compatibility";
+import { everydayControlLevel, everydayHumidityEntity, everydayRunningMode, everydayWindowEntities, everydayWindowIndicatorsEnabled } from "../domain/everyday-climate";
 import {
   climateCardAvailabilitySignature,
   climateCardEntityIds,
   climateCardScriptEntityIds,
   climateCardStateSignature,
+  numericEntityState,
 } from "../domain/climate-card";
 import {
   firstWeekdayFromConfig,
@@ -32,6 +36,7 @@ import type { SupportedLanguage, TranslationKey } from "../translations";
 
 type CardContextHost = {
   readonly hass?: HomeAssistant;
+  readonly view?: VelairCardView;
   _config: VelairCardConfig;
   _hasExternalConfig?: boolean;
   _data?: ScheduleResponse;
@@ -87,6 +92,34 @@ export function shouldUpdateForHass(
     || languageFromHass(value) !== languageFromHass(oldValue)) {
     return true;
   }
+  if ((host.view === "settings" || host._config.view === "settings")
+    && host._data?.settings?.hvac_compatibility_groups?.some(group => group.enabled)
+    && compatibilitySensorsChanged(value, oldValue)) return true;
+  if (host._config.view === "climate-everyday") {
+    const config = host._config;
+    const showWindows = everydayWindowIndicatorsEnabled(config);
+    const temperatureOnly = everydayControlLevel(config) === "temperature";
+    return value.connection !== oldValue.connection
+      || value.config?.time_zone !== oldValue.config?.time_zone
+      || value.locale?.time_format !== oldValue.locale?.time_format
+      || value.config?.unit_system?.temperature !== oldValue.config?.unit_system?.temperature
+      || preconditioningInputsChanged(host, value, oldValue)
+      || everydayClimateEntityIds(host._data, config).some(id => {
+        const humidity = config.everyday_show_humidity !== false ? everydayHumidityEntity(config, id) : undefined;
+        return climateCardStateSignature(value.states?.[id]) !== climateCardStateSignature(oldValue.states?.[id])
+          || (temperatureOnly && everydayRunningMode(host._data, value, id) !== everydayRunningMode(host._data, oldValue, id))
+          || numericEntityState(value, humidity) !== numericEntityState(oldValue, humidity)
+          || (showWindows && everydayWindowEntities(config, id).some(contact => {
+            const current = value.states?.[contact];
+            const previous = oldValue.states?.[contact];
+            return current?.state !== previous?.state || current?.attributes?.friendly_name !== previous?.attributes?.friendly_name;
+          }));
+      })
+      || everydayClimateConfiguredActions(config).some(
+        action => action.type === "script" && climateCardAvailabilitySignature(value.states?.[action.script])
+          !== climateCardAvailabilitySignature(oldValue.states?.[action.script]),
+      );
+  }
   if (host._config.view === "planned-return" || host._config.view === "climate" && climateCardConfiguredActions(host._config).some((action) => action.type === "planned-return" && action.enabled !== false)) {
     if (value.connection !== oldValue.connection
       || languageFromHass(value) !== languageFromHass(oldValue)
@@ -135,7 +168,10 @@ export function preconditioningInputsChanged(
   const selectedEntities = host._config.view === "climate" && host._config.selected_entity
     ? [host._config.selected_entity]
     : host._config.entities;
-  const visibleEntities = new Set(filteredPhysicalClimateIds(host._data, selectedEntities).map(id => controlUnitId(host._data, id)));
+  const physicalIds = host._config.view === "climate-everyday"
+    ? everydayClimateEntityIds(host._data, host._config)
+    : filteredPhysicalClimateIds(host._data, selectedEntities);
+  const visibleEntities = new Set(physicalIds.map(id => controlUnitId(host._data, id)));
   return Object.entries(host._data.zones).some(([entityId, zone]) => {
     if (!visibleEntities.has(entityId)) {
       return false;
@@ -170,7 +206,7 @@ export function preconditioningInputsChanged(
     }
 
     const outdoorEntityId = preconditioning.use_outdoor_temperature
-      ? preconditioning.outdoor_temperature_entity_id
+      ? outdoorSensorId(preconditioning, host._data?.settings?.outdoor_sensors, "temperature")
       : null;
     return Boolean(
       outdoorEntityId &&

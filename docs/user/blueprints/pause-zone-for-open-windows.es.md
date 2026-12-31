@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](pause-zone-for-open-windows.md) · [Español
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.2 |
-| Última sincronización | 2026-10-17 |
+| Versión de referencia | 1.9.3-beta.23 |
+| Última sincronización | 2026-12-31 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -34,13 +34,13 @@ Las preguntas, notas de pruebas y sugerencias constructivas son bienvenidas en e
 
 ## Cuándo utilizarlo
 
-Utiliza este blueprint si abrir una ventana o puerta debe impedir temporalmente que Velair modifique uno o varios equipos afectados por las mismas aberturas. Es útil para sistemas de calefacción y refrigeración, y puede mantener cada equipo en su estado actual o apagarlo durante la pausa.
+Utiliza este blueprint para suspender la programación de calefacción o refrigeración mientras una ventana o puerta esté abierta. Puedes mantener el equipo apagado, apagarlo una sola vez o dejarlo como está.
 
 <a id="requirements"></a>
 
 ## Requisitos
 
-- Versión 1.0.0 del blueprint, Velair 1.6.0 o posterior y Home Assistant 2024.6.0 o posterior. Velair 1.6.0 proporciona los motivos de pausa simultáneos con propietario que utiliza este blueprint.
+- Versión 1.2.0 del blueprint, Velair 1.6.0 o posterior y Home Assistant 2024.6.0 o posterior. Velair 1.6.0 proporciona los motivos de pausa simultáneos con propietario que utiliza este blueprint. La acción opcional **Turn off and allow external adjustments** (Apagar y permitir ajustes externos) requiere Velair 1.9.3-beta.23 o posterior.
 - Una o varias entidades de climatización ya gestionadas por Velair.
 - Una o varias entidades `binary_sensor` con la clase de dispositivo `window`, `door` u `opening`.
 - `on` debe significar abierto y `off`, cerrado en todos los contactos seleccionados.
@@ -51,7 +51,10 @@ Utiliza este blueprint si abrir una ventana o puerta debe impedir temporalmente 
 
 - **Managed thermostats:** todos los equipos gestionados por Velair que se pausarán y reanudarán juntos.
 - **Windows and doors:** todas las aberturas que afectan a esta zona.
-- **Climate action while paused:** mantener el estado actual o apagar el equipo.
+- **Climate action while paused**
+  - **Turn off and keep off** (predeterminada) apaga el equipo y vuelve a apagarlo si alguien intenta encenderlo durante la pausa.
+  - **Turn off and allow external adjustments** apaga el equipo al comenzar la pausa. Puedes volver a encenderlo desde Home Assistant o desde el propio equipo mientras la ventana siga abierta. La programación continúa en pausa. Si el equipo no está disponible, Velair omite la orden de apagado al reconectarse.
+  - **Keep current state** suspende la programación y deja el equipo como está.
 - **Pause ID:** un identificador estable del propietario de la pausa. Mantén el predeterminado para una sola automatización o utiliza un ID diferente para cada automatización independiente que actúe sobre el mismo termostato.
 - **Open delay:** cuánto tiempo debe permanecer abierta al menos una abertura antes de pausar.
 - **Close delay:** cuánto tiempo deben permanecer cerradas todas las aberturas antes de reanudar.
@@ -70,7 +73,7 @@ Managed thermostats:
 Windows and doors:
   - binary_sensor.living_room_left_window
   - binary_sensor.living_room_right_window
-Climate action while paused: Turn off
+Climate action while paused: Turn off and keep off
 Open delay: 2 minutes
 Close delay: 30 seconds
 Availability warning delay: 5 minutes
@@ -92,6 +95,8 @@ Después de iniciar Home Assistant, una ejecución de reconciliación realiza la
 
 Las ejecuciones de la automatización pueden solaparse, de modo que un evento `opened_due` no queda bloqueado mientras espera la rama de disponibilidad del inicio. Esa espera solo ocupa una de las plazas paralelas limitadas. Las acciones convergen de forma segura porque cada iteración sobre un equipo vuelve a validar el estado agregado actual de los contactos, Velair serializa los cambios de control temporal por equipo y un disparador agregado opuesto aplica la decisión posterior de pausa o reanudación cuando cambian las condiciones.
 
+Las notificaciones usan el idioma general de Home Assistant cuando está disponible el servicio de textos de notificación de Velair, con inglés como alternativa para traducciones ausentes. Sin el servicio, permanecen en inglés. Vuelve a importar este blueprint tras actualizar Velair para habilitar este comportamiento; actualizar solo la integración no sustituye los blueprints importados.
+
 <a id="safety-and-precedence"></a>
 
 ## Seguridad y prioridades
@@ -106,6 +111,8 @@ El blueprint crea cada pausa con el **Pause ID** configurado. Su valor predeterm
 - Los scripts y automatizaciones existentes sin `pause_id` conservan su comportamiento anterior.
 - Los contactos `unknown` y `unavailable` nunca se consideran cerrados con seguridad.
 - Los avisos de disponibilidad no eluden ni cambian el propietario de la pausa. Solo explican por qué no es posible reanudar con seguridad.
+
+Si otro motivo activo exige mantener el equipo apagado, ese motivo tiene prioridad. Eliminar la pausa de la ventana en **Resumen** puede reanudar la programación aunque la ventana esté abierta. La automatización puede volver a añadir su motivo la próxima vez que detecte una ventana abierta o compruebe los contactos al arrancar.
 
 Cada equipo recibe una llamada de servicio individual y el estado agregado pertinente de los contactos vuelve a comprobarse inmediatamente antes de cada llamada. Un error de servicio de Home Assistant queda registrado en la traza de la automatización, pero `continue_on_error` permite que el blueprint continúe con los demás equipos. Los cambios de Refuerzo, pausa, reanudación y vencimiento siguen serializándose de forma independiente por zona climática.
 

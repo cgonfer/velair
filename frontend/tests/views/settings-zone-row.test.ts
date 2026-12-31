@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { render } from "lit";
+import { html, render } from "lit";
 import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_EXTERNAL_CHANGE_DURATION_MINUTES } from "../../src/velair/constants";
 import type { VelairViewHost } from "../../src/velair/host-types";
 import { cardStyles } from "../../src/velair/styles/card-styles";
 import { settingsStyles } from "../../src/velair/styles/settings-styles";
+import { renderSettingsDisclosure } from "../../src/velair/views/settings-disclosure";
 import { en } from "../../src/velair/translations/en";
 import { es } from "../../src/velair/translations/es";
 import {
@@ -128,6 +129,30 @@ describe("settings climate row", () => {
     ]) {
       expect(conditions).toContain(key);
     }
+  });
+
+  it("aligns top-level disclosure icons and titles with Settings while keeping nested controls compact", () => {
+    const container = document.createElement("div");
+    render(html`
+      <style>${settingsStyles.cssText}</style>
+      <section class="settings-startup"><ha-icon class="settings-startup-icon"></ha-icon></section>
+      ${["outdoor-sensors", "hvac-compatibility", "nested"].map(section =>
+        renderSettingsDisclosure(section, "mdi:home", section, html``))}
+    `, container);
+    document.body.append(container);
+    try {
+      const layout = (row: Element) => {
+        const style = getComputedStyle(row);
+        const icon = getComputedStyle(row.querySelector("ha-icon")!);
+        return [style.gridTemplateColumns, style.gap, style.paddingInlineStart || style.paddingLeft,
+          icon.getPropertyValue("--mdc-icon-size"), icon.justifySelf];
+      };
+      const [outdoor, hvac, nested] = container.querySelectorAll("summary");
+      const reference = layout(container.querySelector(".settings-startup")!);
+      expect(layout(outdoor)).toEqual(reference);
+      expect(layout(hvac)).toEqual(reference);
+      expect(layout(nested)).not.toEqual(reference);
+    } finally { container.remove(); }
   });
 
   it("keeps external system rows compact on wide layouts and stacks them responsively", () => {
@@ -544,12 +569,18 @@ describe("settings climate row", () => {
     expect(dialog.querySelector("p")?.textContent).toBe("externalChangePolicyDescription");
     expect(dialog.open).toBe(false);
     expect(container.querySelectorAll(".documentation-help-button")).toHaveLength(1);
-    expect(container.querySelector('[role="tooltip"]')).toBeNull();
+    expect(container.querySelector('.settings-external-policy [role="tooltip"]')).toBeNull();
   });
 
-  it("groups managed-climate fields and keeps reorder controls in the header on mobile", () => {
+  it("separates row expansion from ordering and stacks fields in narrow panels", () => {
     const container = document.createElement("div");
     render(renderSettingsZoneOrderRow(host(false), "climate.office", 0, 2), container);
+    expect(container.querySelector(".settings-zone-header > .settings-drag-handle")).toBeNull();
+    expect(container.querySelector(".settings-zone-toggle")).not.toBeNull();
+    expect(container.querySelector(".settings-zone-configuration input")).not.toBeNull();
+    render(renderSettingsZoneOrderRow(host(false), "climate.office", 0, 2, { reordering: true, expanded: false }), container);
+    expect(container.querySelector(".settings-zone-toggle")).toBeNull();
+    expect(container.querySelector(".settings-zone-configuration input")).toBeNull();
     expect(container.querySelector(".settings-zone-header > .settings-drag-handle")).not.toBeNull();
     expect(container.querySelector(".settings-zone-header > .settings-row-actions")).not.toBeNull();
     expect(container.querySelector(".settings-zone-row > .settings-zone-configuration")).not.toBeNull();
@@ -557,7 +588,7 @@ describe("settings climate row", () => {
     expect(cssText).toMatch(/\.settings-zone-header\s*\{[^}]*grid-template-columns:\s*36px minmax\(0, 1fr\) auto/);
     expect(cssText).toMatch(/\.settings-policy-controls > \.select-wrap\s*\{[^}]*flex:\s*1 1 180px[^}]*height:\s*44px/);
     expect(cssText).toMatch(/\.settings-policy-duration\s*\{[^}]*flex:\s*0 0 105px[^}]*height:\s*44px/);
-    expect(cssText).toMatch(/@media \(max-width: 600px\)[\s\S]*\.settings-zone-configuration\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
+    expect(cssText).toMatch(/@container zone-settings[\s\S]*\.settings-zone-configuration :is\([^{]+\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
     expect(cssText).not.toContain(".settings-zone-main");
     expect(cssText).not.toContain("external-adjustment-popover");
   });

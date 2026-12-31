@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](manual-control.md) · [Español](manual-cont
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.9 |
-| Última sincronización | 2026-11-02 |
+| Versión de referencia | 1.9.3-beta.23 |
+| Última sincronización | 2026-12-31 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -94,7 +94,11 @@ Cuando cambia la entidad, Velair relaciona cada campo modificado con esas expect
 
 Algunos dispositivos comunican varios valores mientras procesan una orden. Pueden volver brevemente a un objetivo anterior, publicar uno intermedio o comunicar el modo y la temperatura en otro orden. Velair mantiene un periodo breve y limitado de estabilización solo para los campos que cambió, para evitar que esas actualizaciones creen un ajuste manual incorrectamente. El periodo no se reinicia cuando llega una respuesta del dispositivo; se establece definitivamente cuando termina la secuencia completa de servicios de Home Assistant. Un cambio de Home Assistant claramente realizado por un usuario, u otro script o automatización identificable, sigue siendo externo, y los cambios posteriores a la estabilización se tratan normalmente.
 
-Cuando una actualización anónima durante la estabilización no puede distinguirse de forma fiable del proceso del dispositivo para alcanzar el estado solicitado, Velair mantiene prudentemente el control Automático. Así evita convertir una orden rechazada o retrasada en un falso ajuste manual. El estado de estabilización solo existe durante la ejecución y se borra al reiniciar. Si el equipo sigue sin coincidir con el valor solicitado al terminar la estabilización, Velair mantiene el control Automático y registra una advertencia de estabilización de la orden. La siguiente instantánea actualizada de Diagnóstico muestra la advertencia; sus datos incluyen los valores esperados y observados. Velair no reintenta la orden a ciegas ni convierte la discrepancia en un ajuste manual diferido.
+Cuando una actualización anónima durante la estabilización no puede distinguirse de forma fiable del proceso del dispositivo para alcanzar el estado solicitado, Velair mantiene prudentemente el control Automático. Así evita convertir una orden rechazada o retrasada en un falso ajuste manual. El estado de estabilización solo existe durante la ejecución y se borra al reiniciar.
+
+Durante una orden reciente de apagado de Velair, un restablecimiento de la consigna única al mínimo publicado explícitamente por el dispositivo también se reconoce como un efecto opcional del apagado. El mínimo puede llegar antes, a la vez o después del estado `off`, incluso mientras la orden sigue ejecutándose. Esta excepción requiere límites mínimo y máximo válidos y que la intención actual de Velair siga siendo apagar; no oculta acciones identificables de usuarios o automatizaciones. Utiliza el mismo periodo limitado de estabilización, y una nueva orden de temperatura o modo HVAC retira las pruebas anteriores. El mínimo no se ordena ni es obligatorio: un termostato que conserva su consigna anterior también puede confirmar el apagado con normalidad. Una comunicación del mínimo por sí sola no confirma que el termostato se haya apagado.
+
+Si el equipo sigue sin coincidir con el valor solicitado al terminar la estabilización, Velair mantiene el control Automático y registra una advertencia de estabilización de la orden. La siguiente instantánea actualizada de Diagnóstico muestra la advertencia; sus datos incluyen los valores esperados y observados. Velair no reintenta la orden a ciegas ni convierte la discrepancia en un ajuste manual diferido.
 
 Se aplica una excepción independiente mientras Velair mantiene un equipo en planificación automática en `off`. Algunos dispositivos comunican un objetivo de sustitución, como `0 °C` cuando su mínimo publicado es `5 °C`. Si solo cambian los objetivos y todos los valores nuevos quedan fuera del mínimo y el máximo publicados explícitamente por el dispositivo, Velair ignora la actualización, incluso si llega después de la estabilización. No emite un evento de cambio externo, no inicia un ajuste manual ni interrumpe la ejecución del horario. Ambos límites deben ser válidos; si falta alguno, se mantiene la detección habitual. Los cambios de objetivo válidos, los cambios externos de modo HVAC, las acciones identificables de usuarios o automatizaciones y las sesiones manuales existentes conservan su comportamiento habitual.
 
@@ -116,7 +120,7 @@ Valor interno: `keep_automatic`.
 
 Es la opción predeterminada, incluidas las configuraciones creadas antes de que existieran los ajustes externos. Velair informa del cambio externo, mantiene el equipo en Planificación automática y vuelve a calcular inmediatamente su intención de control actual. Cuando una intención controla el equipo, Velair la aplica de nuevo mediante la vía habitual de entrega serializada. Puede ser un horario Predeterminado o de Perfil, un Refuerzo, un objetivo activo de preacondicionamiento, un objetivo de Room Assist, `off` o una temperatura objetivo única o intervalo nativo.
 
-Se respetan las pausas existentes y las condiciones del programador. Una pausa con acción `none`, una pausa global, una zona desactivada, un programador detenido o la ausencia de objetivo actual no envía nada. Una pausa de zona o Perfil con acción `turn_off` vuelve a aplicar `off`.
+Se respetan las pausas existentes y las condiciones del programador. Una pausa de zona o de Perfil con la acción `none` o `turn_off_once`, una pausa global, una zona desactivada, un programador detenido o la ausencia de objetivo actual no envía nada. Una pausa de zona o Perfil con acción `turn_off` vuelve a aplicar `off`.
 
 <a id="manual-until-the-next-schedule-block"></a>
 
@@ -167,8 +171,11 @@ La tabla siguiente indica el resultado exacto cuando se observa un cambio de con
 | --- | --- | --- | --- |
 | Sin pausa ni Refuerzo | Emitido | Sí | Conserva el modo y objetivo externos completos. |
 | Pausa independiente de zona, acción `none` | Emitido | No | No envía nada; la pausa existente sigue cediendo el control. |
+| Pausa independiente de zona, acción `turn_off_once` | Emitido | No | Conserva el cambio externo. Velair solo solicita el apagado al comenzar la pausa. |
 | Pausa independiente de zona, acción `turn_off` | Emitido | No | Vuelve a aplicar `off`; encender externamente no evita la pausa. |
 | Pausa de Perfil activa, incluido `turn_off` del Perfil | Emitido | No | No envía nada por esta vía de detección; no repite la acción del Perfil únicamente por observar el cambio. |
+
+Si coinciden varios motivos de pausa en una zona, cualquier motivo con `turn_off` mantiene el equipo apagado. Para quitar un motivo concreto, usa los [controles de pausa de zona en Resumen](usage.es.md#pause-stop-and-resume). Cambiar la política de ajustes externos no elimina la pausa.
 
 Un programador pausado globalmente o una zona desactivada siguen el mismo patrón informativo: emiten el evento de cambio externo, no crean un ajuste manual ni envían un nuevo objetivo del horario por esta vía de detección.
 
@@ -346,9 +353,12 @@ Supón que el estado externo es `heat`, `22 °C`. Mientras permanece en Manual, 
 Si se activa un Perfil que pausa la zona mientras ya hay un ajuste manual activo, el estado externo se mantiene hasta que termina ese ajuste. Al reanudar:
 
 - una Pausa de Perfil sin apagado no envía un objetivo nuevo; la zona vuelve al control Automático, pero sigue sujeta a la pausa del Perfil;
+- una pausa de Perfil con `turn_off_once` tampoco envía un objetivo al reanudar, porque el ajuste manual impidió el apagado inicial;
 - una Pausa de Perfil con `turn_off` apaga el equipo.
 
 Si la pausa de Perfil ya estaba activa antes del cambio externo, Velair sigue emitiendo `external_climate_change_detected`, pero no entra en ajuste manual. Esa vía de detección no repite inmediatamente la pausa del Perfil ni su llamada `turn_off`; solo informa de la observación. Un cambio posterior de Perfil, una aplicación explícita del horario u otra transición del programador vuelve a calcular el comportamiento del Perfil.
+
+Con **Apagar y permitir ajustes externos** (`turn_off_once`), Velair solo solicita el apagado cuando la zona pasa a ese comportamiento de Perfil. Los cambios externos posteriores mantienen la pausa del Perfil. Volver a aplicar el horario o elegir otro Perfil con la misma acción de pausa no envía otra orden de apagado.
 
 <a id="external-adjustment-during-a-boost"></a>
 
@@ -445,7 +455,7 @@ Resumen siempre muestra **Control de Velair** como **Planificación automática*
 
 Cuando hay un ajuste manual activo, Resumen muestra su política exacta de finalización y vencimiento debajo del selector y representa el objetivo físico conservado, único o de intervalo, en lugar del objetivo del horario que no se está aplicando. Cuando Manual no puede comenzar, su segmento permanece visible con una explicación accesible: equipo no disponible o desactivado, Planificación automática detenida, pausa de Perfil activa u otra pausa de zona que controla el equipo. También se desactiva mientras hay una migración de temperaturas pendiente, porque Velair no permite modificar la configuración ni las sesiones de control manual hasta que termine. Un Refuerzo no bloquea la acción porque el ajuste lo sustituye.
 
-La acción equivalente también utiliza la política guardada y solo acepta `entity_id`:
+Llama a la acción equivalente indicando solo `entity_id` para usar la política guardada.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -453,7 +463,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Para crear un ajuste de 90 minutos, guarda primero `for_duration` y `duration_minutes: 90` mediante `velair.set_external_change_policy` y llama después a esta acción. La acción explícita rechaza equipos no gestionados, desactivados, `unknown` o `unavailable`, y equipos bloqueados por una detención global, Pausa de Perfil activa o pausa independiente de zona. Se sustituye un Refuerzo activo. La calefacción, refrigeración, `off`, objetivos únicos e intervalos nativos `heat_cool` se capturan mediante la misma vía serializada de entrega.
+La tarjeta de uso diario también ofrece **∞** en Refuerzo rápido. Esta opción envía una consigna explícita y mantiene el ajuste manual hasta que reanudes el horario o pases a un temporizador. La política guardada se conserva. Consulta el [contrato del servicio](../developer/api.md) para cambiar la consigna comprobando el inicio del ajuste actual.
+
+Para crear un ajuste de 90 minutos con la política guardada, guarda primero `for_duration` y `duration_minutes: 90` mediante `velair.set_external_change_policy` y llama después a esta acción. La acción explícita rechaza equipos no gestionados, desactivados, `unknown` o `unavailable`, y equipos bloqueados por una detención global, Pausa de Perfil activa o pausa independiente de zona. Se sustituye un Refuerzo activo. La calefacción, refrigeración, `off`, objetivos únicos e intervalos nativos `heat_cool` se capturan mediante la misma vía serializada de entrega.
 
 <a id="resume-with-a-service"></a>
 

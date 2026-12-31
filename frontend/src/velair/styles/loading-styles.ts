@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize } from "./typography";
 
 export const loadingStyles = css`
   .initial-loading {
@@ -26,13 +27,13 @@ export const loadingStyles = css`
   }
 
   .initial-loading-copy strong {
-    font-size: 16px;
+    font-size: ${fontSize.heading};
     line-height: 1.2;
   }
 
   .initial-loading-copy span {
     color: var(--secondary-text-color);
-    font-size: 13px;
+    font-size: ${fontSize.secondary};
     line-height: 1.3;
   }
 `;

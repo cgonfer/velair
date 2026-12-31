@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.2 |
-| Letzte Synchronisierung | 2026-10-17 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -281,7 +281,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -297,7 +297,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -354,7 +354,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -370,7 +370,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -413,8 +413,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+Hier hat der Raum den Schwellenwert acht Minuten früher erreicht. Der Komfort um 07:00 Uhr ist noch unbekannt. Eine spätere passive Prüfung kann die gespeicherte Beobachtung aktualisieren, ohne dieses Ereignis erneut auszulösen.
 
 Ungültige Beobachtungen enthalten außerdem `invalid_reason`.
 
@@ -690,7 +699,22 @@ deadband_high: 21.3
 reason: scheduled_event
 ```
 
-Bei festem Einzelziel `heat` oder `cool` mit Totband ungleich null nennen vier Hysteresefelder die übernommene Laufzeitphase, aktive Grenze und vollständiges Schaltband. Sie fehlen bei null Totband, Einzelziel-Automatikmodi und nativen Bereichen. Die Phase bleibt beim Durchlaufen des Zeitplanzentrums gleich und kehrt erst an der gegenüberliegenden externen Sensorgrenze um.
+Bei einem festen Einzelziel `heat` oder `cool` mit einem Totband ungleich null identifizieren die vier Hysteresefelder die übernommene Laufzeitphase, ihre aktive Grenze und das nominelle Band. Sie fehlen bei einem Totband von null, automatischen Modi mit Einzelziel und nativen Bereichen. Bei den Bremsstufen Standard und Moderat bleibt die Phase beim Durchlaufen des geplanten Zentrums unverändert und kehrt erst um, wenn der externe Sensor die gegenüberliegende Grenze erreicht. Stark beginnt die nicht anfordernde Phase bereits am geplanten Ziel und behält die bisherige Reaktivierungsgrenze bei.
+
+Ein Aktualisierungsereignis kann außerdem ergänzende `braking`-Metadaten für die übernommene Regelung enthalten, auch wenn ein Bereich im festen Modus eine konfigurierte Referenz verwendet:
+
+```yaml
+braking:
+  configured_level: high
+  effective_level: high
+  active: true
+  stop_temperature: 20.5
+  resume_temperature: 20
+  setpoint_bound: 19.5
+  reason: null
+```
+
+Dieses Beispiel beschreibt Heizen mit einem Ziel von `20.5 °C`, einem Totband von `0.5 °C` und einem Geräteschritt von `0.5 °C`. Kann die zusätzliche Bremsung nicht angewendet werden, lautet die effektive Stufe `default`; die konfigurierte Stufe bleibt erhalten und `reason` erklärt den Grund. Schwellenwerte oder die Sollwertgrenze können `null` sein, wenn sie nicht verfügbar sind. Die Metadaten beschreiben das Zurücknehmen der Anforderung, nicht einen bestätigten physischen Stopp der Klimaanlage. Bestehende Ereignisempfänger können das Objekt ignorieren. Die Schaltregeln stehen unter [Optionale Bremsung](room-assist.de.md#optional-braking).
 
 Schützt das Zeitplanziel ein festes Heiz-/Kühlergebnis, ergänzt das Einzelzielupdate zwei optionale Felder:
 
@@ -804,7 +828,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Zone pausiert
 
-`zone_paused` wird beim Wechsel einer Zone von null zu einem Pausengrund gesendet. Bei `action: turn_off` wird davor für das Ausschalten `climate_target_applied` gesendet.
+`zone_paused` wird gesendet, wenn eine verwaltete Zone von null zu einem Pausengrund wechselt. Ist der erste Befehl `turn_off` oder `turn_off_once` erfolgreich, sendet Velair zuvor `climate_target_applied` für das Ausschalten. Ein Pausengrund mit `turn_off_once` lässt spätere externe Änderungen zu, während der Zeitplan pausiert bleibt.
 
 ```yaml
 domain: velair

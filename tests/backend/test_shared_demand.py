@@ -57,12 +57,15 @@ class SharedDemandValidationTests(unittest.TestCase):
         invalid = []
         for key, values in {
             "enabled": [1, "true"], "suspended": [1], "direction": ["auto", "off"],
+            "demand_source": ["automatic", None, True, {}],
             "hysteresis": [True, float("nan"), float("inf"), -1, "0.3"],
             "minimum_off_seconds": [-1, float("nan")],
             "on_delay_seconds": [True, -1, float("nan"), float("inf"), 86401, "30"],
             "suspension_reason": ["manual", True, None],
             "switch_entity_id": ["climate.room", "switch.bad name", None],
-            "zones": [{}, {"climate.unmanaged": {}}, {"climate.room": {"extra": 1}}],
+            "zones": [{}, {"climate.unmanaged": {}}, {"climate.room": {"extra": 1}},
+                      {"climate.room": {"demand_source": "inherit"}},
+                      {"climate.room": {"demand_source": None}}],
         }.items():
             for value in values:
                 item = group(); item[key] = value; invalid.append([item])
@@ -142,6 +145,33 @@ class SharedDemandRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.demand()["demand"])
         self.data["settings"]["shared_demand_groups"][0]["zones"]["climate.room"] = {"hysteresis": 0.6}
         self.assertFalse(self.demand()["demand"])
+
+    async def test_activity_demand_respects_off_and_incompatible_mode(self):
+        for mode, action, demand, reason in (
+            ("auto", "heating", True, None),
+            ("heat", "cooling", False, None),
+            ("off", "heating", False, "off"),
+            ("cool", "heating", False, "incompatible_mode"),
+            ("heat", "defrosting", False, None),
+            ("heat", "future_action", None, "missing_hvac_action"),
+        ):
+            with self.subTest(mode=mode, action=action):
+                self.hass.states["climate.room"] = state(mode, hvac_action=action)
+                self.assertEqual(self.demand(demand_source="thermostat_activity"), {
+                    "demand": demand, "source": "thermostat_activity", "reason": reason,
+                })
+
+    async def test_dormant_hysteresis_changes_do_not_reset_activity_confirmation(self):
+        supply = self.data["settings"]["shared_demand_groups"][0]
+        supply.update(demand_source="thermostat_activity", on_delay_seconds=60)
+        self.hass.states["climate.room"] = state(hvac_action="heating")
+        await self.start()
+        self.assertIn(supply["id"], self.controller._demand_since)
+        previous = self.controller._demand_since[supply["id"]]
+        supply["hysteresis"] = 0.9
+        supply["zones"]["climate.room"]["hysteresis"] = 0.6
+        self.controller.reconfigure()
+        self.assertEqual(self.controller._demand_since[supply["id"]], previous)
 
     async def test_room_assist_committed_phase_overrides_compensated_setpoint(self):
         self.hass.states["climate.room"] = state(temperature=18, target=25)
@@ -383,6 +413,61 @@ class SharedDemandRuntimeTests(unittest.IsolatedAsyncioTestCase):
         off = self.controller.get_live_statuses()["boiler"]["zones"]["climate.room"]
         self.assertEqual((off["temperature"], off["reason"], off["demand"]), (19.5, "off", False))
         self.assertNotIn("start_temperature", off)
+
+    async def test_activity_target_updates_only_live_observations_without_a_room_reading(self):
+        self.data["settings"]["shared_demand_groups"][0]["demand_source"] = "thermostat_activity"
+        before = state(temperature=None, target=70, temperature_unit="°F", hvac_action="idle")
+        self.hass.states["climate.room"] = before
+        await self.start()
+        zone = self.controller.get_live_statuses()["boiler"]["zones"]["climate.room"]
+        self.assertEqual((zone["target"], zone["temperature_unit"], zone["demand"]), (70, "°F", False))
+        self.assertNotIn("temperature", zone)
+        after = state(temperature=None, target=71, temperature_unit="°F", hvac_action="idle")
+        self.hass.states["climate.room"] = after
+        with patch.object(module, "async_dispatcher_send") as publish:
+            self.controller._state_changed(SimpleNamespace(data={
+                "entity_id": "climate.room", "old_state": before, "new_state": after,
+            }))
+            await self.flush()
+            publish.assert_called_once_with(self.hass, module.SIGNAL_SHARED_DEMAND_LIVE_UPDATED)
+        ordinary = self.controller.get_statuses()["boiler"]["zones"]["climate.room"]
+        live = self.controller.get_live_statuses()["boiler"]["zones"]["climate.room"]
+        self.assertNotIn("target", ordinary)
+        self.assertEqual(live["target"], 71)
+        self.assertFalse(self.calls)
+
+    async def test_activity_live_range_reports_both_bounds_and_omits_invalid_ranges(self):
+        supply = self.data["settings"]["shared_demand_groups"][0]
+        supply.update(demand_source="thermostat_activity", direction="cool")
+        attrs = {"target_temp_low": 19, "supported_features": 3,
+                 "hvac_modes": ["heat_cool"], "hvac_action": "cooling"}
+        self.hass.states["climate.room"] = state("heat_cool", 24.5, 23, target_temp_high=24, **attrs)
+        await self.start()
+        zone = self.controller.get_live_statuses()["boiler"]["zones"]["climate.room"]
+        self.assertEqual((zone["target_low"], zone["target_high"], zone["temperature"], zone["demand"]),
+                         (19, 24, 24.5, True))
+        self.assertNotIn("target", zone)
+        self.assertNotIn("stop_temperature", zone)
+        self.hass.states["climate.room"] = state("heat_cool", 24.5, 23, target_temp_high=18, **attrs)
+        self.controller.request_refresh()
+        await self.flush()
+        zone = self.controller.get_live_statuses()["boiler"]["zones"]["climate.room"]
+        self.assertTrue(zone["demand"])
+        self.assertEqual(zone["temperature"], 24.5)
+        self.assertFalse({"target", "target_low", "target_high"} & zone.keys())
+
+    async def test_live_direction_tracks_the_committed_evaluation(self):
+        supply = self.data["settings"]["shared_demand_groups"][0]
+        supply["demand_source"] = "thermostat_activity"
+        self.hass.states["climate.room"] = state(hvac_action="heating")
+        await self.start()
+        supply["direction"] = "cool"
+        self.controller.reconfigure()
+        previous = self.controller.get_live_statuses()["boiler"]
+        self.assertEqual((previous["direction"], previous["demand"]), ("heat", True))
+        await self.flush()
+        current = self.controller.get_live_statuses()["boiler"]
+        self.assertEqual((current["direction"], current["demand"]), ("cool", False))
 
     async def test_live_assist_copies_real_reference_and_direction_boundaries(self):
         self.assist = dict(active=True, valid=True, direction=None, demand=False,

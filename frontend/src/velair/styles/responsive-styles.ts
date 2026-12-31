@@ -1,4 +1,19 @@
 import { css } from "lit";
+import { fontSize } from "./typography";
+
+// Keep the meridiem, native picker and decimal range values visible in one row.
+const compactBlockFields = css`
+  .range-input-label { font-size: ${fontSize.rangeLabelNarrow}; }
+  .editable-block input[type="time"],
+  .editable-block .range-temperature-field input,
+  .editable-block select {
+    font-size: ${fontSize.secondary};
+  }
+  .editable-block input[type="time"]::-webkit-calendar-picker-indicator {
+    margin-inline: 0;
+    padding: 0;
+  }
+`;
 
 export const responsiveStyles = css`
   @media (max-width: 900px) {
@@ -132,10 +147,6 @@ export const responsiveStyles = css`
       justify-content: flex-end;
     }
 
-    .settings-startup {
-      grid-template-columns: 32px minmax(0, 1fr) auto;
-    }
-
     .portability-grid {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -146,6 +157,7 @@ export const responsiveStyles = css`
   }
 
   @container (max-width: 600px) {
+    ${compactBlockFields}
     .draft-list {
       background: transparent;
       border: 0;
@@ -176,7 +188,6 @@ export const responsiveStyles = css`
 
     .editable-block input[type="time"] {
       direction: ltr;
-      font-size: 12px;
       min-width: 0;
       padding-inline: 3px;
       width: 100%;
@@ -195,7 +206,6 @@ export const responsiveStyles = css`
     }
 
     .editable-block .range-temperature-field input {
-      font-size: 12px;
       padding-inline: 1px;
     }
 
@@ -206,7 +216,6 @@ export const responsiveStyles = css`
 
     .editable-block .target-action-field input {
       appearance: textfield;
-      font-size: 12px;
       padding-inline: 3px;
     }
 
@@ -216,10 +225,7 @@ export const responsiveStyles = css`
       margin: 0;
     }
 
-    .range-input-label {
-      font-size: 8px;
-    }
-
+    .icon-button.danger.block-delete,
     .editable-block .icon-button,
     .editable-block .icon-button.danger,
     .advanced-climate-options summary,
@@ -277,19 +283,7 @@ export const responsiveStyles = css`
   }
 
   @media (max-width: 600px) {
-    ha-card {
-      --ha-card-background: transparent;
-      --ha-card-border-width: 0;
-      --ha-card-box-shadow: none;
-      background: transparent;
-      border: 0;
-      box-shadow: none;
-    }
-
-    .card {
-      padding: 0;
-    }
-
+    ${compactBlockFields}
     .diagnostics-export-section,
     .portability-export-card {
       display: none;
@@ -387,7 +381,6 @@ export const responsiveStyles = css`
 
     .editable-block input[type="time"] {
       direction: ltr;
-      font-size: 12px;
       min-width: 0;
       padding-inline: 3px;
       width: 100%;
@@ -406,7 +399,6 @@ export const responsiveStyles = css`
     }
 
     .editable-block .range-temperature-field input {
-      font-size: 12px;
       padding-inline: 1px;
     }
 
@@ -417,7 +409,6 @@ export const responsiveStyles = css`
 
     .editable-block .target-action-field input {
       appearance: textfield;
-      font-size: 12px;
       padding-inline: 3px;
     }
 
@@ -425,10 +416,6 @@ export const responsiveStyles = css`
     .editable-block .target-action-field input::-webkit-outer-spin-button {
       appearance: none;
       margin: 0;
-    }
-
-    .range-input-label {
-      font-size: 8px;
     }
 
     .overview-status-heading {
@@ -636,16 +623,7 @@ export const responsiveStyles = css`
 
   }
 
-  @container (max-width: 600px) {
-    .overview-timeline-layout {
-      --overview-timeline-name-column: 120px;
-      grid-template-columns: var(--overview-timeline-name-column) minmax(720px, 1fr);
-      min-width: calc(var(--overview-timeline-name-column) + 720px);
-    }
-
-    .overview-timeline-names,
-    .overview-timeline-rows { grid-auto-rows: 44px; }
-
+  @container (max-width: 340px) {
     .draft-list {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -661,11 +639,9 @@ export const responsiveStyles = css`
       grid-template-areas:
         "time time options delete"
         "mode target target target";
-      grid-template-columns: minmax(0, 1fr) 44px 44px 44px;
+      grid-template-columns: minmax(0, 1fr) 36px 36px 36px;
       min-width: 0;
       row-gap: 8px;
-      border-bottom: 1px solid var(--divider-color);
-      padding-bottom: 12px;
     }
 
     .editable-block > label:first-child { grid-area: time; }
@@ -679,21 +655,9 @@ export const responsiveStyles = css`
     .editable-block > label > .label,
     .editable-block > .block-time-field > label.label,
     .editable-block > .target-action-field > label.label { display: block; }
-    .editable-block input[type="time"] { font-size: 14px; padding-inline: 8px; }
-    .editable-block input,
-    .editable-block select,
-    .editable-block .temperature-range-control,
-    .editable-block .target-action-toggle,
-    .editable-block .target-action-indicator { min-height: 44px; }
-    .editable-block .icon-button,
-    .editable-block .icon-button.danger,
-    .editable-block .advanced-climate-options summary,
-    .editable-block .advanced-climate-options-placeholder { height: 44px; width: 44px; align-self: end; }
-    .editable-block > .advanced-climate-options,
-    .editable-block > .advanced-climate-options-placeholder { align-self: end; }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 340px) {
     .draft-list {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -709,11 +673,9 @@ export const responsiveStyles = css`
       grid-template-areas:
         "time time options delete"
         "mode target target target";
-      grid-template-columns: minmax(0, 1fr) 44px 44px 44px;
+      grid-template-columns: minmax(0, 1fr) 36px 36px 36px;
       min-width: 0;
       row-gap: 8px;
-      border-bottom: 1px solid var(--divider-color);
-      padding-bottom: 12px;
     }
 
     .editable-block > label:first-child { grid-area: time; }
@@ -727,17 +689,5 @@ export const responsiveStyles = css`
     .editable-block > label > .label,
     .editable-block > .block-time-field > label.label,
     .editable-block > .target-action-field > label.label { display: block; }
-    .editable-block input[type="time"] { font-size: 14px; padding-inline: 8px; }
-    .editable-block input,
-    .editable-block select,
-    .editable-block .temperature-range-control,
-    .editable-block .target-action-toggle,
-    .editable-block .target-action-indicator { min-height: 44px; }
-    .editable-block .icon-button,
-    .editable-block .icon-button.danger,
-    .editable-block .advanced-climate-options summary,
-    .editable-block .advanced-climate-options-placeholder { height: 44px; width: 44px; align-self: end; }
-    .editable-block > .advanced-climate-options,
-    .editable-block > .advanced-climate-options-placeholder { align-self: end; }
   }
 `;

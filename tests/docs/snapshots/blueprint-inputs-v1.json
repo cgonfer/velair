@@ -51,7 +51,7 @@
         },
         "pause_action": {
           "introduced_in": "1.0.0",
-          "selector": "selector:\n  select:\n    options:\n      - value: none\n      - value: turn_off\n    mode: dropdown",
+          "selector": "selector:\n  select:\n    options:\n      - value: none\n      - value: turn_off\n      - value: turn_off_once\n    mode: dropdown",
           "default": "turn_off"
         },
         "pause_id": {

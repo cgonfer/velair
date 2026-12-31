@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from "lit";
+import { fontSize, fontWeight, typographyBase } from "../styles/typography";
 import { property, state } from "lit/decorators.js";
 import { WEEKDAYS } from "../constants";
 import { VelairApiClient } from "../api/client";
@@ -42,15 +43,15 @@ export class VelairRoomSensorSchedule extends LitElement {
   private _requestGeneration = 0;
   private _sensorOptions: ReturnType<typeof temperatureSensorOptions> = [];
 
-  static styles = [inlineHelpStyles, css`
-    :host { display: block; min-width: 0; container-type: inline-size; font: inherit; color: var(--primary-text-color); }
+  static styles = [typographyBase, inlineHelpStyles, css`
+    :host { display: block; min-width: 0; container-type: inline-size; color: var(--primary-text-color); }
     section { min-width: 0; }
     .reference-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
     .reference-mode-heading { display: flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; }
-    .reference-mode-heading h3 { margin: 0; font-size: 13px; font-weight: 600; }
+    .reference-mode-heading h3 { margin: 0; font-size: ${fontSize.section}; font-weight: ${fontWeight.semibold}; }
     .reference-mode-heading > ha-icon { --mdc-icon-size: 20px; flex: 0 0 20px; color: var(--primary-color); }
     .reference-modes { display: inline-flex; flex: 0 0 auto; margin-inline-start: auto; box-sizing: border-box; max-width: 100%; gap: 3px; padding: 3px; border: 1px solid var(--divider-color); border-radius: 7px; }
-    .reference-mode { min-height: 36px; padding: 8px 18px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--secondary-text-color); font-size: 13px; white-space: nowrap; }
+    .reference-mode { min-height: 36px; padding: 8px 18px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--secondary-text-color); font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; white-space: nowrap; }
     .reference-mode[aria-pressed=true] { border-color: var(--primary-color); color: var(--primary-text-color); background: color-mix(in srgb, var(--primary-color) 12%, transparent); }
     .fixed-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 260px); align-items: center; gap: 12px; min-width: 0; }
     .field-heading { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
@@ -59,18 +60,18 @@ export class VelairRoomSensorSchedule extends LitElement {
     .reference-editor { display: grid; gap: 14px; margin-top: 22px; min-width: 0; }
     .schedule-fields { display: grid; gap: 12px; }
     p { margin: 0; }
-    p, small { color: var(--secondary-text-color); font-size: 12px; line-height: 1.45; }
-    label { display: grid; gap: 6px; min-width: 0; font-size: 13px; }
+    p, small { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; line-height: 1.45; }
+    label { display: grid; gap: 6px; min-width: 0; font-size: ${fontSize.body}; }
     .period { display: grid; gap: 12px; min-width: 0; padding: 4px 0 4px 12px; border-inline-start: 2px solid color-mix(in srgb, var(--primary-color) 18%, var(--divider-color)); }
     .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
-    .days legend { font-size: 12px; margin-bottom: 8px; color: var(--secondary-text-color); }
+    .days legend { font-size: ${fontSize.secondary}; margin-bottom: 8px; color: var(--secondary-text-color); }
     .days label { position: relative; display: flex; justify-content: center; align-items: center; min-width: 0; min-height: 34px; border: 1px solid var(--divider-color); border-radius: 5px; cursor: pointer; }
     .days label:has(input:checked) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 9%, transparent); }
     .days label:has(input:focus-visible) { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     .days label span { white-space: nowrap; }
     .days input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; clip-path: inset(50%); }
     .period-controls { display: grid; grid-template-columns: minmax(100px, 130px) minmax(100px, 130px) minmax(0, 1fr) 36px; gap: 10px; align-items: end; min-width: 0; }
-    select, input[type=time] { box-sizing: border-box; width: 100%; min-width: 0; height: 38px; padding: 7px 9px; border: 1px solid var(--divider-color); border-radius: 5px; color: var(--primary-text-color); background: var(--card-background-color); font: inherit; font-size: 14px; }
+    select, input[type=time] { box-sizing: border-box; width: 100%; min-width: 0; height: 38px; padding: 7px 9px; border: 1px solid var(--divider-color); border-radius: 5px; color: var(--primary-text-color); background: var(--card-background-color); font: inherit; font-size: ${fontSize.body}; }
     .select-wrap { display: block; position: relative; min-width: 0; }
     .select-wrap select { appearance: none; padding-right: 30px; border-radius: 8px; text-overflow: ellipsis; }
     .select-wrap::after { border: solid var(--secondary-text-color); border-radius: 1px; border-width: 0 2px 2px 0; content: ""; height: 7px; pointer-events: none; position: absolute; right: 11px; top: 50%; transform: translateY(-62%) rotate(45deg); transition: transform 120ms ease; width: 7px; }
@@ -78,7 +79,7 @@ export class VelairRoomSensorSchedule extends LitElement {
     select:disabled { cursor: default; opacity: .55; }
     input[type=checkbox] { accent-color: var(--primary-color); }
     button { font: inherit; cursor: pointer; }
-    .action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--divider-color); border-radius: 5px; color: var(--primary-color); background: transparent; font-size: 13px; }
+    .action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--divider-color); border-radius: 5px; color: var(--primary-color); background: transparent; font-size: ${fontSize.action}; font-weight: ${fontWeight.medium}; }
     .action ha-icon { --mdc-icon-size: 18px; }
     .action.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
     .action.neutral { color: var(--primary-text-color); }
@@ -101,7 +102,7 @@ export class VelairRoomSensorSchedule extends LitElement {
     }
     @container (max-width: 440px) {
       .days { gap: 3px; }
-      .days label { font-size: 12px; }
+      .days label { font-size: ${fontSize.secondary}; }
       .days label span { overflow: visible; text-overflow: clip; }
       .period { padding-inline-start: 10px; }
     }

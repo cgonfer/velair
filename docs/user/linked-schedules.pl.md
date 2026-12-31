@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](linked-schedules.md) · [Español
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.5 |
-| Ostatnia synchronizacja | 2026-10-24 |
+| Wersja odniesienia | 1.9.3-beta.12 |
+| Ostatnia synchronizacja | 2026-12-15 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -29,9 +29,13 @@ Preset bloku Velair ma nazwę i taką samą konfigurację klimatyczną jak blok 
 
 Biblioteka jest wspólna dla całej konfiguracji. Każde miejsce użycia jest sprawdzane względem możliwości termostatu i sterownika zewnętrznego. Pominięta opcja nie jest wysyłana; pominięcie wentylatora nie resetuje jego ustawienia.
 
-Presetami zarządzasz w **Szablony → Presety klimatyczne**. Selektor biblioteki wyjaśnia różnicę między presetami i szablonami. Przycisk dodawania znajduje się przy nagłówku listy; pusta lista zachowuje ten sam układ. Wybranie istniejącego presetu jedynie otwiera podgląd. Szkic edycji powstaje po zmianie nazwy lub ustawień, a nie po sprawdzeniu zgodności. Lista użyć jest tylko do odczytu. Edytor nie wymaga wybranego termostatu i pozwala określić ogrzewanie, chłodzenie oraz opcje urządzenia. Pola celu odpowiadają formatom skonfigurowanym dla zarządzanych encji oferujących wybrany tryb. Gdy występują oba formaty, pierwsza akcja w **Dodatkowych ustawieniach** przełącza **Użyj jednej temperatury** i **Użyj dwóch nastaw**. Jeśli wszystkie miejsca docelowe są zgodne, oferowany jest tylko ten format; nieznane możliwości lub brak miejsc docelowych pozostawiają wybór. Ogrzewanie/chłodzenie domyślnie ma dwie nastawy, ale może mieć jedną, gdy urządzenia ją obsługują. Zachowaj bieżący tryb i Tylko temperatura uwzględniają wszystkie możliwe tryby efektywne. Zobacz [ustawienia formatu celu](usage.pl.md#target-format-by-climate-and-mode). Opcjonalny termostat służy do podglądu zgodności bez zmiany wartości. Backend przed zapisem sprawdza każde użycie.
+Presetami zarządzasz w **Szablony → Presety klimatyczne**. Selektor biblioteki wyjaśnia różnicę między presetami i szablonami. Przycisk dodawania znajduje się przy nagłówku listy; pusta lista zachowuje ten sam układ. Wybierz istniejący preset, aby go obejrzeć. Zmiany nazwy, koloru i ustawień klimatycznych są zapisywane razem. Opcjonalne sprawdzenie zgodności nie oznacza presetu jako zmienionego. Lista użyć jest tylko do odczytu. Edytor nie wymaga wybranego termostatu i pozwala określić ogrzewanie, chłodzenie oraz opcje urządzenia. Pola celu odpowiadają formatom skonfigurowanym dla zarządzanych encji oferujących wybrany tryb. Gdy występują oba formaty, pierwsza akcja w **Dodatkowych ustawieniach** przełącza **Użyj jednej temperatury** i **Użyj dwóch nastaw**. Jeśli wszystkie miejsca docelowe są zgodne, oferowany jest tylko ten format; nieznane możliwości lub brak miejsc docelowych pozostawiają wybór. Ogrzewanie/chłodzenie domyślnie ma dwie nastawy, ale może mieć jedną, gdy urządzenia ją obsługują. Zachowaj bieżący tryb i Tylko temperatura uwzględniają wszystkie możliwe tryby efektywne. Zobacz [ustawienia formatu celu](usage.pl.md#target-format-by-climate-and-mode). Opcjonalny termostat służy do podglądu zgodności bez zmiany wartości. Backend przed zapisem sprawdza każde użycie.
 
-Zapisz preset ikoną obok nazwy. Edycja zachowuje jego miejsce na liście także po przeładowaniu; nowe presety trafiają na koniec. Pola temperatur, również granice zakresu, przyjmują kropkę lub przecinek, np. `21.5` lub `21,5`. Podczas pisania zachowują wpisany tekst, a do podglądu i zapisu wysyłają liczby. Sprawdzenie zgodności pokazuje efektywne ustawienia wybranego termostatu oraz osobny wynik powodzenia lub błędu, bez zapisywania ani oznaczania konfiguracji jako zmienionej.
+Wybierz **Zapisz preset**, aby zastosować zmiany. Po edycji preset zachowuje miejsce w bibliotece, także po ponownym wczytaniu. Nowe presety trafiają na koniec.
+
+W polu **Kolor (opcjonalnie)** wybierz kolor lub wpisz jego kod szesnastkowy. **Podgląd osi czasu** pokazuje, jak blok będzie wyglądać po zapisaniu. Kolor wyróżnia preset w bibliotece i bloki korzystające z presetu w widoku **Dzisiejsza oś czasu**, harmonogramach, szablonach i profilach klimatycznych. Przy powiązaniu samych godzin blok używa koloru presetu po stronie docelowej. Wybierz **Zresetuj kolor** i zapisz preset, aby przywrócić standardowe kolory wszędzie, gdzie są używane kolory presetów. Nowe presety początkowo nie mają własnego koloru. Karta do codziennej obsługi może też używać własnych zakresów poprzez **Kolory osi czasu → Według temperatury**.
+
+Pola temperatur, również granice zakresu, przyjmują kropkę lub przecinek, np. `21.5` lub `21,5`. Podczas pisania zachowują wpisany tekst, a do podglądu i zapisu wysyłają liczby. Sprawdzenie zgodności pokazuje efektywne ustawienia wybranego termostatu oraz osobny wynik powodzenia lub błędu, bez zapisywania ani oznaczania konfiguracji jako zmienionej.
 
 Odwołania w szablonach są pokazywane oddzielnie od harmonogramów domyślnych i Profili. Liczniki obejmują bezpośrednie odwołania, także w szablonach bez powiązanych dni. Termostaty dziedziczące preset przez pełny szablon są dodatkowo wymienione, bez ponownego liczenia tego samego odwołania. Użycia są grupowane według termostatu, z osobnym wierszem dla Default i każdego Profilu.
 

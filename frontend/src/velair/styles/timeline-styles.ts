@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const timelineStyles = css`
   .timeline-panel {
@@ -12,45 +13,14 @@ export const timelineStyles = css`
     gap: 6px;
   }
 
-  .timeline-scroll {
-    min-width: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    padding-bottom: 6px;
-    scrollbar-color: var(--secondary-text-color) var(--divider-color);
-    scrollbar-width: thin;
-  }
-
-  .timeline-scroll:focus-visible,
   .overview-timeline-scroll:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
 
-  .timeline-canvas {
-    display: grid;
-    gap: 6px;
-    min-width: 960px;
-  }
-
-  .timeline-scroll-hint {
-    color: var(--secondary-text-color);
-    display: none;
-    font-size: 11px;
-    line-height: 1.4;
-  }
-
-  @container (max-width: 960px) {
-    .timeline-scroll-hint { display: block; }
-  }
-
-  @media (max-width: 960px) {
-    .timeline-scroll-hint { display: block; }
-  }
-
   .timeline-hours {
     color: var(--secondary-text-color);
-    font-size: 11px;
+    font-size: ${fontSize.compact};
     min-height: 22px;
     position: relative;
   }
@@ -122,8 +92,8 @@ export const timelineStyles = css`
     border: 1px solid color-mix(in srgb, var(--primary-color) 58%, var(--divider-color));
     border-radius: 999px;
     color: var(--primary-text-color);
-    font-size: 10px;
-    font-weight: 600;
+    font-size: ${fontSize.chart};
+    font-weight: ${fontWeight.semibold};
     left: clamp(26px, var(--timeline-now-left), calc(100% - 26px));
     line-height: 1;
     padding: 2px 5px;
@@ -300,12 +270,12 @@ export const timelineStyles = css`
   }
 
   .timeline-block strong {
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
   }
 
   .timeline-block span,
   .timeline-block small {
-    font-size: 11px;
+    font-size: ${fontSize.compact};
   }
 
   .timeline-block .timeline-primary-line {
@@ -382,5 +352,27 @@ export const timelineStyles = css`
     cursor: pointer;
     pointer-events: auto;
     z-index: 2;
+  }
+
+  :is(.timeline-block, .overview-timeline-block)[data-preset-color] {
+    --timeline-bg: color-mix(in srgb, var(--velair-preset-color) 18%, var(--card-background-color));
+    --timeline-border: color-mix(in srgb, var(--velair-preset-color) 48%, var(--divider-color));
+    --timeline-handle: var(--velair-preset-color);
+    background: var(--timeline-bg);
+    border-color: var(--timeline-border);
+    color: var(--primary-text-color);
+  }
+
+  :is(.timeline-carry-over, .overview-timeline-carry-over)[data-preset-color] {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--timeline-bg) 0 7px,
+      color-mix(in srgb, var(--velair-preset-color) 30%, var(--card-background-color)) 7px 9px
+    );
+  }
+
+  .editable-block[data-preset-color] .block-time-field input {
+    background-color: color-mix(in srgb, var(--velair-preset-color) 12%, var(--card-background-color));
+    border-color: color-mix(in srgb, var(--velair-preset-color) 48%, var(--divider-color));
   }
 `;

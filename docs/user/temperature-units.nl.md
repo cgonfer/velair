@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](temperature-units.md) · [Español](temperature-
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.1 |
-| Laatst gesynchroniseerd | 2026-10-11 |
+| Referentieversie | 1.9.3-beta.15 |
+| Laatst gesynchroniseerd | 2026-12-21 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -27,7 +27,19 @@ Bij de eerste configuratie maakt Velair schema's, ingebouwde sjablonen, comfortd
 
 Doeltemperaturen worden gecontroleerd tegen het minimum, maximum en de effectieve temperatuurstap van elk beheerd klimaatapparaat. Velair gebruikt `target_temp_step` rechtstreeks wanneer Home Assistant dit attribuut aanbiedt. Anders tonen de instellingen de gebruikte terugvalwaarde: de laatst geldige stap die de entiteit heeft gemeld, de opgeslagen handmatige waarde voor de zone of `1` als beide ontbreken. Je kunt deze instellen op de werkelijke stapgrootte van het apparaat. Als je de waarde opslaat terwijl het attribuut ontbreekt, wordt de onthouden waarneming gewist zonder schemaregels te wijzigen. Een latere geldige melding krijgt weer voorrang en wordt opnieuw onthouden. Zo kan een onregelmatig rapporterende entiteit bestaande schema's met decimalen niet ongeldig maken door het attribuut weg te laten.
 
-De reeks geldige doeltemperaturen begint bij de minimumtemperatuur die het apparaat meldt, niet bij nul. Dit behoudt de werkelijke instelpunten van het apparaat in Celsius en Fahrenheit, ook als het minimum geen exact veelvoud van de stapgrootte is.
+<a id="temperature-step-alignment"></a>
+## Beginpunt van temperatuurstappen
+
+Zoek de thermostaat of kamergroep onder **Instellingen → Klimaatapparaten en groepen**. **Beginpunt van temperatuurstappen** verschijnt als de twee opties verschillende doeltemperaturen opleveren. Vergelijk de voorbeelden met de waarden die je thermostaat accepteert.
+
+| Beginpunt | Voorbeeld met een minimum van 44,6 °F en stappen van 0,5 °F |
+| --- | --- |
+| **Apparaatminimum** (standaard) | 67,6 → 68,1 → 68,6 °F |
+| **Nul** | 67,5 → 68 → 68,5 °F |
+
+Laat **Apparaatminimum** staan als je doeltemperaturen al kloppen. Kies **Nul** als de thermostaat in dit voorbeeld hele en halve graden accepteert maar Velair 68 °F in 68,1 °F verandert. De stapgrootte blijft gelijk. Beide opties respecteren de grenzen van het apparaat. Bij **Nul** is 45 °F hier de eerste doeltemperatuur die je kunt kiezen.
+
+Beëindig een actieve tijdelijke of handmatige aanpassing voordat je wisselt. Na bevestiging past Velair de doeltemperaturen in de schema’s en profielen van de zone aan naar de dichtstbijzijnde ondersteunde waarden. Gedeelde sjablonen en presets worden bij elk gebruik aangepast zonder de originelen te wijzigen. Een kamergroep gebruikt hetzelfde beginpunt voor alle apparaten die opdrachten ontvangen. Als je terugschakelt, geldt het vorige beginpunt voor de huidige doeltemperaturen. Exporteer eerst je configuratie als je de oorspronkelijke waarden exact wilt kunnen herstellen.
 
 <a id="existing-stored-data"></a>
 ## Bestaande opgeslagen gegevens

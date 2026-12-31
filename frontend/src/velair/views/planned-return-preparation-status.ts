@@ -1,4 +1,5 @@
 import { css, html, nothing } from "lit";
+import { fontSize } from "../styles/typography";
 import { repeat } from "lit/directives/repeat.js";
 import type { ArrivalPreparationSummary, ArrivalPreparationZone, PreparationState } from "../domain/planned-return-preparation";
 import type { TranslationKey } from "../translations";
@@ -23,12 +24,12 @@ const countKeys: Record<PreparationState, TranslationKey> = {
 };
 export const plannedReturnPreparationStatusStyles = css`
   .return-preparation-badges { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 8px 0; }
-  .return-preparation-badge { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--card-background-color) 80%, #000); font-size: 12px; line-height: 18px; }
+  .return-preparation-badge { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--card-background-color) 80%, #000); font-size: ${fontSize.secondary}; line-height: 18px; }
   .return-preparation-badge > ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; }
   .return-preparation-badge .inline-help-tooltip:not(.visible) { display: none; }
-  .return-preparation-status, .return-preparation-room { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+  .return-preparation-status, .return-preparation-room { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: ${fontSize.body}; line-height: 1.5; }
   .return-preparation-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-  .return-preparation-detail, .return-preparation-counts { color: var(--secondary-text-color); }
+  .return-preparation-detail, .return-preparation-counts { font-size: ${fontSize.secondary}; color: var(--secondary-text-color); }
   .return-preparation-status[data-state="preparing"] > strong, .return-preparation-room[data-state="preparing"] > strong { color: var(--primary-color); }
 `;
 

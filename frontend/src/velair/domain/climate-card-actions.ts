@@ -1,11 +1,26 @@
 import type {
   ClimateCardAction,
   ClimateCardCustomAction,
+  EverydayClimateAction,
   HomeAssistant,
   VelairCardConfig,
 } from "../types";
 
 export const CLIMATE_CARD_DIRECT_ACTION_LIMIT = 3;
+export const EVERYDAY_CLIMATE_COMMANDS = ["manual", "boost", "pause"] as const;
+export const CLIMATE_CARD_PAUSE_ACTIONS = [
+  { value: "none", label: "profilePauseKeep" },
+  { value: "turn_off", label: "zonePauseKeepOff" },
+  { value: "turn_off_once", label: "zonePauseTurnOffOnce" },
+] as const;
+
+export type ClimateCardPauseDraft = {
+  entityId: string;
+  groupId?: string;
+  indefinite: boolean;
+  durationMinutes: number;
+  action: typeof CLIMATE_CARD_PAUSE_ACTIONS[number]["value"];
+};
 
 export type ClimateCardEligibleAction =
   | { type: "boost"; hideName: boolean; placement: "auto" | "more" }
@@ -55,6 +70,22 @@ export function climateCardConfiguredActions(config: VelairCardConfig | unknown)
     ...legacyActions.map((action) => ({ type: "script" as const, ...action })),
     { type: "planned-return", enabled: false },
   ];
+}
+
+export function everydayClimateConfiguredActions(config: VelairCardConfig): EverydayClimateAction[] {
+  if (!Array.isArray(config.everyday_actions)) return EVERYDAY_CLIMATE_COMMANDS.map(type => ({ type, enabled: true }));
+  const builtIns = new Set<string>();
+  return config.everyday_actions.flatMap((candidate): EverydayClimateAction[] => {
+    const action = asRecord(candidate);
+    if (action.type === "manual" || action.type === "boost" || action.type === "pause") {
+      if (builtIns.has(action.type)) return [];
+      builtIns.add(action.type);
+      return [{ type: action.type, enabled: action.enabled !== false }];
+    }
+    const script = sanitizedScriptAction(action);
+    if (action.type !== "script" || !script) return [];
+    return [{ type: "script", ...script }];
+  });
 }
 
 export function climateCardEligibleActions(

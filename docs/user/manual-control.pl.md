@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](manual-control.md) · [Español](
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.9 |
-| Ostatnia synchronizacja | 2026-11-02 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -75,6 +75,8 @@ Niektóre urządzenia podczas obsługi jednego polecenia chwilowo wracają do st
 
 Jeśli anonimowej aktualizacji podczas stabilizacji nie można wiarygodnie odróżnić od dochodzenia urządzenia do oczekiwanego stanu, Velair zachowuje automatykę. Zapobiega to traktowaniu odrzuconego lub opóźnionego polecenia jako zmiany ręcznej. Stan stabilizacji znika przy restarcie. Jeśli po jej zakończeniu urządzenie nadal różni się od żądanej wartości, automatyka pozostaje aktywna, a Velair zapisuje ostrzeżenie o stabilizacji polecenia. Następny świeży raport Diagnostyki pokazuje oczekiwane i zaobserwowane wartości. Velair nie ponawia polecenia w ciemno ani nie zamienia rozbieżności w opóźnione sterowanie ręczne.
 
+Podczas niedawnego polecenia Off wysłanego przez Velair zmiana pojedynczej nastawy na minimum jawnie zgłoszone przez urządzenie jest również rozpoznawana jako opcjonalny skutek wyłączania. Minimum może nadejść przed zgłoszeniem `off`, razem z nim lub po nim, także gdy polecenie nadal trwa. Wyjątek wymaga prawidłowej granicy minimalnej i maksymalnej oraz utrzymania przez Velair zamiaru Off; nie ukrywa rozpoznawalnych działań użytkowników ani automatyzacji. Obowiązuje ten sam ograniczony czas stabilizacji, a nowsze polecenie temperatury lub trybu HVAC unieważnia starsze dowody pochodzenia. Minimum nie jest wysyłane jako polecenie ani wymagane: termostat zachowujący poprzednią nastawę nadal może normalnie potwierdzić Off. Samo zgłoszenie minimum nie potwierdza wyłączenia termostatu.
+
 Osobny wyjątek obowiązuje, gdy Velair utrzymuje urządzenie sterowane automatycznie w stanie `off`. Niektóre urządzenia zgłaszają zastępczą temperaturę docelową, na przykład `0 °C`, chociaż opublikowane minimum wynosi `5 °C`. Jeśli zmieniają się wyłącznie temperatury docelowe, a wszystkie nowe wartości znajdują się poza zakresem wyznaczonym przez minimum i maksimum jawnie zgłoszone przez urządzenie, Velair ignoruje aktualizację, także gdy nadejdzie po zakończeniu stabilizacji. Nie emituje zdarzenia zmiany zewnętrznej, nie uruchamia regulacji ręcznej ani nie przerywa wykonywania harmonogramu. Obie granice muszą być prawidłowe; jeśli którejś brakuje, działa zwykłe wykrywanie. Prawidłowe zmiany temperatury docelowej, zewnętrzne zmiany trybu HVAC, rozpoznawalne działania użytkowników lub automatyzacji oraz istniejące sesje ręczne zachowują dotychczasowe działanie.
 
 Rejestr oczekiwań ma ograniczony rozmiar, wygasa automatycznie, nie jest trwale zapisywany i nie odpytuje urządzeń. Zachowanie `Context` nie jest konieczne, choć pozwala dokładniej dopasować kandydatów.
@@ -93,7 +95,7 @@ Wartość wewnętrzna: `keep_automatic`.
 
 To ustawienie domyślne, również dla konfiguracji starszych niż funkcja zmian zewnętrznych. Velair zgłasza zmianę, pozostawia automatyczny harmonogram i natychmiast ustala aktualne obowiązujące polecenie. Jeśli ma ono kontrolę nad urządzeniem, zostaje zastosowane zwykłą, szeregowaną ścieżką. Może to być harmonogram Default lub Profilu, Wzmocnienie, aktywne przygotowanie, korekta Room Assist, `off`, pojedyncza temperatura lub natywny zakres.
 
-Istniejące pauzy i warunki harmonogramu nadal obowiązują. Pauza z akcją `none`, globalna pauza, wyłączona strefa, zatrzymany harmonogram lub brak aktualnego celu nie wysyła żadnego polecenia. Pauza strefy lub Profilu z `turn_off` ponownie wymusza `off`.
+Istniejące pauzy i warunki wykonywania harmonogramu nadal obowiązują. Velair nie wysyła poleceń, gdy trwa pauza strefy lub Profilu z akcją `none` lub `turn_off_once`, trwa globalna pauza, strefa jest wyłączona, mechanizm harmonogramów jest zatrzymany lub brakuje bieżącego celu. Pauza strefy lub Profilu z akcją `turn_off` ponownie wymusza `off`.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Ręcznie do następnego bloku
@@ -140,8 +142,11 @@ Tabela przedstawia wynik zmiany spoza Velair przy polityce, która w innych waru
 | --- | --- | --- | --- |
 | Brak pauzy i Wzmocnienia | Emitowane | Tak | Zachowanie całego zewnętrznego trybu i celu. |
 | Niezależna pauza z `none` | Emitowane | Nie | Brak polecenia; dotychczasowa pauza nadal oddaje kontrolę. |
+| Niezależna pauza strefy z `turn_off_once` | Emitowane | Nie | Zmiana zewnętrzna pozostaje w mocy. Velair żąda wyłączenia tylko na początku pauzy. |
 | Niezależna pauza z `turn_off` | Emitowane | Nie | Ponowne `off`; zewnętrzne włączenie nie omija pauzy. |
 | Aktywna pauza Profilu, także z `turn_off` | Emitowane | Nie | Ta ścieżka wykrywania nic nie wysyła; sama obserwacja nie ponawia akcji Profilu. |
+
+Jeśli nakłada się kilka pauz strefy, każdy powód z akcją `turn_off` utrzymuje urządzenie w stanie wyłączonym. Aby usunąć pojedynczy powód, użyj [opcji pauzy strefy na karcie Przegląd](usage.pl.md#pause-stop-and-resume). Zmiana ustawienia **Korekty zewnętrzne** nie usuwa pauzy.
 
 Globalna pauza i wyłączona strefa działają podobnie: zdarzenie jest emitowane, stan ręczny nie powstaje i ta ścieżka nie wysyła nowej temperatury harmonogramu.
 
@@ -292,10 +297,13 @@ Załóżmy stan zewnętrzny `heat`, `22 °C`. Użytkownik kolejno wybiera Home (
 
 Profil wstrzymujący strefę, włączony podczas aktywnego sterowania ręcznego, pozostawia stan zewnętrzny do końca sesji. Po wznowieniu:
 
-- Pauza bez wyłączania nie wysyła nowego celu; strefa wraca do automatyki, ale nadal podlega pauzie Profilu.
+- Pauza Profilu bez wyłączania nie wysyła nowego celu. Strefa wraca do sterowania automatycznego, ale nadal podlega pauzie Profilu.
+- Pauza Profilu z `turn_off_once` również nie wysyła celu przy wznowieniu. Aktywna regulacja ręczna uniemożliwiła wysłanie początkowego polecenia wyłączenia.
 - Pauza z `turn_off` wyłącza urządzenie.
 
 Jeśli pauza Profilu istniała już przed zmianą zewnętrzną, zdarzenie `external_climate_change_detected` nadal jest emitowane, ale stan ręczny nie powstaje. Samo wykrycie nie ponawia pauzy ani `turn_off`; jedynie zgłasza obserwację. Późniejsza zmiana Profilu, jawne zastosowanie harmonogramu lub inne przejście harmonogramu ponownie ustala działanie Profilu.
+
+Przy ustawieniu **Wyłącz i zezwól na korekty zewnętrzne** (`turn_off_once`) Velair żąda wyłączenia tylko wtedy, gdy strefa przechodzi w ten stan zgodnie z Profilem. Późniejsze zmiany zewnętrzne nie kończą pauzy Profilu. Ponowne zastosowanie harmonogramu lub wybór innego Profilu z taką samą akcją pauzy nie powoduje kolejnego wyłączenia.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Zmiana zewnętrzna podczas Wzmocnienia
@@ -384,7 +392,7 @@ Przegląd zawsze pokazuje sterowanie Velair jako automatyczny harmonogram albo s
 
 Podczas sesji przegląd pokazuje dokładną politykę zakończenia i termin pod przełącznikiem oraz utrzymywaną fizyczną nastawę lub zakres, zamiast niewysyłanego celu harmonogramu. Jeśli sesja nie może się rozpocząć, segment pozostaje widoczny z dostępnym objaśnieniem: urządzenie jest niedostępne lub wyłączone w Velair, automatyka zatrzymana, Profil wstrzymuje strefę albo inna pauza ma kontrolę. Opcja jest także zablokowana podczas nierozstrzygniętej migracji temperatur, ponieważ konfiguracja i sesje ręczne pozostają wtedy niezmienne. Wzmocnienie nie blokuje działania, bo sesja je zastępuje.
 
-Równoważna akcja także korzysta z zapisanej polityki i przyjmuje tylko `entity_id`:
+Aby użyć zapisanej polityki, wywołaj równoważną akcję, podając tylko `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -392,7 +400,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Aby uzyskać 90 minut, najpierw zapisz `for_duration` i `duration_minutes: 90` przez `velair.set_external_change_policy`, potem wywołaj tę akcję. Odrzuca ona urządzenia niezarządzane, wyłączone, `unknown` i `unavailable` oraz zablokowane globalnym zatrzymaniem, pauzą Profilu lub niezależną pauzą strefy. Wzmocnienie zostaje zastąpione. Ogrzewanie, chłodzenie, `off`, pojedyncze temperatury i zakresy `heat_cool` są przechwytywane tą samą szeregowaną ścieżką.
+Na karcie do codziennej obsługi w funkcji Szybkie wzmocnienie możesz też wybrać **∞**. Karta wysyła wtedy konkretną wartość docelową. Regulacja ręczna trwa do wznowienia harmonogramu lub ustawienia czasu. Zapisana polityka pozostaje bez zmian. Warunki bezpiecznej zmiany wartości docelowej opisuje [specyfikacja usług](../developer/api.md).
+
+Aby utrzymać ustawienie przez 90 minut zgodnie z zapisaną polityką, najpierw zapisz `for_duration` i `duration_minutes: 90` przez `velair.set_external_change_policy`, potem wywołaj tę akcję. Odrzuca ona urządzenia niezarządzane, wyłączone, `unknown` i `unavailable` oraz zablokowane globalnym zatrzymaniem, pauzą Profilu lub niezależną pauzą strefy. Wzmocnienie zostaje zastąpione. Ogrzewanie, chłodzenie, `off`, pojedyncze temperatury i zakresy `heat_cool` są przechwytywane tą samą szeregowaną ścieżką.
 
 <a id="resume-with-a-service"></a>
 ## Wznowienie usługą

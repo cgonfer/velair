@@ -1,5 +1,5 @@
-# Velair blueprint version: 1.0.0
-# Released with Velair: 1.6.0 (Velair is only required by configured actions)
+# Velair blueprint version: 1.1.0
+# Released with Velair: 1.9.3-beta.7 (Velair is only required by configured actions)
 # Minimum Home Assistant version: 2024.6.0
 blueprint:
   name: Velair - Occupancy home and away
@@ -7,8 +7,8 @@ blueprint:
     Run chosen Home Assistant actions when one consolidated occupancy entity
     becomes occupied or empty. Build people, guest, and household rules in a
     group, template binary sensor, or helper before selecting it here.
-    Blueprint version 1.0.0. Requires Home Assistant 2024.6.0 or newer.
-    Released with Velair 1.6.0; this blueprint itself does not require Velair
+    Blueprint version 1.1.0. Requires Home Assistant 2024.6.0 or newer.
+    Released with Velair 1.9.3-beta.7; this blueprint itself does not require Velair
     unless the actions you configure call Velair entities or services.
   domain: automation
   author: Cristian Gonzalez Fernandez
@@ -142,15 +142,33 @@ action:
           - condition: template
             value_template: >-
               {{ states(occupancy_entity) in ['unknown', 'unavailable'] }}
+          - variables:
+              notification_text:
+                title: Velair occupancy state is unavailable
+                message: >-
+                  {entity_name} ({entity_id}) reports `{state}`. Velair Home and Away actions are not run until this entity reports a valid occupied (`on`/`home`) or empty (`off`/`not_home`) state.
+          - if:
+              - condition: template
+                value_template: >-
+                  {% set support = namespace(available=false) %}
+                  {% for entity_id in integration_entities('velair') %}
+                    {% if state_attr(entity_id, 'velair_notification_text') == 1 %}
+                      {% set support.available = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {{ support.available }}
+            then:
+              - service: velair.get_notification_text
+                continue_on_error: true
+                data:
+                  notification: occupancy_unavailable
+                response_variable: notification_text
           - service: persistent_notification.create
             data:
               notification_id: "{{ availability_notification_id }}"
-              title: Velair occupancy state is unavailable
+              title: "{{ notification_text.title }}"
               message: >-
-                {{ state_attr(occupancy_entity, 'friendly_name') or occupancy_entity }}
-                ({{ occupancy_entity }}) reports `{{ states(occupancy_entity) }}`.
-                Velair Home and Away actions are not run until this entity reports
-                a valid occupied (`on`/`home`) or empty (`off`/`not_home`) state.
+                {{ notification_text.message.format(entity_name=state_attr(occupancy_entity, 'friendly_name') or occupancy_entity, entity_id=occupancy_entity, state=states(occupancy_entity)) }}
           - if:
               - condition: template
                 value_template: >-
@@ -226,15 +244,33 @@ action:
                           - condition: template
                             value_template: >-
                               {{ states(occupancy_entity) in ['unknown', 'unavailable'] }}
+                          - variables:
+                              notification_text:
+                                title: Velair occupancy state is unavailable
+                                message: >-
+                                  {entity_name} ({entity_id}) reports `{state}`. Velair Home and Away actions are not run until this entity reports a valid occupied (`on`/`home`) or empty (`off`/`not_home`) state.
+                          - if:
+                              - condition: template
+                                value_template: >-
+                                  {% set support = namespace(available=false) %}
+                                  {% for entity_id in integration_entities('velair') %}
+                                    {% if state_attr(entity_id, 'velair_notification_text') == 1 %}
+                                      {% set support.available = true %}
+                                    {% endif %}
+                                  {% endfor %}
+                                  {{ support.available }}
+                            then:
+                              - service: velair.get_notification_text
+                                continue_on_error: true
+                                data:
+                                  notification: occupancy_unavailable
+                                response_variable: notification_text
                           - service: persistent_notification.create
                             data:
                               notification_id: "{{ availability_notification_id }}"
-                              title: Velair occupancy state is unavailable
+                              title: "{{ notification_text.title }}"
                               message: >-
-                                {{ state_attr(occupancy_entity, 'friendly_name') or occupancy_entity }}
-                                ({{ occupancy_entity }}) reports `{{ states(occupancy_entity) }}`.
-                                Home and Away actions are not run until it reports
-                                occupied (`on`/`home`) or empty (`off`/`not_home`).
+                                {{ notification_text.message.format(entity_name=state_attr(occupancy_entity, 'friendly_name') or occupancy_entity, entity_id=occupancy_entity, state=states(occupancy_entity)) }}
                           - if:
                               - condition: template
                                 value_template: >-

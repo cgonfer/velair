@@ -37,6 +37,33 @@ describe("climate card thermostat controls", () => {
     expect(climateCardTargetPayload({ ...member, attributes: { ...member.attributes, target_temp_high: 35 } }, "target_temp_low", 1, "°C", .5)).toBeUndefined();
     expect(climateCardTargetPayload({ ...member, attributes: { ...member.attributes, target_temp_low: 5 } }, "target_temp_high", -1, "°C", .5)).toBeUndefined();
   });
+  it.each(["heat", "cool"])("aligns card edits without mutating the %s climate", mode => {
+    const member = state({ temperature: 68, min_temp: 44.6, max_temp: 95.2, target_temp_step: 0.5 }, mode);
+    const data = { temperature_unit: "°F", zones: { "climate.a": { target_temp_step_alignment: "zero" } } } as unknown as ScheduleResponse;
+    const hass = { states: { "climate.a": member } } as unknown as HomeAssistant;
+    const effective = climateCardControlState(data, hass, "climate.a");
+    expect(climateCardTargetPayload(effective, "temperature", -1)).toEqual({ temperature: 67.5 });
+    expect(climateCardTargetPayload(effective, "temperature", 1)).toEqual({ temperature: 68.5 });
+    expect(climateCardPublishedTemperatureGrid(effective)).toEqual({ minimum: 45, maximum: 95, step: 0.5 });
+    expect(member.attributes.min_temp).toBe(44.6);
+    expect(member.attributes.max_temp).toBe(95.2);
+  });
+
+  it("uses the owner alignment and configured fallback for a member with a native range", () => {
+    const member = state({ target_temp_low: 67, target_temp_high: 71, supported_features: 2, hvac_modes: ["heat_cool"] }, "heat_cool");
+    const data = {
+      temperature_unit: "°F",
+      member_to_unit: { "climate.a": "group.room" },
+      room_groups: { "group.room": {} },
+      zones: { "group.room": { target_temp_step_alignment: "zero", target_temp_step_override: 0.5 } },
+      control_unit_states: { "group.room": state({ min_temp: 44.6, max_temp: 95 }) },
+    } as unknown as ScheduleResponse;
+    const hass = { states: { "climate.a": member } } as unknown as HomeAssistant;
+    const effective = climateCardControlState(data, hass, "climate.a");
+    expect(climateCardTargetPayload(effective, "target_temp_low", 1)).toEqual({ target_temp_low: 67.5, target_temp_high: 71 });
+    expect(climateCardTargetPayload(effective, "target_temp_high", -1)).toEqual({ target_temp_low: 67, target_temp_high: 70.5 });
+  });
+
   it("uses only a fully published target grid and aligns scalar adjustments to it", () => {
     const climate = state({ temperature: 20.3, min_temp: 7, max_temp: 35, target_temp_step: 0.5 });
     expect(climateCardPublishedTemperatureGrid(climate)).toEqual({ minimum: 7, maximum: 35, step: 0.5 });

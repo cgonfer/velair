@@ -8,8 +8,8 @@ Traductions: [Original en anglais](manual-control.md) · [Español](manual-contr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.9 |
-| Dernière synchronisation | 2026-11-02 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -92,6 +92,8 @@ Certains appareils signalent plusieurs valeurs pendant le traitement d’une com
 
 Si une mise à jour anonyme pendant la stabilisation ne peut pas être distinguée avec fiabilité de la réponse progressive de l’appareil, Velair conserve prudemment le contrôle automatique. Une commande refusée ou retardée ne devient donc pas un faux réglage manuel. Cet état existe uniquement pendant l’exécution et est effacé au redémarrage.
 
+Pendant une commande récente d’arrêt de Velair, la réinitialisation d’une consigne unique au minimum explicitement indiqué par l’appareil est également reconnue comme un effet facultatif de l’arrêt. Ce minimum peut être signalé avant, en même temps ou après l’état `off`, y compris pendant l’exécution de la commande. Cette exception exige des limites minimale et maximale valides et que l’intention actuelle de Velair reste l’arrêt ; elle ne masque pas les actions identifiables d’utilisateurs ou d’automatisations. Elle utilise la même période de stabilisation limitée, et une nouvelle commande de température ou de mode HVAC invalide les éléments antérieurs. Le minimum n’est ni commandé ni obligatoire : un thermostat qui conserve sa consigne précédente peut toujours confirmer normalement l’arrêt. Le seul signalement du minimum ne confirme pas que le thermostat s’est arrêté.
+
 Si l’appareil diffère encore de la valeur demandée en fin de stabilisation, Velair conserve le contrôle automatique et enregistre un avertissement de stabilisation pour l’exécution actuelle. Le prochain instantané à jour du Diagnostic l’expose ; son rapport comprend les valeurs attendues et observées. Velair ne réessaie pas aveuglément la commande et ne transforme pas l’écart en réglage manuel différé.
 
 Une exception distincte s’applique lorsque Velair maintient un appareil sous programmation automatique en `off`. Certains appareils signalent une consigne de substitution, par exemple `0 °C` alors que leur minimum publié est de `5 °C`. Si seules les consignes changent et que toutes les nouvelles valeurs se trouvent en dehors du minimum et du maximum explicitement signalés par l’appareil, Velair ignore la mise à jour, même lorsqu’elle arrive après la stabilisation. Aucun événement de changement externe n’est émis, aucun réglage manuel n’est créé et l’exécution de la programmation n’est pas interrompue. Les deux limites doivent être valides ; si l’une manque, la détection habituelle reste active. Les changements de consigne valides, les changements externes de mode HVAC, les actions identifiables d’un utilisateur ou d’une automatisation et les sessions manuelles existantes conservent leur comportement habituel.
@@ -112,7 +114,7 @@ Valeur interne : `keep_automatic`.
 
 C’est le choix par défaut, y compris pour les configurations antérieures aux réglages externes. Velair signale la modification, conserve la programmation automatique et recalcule immédiatement la consigne actuelle faisant autorité. Si une consigne contrôle l’appareil, il la réapplique par le processus normal de transmission séquentielle : programmation Par défaut ou de profil, forçage, préconditionnement actif, Room Assist, `off`, température unique ou plage native.
 
-Les pauses et conditions du planificateur ne sont pas contournées. Une pause `none`, une pause globale, une zone désactivée, un planificateur arrêté ou l’absence de consigne actuelle n’envoie rien. Une pause de zone ou de profil `turn_off` réaffirme `off`.
+Velair respecte les pauses et les conditions du planificateur. Il n’envoie rien en cas de pause de zone ou de profil avec l’action `none` ou `turn_off_once`, de pause globale, de zone désactivée, d’arrêt du planificateur ou d’absence de consigne actuelle. Avec une pause de zone ou de profil `turn_off`, il réapplique `off`.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Manuel jusqu’au prochain bloc programmé
@@ -159,8 +161,11 @@ Voici le résultat exact d’un changement de contrôle extérieur à Velair obs
 | --- | --- | --- | --- |
 | Aucune pause ni aucun forçage | Émis | Oui | Conserver le mode et la consigne externes complets. |
 | Pause indépendante, action `none` | Émis | Non | Ne rien envoyer ; la pause existante continue de céder le contrôle. |
+| Pause indépendante, action `turn_off_once` | Émis | Non | Conserver le réglage externe. Velair ne demande l’arrêt qu’au début de la pause. |
 | Pause indépendante, action `turn_off` | Émis | Non | Réaffirmer `off` ; l’allumage externe ne contourne pas la pause. |
 | Pause du profil actif, y compris son `turn_off` | Émis | Non | Ne rien envoyer dans ce processus ; ne pas rejouer l’action du profil uniquement à cause de l’observation. |
+
+Si plusieurs pauses de zone se chevauchent, tout motif `turn_off` maintient l’équipement à l’arrêt. Pour supprimer un seul motif, utilisez les [commandes de pause de zone dans Vue d’ensemble](usage.fr.md#pause-stop-and-resume). Modifier la politique **Réglages externes** ne supprime aucune pause.
 
 Un planificateur globalement en pause ou une zone désactivée suit la même règle : émettre l’événement externe, ne pas créer de réglage manuel et ne pas envoyer de nouvelle consigne programmée par ce processus de détection.
 
@@ -326,10 +331,13 @@ Supposons un état externe `heat`, `22 °C`. Pendant le maintien manuel, l’uti
 
 Si un profil mettant la zone en pause est activé pendant un réglage manuel, l’état externe reste en place jusqu’à sa fin. À la reprise :
 
-- une pause de profil sans arrêt n’envoie aucune nouvelle consigne ; la zone revient en automatique sous l’effet de la pause du profil ;
-- une pause de profil `turn_off` éteint l’appareil.
+- Une pause de profil sans arrêt n’envoie aucune nouvelle consigne. La zone revient au contrôle automatique mais reste soumise à la pause du profil.
+- Une pause de profil avec `turn_off_once` n’envoie pas non plus de consigne à la reprise. Le réglage manuel en cours a empêché la demande d’arrêt initiale.
+- Une pause de profil avec `turn_off` éteint l’appareil.
 
 Si la pause de profil précède le changement externe, Velair émet toujours `external_climate_change_detected` sans activer le réglage manuel. La détection ne rejoue pas immédiatement la pause ni son appel `turn_off` ; elle signale seulement l’observation. Un changement de profil ultérieur, une application explicite de programmation ou une autre transition du planificateur réévalue le comportement du profil.
+
+Avec **Éteindre et autoriser les réglages externes** (`turn_off_once`), Velair ne demande l’arrêt que lorsque la zone adopte ce comportement de profil. Les réglages externes ultérieurs laissent la pause du profil en place. Réappliquer la programmation ou sélectionner un autre profil avec la même action de pause ne déclenche aucune nouvelle demande d’arrêt.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Modification externe pendant un forçage
@@ -420,7 +428,7 @@ Vue d’ensemble affiche toujours **Contrôle Velair** comme **Programmation aut
 
 Pendant le réglage manuel, Vue d’ensemble affiche sa politique exacte de fin et son expiration sous le sélecteur, et présente la consigne physique maintenue ou la plage native plutôt que la consigne programmée en attente. Si le manuel ne peut pas démarrer, son segment reste visible avec une explication accessible : appareil indisponible ou désactivé, programmation automatique arrêtée, profil actif mettant la zone en pause ou autre pause contrôlant la zone. Il reste aussi désactivé tant qu’une migration thermique est non résolue, car la configuration et les sessions manuelles restent immuables jusqu’à sa fin. Un forçage ne bloque pas cette action : le maintien manuel le remplace.
 
-L’action équivalente utilise la politique enregistrée et accepte seulement `entity_id` :
+Pour utiliser la politique enregistrée, appelez l’action équivalente avec le seul paramètre `entity_id`.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -428,7 +436,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Pour un maintien de 90 minutes, enregistrez d’abord `for_duration` et `duration_minutes: 90` avec `velair.set_external_change_policy`, puis appelez cette action. Elle refuse les appareils non gérés, désactivés, `unknown` ou `unavailable`, et ceux bloqués par un arrêt global, une pause de profil active ou une pause indépendante. Un forçage actif est remplacé. Chauffage, refroidissement, `off`, consignes uniques et plages natives `heat_cool` sont capturés par le même processus séquentiel de transmission.
+La carte pour un usage quotidien propose aussi **∞** dans le Forçage rapide. Cette option envoie une consigne explicite et maintient le réglage manuel jusqu’à ce que vous repreniez la programmation ou choisissiez une durée. La politique enregistrée reste inchangée. Consultez le [contrat des services](../developer/api.md) pour les changements de consigne soumis à conditions.
+
+Pour un maintien de 90 minutes avec la politique enregistrée, enregistrez d’abord `for_duration` et `duration_minutes: 90` avec `velair.set_external_change_policy`, puis appelez cette action. Elle refuse les appareils non gérés, désactivés, `unknown` ou `unavailable`, et ceux bloqués par un arrêt global, une pause de profil active ou une pause indépendante. Un forçage actif est remplacé. Chauffage, refroidissement, `off`, consignes uniques et plages natives `heat_cool` sont capturés par le même processus séquentiel de transmission.
 
 <a id="resume-with-a-service"></a>
 ## Reprendre avec un service

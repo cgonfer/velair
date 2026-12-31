@@ -59,6 +59,31 @@ describe("template application panel", () => {
   expect(state._templateApplication!.preview).toBeUndefined();
   expect(state._templateApplyTargets.has('climate.room::monday')).toBe(true);
  });
+ it("colors materialized hours-only alternatives using the matching saved day and revision", async () => {
+  const { state, container } = fixture();
+  const config = { action: "set_temperature", hvac_mode: "heat", temperature: 20 } as const;
+  state._templateApplication!.mode = "hours";
+  state._templateApplyTargets.add("climate.room::monday");
+  state._data!.block_presets = [{ key: "comfort", name: "Comfort", color: "#4466aa", config }];
+  state._data!.resolved_block_metadata = {
+   default: { "climate.room": { monday: [{ start: "08:00", preset_key: "comfort" }], tuesday: [{ start: "08:00" }] } },
+   profiles: {},
+  };
+  await reviewApplication(state);
+  state._templateApplication!.preview!.groups = [{
+   entity_id: "climate.room", weekdays: ["monday", "tuesday"], requires_base: true, layout_before: "individual",
+   alternatives: ["monday", "tuesday"].map(day => ({ weekday: day, weekdays: [day], blocks: [{ ...config, start: "08:00" }] })),
+   proposals: [], pending: [], errors: [], replacements: [],
+  }];
+  render(renderTemplateApplication(state, template), container);
+  const segments = [...container.querySelectorAll<HTMLElement>(".day-conflict-timeline .overview-timeline-block")];
+  expect(segments).toHaveLength(2);
+  expect(segments.map(segment => segment.style.getPropertyValue("--velair-preset-color").toLowerCase())).toEqual(["#4466aa", ""]);
+
+  state._data!.configuration_revision = 2;
+  render(renderTemplateApplication(state, template), container);
+  expect(container.querySelector(".day-conflict-timeline [data-preset-color]")).toBeNull();
+ });
  it.each([["individual", 7], ["weekdays_weekend", 2], ["all", 1]])("renders %s grouped selections", (layout, count) => {
   const { state, container } = fixture(); state._templateApplication!.layout = layout; render(renderTemplateApplication(state, template), container);
   expect(container.querySelectorAll('input[type="checkbox"]')).toHaveLength(count);

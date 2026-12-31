@@ -8,8 +8,8 @@
 
 | Сведения | Статус |
 | --- | --- |
-| Версия для сверки | 1.9.0-beta.2 |
-| Последняя синхронизация | 2026-10-17 |
+| Версия для сверки | 1.9.3-beta.23 |
+| Последняя синхронизация | 2026-12-31 |
 | Языковая проверка | Перевод с помощью ИИ |
 | Соответствие оригиналу | Соответствует актуальному английскому оригиналу. |
 
@@ -64,7 +64,7 @@ policy: keep_automatic
 
 `policy` — правило, управляющее изменением. При активной ручной настройке остаётся правило сеанса, даже если будущие значения по умолчанию в настройках изменены. `keep_automatic` означает отсутствие ручной настройки и повторное определение текущего приоритетного действия Velair. Поэтому у такого обнаружения нет соответствующего события начала `zone_control_changed`.
 
-`zone_control_changed` публикуется при входе зоны в ручную настройку или возвращении к автоматическому управлению. `control_mode` равен `manual` или `automatic` и намеренно отделён от режима Velair **Ручной** (`Manual`).
+`zone_control_changed` публикуется при входе зоны в ручную настройку или возвращении к автоматическому управлению. `control_mode` равен `manual` или `automatic` и намеренно отделён от режима Velair **Ручной** (`manual`).
 
 ```yaml
 domain: velair
@@ -281,7 +281,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -297,7 +297,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -354,7 +354,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -370,7 +370,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -413,8 +413,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+В этом примере комната достигла порога на восемь минут раньше. Комфорт в 07:00 пока неизвестен. Позднее пассивная проверка может обновить сохранённое наблюдение без повторной отправки события.
 
 Недействительное наблюдение также содержит `invalid_reason`.
 
@@ -692,7 +701,22 @@ deadband_high: 21.3
 reason: scheduled_event
 ```
 
-Для фиксированной одиночной цели `heat` или `cool` с ненулевой зоной четыре поля гистерезиса указывают применённую фазу, активный край и полный диапазон переключения. При нулевой зоне, одиночных автоматических режимах и собственных диапазонах они отсутствуют. Фаза сохраняется при пересечении центра расписания и меняется только при достижении противоположного края отдельным комнатным датчиком.
+Для фиксированной одиночной цели `heat` или `cool` с ненулевой зоной нечувствительности четыре поля гистерезиса указывают применённую фазу, активную границу и номинальный диапазон. При нулевой зоне, автоматических режимах с одиночной целью и собственных диапазонах они отсутствуют. При уровнях торможения «По умолчанию» или «Умеренное» фаза сохраняется при пересечении центра расписания и меняется только при достижении противоположной границы внешним комнатным датчиком. Уровень «Сильное» начинает фазу без запроса работы при достижении цели расписания, сохраняя прежнюю границу возобновления запроса.
+
+Событие обновления также может содержать дополнительные метаданные `braking` о применённой политике, в том числе когда диапазон в фиксированном режиме использует настроенную опорную температуру:
+
+```yaml
+braking:
+  configured_level: high
+  effective_level: high
+  active: true
+  stop_temperature: 20.5
+  resume_temperature: 20
+  setpoint_bound: 19.5
+  reason: null
+```
+
+Этот пример описывает отопление с целью `20.5 °C`, зоной нечувствительности `0.5 °C` и шагом устройства `0.5 °C`. Если дополнительное торможение неприменимо, эффективный уровень равен `default`; настроенный уровень сохраняется, а `reason` объясняет причину. Пороговые температуры или ограничение уставки могут иметь значение `null`, если они недоступны. Метаданные описывают снятие запроса, а не подтверждённую физическую остановку оборудования. Существующие обработчики событий могут игнорировать этот объект. Правила переключения см. в разделе [Необязательное торможение](room-assist.ru.md#optional-braking).
 
 При защите цели фиксированного отопления или охлаждения обновление добавляет два необязательных поля:
 
@@ -806,7 +830,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Пауза зоны
 
-`zone_paused` публикуется при переходе от нуля причин к одной. Если `action` равен `turn_off`, сначала публикуется `climate_target_applied` для выключения.
+Velair публикует `zone_paused`, когда число причин паузы в управляемой зоне меняется с нуля на одну. Если начальная команда `turn_off` или `turn_off_once` выполнена успешно, Velair сначала публикует `climate_target_applied` для этого выключения. Причина с действием `turn_off_once` допускает последующие внешние изменения, при этом расписание остаётся на паузе.
 
 ```yaml
 domain: velair

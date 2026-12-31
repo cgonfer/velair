@@ -19,7 +19,9 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 
+from .outdoor_sensors import outdoor_source
 from .climate_manager import STATE_UNAVAILABLE, STATE_UNKNOWN
+from .preconditioning_evaluation import last_evaluation
 from .const import (
     DIAGNOSTIC_HISTORY_CATEGORIES,
     DOMAIN,
@@ -124,11 +126,13 @@ _MANUAL_CONTROL_EVENTS = {
     "external_climate_change_detected",
     "zone_control_changed",
 }
+_RETURN_TARGET_FIELDS = ("away_target", "destination_target", "target")
 _FEATURE_EVENT_FIELDS: dict[str, tuple[str, ...]] = {
     "planned_return": (
         "event", "transition", "origin", "state", "previous_state", "reason",
         "departure_at", "return_at", "previous_return_at", "absence_confirm_at",
         "away_mode_id", "destination_mode_id", "mode_id", "profile_id", "effect",
+        *_RETURN_TARGET_FIELDS,
     ),
     "room_assist": (
         "applied_offset",
@@ -540,6 +544,9 @@ class RuntimeDiagnosticsManager:
             for key in safe_fields
             if key in data and key != "changed_fields"
         }
+        for field in _RETURN_TARGET_FIELDS:
+            if field in safe_data:
+                safe_data[field] = _sanitized_return_target(safe_data[field])
         if "preconditioning_dependency" in safe_data:
             dependency = safe_data["preconditioning_dependency"]
             safe_data["preconditioning_dependency"] = {
@@ -717,7 +724,7 @@ class RuntimeDiagnosticsManager:
                     ),
                 ),
                 (
-                    preconditioning.get("outdoor_temperature_entity_id"),
+                    outdoor_source(data, preconditioning, "temperature"),
                     bool(
                         preconditioning.get("enabled")
                         and preconditioning.get("use_outdoor_temperature")
@@ -739,14 +746,14 @@ class RuntimeDiagnosticsManager:
                     bool(comfort.get("enabled")),
                 ),
                 (
-                    comfort.get("outdoor_temperature_entity_id"),
+                    outdoor_source(data, comfort, "temperature"),
                     bool(
                         comfort.get("enabled")
                         and comfort.get("outdoor_comparison_enabled")
                     ),
                 ),
                 (
-                    comfort.get("outdoor_humidity_entity_id"),
+                    outdoor_source(data, comfort, "humidity"),
                     bool(
                         comfort.get("enabled")
                         and comfort.get("outdoor_comparison_enabled")
@@ -1210,6 +1217,22 @@ class RuntimeDiagnosticsManager:
                 status = "warning"
 
         owner_id, delivery = self._delivery_for_entity(entity_id)
+        read_resolution = getattr(scheduler, "get_schedule_resolution_status", None)
+        resolution = read_resolution(owner_id) if callable(read_resolution) else None
+        if isinstance(resolution, dict) and resolution.get("status") in (
+            "waiting_capabilities", "invalid"
+        ):
+            severity = "warning" if resolution["status"] == "waiting_capabilities" else "error"
+            issues.append({
+                "severity": severity,
+                "code": (
+                    "schedule_waiting_for_capabilities"
+                    if severity == "warning" else "schedule_incompatible"
+                ),
+                "message": resolution.get("message"),
+            })
+            if status != "error":
+                status = severity
         directly_delivered = owner_id == entity_id or bool(delivery)
         if not delivery:
             delivery = {"status": "idle", "retry_count": 0, "last_error": None}
@@ -1254,7 +1277,7 @@ class RuntimeDiagnosticsManager:
             ),
             (
                 "outdoor_temperature",
-                preconditioning.get("outdoor_temperature_entity_id"),
+                outdoor_source(data, preconditioning, "temperature"),
                 bool(
                     preconditioning.get("enabled")
                     and preconditioning.get("use_outdoor_temperature")
@@ -1280,7 +1303,7 @@ class RuntimeDiagnosticsManager:
             ),
             (
                 "comfort_outdoor_temperature",
-                comfort_config.get("outdoor_temperature_entity_id"),
+                outdoor_source(data, comfort_config, "temperature"),
                 bool(
                     comfort_config.get("enabled")
                     and comfort_config.get("outdoor_comparison_enabled")
@@ -1288,7 +1311,7 @@ class RuntimeDiagnosticsManager:
             ),
             (
                 "comfort_outdoor_humidity",
-                comfort_config.get("outdoor_humidity_entity_id"),
+                outdoor_source(data, comfort_config, "humidity"),
                 bool(
                     comfort_config.get("enabled")
                     and comfort_config.get("outdoor_comparison_enabled")
@@ -1346,6 +1369,7 @@ class RuntimeDiagnosticsManager:
                 "comfort": comfort_config,
             },
             "effective_setup": scheduler.get_zone_effective_setup(entity_id),
+            "schedule_resolution": deepcopy(resolution),
             "intent": deepcopy(runtime_status),
             "last_application": deepcopy(self._last_applied.get(owner_id)) if directly_delivered else None,
             "delivery": delivery,
@@ -1480,6 +1504,9 @@ def _replace_entity_ids(value: Any, aliases: dict[str, str]) -> Any:
             _replace_entity_ids_in_string(str(key), aliases): (
                 "REDACTED"
                 if _redacted_operational_identifier(key, item)
+                else _redacted_return_target(item)
+                if key in ("away_target", "destination_target")
+                or key == "target" and isinstance(item, dict) and "kind" in item
                 else _replace_entity_ids(item, aliases)
             )
             for key, item in value.items()
@@ -1489,6 +1516,26 @@ def _replace_entity_ids(value: Any, aliases: dict[str, str]) -> Any:
     if isinstance(value, str):
         return _replace_entity_ids_in_string(value, aliases)
     return value
+
+
+def _sanitized_return_target(value: Any) -> dict[str, str] | None:
+    """Retain only the typed reference, excluding arbitrary event payload data."""
+    if not isinstance(value, dict):
+        return None
+    kind = value.get("kind")
+    if kind in ("default", "previous"):
+        return {"kind": kind}
+    if kind in ("mode", "profile") and isinstance(value.get("id"), str) and value["id"]:
+        return {"kind": kind, "id": value["id"]}
+    return None
+
+
+def _redacted_return_target(value: Any) -> dict[str, str] | None:
+    """Preserve the destination type without exporting its user-chosen key."""
+    target = _sanitized_return_target(value)
+    if target is not None and "id" in target:
+        target["id"] = "REDACTED"
+    return target
 
 
 def _replace_entity_ids_in_string(value: str, aliases: dict[str, str]) -> str:
@@ -1580,6 +1627,7 @@ def _learning_summary(value: Any) -> dict[str, Any] | None:
         observations = item.get("observations") if isinstance(item, dict) else None
         summary[direction] = {
             "observation_count": len(observations) if isinstance(observations, list) else 0,
+            **(last_evaluation(observations) if isinstance(observations, list) else {}),
         }
     return summary
 

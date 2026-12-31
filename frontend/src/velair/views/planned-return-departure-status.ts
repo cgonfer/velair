@@ -1,4 +1,5 @@
 import { css, html, nothing } from "lit";
+import { fontSize } from "../styles/typography";
 import type { PlannedReturnStatus } from "../types";
 import type { TranslationKey } from "../translations";
 import { renderInlineHelp } from "./inline-help";
@@ -46,7 +47,7 @@ export const plannedReturnDepartureStatusStyles = css`
   .return-departure-confirmation {
     align-items: center; color: var(--secondary-text-color); display: grid;
     gap: 2px 6px; grid-template-columns: minmax(0, 1fr) 32px;
-    min-width: 0; font-size: 12px; line-height: 1.4;
+    min-width: 0; font-size: ${fontSize.secondary}; line-height: 1.4;
   }
   .return-departure-copy { min-width: 0; overflow-wrap: anywhere; }
 `;

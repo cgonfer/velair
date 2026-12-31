@@ -8,6 +8,7 @@ from homeassistant.util import dt as dt_util
 
 from .models import normalize_preconditioning_data, preconditioning_prediction_time_input
 from .schedule_projection import PreparedSchedule, utc
+from .schedule_resources import preset_schedule_input
 from .projection_inputs import input_value, thermal_input, target_feature_presence
 
 _CAPABILITY_FIELDS = (
@@ -15,6 +16,14 @@ _CAPABILITY_FIELDS = (
     "supported_features", "hvac_modes", "fan_modes", "preset_modes", "unit_of_measurement",
     "swing_modes", "swing_horizontal_modes", "min_humidity", "max_humidity",
 )
+
+
+def capability_state_signature(state):
+    """Ignore ordinary readings while observing capability/availability changes."""
+    attributes = state.attributes if state is not None else {}
+    return (getattr(state, "state", None) in (None, "unknown", "unavailable"),
+            tuple((key, input_value(attributes.get(key))) for key in _CAPABILITY_FIELDS),
+            target_feature_presence(attributes))
 
 
 def _past(value, now):
@@ -45,13 +54,17 @@ class RuntimeScheduleProjection:
         self.parse_start = parse_start
         self.make_event = make_event
         self.schedules = {}
+        self.schedule_resolution = {}
         self.preconditioning = {}
         self.configuration_revision = 0
         self.configuration_data = None
+        self.effective_zone_profiles: dict[str, str | None] = {}
+        self.effective_profile_ids: tuple[str, ...] = ()
         self.published_room_sensor_schedules = ()
         self.generation = 0
         self._configuration_inputs = {}
         self._runtime_configuration = None
+        self._preset_configuration = None
         self._forecast_inputs = {}
         self._raw_forecasts = {}
         self._raw_generations = {}
@@ -71,6 +84,7 @@ class RuntimeScheduleProjection:
         self.dependents = {}
         self.entity_order = {}
         self.dependency_contexts = {}
+        self.completion_contexts = {}
         self._relations_contexts = {}
         self._authority_inputs = {}
         self._authority_contexts = {}
@@ -88,14 +102,16 @@ class RuntimeScheduleProjection:
         keys = {link.get("template_key") for link in links.values() if isinstance(link, dict)}
         templates = [item for item in owner._data.get("templates", []) if item.get("key") in keys]
         presets = set(_preset_keys([source.get("schedule", {}), links, templates]))
-        resources = [item for item in owner._data.get("block_presets", []) if item.get("key") in presets]
+        resources = [preset_schedule_input(item) for item in owner._data.get("block_presets", []) if item.get("key") in presets]
         state = owner.climate_state(entity)
         attrs = state.attributes if state is not None else {}
         return (
             source.get("schedule", {}), links, templates, resources,
-            behavior.get("behavior"), zone.get("target_range_modes"),
-            zone.get("target_range_reference"), owner.get_temperature_step(entity),
-            owner.get_temperature_limits(entity),
+            behavior.get("behavior"), behavior.get("action"), zone.get("target_range_modes"),
+            zone.get("target_range_reference"), zone.get("target_temp_step_alignment"),
+            getattr(state, "state", None) in (None, "unknown", "unavailable"),
+            owner.get_temperature_step(entity),
+            owner._climate_manager.temperature_limits(entity),
             (tuple((key, input_value(attrs.get(key))) for key in _CAPABILITY_FIELDS), target_feature_presence(attrs)),
         )
 
@@ -109,7 +125,7 @@ class RuntimeScheduleProjection:
         if state is None or state.state in ("unknown", "unavailable"):
             return True
         attrs = state.attributes
-        current = (owner.get_temperature_step(entity), owner.get_temperature_limits(entity),
+        current = (owner.get_temperature_step(entity), owner._climate_manager.temperature_limits(entity),
                    (tuple((key, input_value(attrs.get(key))) for key in _CAPABILITY_FIELDS), target_feature_presence(attrs)))
         return previous[-3:] == current
 
@@ -120,6 +136,7 @@ class RuntimeScheduleProjection:
         configured = set(owner._data["zones"])
         for entity in set(self.schedules) - configured:
             self.schedules.pop(entity, None)
+            self.schedule_resolution.pop(entity, None)
             self.preconditioning.pop(entity, None)
             owner._room_sensor_schedules.entries.pop(entity, None)
             self._configuration_inputs.pop(entity, None)
@@ -136,15 +153,18 @@ class RuntimeScheduleProjection:
             previous = self.schedules.get(entity)
             different = signature != self._configuration_inputs.get(entity)
             if different or previous is None:
-                schedule = owner._effective_schedule(entity, zone)
+                schedule, resolution = owner._resolve_effective_schedule(entity, zone)
+                self.schedule_resolution[entity] = resolution
                 self.schedules[entity] = PreparedSchedule(
-                    entity, schedule, now, self.resolve_occurrences, self.parse_start, self.make_event)
+                    entity, schedule, now, self.resolve_occurrences, self.parse_start, self.make_event,
+                    pause_action=owner._profile_zone_behavior(entity).get("action") if schedule is None else None)
                 self._configuration_inputs[entity] = deepcopy(signature)
                 self._forecast_inputs.pop(entity, None)
                 changed = True
             elif refresh_horizon and previous.needs_horizon_refresh(now):
                 self.schedules[entity] = PreparedSchedule(
-                    entity, previous.week, now, self.resolve_occurrences, self.parse_start, self.make_event)
+                    entity, previous.week, now, self.resolve_occurrences, self.parse_start, self.make_event,
+                    pause_action=previous.pause_action)
                 self._forecast_inputs.pop(entity, None)
             raw_preconditioning = input_value(zone.get("preconditioning"))
             if raw_preconditioning != self._preconditioning_inputs.get(entity) or entity not in self.preconditioning:
@@ -152,17 +172,34 @@ class RuntimeScheduleProjection:
                 owner._room_sensor_schedules.configure(entity, self.preconditioning[entity], now)
                 self._preconditioning_inputs[entity] = raw_preconditioning
         runtime_configuration = (
+            owner.temperature_migration_blocked,
+            # A member's bounds can become unknown without changing the
+            # group's effective min/max. Refresh the saved schedule evidence.
+            {group: tuple(capability_state_signature(owner._hass.states.get(member))
+                          for member in owner.physical_members(group))
+             for group in owner._data.get("room_groups", {})},
             {entity: (zone.get("enabled"), zone.get("execution"), zone.get("preconditioning"),
-                      zone.get("target_range_reference"), zone.get("target_range_modes"), zone.get("day_layout_key"))
+                      zone.get("target_range_reference"), zone.get("target_range_modes"),
+                      zone.get("target_temp_step_alignment"), zone.get("day_layout_key"))
              for entity, zone in owner._data["zones"].items()},
             owner._data.get("room_groups", {}), owner._data.get("modes", []),
             owner._data.get("global_", {}), owner._data.get("planned_return", {}),
             owner._data.get("profiles", []), owner._data.get("templates", []),
-            owner._data.get("block_presets", []), owner._data.get("day_layouts", {}),
-            owner._data.get("configuration_revision", 0),
+            owner._data.get("day_layouts", {}),
         )
         if runtime_configuration != self._runtime_configuration:
             self._runtime_configuration = deepcopy(runtime_configuration)
+            # Resolve ownership at the configuration boundary, never per selector read.
+            self.effective_zone_profiles = owner.effective_zone_profiles
+            self.effective_profile_ids = tuple(dict.fromkeys(
+                key for key in self.effective_zone_profiles.values() if key is not None
+            ))
+            changed = True
+        preset_configuration = (
+            owner._data.get("block_presets", []), owner._data.get("configuration_revision", 0)
+        )
+        if preset_configuration != self._preset_configuration:
+            self._preset_configuration = deepcopy(preset_configuration)
             changed = True
         self._prepare_topology()
         if owner._data != self.configuration_data:
@@ -178,6 +215,22 @@ class RuntimeScheduleProjection:
             if invalidate is not None:
                 invalidate()
         return changed
+
+    def publish_preset_appearance(self, presets, revision):
+        """Advance the committed library without invalidating thermal projections."""
+        presets = deepcopy(presets)
+        self.configuration_data.update(block_presets=presets, configuration_revision=revision)
+        self._preset_configuration = (presets, revision)
+
+    def publish_delivery_retries(self, entity_id: str, enabled: bool, revision: int) -> None:
+        """Publish only this policy while unrelated zone saves remain in flight."""
+        zone = self.configuration_data["zones"][entity_id]
+        if enabled:
+            zone.pop("automatic_delivery_retries", None)
+        else:
+            zone["automatic_delivery_retries"] = False
+        self.configuration_data["configuration_revision"] = revision
+        self._preset_configuration = (self._preset_configuration[0], revision)
 
     def _prepare_topology(self):
         owner = self.owner
@@ -199,7 +252,7 @@ class RuntimeScheduleProjection:
             authority = input_value((
                 tuple((key, zone.get(key)) for key in (
                     "enabled", "execution", "preconditioning", "override", "pauses",
-                    "target_range_modes", "target_range_reference")),
+                    "target_range_modes", "target_range_reference", "target_temp_step_alignment")),
                 owner._data.get("room_groups", {}).get(entity),
                 globals_.get("active_profile_ids"), globals_.get("base_profile_ids"),
                 globals_.get("zone_profile_overrides", {}).get(entity),
@@ -210,6 +263,9 @@ class RuntimeScheduleProjection:
                 self._authority_contexts[entity] = self._authority_generation
         compute = getattr(owner, "_compute_dependency_context", owner._dependency_context)
         self.dependency_contexts = {entity: compute(entity, None) for entity in zones}
+        completion = getattr(owner, "_compute_completion_context", None)
+        self.completion_contexts = ({entity: completion(entity, None, dependency_context=self.dependency_contexts[entity])
+                                     for entity in zones} if completion is not None else {})
         for mapping in (self._resolution_inputs, self._resolution_at_by_entity,
                         self._resolution_deadlines, self._forecasts_by_entity,
                         self._next_by_entity, self._raw_generations, self._authority_inputs,
@@ -299,7 +355,7 @@ class RuntimeScheduleProjection:
                 continue
             if upcoming is None or application < utc(upcoming.when):
                 upcoming = event
-        for anchor in owner._data.get("preconditioning_accepted_anchors", {}).values():
+        for key, anchor in owner._data.get("preconditioning_accepted_anchors", {}).items():
             if anchor.get("entity_id") not in scope:
                 continue
             try:
@@ -308,6 +364,9 @@ class RuntimeScheduleProjection:
                     deadlines.append(utc(expiry))
             except (ValueError, TypeError):
                 pass
+            completed = owner._completed_anchor_instants(key, anchor, now)
+            if completed is not None:
+                deadlines.append(utc(completed[2]))
         if upcoming is None:
             self._next_by_entity.pop(entity, None)
         else:

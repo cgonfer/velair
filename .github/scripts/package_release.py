@@ -23,13 +23,30 @@ def zip_directory(source_dir: Path, archive_path: Path) -> None:
     with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in source_dir.rglob("*"):
             if path.is_file():
-                archive.write(path, path.relative_to(source_dir.parent))
+                archive.write(path, path.relative_to(source_dir))
 
 
 def zip_files(files: list[Path], archive_path: Path) -> None:
     with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in files:
             archive.write(path, path.name)
+
+
+def verify_integration_archive(component: Path, archive: Path, version: str) -> None:
+    """Verify the shared HACS and manual ZIP against the staged integration."""
+    manifest = json.loads((ROOT_DIR / "hacs.json").read_text(encoding="utf-8"))
+    if manifest.get("zip_release") is not True or manifest.get("filename") != archive.name:
+        raise ValueError("HACS must download the validated release archive")
+    files = {path.relative_to(component).as_posix(): path for path in component.rglob("*") if path.is_file()}
+    with zipfile.ZipFile(archive) as release:
+        if sorted(release.namelist()) != sorted(files):
+            raise ValueError("ZIP file inventory differs from the staged integration")
+        for name, path in files.items():
+            if release.read(name) != path.read_bytes():
+                raise ValueError(f"ZIP file differs from the staged integration: {name}")
+        integration = json.loads(release.read("manifest.json"))
+        if integration["domain"] != "velair" or integration["version"] != version:
+            raise ValueError("HACS manifest does not match the release")
 
 
 def ignore_generated_files(_directory: str, names: list[str]) -> set[str]:
@@ -74,10 +91,10 @@ def main() -> None:
         ignore=ignore_generated_files,
     )
 
-    zip_directory(
-        component_package,
-        ARTIFACT_DIR / f"velair-custom-component-{version}.zip",
-    )
+    # Both installation methods extract directly into custom_components/velair.
+    archive = ARTIFACT_DIR / "velair.zip"
+    zip_directory(component_package, archive)
+    verify_integration_archive(component_package, archive, version)
 
     lovelace_files = [
         component_source / "frontend" / "velair-card.js",

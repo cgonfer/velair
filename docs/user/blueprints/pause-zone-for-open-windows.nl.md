@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](pause-zone-for-open-windows.md) · [Español](pa
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.2 |
-| Laatst gesynchroniseerd | 2026-10-17 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -32,12 +32,12 @@ Vragen, testervaringen en constructieve feedback zijn welkom in het [officiële 
 <a id="when-to-use-it"></a>
 ## Wanneer gebruiken
 
-Gebruik deze blueprint als het openen van een raam of deur Velair tijdelijk moet beletten één of meer klimaatapparaten te wijzigen die bij dezelfde openingen horen. Ze werkt voor verwarming en koeling en kan apparaten tijdens een pauze in hun huidige status laten of uitschakelen.
+Gebruik deze blueprint om verwarmings- of koelschema’s te pauzeren zolang een raam of deur openstaat. Je kunt de apparaten uitgeschakeld houden, één keer uitschakelen of hun huidige toestand behouden.
 
 <a id="requirements"></a>
 ## Vereisten
 
-- Blueprintversie 1.0.0, Velair 1.6.0 of nieuwer en Home Assistant 2024.6.0 of nieuwer. Velair 1.6.0 biedt de gelijktijdige pauzeredenen met eigen verantwoordelijkheid die deze blueprint gebruikt.
+- Blueprintversie 1.2.0, Velair 1.6.0 of nieuwer en Home Assistant 2024.6.0 of nieuwer. Velair 1.6.0 biedt de gelijktijdige pauzeredenen met eigen verantwoordelijkheid die deze blueprint gebruikt. Voor de optionele actie **Turn off and allow external adjustments** is Velair 1.9.3-beta.23 of nieuwer vereist.
 - Eén of meer klimaatentiteiten die Velair al beheert.
 - Eén of meer `binary_sensor`-entiteiten met apparaatklasse `window`, `door` of `opening`.
 - Voor elk geselecteerd contact moet `on` open en `off` gesloten betekenen.
@@ -47,7 +47,10 @@ Gebruik deze blueprint als het openen van een raam of deur Velair tijdelijk moet
 
 - **Managed thermostats:** alle door Velair beheerde apparaten die samen worden gepauzeerd en hervat.
 - **Windows and doors:** alle openingen die deze zone beïnvloeden.
-- **Climate action while paused:** huidige status behouden of het apparaat uitschakelen.
+- **Climate action while paused**
+  - **Turn off and keep off** (standaard) schakelt het apparaat uit. Als iemand het tijdens de pauze weer aanzet, wordt het opnieuw uitgeschakeld.
+  - **Turn off and allow external adjustments** schakelt het apparaat uit aan het begin van de pauze. Je kunt het met een open raam weer inschakelen via Home Assistant of op het apparaat zelf. Het schema blijft gepauzeerd. Was het apparaat niet beschikbaar, dan verstuurt Velair de uitschakelopdracht ook na het verbindingsherstel niet.
+  - **Keep current state** pauzeert het schema zonder het apparaat uit te schakelen.
 - **Pause ID:** een vaste verantwoordelijkheids-ID. Behoud de standaard voor één automatisering, of gebruik voor elke afzonderlijke automatisering die dezelfde thermostaat bedient een andere ID.
 - **Open delay:** hoe lang ten minste één opening open moet blijven vóór pauzeren.
 - **Close delay:** hoe lang alle openingen gesloten moeten blijven vóór hervatten.
@@ -65,7 +68,7 @@ Managed thermostats:
 Windows and doors:
   - binary_sensor.living_room_left_window
   - binary_sensor.living_room_right_window
-Climate action while paused: Turn off
+Climate action while paused: Turn off and keep off
 Open delay: 2 minutes
 Close delay: 30 seconds
 Availability warning delay: 5 minutes
@@ -86,6 +89,8 @@ Na opstarten voert één hersteluitvoering de drie controles uit als interne par
 
 Automatiseringsruns kunnen overlappen, zodat `opened_due` niet wordt geblokkeerd terwijl de opstartbeschikbaarheidstak wacht. Die wachttijd gebruikt slechts één van de begrensde parallelle plaatsen. Acties komen veilig tot de actuele uitkomst doordat elke apparaatiteratie de huidige gecombineerde contactstatus opnieuw controleert, Velair wijzigingen van tijdelijke instellingen per apparaat achtereenvolgens afhandelt en een tegengestelde gecombineerde trigger bij veranderde omstandigheden de latere pauze- of hervattingsbeslissing toepast.
 
+Meldingen gebruiken de algemene taal van Home Assistant wanneer Velairs meldingstekstservice beschikbaar is, met Engels als terugval voor ontbrekende vertalingen. Zonder de service blijven ze Engels. Importeer deze blueprint na het bijwerken van Velair opnieuw om dit te activeren; alleen de integratie bijwerken vervangt geïmporteerde blueprints niet.
+
 <a id="safety-and-precedence"></a>
 ## Veiligheid en voorrang
 
@@ -99,6 +104,8 @@ De blueprint maakt elke pauze met de ingestelde **Pause ID**. Standaard is dit `
 - Bestaande scripts en automatiseringen zonder `pause_id` behouden hun gedrag.
 - Contacten met `unknown` en `unavailable` worden nooit als veilig gesloten beschouwd.
 - Beschikbaarheidswaarschuwingen omzeilen of wijzigen pauzeverantwoordelijkheid niet; ze verklaren alleen waarom veilig hervatten niet kan.
+
+Als een andere actieve pauzereden vereist dat het apparaat uitgeschakeld blijft, heeft die reden voorrang. Verwijder je de raampauze in **Overzicht**, dan kan het schema worden hervat terwijl er nog een raam openstaat. De automatisering kan haar reden opnieuw toevoegen zodra ze weer een open raam detecteert of bij het opstarten de contacten controleert.
 
 Elk apparaat krijgt een afzonderlijke serviceaanroep en de relevante gecombineerde contactstatus wordt onmiddellijk vóór elke aanroep opnieuw gecontroleerd. Een Home Assistant-servicefout verschijnt in de automatiseringstrace, maar `continue_on_error` laat de blueprint doorgaan met de overige apparaten. Tijdelijke aanpassingen, pauzeren, hervatten en vervallen worden per klimaatzone onafhankelijk achtereenvolgens afgehandeld.
 

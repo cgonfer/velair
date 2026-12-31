@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](comfort.md) · [Español](comfort.es.md) · 
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.11 |
-| Última sincronización | 2026-11-07 |
+| Versión de referencia | 1.9.3-beta.22 |
+| Última sincronización | 2026-12-27 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -172,7 +172,9 @@ El estado del sensor **Estado ambiental** descrito a continuación no cambia. La
 
 ## Interior frente a exterior
 
-La comparación exterior opcional añade contexto sin cambiar la condición interior de Confort. Activa **Interior y exterior** dentro del panel contraído **Configuración de confort**, selecciona un sensor explícito de temperatura exterior y, opcionalmente, uno de humedad exterior. Desactivar la comparación conserva esas selecciones para volver a activarla sin reconfigurar.
+La comparación exterior opcional añade contexto sin cambiar la condición interior de Confort. Activa **Interior y exterior** dentro del panel contraído **Configuración de confort**, selecciona un sensor de temperatura exterior y, opcionalmente, uno de humedad exterior. Si desactivas la comparación, se conservan esas selecciones para volver a activarla sin reconfigurarla.
+
+Para cualquiera de las dos lecturas, elige **Usar sensor global** para seguir la fuente de [Ajustes → Sensores exteriores](usage.es.md#outdoor-sensors). Puedes combinar un sensor local de temperatura con uno compartido de humedad o viceversa. Si se quita la fuente global de humedad seleccionada, Velair avisa de que falta la lectura. Para usar solo la temperatura, elige **No comparar la humedad exterior** en Confort.
 
 El panel de ejecución permanece separado del gráfico. Muestra las temperaturas interior y exterior con su diferencia, la humedad absoluta interior y exterior y la humedad relativa que tendría el aire exterior al alcanzar la temperatura interior actual. Las dos áreas son simétricas en pantallas amplias y se apilan en móvil.
 

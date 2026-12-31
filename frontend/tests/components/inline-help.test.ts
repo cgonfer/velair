@@ -167,6 +167,21 @@ describe("inline help", () => {
     expect(tooltip.style.getPropertyValue("--inline-help-mobile-width")).toBe("");
   });
 
+  it("keeps help beside its trigger when a scrolled dialog offsets fixed positioning", () => {
+    const { button, tooltip } = setup();
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(new DOMRect(120, 115, 32, 32));
+    const origin = vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(92, -60, 170, 45));
+    button.click();
+    expect(tooltip.style.left).toBe("28px");
+    expect(tooltip.style.top).toBe("207px");
+
+    vi.mocked(button.getBoundingClientRect).mockReturnValue(new DOMRect(120, 75, 32, 32));
+    origin.mockReturnValue(new DOMRect(92, -100, 170, 45));
+    window.dispatchEvent(new Event("scroll"));
+    expect(tooltip.style.left).toBe("28px");
+    expect(tooltip.style.top).toBe("207px");
+  });
+
   it("reuses the help engine over a disabled input without an icon or input interaction", () => {
     const container = document.createElement("div");
     const input = vi.fn();
@@ -304,7 +319,7 @@ describe("inline help", () => {
     const trigger = vi.spyOn(button, "getBoundingClientRect").mockReturnValue({
       left: 260, right: 280, top: 260, bottom: 280, width: 20, height: 20,
     } as DOMRect);
-    vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue({ width: 120, height: 60 } as DOMRect);
+    vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 120, 60));
     button.click();
     expect(tooltip.style.left).toBe("138px");
     expect(tooltip.style.top).toBe("200px");
@@ -327,7 +342,7 @@ describe("inline help", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 320 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 200 });
     vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, bottom: 20 } as DOMRect);
-    vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue({ width: 120, height: 122 } as DOMRect);
+    vi.spyOn(tooltip, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 120, 122));
     button.click();
     expect(tooltip.style.maxHeight).toBe("122px");
     expect(tooltip.style.left).toBe("30px");

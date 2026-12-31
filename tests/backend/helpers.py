@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 import importlib
+import json
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
@@ -24,6 +25,18 @@ def _install_homeassistant_stubs() -> None:
     components.__path__ = []
     sys.modules["homeassistant.components"] = components
 
+    notifications = ModuleType("homeassistant.components.persistent_notification")
+
+    def async_create(hass, message, title=None, notification_id=None):
+        hass.notifications.append({
+            "message": message, "title": title,
+            "notification_id": notification_id or str(len(hass.notifications)),
+        })
+
+    notifications.async_create = async_create
+    components.persistent_notification = notifications
+    sys.modules[notifications.__name__] = notifications
+
     websocket_api = ModuleType("homeassistant.components.websocket_api")
     websocket_api.ActiveConnection = object
     websocket_api.async_register_command = lambda *args, **kwargs: None
@@ -42,6 +55,7 @@ def _install_homeassistant_stubs() -> None:
         SENSOR="sensor",
         SELECT="select",
         SWITCH="switch",
+        BINARY_SENSOR="binary_sensor",
     )
     sys.modules["homeassistant.const"] = const
 
@@ -49,6 +63,7 @@ def _install_homeassistant_stubs() -> None:
     core.CALLBACK_TYPE = object
     core.HomeAssistant = object
     core.ServiceCall = object
+    core.SupportsResponse = SimpleNamespace(ONLY="only")
     core.callback = _callback
     core.valid_entity_id = lambda value: (
         isinstance(value, str)
@@ -82,6 +97,19 @@ def _install_homeassistant_stubs() -> None:
     storage = ModuleType("homeassistant.helpers.storage")
     storage.Store = object
     sys.modules["homeassistant.helpers.storage"] = storage
+
+    translation = ModuleType("homeassistant.helpers.translation")
+
+    async def async_get_translations(hass, language, category, integrations):
+        path = ROOT / "custom_components/velair/translations" / f"{language}.json"
+        if not path.is_file():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {f"component.velair.{category}.{key}": value
+                for key, value in data.get(category, {}).items()}
+
+    translation.async_get_translations = async_get_translations
+    sys.modules["homeassistant.helpers.translation"] = translation
 
     dispatcher = ModuleType("homeassistant.helpers.dispatcher")
     dispatcher.async_dispatcher_connect = lambda *args, **kwargs: (lambda: None)
@@ -300,11 +328,15 @@ class FakeHass:
     def __init__(self, *, language: str = "en", logbook_enabled: bool = False) -> None:
         self.config = SimpleNamespace(language=language)
         self.bus = FakeBus()
+        self.notifications: list[dict] = []
         self.services = FakeServices(logbook_enabled=logbook_enabled)
         self.states = FakeStates()
 
     def async_create_task(self, awaitable):
         return asyncio.create_task(awaitable)
+
+    def async_create_background_task(self, awaitable, *, name):
+        return asyncio.create_task(awaitable, name=name)
 
 
 class FakeClimateManager:
@@ -401,6 +433,27 @@ class FakeClimateManager:
 
     def supported_climate_options(self, entity_id: str) -> dict[str, list[str]]:
         return self.climate_options.get(entity_id, {})
+
+    def boost_return_hvac_mode(self, entity_id, snapshot, *, range_target):
+        """Resolve the saved mode independently of the temporary fake state."""
+        mode = snapshot.get("hvac_mode")
+        modes = self.supported_hvac_modes(entity_id)
+        if mode == "off":
+            mode = next((candidate for candidate in modes if candidate != "off" and (
+                self.supports_range_in_mode(entity_id, candidate) if range_target
+                else self.supports_single_temperature_target(entity_id, candidate, ensure_on=True)
+            )), None)
+        if not isinstance(mode, str) or mode not in modes:
+            raise ValueError(f"Missing or unsupported saved HVAC mode for {entity_id} Boost return")
+        return mode
+
+    def boost_return_options(self, entity_id, snapshot, block_options, *, hvac_mode):
+        """Keep saved optional controls unless the active block replaces them."""
+        options = {key: snapshot[key] for key in (
+            "fan_mode", "preset_mode", "swing_mode", "swing_horizontal_mode", "humidity"
+        ) if snapshot.get(key) is not None}
+        options.update(block_options)
+        return options
 
     def effective_hvac_mode(
         self,

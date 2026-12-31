@@ -1,3 +1,4 @@
+import { scheduleSavedMessage } from "../domain/schedule-issues";
 import { controlUnitState } from "../domain/control-units";
 import { selectedDayGroup, schedulesEqual } from "../domain/day-layouts";
 import { backendErrorMessage } from "../domain/backend-errors";
@@ -130,7 +131,7 @@ export async function saveSelectedDay(host: ScheduleActionsHost): Promise<void> 
     host._dirty = false;
     host._dirtyEntityId = undefined;
     host._applyScheduleData(data, { forceDraft: true });
-    host._showSuccess(host._t("saved"));
+    host._showSuccess(scheduleSavedMessage(host._t("saved"), data.schedule_issues, host._t.bind(host)));
   } catch (error) {
     host._error = backendErrorMessage(error, host._t("unableSave"));
   } finally {

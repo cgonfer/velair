@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.6 |
-| Letzte Synchronisierung | 2026-10-28 |
+| Referenzversion | 1.9.3-beta.22 |
+| Letzte Synchronisierung | 2026-12-27 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -46,6 +46,42 @@ Native `heat_cool`-Bereiche werden unterstützt. Liegt der Raum um mehr als die 
 Für zwei Sollwerte in festem `heat` oder `cool` wähle unter **Einstellungen → Klimageräte und Gruppen** den **Referenzsollwert** für Gerät und Modus: **Unterer Sollwert** oder **Oberer Sollwert**, je nachdem, welchen das Gerät tatsächlich nutzt. Room Assist teilt diese Einstellung. Heizvorbereitung und Lernen nutzen nur die gewählte Grenze als Heizsollwert, Kühlung als Kühlsollwert. Der Modus bestimmt die Richtung, auch bei oberer Heiz- oder unterer Kühlgrenze. Velair sendet das vollständige nominelle Paar frühzeitig, auch bei geplanter Rückkehr, niemals nur die Referenzgrenze.
 
 Bei **Nicht konfiguriert** behalten Festmoduspaarungen ihre geplante Zeit und erzeugen keine thermischen Lernproben. Geplante Rückkehr wendet sie ohne Vorlauf bei Ankunft an. `auto`-Bereiche behalten diese Einschränkung, da die Grenzwahl das Heiz-/Kühlverhalten nicht bestimmt. Natives `heat_cool` bleibt unverändert. Referenzänderungen verwerfen mit der alten Interpretation gestartete Lernbeobachtungen.
+
+<a id="temporary-setpoint-offset"></a>
+## Vorübergehender Sollwertversatz
+
+**Heizversatz** und **Kühlversatz** erhöhen bei Bedarf die Stellwirkung während der vorzeitigen Vorbereitung. Beide beginnen bei `0` und erhalten damit das bisherige Verhalten. Wähle jeden Wert im wirksamen Temperaturschritt des Klimageräts bis `5 °C` (`9 °F`). Der größte wählbare Wert ist der höchste kompatible Schritt innerhalb dieser Grenze. Dies sind Temperaturdifferenzen: Ein Heizversatz von `2 °C` addiert zwei Grad; ein Kühlversatz von `2 °C` zieht zwei Grad ab.
+
+Das geplante Raumziel und das Lernziel bleiben unverändert. Die Vorbereitung eines Heizblocks mit `21 °C` und Versatz `2 °C` sendet vorübergehend `23 °C`. Ein Kühlblock mit `24 °C` und Versatz `1.5 °C` sendet vorübergehend `22.5 °C`. Bei minimaler Temperaturdifferenz `0.1 °C` enden diese Vorbereitungen bei `20.9 °C` beziehungsweise `24.1 °C`. Der Versatz endet auch beim Blockbeginn. Danach gleicht Velair den aktuellen Zeitplan, Room Assist und andere aktive Steuerungen über das bestehende Übermittlungs- und Wiederherstellungsverhalten ab.
+
+Bei zwei Sollwerten verschieben sich beide Grenzen gleich weit. Ein Heizband `20–24 °C` mit angefordertem Versatz `3 °C` und physischem Maximum `25 °C` wird zu `21–25 °C`: Die Breite bleibt vier Grad und der wirksame Versatz sinkt auf `1 °C`. Kühlen verhält sich am physischen Minimum spiegelbildlich. Der wirksame Zusatz wird auf einen kompatiblen Differenzschritt abgerundet und überschreitet nie die Anforderung. Bleibt kein Spielraum, kann ein positiv konfigurierter Versatz `0 °C` bewirken; die Vorbereitungsrichtung bleibt dennoch bis zur ursprünglichen Raumschwelle aktiv.
+
+Ein geänderter Versatz setzt nur das Lernen dieser Richtung zurück. Vorhersage, Probenauswahl und Gültigkeitsregeln für Beobachtungen bleiben gleich. Sitzungen mit durch Gerätegrenzen oder Room Assist wechselndem wirksamem Versatz bleiben nach diesen Regeln zulässig. Wiederherstellen der Vorkonditionierungsstandards setzt beide Versätze auf null, setzt nur Richtungen mit geändertem Versatz zurück und erhält die separaten Room-Assist-Einstellungen einschließlich Bremsung.
+
+Meldet das Gerät später einen anderen Schritt, behält Velair die gespeicherte Anforderung und verringert nur den angewendeten Zusatz auf einen kompatiblen Schritt. Die Umrechnung der Temperatureinheit erhält die physische Differenz und setzt das Lernen nicht zurück. Das portable Modell `28` kennzeichnet exportierte Lerndaten mit dem konfigurierten Versatz ihrer Richtung; ein Lernimport erfordert eine passende resultierende Konfiguration. Ältere Lerndaten gelten als Versatz null. Ändert ein reiner Konfigurationsimport einen Versatz, wird das beibehaltene lokale Lernen dieser Richtung zurückgesetzt.
+
+Im Panel bleiben **Geplanter Sollwert** und der Velair zugeordnete Wert beim ursprünglichen Ziel. Die bestehende Markierung **Angewendeter Sollwert** zeigt den endgültigen Befehl. Ein aktives Versatzabzeichen zeigt den wirksamen Zusatz mit Vorzeichen, auch eine begrenzte Null. Seine Details erklären ursprüngliches Ziel, Room-Assist-Basis, angeforderten und wirksamen Zusatz, endgültigen Befehl und Gerätegrenzen.
+
+<a id="after-reaching-the-target"></a>
+## Nach Erreichen des Ziels
+
+Erreicht eine angenommene vorzeitige Vorbereitung ihre Ankunftsschwelle vor Blockbeginn, behält Velair das ursprüngliche Blockziel bis zur geplanten Zeit. Der vorübergehende Versatz endet beim Erreichen der Schwelle. Das funktioniert auch mit Versatz null, ohne Room Assist und bei einer für eine Lernprobe zu kurzen Beobachtung.
+
+Beispiel: Der aktuelle Block hat `20 °C`; die Vorbereitung eines zukünftigen `21 °C`-Blocks endet bei `20.9 °C`. Die Übersicht behält **Ziel** bei `21 °C`, statt nach Beobachtungsende zu `20 °C` zurückzukehren. Mit Heizversatz `2 °C` wird der vorübergehende Befehl `23 °C` zum nominalen `21 °C`. Ist **Angewendet** ebenfalls `21 °C`, wird der doppelte Wert wie üblich ausgeblendet. Kühlen verhält sich spiegelbildlich: Ein bei `24.1 °C` erreichtes zukünftiges Ziel `24 °C` behält nominal `24 °C`, nachdem der vorübergehende Befehl `22 °C` endet. Room Assist kann seine normale Korrektur oder Bremsung auf dieses nominale Ziel anwenden.
+
+Velair speichert diese abgeschlossene Vorbereitung lokal und prüft nach einem Neustart den passenden Zeitplan- und Regelkontext. **Aktiven Zeitplan nach dem Start anwenden** entscheidet weiterhin über eine Befehlsübermittlung:
+
+| Startoption | Gültige abgeschlossene Vorbereitung vor dem Block |
+| --- | --- |
+| Aktiviert | Wiederhergestelltes nominales Ziel wie `21 °C` normal übermitteln. Den Vorbereitungsversatz nicht wiederherstellen. |
+| Deaktiviert | Nominal `21 °C` für Panel und aktuelle Absicht wiederherstellen, ohne wegen dieser Wiederherstellung Sollwert, Modus oder andere Blockoptionen zu senden. Abweichenden tatsächlich angewendeten Sollwert separat anzeigen. |
+
+Die Wiederherstellung öffnet das Lernen nicht erneut und aktiviert den Zusatz nicht wieder, wenn die Raumtemperatur während der Offlinezeit von Home Assistant abweicht. Sie benötigt einen erfolgreich gespeicherten Abschluss; ein gemeldeter Sollwert allein belegt keinen Vorbereitungsabschluss. Ein fehlgeschlagener Speichervorgang kann keine Kontinuität nach einem weiteren Neustart garantieren. Pausen, manuelle Anpassungen, Übersteuerungen, deaktivierte Vorbereitung sowie ersetzte Zeitpläne oder Zuständigkeiten haben weiterhin Vorrang. Änderungen an Referenzsollwert, Raumgruppenmitgliedschaft oder aktivem Modus verwerfen einen gespeicherten Abschluss ebenfalls, wenn dessen Vorbereitungskontext nicht mehr passt. Zur nominalen Blockzeit übernimmt der normale Zeitplan.
+
+Ohne bestätigten Abschluss einer vorzeitigen Vorbereitung gilt die bestehende Unterscheidung weiter: **Ziel** `20 °C` und **Angewendet** `21 °C` können verschiedene Zeitplan- und Gerätewerte beschreiben. Allein das Aktivieren der Vorkonditionierung ändert das nicht.
+
+<a id="live-predictions"></a>
+## Aktuelle Vorhersagen
 
 Beim Aufklappen eines Klimageräts erscheint für jeden unterstützten Modus eine Karte mit der aktuellen Vorhersage. Sie verwendet dieselben Backend-Daten zum nächsten Ereignis wie die Übersicht. Pausen, temporäre Anpassungen, nicht unterstützte Modi und Blöcke, die nicht vorkonditioniert werden können, werden dadurch einheitlich berücksichtigt. Existiert ein passender zukünftiger Block, zeigt die Karte den berechneten Start, die Zielzeit, den Vorlauf, die geplante Temperatur und den Modus. Außerdem zeigt sie, ob Velair das Anfangsmodell oder ähnliche lokale Verlaufsdaten verwendet.
 
@@ -107,7 +143,7 @@ Beim Kühlen:
 delta = current temperature - target temperature
 ```
 
-Ist die Differenz kleiner als die minimale Temperaturdifferenz, behält Velair die normale Blockzeit bei und startet nicht früher.
+Ist die Differenz höchstens so groß wie die minimale Temperaturdifferenz, behält Velair die normale Blockzeit bei und startet nicht früher.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 
@@ -120,17 +156,17 @@ Ein bereits vorkonditionierendes Klimagerät verzögert keine Blöcke oder vorge
 <a id="initial-model-example"></a>
 ## Beispiel für das Anfangsmodell
 
-Solange nicht genügend lokale Verlaufsdaten vorliegen, verwendet Velair das Anfangsmodell:
+Das Anfangsmodell enthält 30 feste Minuten. Der Mindestvorlauf schließt zu kurze Vorlaufzeiten aus.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Ausgangslage:
 
 - Geplanter Block: `21 °C`, `heat`, Zielzeit `07:00`
 - Raumtemperatur: `18 °C`
-- Minimaler Vorlauf: `10 min`
+- Mindestvorlauf: `10 min`
 - Anfangsmodell: `25 min/°C` oder entsprechend `13.89 min/°F`
 - Maximaler Vorlauf: `24 h`
 
@@ -138,11 +174,11 @@ Berechnung:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair wendet das geplante Ziel um `05:35` an und behält `07:00` als sichtbare Komfortzielzeit bei.
+Velair wendet das geplante Ziel um `05:15` an und behält `07:00` als sichtbare Komfortzielzeit bei.
 
 <a id="heating-with-learned-history"></a>
 ## Heizen mit gelerntem Verlauf
@@ -164,13 +200,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Bei einem Komfortperzentil von `80` wählt Velair einen konservativen Wert aus den ähnlichen abgeschlossenen Beispielen. Hier sind das `35.0 min/°C`.
+Alle fünf Beobachtungen seien gleich alt und ohne Außentemperaturwerte. Bei einem Komfortperzentil von `80` wählt Velair einen konservativen Wert aus den ähnlichen abgeschlossenen Beispielen. Hier sind das `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair rundet den endgültigen Vorlauf auf die nächste unterstützte Zeitplanerminute auf, statt unter den berechneten Wert abzurunden.
+Velair rundet in Fünf-Minuten-Schritten auf. Genaue Vielfache bleiben unverändert.
 
 ```text
 87.5 min -> 90 min
@@ -184,7 +220,7 @@ Ausgangslage:
 
 - Geplanter Block: `23 °C`, `cool`, Zielzeit `22:00`
 - Raumtemperatur: `27 °C`
-- Minimaler Vorlauf: `10 min`
+- Mindestvorlauf: `10 min`
 - Anfangsmodell: `25 min/°C`
 - Maximaler Vorlauf: `24 h`
 
@@ -192,8 +228,8 @@ Berechnung:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Liegen später genügend Kühlbeobachtungen vor, verwendet Velair ausschließlich den Kühlverlauf. Heiz- und Kühlverläufe werden nicht gemischt, weil derselbe Raum und dasselbe Gerät beim Heizen und Kühlen unterschiedliche Änderungsraten haben können.
@@ -207,14 +243,24 @@ Abgeschlossene Beobachtungen sind hilfreiche Beispiele, bei denen der Raum die Z
 
 Teilbeobachtungen bedeuten, dass Velair frühzeitig gestartet hat, der Raum die Zielschwelle jedoch bis zur geplanten Komfortzeit nicht erreicht hat. Sie dienen als Untergrenzen: Velair weiß, dass mehr Zeit erforderlich war, erfindet aber keine Abschlusszeit.
 
-Ungültige Beobachtungen werden ausschließlich zur Diagnose aufbewahrt und beeinflussen das Modell nicht. Beispiele sind winzige Differenzen, unmögliche Zeitdauern, unterbrochene Sitzungen, fehlende Temperaturen, temporäre Anpassungen, Pausen oder Zustandsänderungen des Zeitplaners.
+Ungültige Beobachtungen werden ausschließlich zur Diagnose aufbewahrt und beeinflussen das Modell nicht. Eine zu kleine Differenz oder eine Zeit bis zum Erreichen des Ziels außerhalb der zulässigen Grenzen kann eine Beobachtung ungültig machen. Bei einer Unterbrechung oder einem fehlenden Temperaturwert überspringt oder verwirft Velair den Versuch in der Regel, ohne eine Beobachtung zu speichern.
 
-Folgen auf ältere Teilbeobachtungen genügend abgeschlossene Beobachtungen, die ein inzwischen zuverlässiges Erreichen des Ziels belegen, erzwingen die älteren Teilbeobachtungen keine höhere Vorhersage mehr.
+Belegen identische Bedingungen alle Plätze, können fünf gleichgerichtete Änderungen in den letzten sieben Versuchen neuere Beobachtungen in die Berechnung einbringen. Ein einzelner Ausnahmetag löst diesen Gleichstand nicht auf.
+
+Bei mindestens fünf ähnlichen abgeschlossenen Beobachtungen kann Velair den Zuschlag aus einem Teilversuch verringern, wenn die heutige Differenz kleiner ist. Drei spätere ähnliche Erfolge heben ihn für die abgedeckten Differenzen auf. Ein langer Versuch kann bis zum Ablauf weiterhin schwierigere Tage absichern.
+
+Ist **Dynamisches Komfortperzentil** aktiviert und liegen zehn gültige Versuche vor, können ein aktueller Fehlversuch mit annähernd der geschätzten Dauer und ein langsamerer erfolgreicher Versuch den geplanten Vorlauf noch um bis zu fünf Minuten verlängern.
+
+Beispielsweise reichten 150 Minuten zum Heizen von 16 auf 18,5 °C nicht aus. Bei einem Ziel von 18,5 °C um 06:45 Uhr und bereits 17,65 °C im Raum kann derselbe Verlauf 80 Minuten Vorlauf (05:25 Uhr) statt 180 Minuten (03:45 Uhr) ergeben. Das Ergebnis hängt vom Verlauf des Raums ab. Kühlt der Raum in der Zwischenzeit weiter ab, kann Velair den Start neu berechnen.
+
+Velair prüft den Komfort zur geplanten Zeit gesondert. Ein Raum kann das Ziel früh erreichen und bis 06:45 Uhr wieder abkühlen. Eine Teilbeobachtung bleibt auch dann eine solche, wenn die Schwelle bis zu 15 Minuten später erreicht wird. Bei fehlenden oder veralteten Messwerten bleibt der Komfort unbekannt. Die Prüfung sendet keine Befehle und beeinflusst das Lernen nicht.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Außentemperatursensor
 
 Der Außentemperatursensor ist optional.
+
+Wähle **Globalen Sensor verwenden**, um die Temperaturquelle unter [Einstellungen → Außensensoren](usage.de.md#outdoor-sensors) zu nutzen. Du kannst für diese Zone auch einen eigenen Sensor behalten oder den Außenkontext deaktivieren. Änderungen an der gemeinsamen Quelle können künftige Startzeiten beeinflussen, auch bei der Vorbereitung für die geplante Rückkehr. Frühere Beobachtungen behalten die damals erfassten Messwerte.
 
 Ist er konfiguriert, speichert Velair seinen Wert als lokalen Kontext zu den Beobachtungen und vergleicht später die aktuellen Bedingungen mit ähnlichen früheren Beobachtungen. Es werden keine Wetterdienste aufgerufen; eine Internetverbindung ist nicht erforderlich, und das Anfangsmodell erhält keinen festen Zuschlag.
 
@@ -226,6 +272,8 @@ Ist der Außensensor beim Speichern eines Beispiels nicht verfügbar, speichert 
 Standardmäßig verwendet die adaptive Vorkonditionierung `current_temperature` der Klimaentität.
 
 Ist die Raumsensorunterstützung für das Klimagerät aktiviert und ein Raumsensor ausgewählt, verwendet die adaptive Vorkonditionierung dessen Messwert als wirksame Raumtemperatur für Entscheidungen und Lernen.
+
+Während der Vorbereitung berechnet Room Assist zuerst seinen normalen gültigen Basissollwert; danach wird der vorübergehende Versatz addiert. Nominales Heizziel `21 °C`, Room-Assist-Basis `22 °C` und Heizversatz `2 °C` senden beispielsweise `24 °C`, sofern das Gerät dies zulässt. Room Assist verwendet diesen vorübergehenden Befehl nie als Lernziel des Raums. Ein positiv konfigurierter Versatz hält die Vorbereitungsrichtung vorübergehend aktiv, auch wenn Room Assist eine nicht anfordernde Hysteresephase übernommen hat. Nach Erreichen der ursprünglichen Vorbereitungsschwelle gelten normale Hysterese und gewählte Bremsstufe wieder. Dieser Vorrang gilt auch, wenn physische Grenzen den wirksamen Zusatz auf null verringern; eine konfigurierte Null erhält das bisherige Verhalten.
 
 Das ist bei Heizkörperthermostaten oder Thermostaten hilfreich, deren eingebauter Sensor zu nahe an einem Heizkörper, Luftauslass oder einer anderen lokalen Wärmequelle sitzt. Die geräteseitige Wirkung ist unter [Room Assist](room-assist.de.md) beschrieben.
 
@@ -261,7 +309,7 @@ Die adaptive Vorkonditionierung startet nicht frühzeitig, wenn:
 - die Zone pausiert ist oder eine temporäre Anpassung aktiv ist;
 - der nächste Block `Off` ist;
 - das Klimagerät die erforderliche Heiz- oder Kühlrichtung nicht unterstützt;
-- die Temperaturdifferenz kleiner als die minimale Temperaturdifferenz ist;
+- die Temperaturdifferenz höchstens so groß wie die minimale Temperaturdifferenz ist;
 - die benötigte Temperatur nicht verfügbar oder nicht numerisch ist.
 
 <a id="lovelace"></a>

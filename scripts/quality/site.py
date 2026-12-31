@@ -334,10 +334,20 @@ def action_cards(model):
     return body + '</div>'
 
 
+def execution_label(report, execution, index):
+    role = execution.get("artifactRole")
+    if any(asset["name"] == "velair.zip" for asset in report.get("artifacts", [])):
+        if role == "committed-integration":
+            return "Source installation"
+        if role == "release-package":
+            return "Release package (HACS and manual)"
+    return mapped(ROLES, role, f"Test execution {index}")
+
+
 def execution_dashboard(execution, rows, report, index):
     e = html.escape
     model = action_evidence.describe({**execution, "scenarios": rows})
-    role = mapped(ROLES, execution.get("artifactRole"), f"Test execution {index}")
+    role = execution_label(report, execution, index)
     body = f'<section class="quality-execution" aria-labelledby="execution-{index}"><div class="quality-section-heading"><h2 id="execution-{index}">{e(role)}</h2><span class="quality-status">{e(mapped(STATES, execution.get("outcome"), "Not recorded"))}</span></div>'
     body += action_cards(model)
     loads = [row for row in rows if row["id"].startswith("load/")]
@@ -409,7 +419,7 @@ def render_release(entry, repository):
     body += f'<p class="quality-report-lead">{e(STATES.get(report["outcome"], "Not recorded"))} · Recorded {e(str(report.get("generatedAt", "date unavailable"))[:100])}</p>'
     visual_states = {visual_label(execution) for execution, _ in groups}
     visual = {"Compared with references": "References compared", "Captures awaiting review": "Captures awaiting review", "Visual checks disabled": "Disabled", "Visual evidence incomplete": "Incomplete"}.get(next(iter(visual_states)), "Not recorded") if len(visual_states) == 1 else "Mixed visual evidence"
-    primary_role = mapped(ROLES, groups[0][0].get("artifactRole"), "First recorded execution")
+    primary_role = execution_label(report, groups[0][0], 1)
     body += '<div class="quality-overview">' + action_overview(models) + timing_overview(models[0], primary_role) + '</div>'
     visual_results = [item["status"] for model in models for item in model["visuals"]]
     visual_state = "fail" if "fail" in visual_results else "pass" if visual_results and all(state == "pass" for state in visual_results) else "unreviewed"
@@ -423,7 +433,7 @@ def render_release(entry, repository):
         if index == 1:
             body += dashboard
         else:
-            role = mapped(ROLES, execution.get("artifactRole"), f"Test execution {index}")
+            role = execution_label(report, execution, index)
             model = models[index - 1]
             complete = sum(item["status"] == "pass" for item in model["actions"])
             attention = sum(item["status"] in ("fail", "partial", "not-run") for item in model["conditions"] + model["visuals"])

@@ -1,4 +1,6 @@
 import { VELAIR_FRONTEND_BUILD, VELAIR_RELEASE_VERSION } from "./velair/build-info";
+import { VelairEverydayClimate } from "./velair/components/everyday-climate-element";
+import { VelairEverydayMotion } from "./velair/components/everyday-climate-motion-element";
 import { VelairCard } from "./velair/components/velair-card-element";
 import "./velair/components/preset-library-element";
 import "./velair/components/planned-return-element";
@@ -20,6 +22,8 @@ registerVelairFrontend({
   elements: {
     "velair-card": VelairCard,
     "velair-card-editor": VelairCardEditor,
+    "velair-everyday-climate": VelairEverydayClimate,
+    "velair-everyday-motion": VelairEverydayMotion,
     "velair-panel-card": VelairPanelCard,
     "velair-sidebar-panel": VelairPanel,
   },
@@ -30,6 +34,8 @@ declare global {
   interface HTMLElementTagNameMap {
     "velair-card": VelairCard;
     "velair-card-editor": VelairCardEditor;
+    "velair-everyday-climate": VelairEverydayClimate;
+    "velair-everyday-motion": VelairEverydayMotion;
     "velair-panel-card": VelairPanelCard;
     "velair-sidebar-panel": VelairPanel;
   }

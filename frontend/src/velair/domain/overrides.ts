@@ -1,3 +1,7 @@
+import type { ScheduleResponse } from "../types";
+import { MANUAL_ADJUSTMENT_PAUSE_ID } from "./climate-card-controls";
+import { activeClimateProfileZoneEffect } from "./climate-profiles";
+import { controlUnitZone } from "./control-units";
 import { dateMs } from "./schedule-events";
 
 export function isActiveBoostOverride(
@@ -30,4 +34,24 @@ export function isActivePauseOverride(
     return false;
   }
   return untilMs === undefined || untilMs > nowMs;
+}
+
+/** The backend already combines simultaneous reasons into one effective action. */
+export function pauseBehaviorKey(pause: { action?: unknown; pause_id?: unknown }) {
+  if (pause.pause_id === MANUAL_ADJUSTMENT_PAUSE_ID) return undefined;
+  switch (pause.action) {
+    case "turn_off": return "zonePauseKeepOffStatus";
+    case "turn_off_once": return "zonePauseExternalAllowed";
+    case "none": return "zonePauseUnchanged";
+    default: return undefined;
+  }
+}
+
+export function activePauseBehaviorKey(data: ScheduleResponse | undefined, entityId: string) {
+  const zone = controlUnitZone(data, entityId);
+  if (!zone || zone.execution?.type === "external") return undefined;
+  if (isActivePauseOverride(zone.override)) return pauseBehaviorKey(zone.override);
+  if (data?.global?.mode !== "auto") return undefined;
+  const profile = activeClimateProfileZoneEffect(data, entityId)?.zone;
+  return profile?.behavior === "pause" ? pauseBehaviorKey(profile) : undefined;
 }

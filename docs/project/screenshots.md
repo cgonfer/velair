@@ -38,9 +38,24 @@ Combine Living Room and Dining Room into one Downstairs zone, with a shared room
 | --- | --- |
 | ![Velair room groups tablet](../../screenshots/room-groups-tablet.png) | ![Velair room groups mobile](../../screenshots/room-groups-mobile.png) |
 
+### Everyday climate card
+
+Select a thermostat, adjust its target and see when Velair expects the next
+change. The card can display several thermostats and offers quick access to
+Manual, Boost and Pause. See the [usage guide](../user/usage.md#everyday-climate-card).
+
+**Desktop**
+
+![Velair everyday climate card desktop](../../screenshots/everyday-climate-desktop.png)
+
+| Tablet | Mobile |
+| --- | --- |
+| ![Velair everyday climate card tablet](../../screenshots/everyday-climate-tablet.png) | ![Velair everyday climate card mobile](../../screenshots/everyday-climate-mobile.png) |
+
 ### Climate status and control card
 
-Use one Lovelace card to control a managed climate and review Velair context, Comfort, Room Assist, Preconditioning, actions and today's timeline.
+Choose **Climate: Technical view** to control one managed climate and review
+Velair context, Comfort, Room Assist, Preconditioning, actions and today's timeline.
 
 **Desktop**
 

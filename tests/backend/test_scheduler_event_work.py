@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from .helpers import NOW, scheduler_module
+from .helpers import MODE_AUTO, MODE_PAUSED, NOW, scheduler_module
 from . import test_scheduler_deadlines as deadline_tests
 from . import test_local_projection_guards as guard_tests
 from . import test_prepared_return_projection as projection_tests
@@ -62,6 +62,23 @@ class DeferredSchedulerWorkTest(unittest.IsolatedAsyncioTestCase):
         await self.settle()
         self.assertEqual(sum(call[1] == other for call in self.climate.calls), 1)
         self.assertEqual(sum(call[1] == self.entity for call in self.climate.calls), 1)
+
+    async def test_pause_resume_waits_for_pending_schedule_configuration(self):
+        self.zone["preconditioning"]["enabled"] = False
+        self.zone["schedule"]["tuesday"] = [self.fixture.block("17:00", 22)]
+        deadline = self.clock[0] + timedelta(minutes=15)
+        await self.s.async_set_mode(MODE_PAUSED, paused_until=deadline.isoformat())
+
+        with self.s._projection_save_scope({self.entity}):
+            self.clock[0] = deadline
+            await self.s._handle_timer(deadline)
+            self.assertEqual(self.s.mode, MODE_AUTO)
+            self.assertEqual(self.climate.calls, [])
+
+        await self.settle()
+        await self.s._handle_timer(deadline)
+        self.assertEqual(self.climate.calls, [("set_temperature", self.entity, 22.0, True, "heat")])
+        self.assertFalse(self.s._deferred_timer_cursors)
 
     async def _public_save_crossing_deadline(self, fail, mode="heat"):
         self.zone["preconditioning"]["enabled"] = False

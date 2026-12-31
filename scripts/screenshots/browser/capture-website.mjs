@@ -9,7 +9,7 @@ async function prepare(page, item, { scenario, version }) {
     : await openPanel(page, item.view === "overview" || item.view === "external" ? "" : item.view === "presets" ? "/templates/presets" : `/${item.view}`);
   await expect.poll(() => page.evaluate(() => window.velairFrontendVersion)).toBe(version);
   await expect.poll(() => page.evaluate(() => document.querySelector("home-assistant")?.hass?.language)).toBe("en");
-  let target = page.locator("velair-sidebar-panel .panel-content");
+  let target = page.locator("velair-sidebar-panel .panel-content:not([hidden])");
   let end;
   let framing = "complete-panel";
   if (item.view === "overview") {

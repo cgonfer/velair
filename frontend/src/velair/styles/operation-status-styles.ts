@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { fontSize, fontWeight } from "./typography";
 
 export const operationStatusStyles = css`
   .operation-status {
@@ -65,14 +66,14 @@ export const operationStatusStyles = css`
   }
 
   .operation-status-copy strong {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: ${fontSize.section};
+    font-weight: ${fontWeight.semibold};
     line-height: 1.25;
   }
 
   .operation-status-copy span {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     line-height: 1.35;
     margin-top: 2px;
     overflow-wrap: anywhere;
@@ -80,9 +81,9 @@ export const operationStatusStyles = css`
 
   .operation-status-count {
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: ${fontSize.secondary};
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
+    font-weight: ${fontWeight.semibold};
   }
 
   .operation-status-actions {

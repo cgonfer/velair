@@ -258,10 +258,16 @@ additional observational context and never control the climate.
 ## Indoor vs outdoor
 
 Optional outdoor comparison adds context without changing the indoor Comfort
-condition. Enable **Outdoor comparison** inside the collapsed **Comfort
-configuration** panel, select an explicit outdoor temperature sensor, and
+condition. Enable **Indoor vs outdoor** inside the collapsed **Comfort
+configuration** panel, select an outdoor temperature sensor, and
 optionally select an outdoor humidity sensor. Turning the comparison off keeps
 those sensor choices so it can be enabled again without reconfiguration.
+
+For either reading, choose **Use global sensor** to follow the source in
+[Settings → Outdoor sensors](usage.md#outdoor-sensors). You can mix a local
+temperature sensor with shared humidity or the other way around. If a selected
+global humidity source is cleared, Velair reports a missing reading. To use
+temperature alone, choose the option for no outdoor humidity in Comfort.
 
 The runtime panel stays separate from the graph. It shows indoor and outdoor
 temperature with their difference, indoor and outdoor absolute humidity, and

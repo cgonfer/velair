@@ -18,6 +18,11 @@ class VelairEntity(Entity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
+    @property
+    def capability_attributes(self) -> dict:
+        """Let optional blueprints discover the localized text service."""
+        return {**(super().capability_attributes or {}), "velair_notification_text": 1}
+
     def __init__(
         self,
         entry: VelairConfigEntry,

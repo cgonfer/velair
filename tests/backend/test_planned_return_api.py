@@ -10,6 +10,8 @@ from custom_components.velair.models import (
     serialize_schedule_data,
 )
 
+DEFAULT_TARGETS = {"away_target": {"kind": "default"}, "destination_target": {"kind": "default"}}
+
 
 class PlannedReturnModelTest(unittest.TestCase):
     def test_immediate_away_gate_roundtrips_and_rejects_invalid_authority(self):
@@ -21,7 +23,7 @@ class PlannedReturnModelTest(unittest.TestCase):
         for state in ('away', 'skipped'):
             expected = episode | {'state': state}
             data = normalize_schedule_data({'planned_return': config, 'planned_return_episode': expected}, [])
-            self.assertEqual(normalize_schedule_data(serialize_schedule_data(data), [])['planned_return_episode'], expected)
+            self.assertEqual(normalize_schedule_data(serialize_schedule_data(data), [])['planned_return_episode'], expected | DEFAULT_TARGETS)
         for changes in ({'awaiting_departure_confirmation': 'true'}, {'awaiting_departure_confirmation': 1},
                         {'origin': 'automatic'}, {'state': 'armed'}, {'state': 'fulfilled'}):
             with self.subTest(changes=changes):
@@ -29,7 +31,8 @@ class PlannedReturnModelTest(unittest.TestCase):
                     'planned_return_episode': episode | changes}, [])['planned_return_episode'])
 
     def config(self):
-        return default_planned_return() | {"enabled": True, "occupancy_entity_ids": ["binary_sensor.home"]}
+        # Legacy fixture remains intentional coverage of pre-target clients.
+        return {key: value for key, value in default_planned_return().items() if not key.endswith("_target")} | {"enabled": True, "occupancy_entity_ids": ["binary_sensor.home"]}
 
     def test_legacy_defaults_and_serialization(self):
         data = normalize_schedule_data({}, ["climate.home"])
@@ -66,7 +69,7 @@ class PlannedReturnModelTest(unittest.TestCase):
                    "return_at": "2026-10-06T18:00:00+02:00", "away_mode_id": "default",
                    "destination_mode_id": "default", "preparing_entities": []}
         data = normalize_schedule_data({"planned_return": config, "planned_return_episode": episode}, [])
-        self.assertEqual(data["planned_return_episode"], episode)
+        self.assertEqual(data["planned_return_episode"], episode | DEFAULT_TARGETS)
         for change in ({"origin": "automatic"}, {"origin": "invalid"}, {"return_at": None}):
             with self.subTest(change=change):
                 self.assertIsNone(normalize_schedule_data({"planned_return": config, "planned_return_episode": episode | change}, [])["planned_return_episode"])
@@ -85,10 +88,10 @@ class PlannedReturnModelTest(unittest.TestCase):
                                "preparing_entities": []}
                     data = normalize_schedule_data({"planned_return": config, "planned_return_episode": episode}, [])
                     recovered = normalize_schedule_data(serialize_schedule_data(data), [])
-                    self.assertEqual(recovered["planned_return_episode"], episode)
+                    self.assertEqual(recovered["planned_return_episode"], episode | DEFAULT_TARGETS)
                     restored = serialize_schedule_data(recovered)
                     restored["planned_return"] = self.config()
-                    self.assertEqual(normalize_schedule_data(restored, [])["planned_return_episode"], episode)
+                    self.assertEqual(normalize_schedule_data(restored, [])["planned_return_episode"], episode | DEFAULT_TARGETS)
 
     def test_sensorless_manual_away_episode_survives_storage_roundtrip(self):
         config = default_planned_return()
@@ -98,7 +101,7 @@ class PlannedReturnModelTest(unittest.TestCase):
                    'preparing_entities': ['climate.home']}
         data = normalize_schedule_data({'planned_return': config, 'planned_return_episode': episode}, ['climate.home'])
         restored = normalize_schedule_data(serialize_schedule_data(data), ['climate.home'])
-        self.assertEqual(restored['planned_return_episode'], episode)
+        self.assertEqual(restored['planned_return_episode'], episode | DEFAULT_TARGETS)
         self.assertFalse(restored['planned_return']['enabled'])
 
     def test_dismissal_flag_only_retained_for_terminal_and_strict_true(self):
@@ -114,7 +117,7 @@ class PlannedReturnModelTest(unittest.TestCase):
                     expected = episode | {'state': state}
                     if state in ('cancelled', 'fulfilled', 'skipped') and flag is True:
                         expected['dismissed'] = True
-                    self.assertEqual(recovered, expected)
+                    self.assertEqual(recovered, expected | DEFAULT_TARGETS)
 
     def test_active_automatic_episode_does_not_survive_disabled_restart(self):
         episode = {"state": "away", "origin": "automatic", "started_at": "2026-10-06T08:00:00+02:00",
@@ -139,7 +142,7 @@ class PlannedReturnModelTest(unittest.TestCase):
                    "return_at": "2026-10-06T18:00:00+02:00", "away_mode_id": "default",
                    "destination_mode_id": "default", "preparing_entities": []}
         data = normalize_schedule_data({"planned_return": self.config(), "planned_return_episode": episode}, [])
-        self.assertEqual(serialize_schedule_data(data)["planned_return_episode"], episode | {"origin": "automatic"})
+        self.assertEqual(serialize_schedule_data(data)["planned_return_episode"], episode | {"origin": "automatic"} | DEFAULT_TARGETS)
         del episode["return_at"]
         recovered = normalize_schedule_data({"planned_return": self.config(), "planned_return_episode": episode}, [])
         self.assertIsNone(recovered["planned_return_episode"]["return_at"])
@@ -220,7 +223,7 @@ class PlannedReturnApiTest(unittest.IsolatedAsyncioTestCase):
             status = connection.send_result.call_args.args[1]
             self.assertTrue(status['dismissed'])
             self.assertFalse(status['can_dismiss'])
-            self.assertEqual(data['planned_return_episode'], episode | {'dismissed': True})
+            self.assertEqual(data['planned_return_episode'], episode | {'dismissed': True} | DEFAULT_TARGETS)
         finally:
             await scheduler.async_stop()
 

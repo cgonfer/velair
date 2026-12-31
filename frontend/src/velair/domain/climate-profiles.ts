@@ -19,12 +19,20 @@ import type {
   ScheduleBlock,
   ScheduleResponse,
   TemplateLink,
+  ZonePauseAction,
 } from "../types";
+import type { TranslationKey } from "../translations";
+
+export const PROFILE_PAUSE_ACTIONS = {
+  none: "profilePauseKeep",
+  turn_off: "profilePauseTurnOff",
+  turn_off_once: "zonePauseTurnOffOnce",
+} as const satisfies Record<ZonePauseAction, TranslationKey>;
 
 export type ClimateProfileDraftZone =
   | { behavior: "normal" }
   | { behavior: "schedule"; schedule: Record<string, DraftScheduleBlock[]>; day_layout_key?: string; template_links?: Record<string, TemplateLink> }
-  | { behavior: "pause"; action: "none" | "turn_off" };
+  | { behavior: "pause"; action: ZonePauseAction };
 
 export type ClimateProfileDraft = Omit<ClimateProfile, "key" | "zones"> & {
   key?: string;
@@ -90,6 +98,11 @@ export function activeClimateProfiles(data?: ScheduleResponse): ClimateProfile[]
   return (data?.effective_profile_ids ?? effectiveIds)
     .map((profileId) => profilesById.get(profileId))
     .filter((profile): profile is ClimateProfile => Boolean(profile));
+}
+
+/** Manual choices only; configuration and active summaries use all Profiles. */
+export function visibleActiveSetupProfiles(profiles: readonly ClimateProfile[] = []): ClimateProfile[] {
+  return profiles.filter(profile => profile.show_in_active_setup !== false);
 }
 
 /** Resolve ownership separately from behavior: explicit Default still claims a zone. */
@@ -308,6 +321,7 @@ export function climateProfileValidationError(draft: ClimateProfileDraft): strin
     return "description";
   }
   for (const zone of Object.values(draft.zones)) {
+    if (zone.behavior === "pause" && !Object.hasOwn(PROFILE_PAUSE_ACTIONS, zone.action)) return "schedule";
     if (zone.behavior !== "schedule") {
       continue;
     }
@@ -359,6 +373,7 @@ export function climateProfileInput(draft: ClimateProfileDraft): ClimateProfileI
     ...(draft.icon?.trim() ? { icon: draft.icon.trim() } : {}),
     ...(draft.color ? { color: draft.color.toLowerCase() } : {}),
     ...(draft.description?.trim() ? { description: draft.description.trim() } : {}),
+    ...(draft.show_in_active_setup !== undefined ? { show_in_active_setup: draft.show_in_active_setup } : {}),
     zones,
   };
 }

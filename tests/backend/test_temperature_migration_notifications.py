@@ -176,11 +176,12 @@ class BootstrapNotificationTest(unittest.IsolatedAsyncioTestCase):
             async_load_policy=AsyncMock(), observe_delivery=Mock(), observe_target_applied=Mock(),
             async_start=Mock(), async_stop=Mock(), async_finish_startup=Mock(),
         )
-        shared = SimpleNamespace(request_refresh=Mock(), async_start=AsyncMock())
+        shared = SimpleNamespace(request_refresh=Mock(), async_start=AsyncMock(), get_statuses=lambda: {})
         monitor = SimpleNamespace(async_start=Mock(), async_stop=Mock())
         self.hass = SimpleNamespace(
             data={}, services=SimpleNamespace(async_call=AsyncMock()), async_create_task=self.spawn,
-            bus=SimpleNamespace(async_listen=lambda *_args: lambda: None),
+            is_stopping=False,
+            bus=SimpleNamespace(async_listen=lambda *_args: lambda: None, async_listen_once=Mock()),
             config_entries=SimpleNamespace(async_forward_entry_setups=AsyncMock()),
         )
         self.entry = SimpleNamespace(entry_id="entry", async_on_unload=self.unloads.append)
@@ -217,6 +218,14 @@ class BootstrapNotificationTest(unittest.IsolatedAsyncioTestCase):
 
     async def drain(self):
         await asyncio.gather(*self.tasks)
+
+    async def test_shutdown_listener_stops_delivery_and_is_removed_on_unload(self):
+        listen = self.hass.bus.async_listen_once
+        event_type, handler = listen.call_args.args
+        self.assertEqual(event_type, "homeassistant_stop")
+        self.assertIn(listen.return_value, self.unloads)
+        handler(SimpleNamespace(event_type=event_type))
+        self.entry.runtime_data.climate_delivery.async_begin_shutdown.assert_called_once_with()
 
     async def test_real_bootstrap_listener_coalesces_repeated_blocked_reports(self):
         for _ in range(20):

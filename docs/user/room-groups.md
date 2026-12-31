@@ -43,9 +43,10 @@ resolves the group to its real command destinations.
 5. Choose which existing member configuration to adopt with **Use configuration
    from**. Export your current configuration first if you need a recovery copy;
    include **Preconditioning learning** if you also want to back up calibration.
-6. Use the header save button to open **Review group changes**. No changes have
-   been applied yet. Read the configuration differences and learning-reset notice,
-   then choose **Confirm and save** or **Back to editing**. Validation and save
+6. Choose **Review group changes** at the bottom of the editor. The action stays
+   visible while you edit a draft and the footer is below the screen. Read the
+   configuration differences and learning-reset notice, then choose
+   **Confirm and save** or **Back to editing**. Validation and save
    errors stay in the review flow so you can correct the draft and retry.
 
 ### Configuration fields
@@ -130,7 +131,7 @@ all its members.
 Select a group in the list to edit it in the adjacent detail panel, using the
 same list/detail layout as Templates and Supply control. Its summary identifies
 members, temperature source and command destinations, together with shared
-control and preparation status. The header action reviews and saves changes;
+control and preparation status. The action at the bottom of the editor reviews and saves changes;
 removal is available from the group list and requires confirmation.
 Field help explains the reference, delivery and configuration choices. If required
 information is missing, reviewing changes identifies the fields to complete.
@@ -207,6 +208,12 @@ climates. A new group initially takes the position of its earliest member.
 Order members inside the group's detail panel in the Room groups tab. Overview expands the group into
 individual consecutive entries in that order; scheduling selectors show one
 entry for the same group. Both orders are saved by the backend.
+
+The Room groups library also provides **Move up** and **Move down** controls.
+These move the groups within the same saved unit order: independent climates
+keep their positions while the groups exchange their positions. The result is
+shared with Settings and other unit-based views. A move is saved immediately,
+independently of pending group membership or configuration edits.
 
 The member list shows only selected climates. New selections are appended without
 changing the existing order. Use the arrow controls to reorder members and the

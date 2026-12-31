@@ -1,7 +1,8 @@
 import { controlUnitState, controlUnitLabel } from "../domain/control-units";
 import { effectiveClimateHvacModeForEnsureOn } from "../domain/climate";
 import { html, nothing } from "lit";
-import { preconditioningMasterCandidates, preconditioningSettings, temperatureSensorOptions } from "../domain/preconditioning";
+import { live } from "lit/directives/live.js";
+import { preconditioningMasterCandidates, preconditioningSettings, preconditioningOffsetBounds, temperatureSensorOptions } from "../domain/preconditioning";
 import { dependencyReasonDetailKeys, renderPreconditioningDependency } from "./preconditioning-dependency";
 import { minutesPerDegreeBounds, temperatureDeltaMaximum, temperatureDeltaMinimum } from "../domain/temperature-units";
 import type { VelairViewHost } from "../host-types";
@@ -9,6 +10,7 @@ import type { TranslationKey } from "../translations";
 import { learningCardActivityLabel } from "./preconditioning-learning-activity";
 import { renderInlineHelp } from "./inline-help";
 import { renderDocumentationHelp } from "./documentation-links";
+import { outdoorSensorSelection } from "./outdoor-sensor-option";
 import { currentArrivalPreparation, preparationRoom } from "../domain/planned-return-preparation";
 import { renderPreparationRoom } from "./planned-return-preparation-status";
 import type {
@@ -208,9 +210,15 @@ function renderAdaptivePreconditioningFields(
   const temperatureUnit = host._temperatureUnit?.(entityId) ?? "°C";
   const minutesPerDegreeRange = minutesPerDegreeBounds(temperatureUnit);
   const temperatureDeltaStep = 0.1;
+  const offsetBounds = preconditioningOffsetBounds(host._entityTemperatureStep?.(entityId) ?? 1, temperatureDeltaMaximum(temperatureUnit, 5));
   return html`
     <div class="preconditioning-config-sections">
       ${renderMasterSection(host, entityId, preconditioning)}
+      ${renderConfigurationSection(host, "preconditioningSetpointOffset", "mdi:thermometer-chevron-up", html`
+        ${renderPreconditioningNumber(host, entityId, "preconditioningHeatingOffset", preconditioning.heating_setpoint_offset ?? 0, "heating_setpoint_offset", 0, offsetBounds.maximum, offsetBounds.step, "", { labelUnit: temperatureUnit })}
+        ${renderPreconditioningNumber(host, entityId, "preconditioningCoolingOffset", preconditioning.cooling_setpoint_offset ?? 0, "cooling_setpoint_offset", 0, offsetBounds.maximum, offsetBounds.step, "", { labelUnit: temperatureUnit })}
+        <p class="muted">${host._t("preconditioningOffsetSettingsHelp")}</p>
+      `)}
       ${renderConfigurationSection(
         host,
         "preconditioningTiming",
@@ -248,14 +256,7 @@ function renderAdaptivePreconditioningFields(
         "mdi:weather-partly-cloudy",
         html`
           ${renderPreconditioningToggle(host, entityId, "preconditioningUseOutdoorTemperature", preconditioning.use_outdoor_temperature, "use_outdoor_temperature")}
-          ${renderPreconditioningEntityPicker(
-            host,
-            entityId,
-            "preconditioningOutdoorTemperatureEntity",
-            preconditioning.outdoor_temperature_entity_id ?? "",
-            "outdoor_temperature_entity_id",
-            { inactive: !preconditioning.use_outdoor_temperature },
-          )}
+          ${renderOutdoorTemperaturePicker(host, entityId, preconditioning)}
         `,
       )}
     </div>
@@ -805,6 +806,8 @@ function renderPreconditioningNumber(
   value: number,
   field: keyof Pick<
     PreconditioningSettings,
+    | "heating_setpoint_offset"
+    | "cooling_setpoint_offset"
     | "max_lead_minutes"
     | "minimum_delta_temperature"
     | "learning_history_size"
@@ -841,7 +844,10 @@ function renderPreconditioningNumber(
             max,
             Math.max(min, Number.isFinite(rawValue) ? rawValue : value),
           );
-          host._saveZonePreconditioning(entityId, { [field]: boundedValue });
+          const nextValue = field === "heating_setpoint_offset" || field === "cooling_setpoint_offset"
+            ? Number((Math.round(boundedValue / step) * step).toFixed(8))
+            : boundedValue;
+          host._saveZonePreconditioning(entityId, { [field]: Math.min(max, nextValue) });
         }}
       />${unit ? html`<span>${unit}</span>` : nothing}</span>
     </label>
@@ -875,23 +881,22 @@ function renderPreconditioningToggle(
   `;
 }
 
-function renderPreconditioningEntityPicker(
+function renderOutdoorTemperaturePicker(
   host: PreconditioningViewHost,
   entityId: string,
-  labelKey: TranslationKey,
-  value: string,
-  field: keyof Pick<PreconditioningSettings, "outdoor_temperature_entity_id">,
-  options: { inactive?: boolean } = {},
+  settings: PreconditioningSettings,
 ) {
-  const disabled = host._settingsSaving || Boolean(options.inactive);
-  const displayValue = options.inactive ? "" : value;
-  const sensors = temperatureSensorOptions(host.hass, value);
+  const inactive = !settings.use_outdoor_temperature;
+  const disabled = host._settingsSaving || inactive;
+  const selection = outdoorSensorSelection(host, settings, "temperature");
+  const displayValue = inactive ? "" : selection.value;
+  const sensors = temperatureSensorOptions(host.hass, selection.localId);
   return html`
-    <label class=${`preconditioning-config-row preconditioning-sensor-row ${options.inactive ? "inactive" : ""}`}>
-      ${renderConfigurationLabel(host, entityId, labelKey)}
+    <label class=${`preconditioning-config-row preconditioning-sensor-row ${inactive ? "inactive" : ""}`}>
+      ${renderConfigurationLabel(host, entityId, "preconditioningOutdoorTemperatureEntity")}
       <span class="select-wrap">
         <select
-          .value=${displayValue}
+          .value=${live(displayValue)}
           value=${displayValue}
           ?disabled=${disabled}
           @change=${(event: Event) => {
@@ -899,16 +904,17 @@ function renderPreconditioningEntityPicker(
               return;
             }
             const nextValue = (event.currentTarget as HTMLSelectElement).value.trim();
-            host._saveZonePreconditioning(entityId, { [field]: nextValue || null });
+            host._saveZonePreconditioning(entityId, selection.patch(nextValue));
           }}
         >
           <option value="" ?selected=${displayValue === ""}>
             ${host._t(
-              options.inactive
+              inactive
                 ? "preconditioningOutdoorDisabled"
                 : "preconditioningSelectOutdoorSensor",
             )}
           </option>
+          ${inactive ? nothing : selection.globalOption}
           ${sensors.map(
             (sensor) => html`
               <option value=${sensor.entityId} ?selected=${sensor.entityId === displayValue}>
@@ -918,6 +924,9 @@ function renderPreconditioningEntityPicker(
           )}
         </select>
       </span>
+      ${!inactive && selection.selectedSource ? html`
+        <small class="preconditioning-global-source">${selection.selectedSource}</small>
+      ` : nothing}
     </label>
   `;
 }

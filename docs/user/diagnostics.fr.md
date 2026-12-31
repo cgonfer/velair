@@ -8,8 +8,8 @@ Traductions: [Original en anglais](diagnostics.md) · [Español](diagnostics.es.
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.10 |
-| Dernière synchronisation | 2026-11-04 |
+| Version de référence | 1.9.3-beta.20 |
+| Dernière synchronisation | 2026-12-25 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -34,6 +34,10 @@ configuration active, fonctions, puis appareil et capteurs. Il inclut :
   l’état des nouvelles tentatives, dont le nombre est limité ;
 - Room Assist, le préconditionnement adaptatif, le confort et les capteurs
   explicitement associés.
+
+Lorsqu’une consigne enregistrée dépasse les limites indiquées par un thermostat, **Problèmes de programmation** affiche la zone, le programme Par défaut ou le Profil, le jour, l’heure de début, la consigne et la plage acceptée. Les jours identiques sont regroupés sur une ligne. Un bloc avec deux consignes hors plage ne compte qu’une fois. Velair vérifie les réglages enregistrés, y compris les Profils inactifs, et ignore les appareils indisponibles et les limites non confirmées. Les problèmes disparaissent à mesure que les modifications des consignes enregistrées ou des limites signalées les résolvent.
+
+Sélectionnez **Modifier le programme** pour ouvrir le jour concerné. Si la consigne provient d’un préréglage partagé ou d’un modèle entièrement lié, choisissez **Modifier le préréglage** ou **Modifier le modèle**. Vérifiez les autres blocs liés avant d’enregistrer. Si le lien ne partage que les horaires, modifiez les réglages climatiques dans le programme de destination.
 
 Les appels réussis à `velair.set_hvac_mode` apparaissent comme une commande manuelle acceptée
 ne portant que sur le mode. Ils comprennent le mode HVAC choisi, sans température
@@ -151,7 +155,7 @@ Le diagnostic ne possède aucune commande du planificateur, de nouvelle tentativ
 de contrôle climatique. Les paramètres continuent de contenir les actions de configuration et de
 maintenance ; les détails des capacités et de l’état des appareils appartiennent désormais au diagnostic.
 
-Les détails de transmission de l’équipement sélectionné distinguent un appel de service accepté de la consigne signalée par Home Assistant. La confirmation peut être en attente, obtenue, rétablie après une nouvelle tentative ou absente après la limite de tentatives. Un échec silencieux corrigé reste dans l’historique **Envoi au thermostat**, avec son nombre de tentatives, pour montrer que Velair a résolu l’écart. Les signalements conformes n’ajoutent pas une entrée d’historique pour chaque commande normale. Le rapport téléchargé conserve les mêmes preuves de confirmation.
+Les détails d’envoi de l’équipement sélectionné distinguent l’acceptation d’un appel de service de la consigne signalée par Home Assistant. La confirmation peut être en attente, obtenue, rétablie après une nouvelle tentative ou toujours absente à l’expiration du délai. Si vous désactivez les [nouvelles tentatives d’envoi automatiques](resilient-climate-delivery.fr.md#automatic-delivery-retries), Velair continue à enregistrer les échecs et à vérifier si la consigne signalée correspond à la demande. Un échec silencieux corrigé reste dans l’historique **Envoi au thermostat**, avec son nombre de tentatives, pour montrer que Velair a résolu l’écart. Les signalements conformes n’ajoutent pas une entrée d’historique pour chaque commande normale. Le rapport téléchargé conserve les mêmes preuves de confirmation.
 
 Le rétablissement s’exécute dans le backend même lorsque Diagnostic est fermé. Si plusieurs équipements indépendants changent de bloc ensemble, seul un équipement qui continue à signaler une consigne différente nécessite une nouvelle tentative. Ouvrir ou actualiser cette vue n’envoie jamais de commande climatique. Un signalement confirmé atteste de l’état dans Home Assistant ; il ne vérifie pas de manière indépendante un appareil qui signale des valeurs optimistes.
 

@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](automation-events.md) · [Español](automati
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.2 |
-| Última sincronización | 2026-10-17 |
+| Versión de referencia | 1.9.3-beta.23 |
+| Última sincronización | 2026-12-31 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -289,7 +289,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -305,7 +305,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -363,7 +363,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -379,7 +379,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -423,8 +423,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+En este caso la habitación alcanzó el umbral ocho minutos antes. Aún se desconoce el confort de las 07:00. Una comprobación pasiva posterior puede actualizar la observación guardada sin volver a emitir este evento.
 
 Una observación inválida también incluye `invalid_reason`.
 
@@ -703,7 +712,22 @@ deadband_high: 21.3
 reason: scheduled_event
 ```
 
-Para un objetivo único fijo `heat` o `cool` con banda muerta distinta de cero, los cuatro campos de histéresis identifican la fase de ejecución establecida, su límite activo y la banda completa de conmutación. Se omiten con banda muerta cero, modos automáticos de temperatura única e intervalos nativos. La fase no cambia al cruzar el centro programado y solo se invierte cuando el sensor externo alcanza el límite opuesto.
+Para un objetivo único fijo `heat` o `cool` con banda muerta distinta de cero, los cuatro campos de histéresis identifican la fase de ejecución establecida, su límite activo y la banda nominal. Se omiten con banda muerta cero, modos automáticos de temperatura única e intervalos nativos. Con los niveles de frenado Predeterminado o Moderado, la fase no cambia al cruzar el centro programado y solo se invierte cuando el sensor externo alcanza el límite opuesto. Alto inicia la fase sin demanda en el objetivo programado y mantiene el límite de reactivación existente.
+
+Un evento de actualización también puede incluir metadatos adicionales `braking` sobre la política aplicada, incluso cuando un intervalo en modo fijo utiliza una referencia configurada:
+
+```yaml
+braking:
+  configured_level: high
+  effective_level: high
+  active: true
+  stop_temperature: 20.5
+  resume_temperature: 20
+  setpoint_bound: 19.5
+  reason: null
+```
+
+Este ejemplo describe calefacción con un objetivo de `20.5 °C`, una banda muerta de `0.5 °C` y un paso del equipo de `0.5 °C`. El nivel efectivo es `default` cuando no se puede aplicar el frenado adicional; se conserva el nivel configurado y `reason` explica el motivo. Los umbrales o el límite de consigna pueden ser `null` cuando no están disponibles. Los metadatos describen la retirada de demanda, no una parada física confirmada del equipo. Los consumidores de eventos existentes pueden ignorar el objeto. Consulta [Frenado opcional](room-assist.es.md#optional-braking) para conocer las reglas de conmutación.
 
 Cuando el objetivo programado protege el resultado de calefacción o refrigeración fija, la actualización de temperatura única añade dos campos opcionales:
 
@@ -821,7 +845,7 @@ restoration:
 
 ## Zona pausada
 
-`zone_paused` se emite cuando una zona gestionada pasa de cero motivos a uno. Si `action` es `turn_off`, primero se emite `climate_target_applied` para ese apagado.
+`zone_paused` se emite cuando una zona gestionada pasa de cero motivos de pausa a uno. Si la orden inicial `turn_off` o `turn_off_once` se ejecuta correctamente, Velair emite primero `climate_target_applied` para ese apagado. Con `turn_off_once` se permiten cambios externos posteriores mientras la programación sigue en pausa.
 
 ```yaml
 domain: velair

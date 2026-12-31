@@ -26,6 +26,7 @@ class DeliveryServiceGuardTest(unittest.IsolatedAsyncioTestCase):
                 "temperature": 20, "current_temperature": 18,
             })},
             async_create_task=asyncio.create_task,
+            async_create_background_task=asyncio.create_task,
         )
 
         async def call(domain, service, data, *, blocking=False, context=None):

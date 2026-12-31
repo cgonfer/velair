@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VelairPanel } from "../../src/velair/views/panel";
 import { VelairCard } from "../../src/velair/components/velair-card-element";
+import { measurePanelTab } from "../../src/velair/views/panel-tab-bar";
 import type { PanelSubsection } from "../../src/velair/domain/panel-routes";
 import type { ResourceUsage, ScheduleResponse } from "../../src/velair/types";
 if (!customElements.get("routing-test-panel")) customElements.define("routing-test-panel", VelairPanel);
@@ -25,6 +26,98 @@ beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(() => { document.body.replaceChildren(); window.history.replaceState(null, "", "/"); vi.restoreAllMocks(); });
 
 describe("panel URL navigation", () => {
+  it("keeps the Planned Return editor through a Default visit and protects both drafts", async () => {
+    const panel = await panelAt("/velair/planned-return");
+    const card = () => panel.shadowRoot!.querySelector("velair-panel-card") as VelairCard;
+    const original = card();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    state(panel)._activeViewDirty = true;
+    original.dispatchEvent(new CustomEvent("velair-open-return-schedule", { detail: "climate.office" }));
+    await panel.updateComplete;
+    expect(confirm).not.toHaveBeenCalled();
+    expect(card()).not.toBe(original);
+    expect(card().resourceUsage).toMatchObject({ source: "default", entity_id: "climate.office" });
+    expect(state(panel)._activeViewDirty).toBe(false);
+    state(panel)._selectView("overview");
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(state(panel)._activeView).toBe("schedules");
+    state(panel)._activeViewDirty = true;
+    state(panel)._selectView("planned-return");
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(state(panel)._activeView).toBe("schedules");
+    state(panel)._activeViewDirty = false;
+    browserTo("/velair/planned-return", 0);
+    await panel.updateComplete;
+    expect(card()).toBe(original);
+    expect(state(panel)._activeViewDirty).toBe(true);
+    expect(panel.shadowRoot!.querySelector(".return-to-planning")).toBeNull();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockReturnValue(true);
+    state(panel)._selectView("overview");
+    await panel.updateComplete;
+    state(panel)._selectView("planned-return");
+    await panel.updateComplete;
+    expect(card()).not.toBe(original);
+    expect(state(panel)._activeViewDirty).toBe(false);
+  });
+
+  it("protects a dirty schedule before showing issues and follows full links back to templates", async () => {
+    const panel = await panelAt("/velair/schedules/profiles");
+    state(panel)._activeViewDirty = true;
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const card = () => panel.shadowRoot!.querySelector("velair-panel-card") as VelairCard;
+    card().dispatchEvent(new CustomEvent("velair-open-schedule-issues"));
+    expect(state(panel)._activeView).toBe("schedules");
+    confirm.mockReturnValue(true);
+    card().dispatchEvent(new CustomEvent("velair-open-schedule-issues"));
+    await panel.updateComplete;
+    expect(state(panel)._activeView).toBe("diagnostics");
+    const usage = { source: "profile", entity_id: "climate.room", weekday: "saturday",
+      profile_key: "winter", template_key: "morning", template_link_mode: "full" };
+    card().dispatchEvent(new CustomEvent("velair-open-resource-usage", { detail: usage }));
+    await panel.updateComplete;
+    expect(window.location.pathname).toBe("/velair/templates/templates");
+    expect(card().resourceUsage).toBe(usage);
+  });
+  it("restores the editor URL directly with the More dialog closed", async () => {
+    const panel = await panelAt("/velair/more/");
+    const root = panel.shadowRoot!;
+    expect(window.location.pathname).toBe("/velair/more");
+    const more = root.querySelector(".toolbar button.navigation-more");
+    expect(more?.getAttribute("aria-expanded")).toBe("false");
+    expect(more?.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(root.querySelector(".panel-tabs .navigation-more")).toBeNull();
+    expect(root.querySelector('ha-tab-group-tab[active]')).toBeNull();
+    expect(root.querySelector<HTMLElement>("velair-panel-card")?.parentElement?.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>("#velair-more")?.hidden).toBe(false);
+  });
+  it("preserves the mounted editor and restores the catalog after a canceled browser traversal", async () => {
+    const panel = await panelAt("/velair");
+    state(panel)._selectView("settings"); await panel.updateComplete;
+    const card = panel.shadowRoot!.querySelector("velair-panel-card");
+    state(panel)._activeViewDirty = true;
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const menu = panel.shadowRoot!.querySelector("velair-panel-quick-menu")!;
+    menu.dispatchEvent(new Event("velair-quick-menu-edit")); await panel.updateComplete;
+    expect(window.location.pathname).toBe("/velair/more");
+    const position = window.history.state.velairPosition;
+    menu.dispatchEvent(new Event("velair-quick-menu-edit")); await panel.updateComplete;
+    expect(window.history.state.velairPosition).toBe(position);
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/velair/settings"));
+    expect(card?.parentElement?.hidden).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    window.history.forward();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/velair/more"));
+    window.history.go(-2);
+    await vi.waitFor(() => {
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(window.location.pathname).toBe("/velair/more");
+    });
+    expect(panel.shadowRoot!.querySelector("velair-panel-card")).toBe(card);
+    expect(card?.parentElement?.hidden).toBe(true);
+    expect(state(panel)._activeViewDirty).toBe(true);
+  });
   it("consumes a dashboard schedule jump while preserving unrelated HA URL state", async () => {
     const panel = await panelAt("/velair/schedules/default?entity_id=room_group.living&weekday=friday&edit=1#section");
     const card = panel.shadowRoot!.querySelector("velair-panel-card") as unknown as VelairCard;
@@ -239,6 +332,25 @@ describe("panel URL navigation", () => {
     const panel = await panelAt("/velair/templates/templates");
     panel.shadowRoot!.querySelector("velair-panel-card")!.dispatchEvent(new CustomEvent("velair-subsection-changed", { detail: "presets" }));
     await panel.updateComplete; expect(window.location.pathname).toBe("/velair/templates/presets");
+  });
+});
+
+describe("scrolling a panel tab into view", () => {
+  it.each([
+    [35, 105, 0], [60, 130, 10], [-7, 45, -27],
+    [0, 144, 0], [32, 166, 12], [-40, 100, -20],
+  ])("measures the smallest offset for a tab between %s and %s", (left, right, expected) => {
+    const group = document.createElement("div");
+    const rail = document.createElement("div");
+    const tab = document.createElement("ha-tab-group-tab");
+    group.attachShadow({ mode: "open" }).append(rail);
+    rail.setAttribute("part", "tabs");
+    group.append(tab);
+    tab.setAttribute("panel", "comfort");
+    vi.spyOn(group, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: 10, width: 110 }));
+    vi.spyOn(rail, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: 20, width: 140 }));
+    vi.spyOn(tab, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: left, width: right - left }));
+    expect(measurePanelTab(group, "comfort")).toEqual({ rail, offset: expected });
   });
 });
 

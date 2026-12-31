@@ -6,6 +6,7 @@ import math
 import re
 
 _ENTITY = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
+DEMAND_SOURCES = ("hysteresis", "thermostat_activity")
 
 
 def _number(value: object, name: str, maximum: float | None = None) -> float:
@@ -38,7 +39,7 @@ def normalize_groups(value: object, managed_ids: Iterable[str]) -> list[dict]:
     group_ids: set[str] = set()
     outputs: set[str] = set()
     result = []
-    allowed = {"id", "name", "enabled", "switch_entity_id", "direction", "hysteresis", "hysteresis_mode", "hysteresis_stop",
+    allowed = {"id", "name", "enabled", "switch_entity_id", "direction", "demand_source", "hysteresis", "hysteresis_mode", "hysteresis_stop",
                "minimum_off_seconds", "on_delay_seconds", "off_delay_seconds", "zones", "suspended", "suspension_reason"}
     for raw in value:
         if not isinstance(raw, dict) or set(raw) - allowed:
@@ -53,6 +54,8 @@ def normalize_groups(value: object, managed_ids: Iterable[str]) -> list[dict]:
             raise ValueError("Each shared supply requires a unique switch entity")
         if direction not in ("heat", "cool"):
             raise ValueError("Supply direction must be heat or cool")
+        if raw.get("demand_source", "hysteresis") not in DEMAND_SOURCES:
+            raise ValueError("Supply demand_source must be hysteresis or thermostat_activity")
         if raw.get("hysteresis_mode", "at_target") not in ("at_target", "symmetric", "custom"):
             raise ValueError("Supply hysteresis mode must be at_target, symmetric or custom")
         for key in ("enabled", "suspended"):
@@ -67,12 +70,16 @@ def normalize_groups(value: object, managed_ids: Iterable[str]) -> list[dict]:
         for entity_id, settings in zones.items():
             if entity_id not in managed or not isinstance(entity_id, str) or not entity_id.startswith(("climate.", "group.")) or not _ENTITY.fullmatch(entity_id):
                 raise ValueError("Supply thermostats must reference managed climate entities or room groups")
-            if not isinstance(settings, dict) or set(settings) - {"hysteresis", "hysteresis_stop"}:
+            if not isinstance(settings, dict) or set(settings) - {"demand_source", "hysteresis", "hysteresis_stop"}:
                 raise ValueError("Invalid supply thermostat override")
             normalized_zones[entity_id] = {
                 field: _number(settings[field], field)
                 for field in ("hysteresis", "hysteresis_stop") if field in settings
             }
+            if "demand_source" in settings:
+                if settings["demand_source"] not in DEMAND_SOURCES:
+                    raise ValueError("Thermostat demand_source must be hysteresis or thermostat_activity")
+                normalized_zones[entity_id]["demand_source"] = settings["demand_source"]
         result.append({
             "id": group_id, "name": name.strip(), "enabled": raw.get("enabled", False),
             "switch_entity_id": output, "direction": direction,
@@ -86,6 +93,8 @@ def normalize_groups(value: object, managed_ids: Iterable[str]) -> list[dict]:
             result[-1]["suspension_reason"] = raw["suspension_reason"]
         # Optional fields stay absent for legacy configurations. Keep explicitly
         # configured custom stop distances even while another mode is selected.
+        if "demand_source" in raw:
+            result[-1]["demand_source"] = raw["demand_source"]
         if "hysteresis_mode" in raw:
             result[-1]["hysteresis_mode"] = raw["hysteresis_mode"]
         if "hysteresis_stop" in raw:

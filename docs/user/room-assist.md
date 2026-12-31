@@ -23,7 +23,11 @@ Room Assist is local and event-driven. Velair does not poll continuously and doe
 
 Velair keeps the scheduled target as the real user target, but temporarily adjusts the target sent to the climate entity from the external room sensor and the climate's own reading.
 
-For a single target in fixed `heat` or `cool`, a non-zero deadband creates two switching limits. Room Assist remembers which limit it is moving toward and changes direction only when the external room sensor reaches the opposite limit. This creates a real external-sensor hysteresis cycle instead of allowing the climate's internal sensor to start a new cycle near the central target. Maximum assist delta caps the signed correction calculated from the active limit.
+Optional [Equipment shutdown](#equipment-shutdown) also lets that same demand
+decision switch a compatible climate off and restore its scheduled mode when
+demand returns. It is disabled by default.
+
+For a single target in fixed `heat` or `cool`, a non-zero deadband creates two switching limits. With **Default** braking, Room Assist remembers which limit it is moving toward and changes direction only when the external room sensor reaches the opposite limit. This creates a real external-sensor hysteresis cycle instead of allowing the climate's internal sensor to start a new cycle near the central target. Maximum assist delta caps the signed correction calculated from the active limit. Optional braking levels can withdraw demand more firmly; **High** begins that withdrawal at the scheduled target instead of the far switching limit.
 
 Scalar `auto` and `heat_cool` targets, and native `heat_cool` ranges, retain their neutral or range-margin behavior. Velair does not force those modes to alternate between active heating and cooling across a scalar hysteresis cycle.
 
@@ -39,7 +43,8 @@ Room Assist uses the selected boundary as its fixed heating or cooling target,
 including the scalar hysteresis cycle and scheduled-target protection. It moves
 both setpoints by the same amount, preserving their separation. Both boundaries
 must fit the climate's target step and physical limits, so the other boundary
-can limit the available correction. Existing limitation warnings still apply.
+can limit the available correction. Physical-limit information remains available
+in the graph and **Technical data**.
 
 With **Not configured**, fixed-mode pairs are delivered unchanged without Room
 Assist correction. Ranges in `auto` remain unsupported for assistance; native
@@ -59,9 +64,389 @@ an old corrected target over the new intent.
 6. Adjust Maximum assist delta if the default is too small for that room or
    lower than the target gap the thermostat may need to stop heating or
    cooling.
-7. Adjust Refresh delay if sensor updates feel too slow or too chatty.
+7. Optionally choose **Braking: Moderate** or **High** for stronger demand withdrawal. These levels require a Room Assist deadband greater than zero. **Default** preserves the existing behavior.
+8. Optionally set **Minimum request margin** if small corrections do not make the thermostat respond. **Minimum withdrawal margin** initially follows it; enter a separate value or choose **Use request margin** to restore inheritance. Both margins must fit within Maximum assist delta. Leave request at `0` and withdrawal inherited to preserve the existing behavior.
+9. Optionally enable **Limit setpoint to scheduled target** for fixed heating or cooling. This prevents the final assisted setpoint from going below the scheduled heating target or above the scheduled cooling target. It is off by default.
+10. Adjust Refresh delay if sensor updates feel too slow or too chatty.
+11. Optionally expand **Equipment shutdown** and enable **Turn equipment off when demand ends**. Configure **Minimum time on** and **Minimum time off** for commanded mode changes; both default to `0` seconds.
 
 Only the selected option is shown. When **Fixed sensor** is already the saved mode, changing its sensor saves immediately. Switching between **Fixed sensor** and **By schedule** changes a draft: **Save** applies the mode and its settings, and **Cancel** restores the saved configuration. Switching options retains the fixed sensor and the saved schedule; it does not activate both at once.
+
+### Understand and try
+
+The settings are grouped by purpose and all groups start collapsed; expand the
+ones you need. **When to request and withdraw** contains the band and braking.
+**Thermostat response** contains both
+minimum margins and Maximum assist delta. **Protection and updates** contains
+the scheduled-target limit and Refresh delay. **Equipment shutdown** contains
+the optional Off action and its minimum mode times. Closed groups summarize their
+saved values, including withdrawal inheritance and an enabled target limit.
+The normal controls still save when changed. Longer explanations are available
+from their help buttons instead of occupying the configuration permanently.
+
+Choose **Understand and try**, or **See effect** inside a field's help, to open
+an independent trial. The graph comes first. Questions below it explain the
+available adjustments and reveal their controls; opening a question does not
+choose values. General entry starts with these questions closed. **See effect**
+opens the question for that field. Each question offers a way to compare changes;
+its field descriptions explain what each control changes. An information message
+above the graph follows the selected step without covering its contents.
+The visible example notice states that no commands are sent and temporary
+preparation is not included. **Room**, **Target**, **Equipment** and **Setpoint**
+use the same names as the live Room Assist graph. Here, Setpoint is a computed
+example request, never evidence of delivery. The message distinguishes that
+equipment setpoint from the room reading at which demand stops or resumes.
+
+1. Select the example's fixed Heat or Cool mode.
+   Scalar targets and fixed ranges with a configured reference are supported.
+   Auto and native Heat/Cool remain configurable but are not reproduced here.
+2. Open a question and edit its trial values. Related controls appear together,
+   for example request margin and maximum correction.
+   A withdrawal value of zero remains independent; **Use request margin**
+   restores inheritance.
+   A compact comparison beside the active controls keeps the result accessible
+   on mobile. Its explanation follows the edited or explicitly selected setting;
+   tabbing to another input does not attribute the previous change to that input.
+   With several changes pending, Current/Trial compares the complete trial.
+   **See where it changes** navigates cached results without changing values or
+   sending another preview request. A setting need not change every sample;
+   existing device steps, limits and phase can absorb its effect.
+3. Switch between **Current** and **Trial** at the same example step. Play,
+   pause or step forward/backward. Playback moves the graph smoothly between
+   computed samples; pause holds the entire visible transition, including every
+   marker, connector and circle size. The graph reserves its
+   height so overlapping labels do not move the surrounding controls. It says
+   **Example** and **Setpoint**; these are computed requests, not delivered
+   commands. Device steps, physical limits and protections can absorb a change.
+   While paused, **Setpoint** retains its name and identifies the last calculated
+   equipment value with a separate explanation; it is not an interpolated command.
+   The Room chip shows the reading at
+   the frozen position. Editing a regulation setting keeps that room reading
+   and outward or return part of the cycle. Both variants recalculate their own
+   phase history at that reading; the old sample number is not reused as a
+   substitute for the same temperature. A band change updates the hatching and
+   legend even when High braking still withdraws at the scheduled target.
+4. Expand **Example data and details** to inspect or edit the example target and internal
+   reading. Available real values initialize the example; supplied values are
+   identified when a reading was unavailable. These inputs are never applied to
+   the real schedule or equipment mode. Graph details, technical data and cycle
+   stage shortcuts are always available.
+   Changing example mode, target or internal reading starts a new cycle.
+   Example ranges must retain a positive, deliverable width with the equipment's
+   step and limits. Incompatible values are rejected rather than silently
+   narrowing the band. Correct them in the example data; they are retained after
+   an error, and the previous graph is identified as the last calculated example.
+5. After editing, review the aligned **Current** and **Trial** columns in
+   **Changes to apply** and choose **Apply changes**, or discard the trial.
+   Only edited Room Assist settings are saved. If configuration, ownership,
+   capabilities or units change, update and review the example before applying.
+   A failed request retains the draft for correction or retry.
+
+Click outside the dialog, use its close button, press Escape or choose **Discard**
+to leave the example. If Room Assist settings differ from their saved values,
+confirm before discarding them; cancelling keeps the trial open. Changes to
+illustrative readings, example mode and playback do not require confirmation.
+The dialog stays open while **Apply changes** is saving.
+
+The room readings follow an illustrative outward-and-return path; the internal
+reading is frozen unless edited. The example does not predict room movement,
+thermal inertia or heating/cooling time. It shows ordinary regulation without a
+temporary preparation extra. High uses the step count already configured in
+Settings; its depth is not a second editable setting in the trial.
+
+Refresh delay has a separate virtual event sequence. The first reading starts
+the update window; later readings update its input without extending that
+deadline. Velair currently uses the smallest delay among active Room Assist
+candidates. The example shows configured and effective delay when another zone
+reduces it. Virtual seconds describe this event window, not a thermal forecast.
+Visiting this event view retains the paused room-cycle position for returning
+to the graph. **Return to cycle**, or closing the delay question, restores that
+position and keeps the trial settings. Refresh delay changes update timing, not
+the spatial control band.
+Playback, pause and resume reuse computed results without preview requests.
+Pausing captures the illustration immediately; it does not replace the drawing
+with an earlier or later calculated sample. A setting edit evaluates the frozen
+room reading through the read-only preview. Complete circles change size smoothly
+when temperatures coincide or separate; the live graph keeps its existing markers.
+Visual motion does not interpolate new control
+decisions: numeric requests remain the calculated sample values. Playback pauses
+when the page is hidden and stops when closed; reduced-motion users can
+navigate without automatic playback. Explicit graph-view navigation releases the
+frozen illustration to its calculated sample. Exploring never sends climate commands,
+saves configuration, changes live phase or adds learning observations.
+
+### Optional braking
+
+Braking changes the setpoint sent to the equipment while keeping your scheduled
+temperature as the real room target. It is available in fixed **Heat** and
+**Cool**, including two-setpoint devices with a configured reference setpoint.
+It does not change scalar automatic modes or native `heat_cool` bands.
+
+Let **T** be the scheduled target, **H** the Room Assist deadband and **S** the
+equipment's effective target step:
+
+| Braking | Heating: withdraw demand | Heating: request heat again | Cooling: withdraw demand | Cooling: request cooling again |
+| --- | --- | --- | --- | --- |
+| Default | Existing behavior | Existing behavior | Existing behavior | Existing behavior |
+| Moderate | At T + H | At T − H | At T − H | At T + H |
+| High | At T | At T − H | At T | At T + H |
+
+During withdrawal, **Moderate** limits the heating setpoint to at most **T − S**
+or the cooling setpoint to at least **T + S**. **High** uses **two steps** by default.
+If the existing calculation already withdraws more demand, Velair keeps that
+stronger result. These are fixed limits while braking is active: sensor updates
+do not keep subtracting or adding another step.
+
+To change High's depth for one zone, open **Settings → Climates and groups**
+and set **High braking steps** for that climate or group. The setting accepts
+whole numbers from `2` through `10` and shows the equivalent temperature
+difference using the equipment's effective target step and current unit. It is
+saved independently for each zone; it applies only when **High** is selected in
+Room Assist. **Default** and **Moderate** do not use this setting.
+
+For example, `3` steps at `0.5 °C` each equal a `1.5 °C` difference. Three steps
+at `1 °F` each equal a `3 °F` difference. The step count is not a temperature and
+does not change during Celsius/Fahrenheit conversion; the equivalent difference
+follows the effective equipment step. Room Assist keeps its existing selector
+and displays the configured count and equivalent difference.
+
+For example, with a `20.5 °C` heating target, `0.5 °C` deadband and `0.5 °C`
+equipment step:
+
+- **Moderate** withdraws demand at `21 °C`, with an equipment setpoint no higher
+  than `20 °C`.
+- **High** with its default two steps withdraws demand at `20.5 °C`, with an equipment setpoint no higher
+  than `19.5 °C`.
+- With **High braking steps** set to `3`, High still withdraws at `20.5 °C`,
+  but its equipment setpoint is no higher than `19 °C`.
+- Both request heat again when the external sensor reaches `20 °C`.
+
+Changing High's step count changes the setpoint limit, not the withdrawal or
+reactivation temperature. In cooling, the corresponding limit is above the
+scheduled target instead of below it. This is a fixed adjustment; it does not
+increase progressively while the room remains outside the band.
+
+Before withdrawal begins, the existing assistance calculation is unchanged.
+Braking remains active until the reactivation limit is reached, even when the
+room crosses the central target. When assistance starts or restarts with the
+room already inside its band, it keeps the existing prudent initialization
+without deliberately starting a conditioning cycle.
+
+The live status shows the effective withdrawal and reactivation temperatures.
+The graph keeps the nominal deadband visible and distinguishes the effective
+braking thresholds. Shared supply demand follows the same committed phase.
+
+Disable **Equipment shutdown** and choose **Default** before setting the deadband to zero. A saved braking level
+is retained when the current mode or temperature reference cannot use it, and
+the live status explains why additional braking is inactive. Invalid stored
+combinations suspend additional braking rather than silently changing your
+deadband.
+
+Physical minimum and maximum setpoints can limit the available braking. With
+two setpoints, the complete pair moves together and either boundary can limit
+the shift. **Technical data** distinguishes the requested and applied result and the graph
+identifies the reached limit.
+
+Braking reduces requested heating or cooling; it does not confirm that the
+valve, compressor or thermostat has stopped. Device control, minimum run times
+and thermal inertia can still cause overshoot. This setting does not learn
+cycles or withdraw demand before the scheduled target. Validate it with real
+heating and cooling cycles before relying on a level for a particular room.
+
+### Equipment shutdown
+
+**Turn equipment off when demand ends** changes the action taken at the existing
+Room Assist switching limits. It does not create another hysteresis or change
+Default, Moderate or High thresholds. Without the option, withdrawal changes the
+equipment setpoint as before. With it, Room Assist can send `off` and later
+restore the current scheduled **Heat** or **Cool** mode and target.
+
+This option requires a valid external room sensor, a positive Room Assist
+deadband, an explicit Heat or Cool block and a climate that advertises `off`.
+Fixed-mode ranges use their configured **Reference setpoint**. **Temperature
+only**, **Keep current mode**, automatic modes and native bidirectional ranges
+keep their existing behavior. Saved settings are retained while a block or
+device cannot use them; live status explains the inactive reason.
+
+For example, with Heat at `21 °C`, a `1 °C` deadband and High braking, Room Assist
+withdraws demand at `21 °C` and requests heat again at `20 °C`. Equipment shutdown
+uses those same limits to request Off and Heat. The room objective remains
+`21 °C` while the climate is off. Cooling reverses the temperature direction.
+
+**Minimum time on** and **Minimum time off** accept whole seconds from `0` to
+`86400`. Both default to `0`, which disables that wait. Minimum time on postpones
+only a temperature-driven shutdown. Until it ends, the existing setpoint
+withdrawal remains in effect. An explicit Off block or manual takeover still
+takes priority. Minimum time off protects a new automatic start, including
+native restoration, Boost and later schedule blocks. Changing a setting
+recalculates the remaining protection from the original mode transition; it
+does not restart a full countdown on every sensor update.
+
+If the room sensor becomes unavailable, Velair suspends this regulation and
+restores the current scheduled mode and target when start protection allows.
+After that restoration is accepted, [Supply control](shared-climate-supply.md#equipment-shutdown)
+can use the equipment's native target and temperature again. When a climate
+hides its internal temperature while off, the external room sensor can still
+determine when demand returns; the scheduled target is restored before ordinary
+setpoint correction resumes with valid device readings.
+
+Turning this option off retains its saved times and any already pending start
+protection. Restarting Home Assistant respects the existing setting for applying
+the active schedule at startup. Velair does not persist an old target or a
+hysteresis phase to replay. It reconstructs mode protection from available state
+and waits the full configured interval if the transition age is uncertain.
+
+The graph keeps the existing stop and resume limits and adds the requested
+shutdown/reactivation action, mode, waiting reason and eligible time. A setpoint
+retained while off is context, not a request to operate. Associated Supply
+statuses appear separately because another room can keep a shared source on.
+**Understand and try** shows the same action and a separate illustrative timing
+sequence: the temperature-path samples do not imply elapsed time. Neither the
+graph, accepted service calls nor reported modes establish physical compressor
+or valve operation; minimum times protect commanded mode transitions.
+
+Room Assist switches the managed `climate`, not a separate switch. A Supply
+switch must operate a distinct shared source, not provide a second route to
+turn the same climate off. See [Equipment shutdown and shared supply](shared-climate-supply.md#equipment-shutdown)
+for the coordinated timing rules.
+
+Portable exports use model **33** to preserve Equipment shutdown and its times,
+separate request and withdrawal margins, the optional scheduled-target limit,
+High braking step count, braking level and preparation offsets. Older
+supported imports without a High step count use `2`. Keep a backup
+from the earlier version if you need to downgrade; older Velair versions cannot
+import model 33 exports. Older supported imports without Equipment shutdown
+settings leave it disabled with both minimum times at `0`.
+
+### Minimum control margin
+
+Some thermostats need a substantial gap between their internal temperature and
+the requested setpoint before they respond. A radiator-mounted sensor can read
+several degrees above the room while the external room sensor still asks for
+heat. **Minimum request margin** requests at least this gap while asking for
+heating or cooling. **Minimum withdrawal margin** strengthens the correction in
+the opposite direction when withdrawing demand. Request defaults to `0`;
+withdrawal follows request unless you enter a separate number. The default
+behavior is unchanged, including updates from older clients.
+
+These settings have different purposes:
+
+| Setting | Purpose |
+| --- | --- |
+| Room Assist deadband | Determines the external-room switching or neutral band. |
+| Minimum request margin | Strengthens a request relative to the thermostat's internal reading. |
+| Minimum withdrawal margin | Strengthens withdrawal; initially follows the request margin. |
+| Maximum assist delta | Caps that correction; raising the maximum alone does not request a larger correction. |
+| Braking | Changes demand-withdrawal thresholds and adds a scheduled-target protection. |
+
+Both margins support `0–10 °C` (`0–18 °F`) and cannot exceed Maximum assist delta.
+If the settings conflict, Velair asks you to increase the maximum first or reduce
+the margin. It does not change either setting automatically. The input increments
+follow the equipment's effective target step.
+
+Room Assist first checks its ordinarily rounded setpoint against the equipment's
+internal reading. If that gap already reaches the selected minimum in the
+requested direction and stays within the maximum, the setpoint is kept. The
+minimum is not added to an already sufficient correction.
+
+With an effective `0.5 °C` step:
+
+| Internal reading | Ordinary setpoint | Minimum | Result before later protections |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` upwards | Keep `23.5 °C`: the gap is already `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` upwards | Use `23 °C`: `22.5 °C` provides only `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` downwards | Use `21.5 °C`: `22 °C` provides only `0.3 °C`. |
+
+Upwards applies to requesting heat or withdrawing cooling; downwards applies to
+requesting cooling or withdrawing heat. The comparison uses the internal reading
+as reported, without rounding that reading to the setpoint step first.
+
+A positive minimum also retains the existing maximum-correction protection.
+For example, withdrawing heat from an internal `21.4 °C`, an ordinary `20.5 °C`
+setpoint is `0.9 °C` away. With maximum `0.6 °C` and minimum `0.1 °C`, use
+`21 °C` to stay within the maximum. A zero minimum keeps the legacy calculation
+and rounding unchanged. Neither minimum changes the room's switching band.
+
+For example, configure a `19.5 °C` heating target, `±0.3 °C` deadband, **Default**
+braking, and both margin and maximum at `10 °C`. With an internal reading of
+`21.5 °C` and a compatible `0.5 °C` target step:
+
+| External room sensor | Room Assist phase | Requested equipment setpoint |
+| --- | --- | --- |
+| At or below `19.2 °C` | Request heat towards `19.8 °C` | `31.5 °C`: internal reading + 10 |
+| Rising through the band | Keep requesting heat | Current internal reading + 10 |
+| Reaches `19.8 °C` | Withdraw heat until `19.2 °C` | `11.5 °C`: internal reading − 10 |
+
+The internal reading can change, so subsequent requests use its current value.
+The room target remains `19.5 °C`; the large equipment setpoints do not widen
+the room's comfort band. Moderate or High braking retains its own stop/resume
+thresholds and keeps an existing stronger withdrawal result.
+
+Fixed cooling works in the opposite direction. For a `24 °C` target,
+`±0.3 °C` deadband, internal reading of `26 °C`, and margin/maximum of `10 °C`,
+Room Assist requests `16 °C` while cooling is needed and requests `36 °C` when
+the room reaches `23.7 °C`, before applying device limits. Cooling resumes at
+`24.3 °C`. With zero deadband and no retained phase, only non-zero corrections
+are strengthened; equality stays neutral.
+
+Automatic scalar modes and native **Heat/Cool** ranges strengthen only active
+heating or cooling requests. Inside the room's neutral band they keep the
+existing maintenance behavior. Lowering a setpoint strongly to stop heating
+could otherwise start cooling on a bidirectional device. For native ranges,
+both boundaries move together and retain their original separation. Fixed-mode
+pairs use their configured reference setpoint; unsupported range configurations
+remain unsupported.
+
+Device steps and physical limits can prevent the requested margin. For example,
+with internal reading `21.7 °C`, margin/maximum `10 °C` and a `0.5 °C` grid,
+there is no grid point exactly `10 °C` away. Velair chooses a valid correction
+within the maximum when possible and reports that the step limits the margin.
+With two setpoints, preserving the range width can further restrict movement.
+The live explanation and **Technical data** identify an active or limited margin.
+
+Scheduled-target protection, braking and temporary preparation offsets can
+produce a final displacement larger than Maximum assist delta. That setting
+limits the Room Assist correction rather than every subsequent protection or
+temporary extra. During preparation, the margin follows the current preparation
+direction before its extra is added.
+
+This feature requests a setpoint gap. It does not confirm physical valve
+opening, compressor operation or an immediate stop. Use the lowest margin that
+works for your equipment and check complete real heating or cooling cycles.
+
+Setting withdrawal to `0` removes only its minimum reinforcement. Normal signed
+correction and the selected braking still apply. For example, with a heating
+target of `20 °C`, room reading `21 °C`, equipment reading `20 °C`, zero deadband
+and Default braking, Room Assist can still request `19 °C`. In cooling, target
+`24 °C`, room `23 °C` and equipment `24 °C` can similarly request `25 °C`.
+Choose **Use request margin** to remove the override, rather than copying the
+current request value: future request edits will then affect withdrawal too.
+
+### Optional scheduled-target limit
+
+**Limit setpoint to scheduled target** adds a final protection to Room Assist
+output. Heating cannot send a setpoint below the nominal scheduled target;
+cooling cannot send one above it. The examples above therefore send at least
+`20 °C` in heating and at most `24 °C` in cooling. An off-grid heating target uses
+the first valid equipment step above it; cooling uses the first step below it.
+Fixed-mode ranges use the configured reference and move both limits together,
+preserving their deliverable width. If no valid target fits the physical limits
+and step, the existing delivery error is shown instead of crossing the boundary.
+
+This protection runs after the ordinary correction, minimum margins, braking
+and any preparation extra. It can override a Moderate or High braking setpoint,
+but it does not change the room's stop/resume thresholds. Maximum assist delta
+still caps the earlier correction; the final protection can exceed that cap.
+The graph and technical data show the final request and explain an intercepted
+braking request. Preparation's effective extra can be partly or entirely
+absorbed; its base plus effective extra still equals the final request.
+
+The setting is retained but inactive for automatic modes and native Heat/Cool
+bands, or when Room Assist is not applicable; its status explains why. Keep and
+Temperature only use it when the effective mode is fixed heating or cooling.
+New scheduled blocks, Profiles and explicit user orders can still change the
+nominal target. Shared Climate Supply continues to use the room's existing
+demand and thresholds, independently of this final setpoint protection.
 
 ### Optional sensor schedule (beta)
 
@@ -137,20 +522,16 @@ delta. It defaults to `0.3 °C` or `1 °F`, accepts `0` to disable the deadband,
 and can be configured in `0.1` degree steps up to `5 °C` or `9 °F`. Saving it
 while Room Assist is active refreshes the assisted target immediately.
 
-The live temperature scale draws the configured deadband as a neutral striped
-band. For a fixed single target, its two edges are the hysteresis switching
-limits and the live status identifies which one Room Assist is currently
-moving toward. For scalar automatic modes, the same band remains a neutral
-margin. For a native `heat_cool` range, it spans from the lower limit minus the
-deadband to the upper limit plus the deadband. The scale expands to keep both
-edges visible. The complete translated legend remains centered on the actual
-deadband range, even when that range is narrower than its text, so its meaning
-does not change with the graph width. The complete explanation also remains
-available to assistive technology and as hover text. With a deadband of `0`,
-no surface is drawn and the static legend explicitly
-states that there is no deadband. The graph and legend update from the saved
-backend value; hiding `show_room_assist_deadband` in a Lovelace Room Assist
-card hides the setting, band, and legend together.
+The live graph draws the nominal deadband as a thin hatched strip immediately
+above the temperature axis, with a matching legend below. Effective stop and
+resume thresholds come from the committed control state, so **High** can stop
+demand at the target while the full nominal strip remains visible. For scalar
+automatic modes the strip represents the neutral margin. Native `heat_cool`
+ranges hatch only the outer margins beside the nominal band, with an
+**Outer margin** legend. A zero deadband draws no hatched area; the legend shows
+the configured zero margin. These indicators describe configured boundaries,
+not sensor movement. Hiding `show_room_assist_deadband` in a Lovelace Room Assist
+card hides the setting, strip and legend together.
 
 When upgrading from a version where Room Assist shared Adaptive
 Preconditioning's minimum delta, Velair copies the existing value into the new
@@ -181,13 +562,13 @@ When Room Assist is active, Overview condenses this information into **Toward
 lower limit**, **Toward upper limit**, **Active**, **Holding**, or **Scheduled
 protection**, as applicable, and shows the scheduled and applied values. A
 thermostat minimum or maximum is different from scheduled
-protection: the Room Assist tab displays a warning with the requested, applied,
-and supported values, and Home Assistant receives one persistent notification
+protection: the graph labels the reached physical limit, **Technical data** separates
+requested and applied values, and Home Assistant receives one persistent notification
 until that physical limit clears.
 
 ## Fixed Heating Hysteresis Example
 
-Scenario:
+Scenario with **Default** braking:
 
 - Scheduled block: `21 °C`, `heat`
 - Room Assist deadband: `±0.3 °C`
@@ -242,7 +623,7 @@ both values. It identifies the calculated target and the target actually kept
 by Velair, and Overview shows a compact `Scheduled protection` state. This is
 normal protective behavior rather than a thermostat error, so it does not
 create a persistent Home Assistant notification. Physical thermostat limits
-continue to use their separate warning and notification.
+remain identified in the graph and **Technical data**, with their separate notification.
 
 The climate device remains responsible for compressor protection, minimum run
 times, and its physical response. The hysteresis cycle gives Velair a stronger
@@ -278,7 +659,7 @@ This prevents Room Assist from sending unrealistic targets to the thermostat whi
 
 ## Fixed Cooling Hysteresis Example
 
-Scenario:
+Scenario with **Default** braking:
 
 - Scheduled block: `24 °C`, `cool`
 - Room Assist deadband: `±0.5 °C`
@@ -340,6 +721,29 @@ the external room is `24 °C` and the internal reading is `21.5 °C`, the
 stronger inverse result is `17.5 °C`, which is already safe and remains
 unchanged.
 
+When scheduled-target protection determines the final request without a later
+adjustment, the live graph identifies it beside **Setpoint**. If another limit
+changes the final request, its existing indication takes priority and the earlier
+guard remains explained in the details. Hover, focus or tap the chip for the calculated value, the applicable
+boundary and the final result where known. **Explanation** and **Technical data**
+use the same evidence. The indication requires a recorded intervention; merely
+matching **Target** does not mean that protection changed the request.
+
+The guided example shows the same cause in its graph, explanation and compact
+comparison. These are computed requests, not delivered commands. **Current** and
+**Trial** may have identical final setpoints even though only one was clipped;
+the explanation names the affected variant without attributing its protection
+to the other. For ranges, intermediate values identify the selected reference
+and the final Setpoint remains the complete pair. Braking retains its own name, and
+later step, range, physical or optional target limits are reported separately
+rather than attributing the entire final result to the earlier protection.
+
+This withdrawal protection differs from **Limit setpoint to scheduled target**:
+the ordinary heating ceiling/cooling floor stops a non-driving request from
+crossing to the demanding side. The optional limit prevents a heating setpoint
+below Target or a cooling setpoint above Target. Neither explanation confirms
+that the equipment has physically stopped.
+
 This is why inversion is still useful even with scheduled protection: it can
 move farther into the non-driving side when the climate reading allows it,
 while protection covers the cases where the internal reading has drifted to
@@ -372,8 +776,9 @@ device-specific stop margin or inspect `hvac_action` to change its phase.
 Scheduled protection prevents Velair from walking the target across the user
 schedule as the internal sensor drifts; it does not promise an immediate HVAC
 stop. Device-native external sensor binding or calibration remains the best
-option when available. Use an `Off` block when the required behavior is an
-explicit stop rather than thermostat-controlled holding.
+option when available. Use an `Off` block for a scheduled stop, or enable
+[Equipment shutdown](#equipment-shutdown) when compatible fixed Heat/Cool
+regulation must send an explicit Off request at its withdrawal limit.
 
 Maximum assist delta must be large enough to permit the inverse correction the
 device may need. The Room Assist editor keeps this guidance visible below the
@@ -385,13 +790,18 @@ Maximum assist delta:    2.0 °C  -> may be insufficient
 Maximum assist delta:    3.0 °C  -> permits enough inverse correction
 ```
 
-Setting `3 °C` does not immediately apply a `3 °C` correction. It only
+With Minimum control margin at `0`, setting `3 °C` does not immediately apply a `3 °C` correction. It only
 allows Room Assist to reach that value when the external room difference
-requires it.
+requires it. This setting caps the proportional correction, not the final
+setpoint after scheduled-target protection. Optional braking strengthens that
+protection with its one-step or two-step limit; it does not change Maximum
+assist delta or apply the full maximum on every update. A non-zero
+[Minimum control margin](#minimum-control-margin) can request a larger correction
+even when the external room difference is small.
 
 ### Why Climate target can differ from the calculation
 
-**Climate target** is the setpoint currently reported by the climate entity
+**Setpoint** is the value currently reported by the climate entity
 while Room Assist is ready or blocked. While Room Assist is assisting or
 holding an applied scalar target, it instead shows the temporary setpoint
 Velair sent to the entity. Neither value is the scheduled room target or the
@@ -403,9 +813,10 @@ For example, in fixed cooling Room Assist may calculate `23.9 °C` for a
 climate that accepts `0.5 °C` steps. Velair applies `24.0 °C`: cooling is
 aligned upward so it does not cool more aggressively than the calculation.
 Fixed heating is aligned downward, while scalar automatic modes use the nearest
-step. The information button beside **Climate target** adapts its explanation
-to the value currently shown and, when alignment actually changed the committed setpoint,
-shows the calculation, effective step, and applied value. Physical minimum or
+step. Expand the **Setpoint** chip or open **Technical data** to inspect the
+calculation, effective step, and applied value when that evidence is available.
+When alignment changed the committed setpoint, **Technical data** also shows the value
+before step alignment. Physical minimum or
 maximum limits and scheduled-target protection are reported separately and are
 not described as step alignment.
 
@@ -446,8 +857,8 @@ when physical target limits are reached. Velair never adjusts Min and Max
 independently.
 
 If a calculated scalar target or range exceeds the thermostat's supported
-minimum or maximum, Velair applies the nearest valid result. The live status
-shows the requested target, applied target, and reached limit before the graph.
+minimum or maximum, Velair applies the nearest valid result. The graph labels
+the reached limit; **Technical data** shows the requested and applied scalar target or range.
 Home Assistant also creates one persistent notification for the active limit;
 repeated sensor updates do not create duplicates, and Velair dismisses it after
 recovery.
@@ -535,6 +946,33 @@ This matters because the current clock time may still belong to an older block. 
 
 When Room Sensor Assist is enabled, Adaptive Preconditioning also uses the selected room sensor as the effective room temperature source for decisions and learning.
 
+Optional separate heating and cooling offsets are configured in Preconditioning.
+Room Assist calculates its base target from the original room objective, then
+Velair applies the preparation extra. Device limits reduce the extra; two-setpoint
+bands keep their width. A positive configured offset temporarily retains the
+preparation direction until the original room threshold, even when the effective
+extra is zero or Room Assist inherited a non-driving phase. After that threshold
+or the scheduled start, the extra ends and ordinary hysteresis and braking resume.
+Native `heat_cool` ranges retain their existing braking support limitations.
+
+Room Assist confirms its effective heating or cooling demand together with the
+applied target. During preparation, this includes the temporary request while
+preserving its ordinary hysteresis phase separately. Shared Climate Supply follows
+that effective demand through its existing Room Assist integration; it does not
+add another offset, hysteresis or preparation rule. When the extra ends, ordinary
+Room Assist demand resumes. A failed or superseded command does not confirm a new
+request, and a failed restore cannot leave the retired preparation requesting
+supply indefinitely. See [Shared climate supply](shared-climate-supply.md#room-assist).
+
+The graph keeps the nominal objective separate from the final Room Assist plus
+preparation setpoint. Its extra badge includes a limited `0`; **Technical data** separates
+the base, requested extra, effective extra and final command. During preparation,
+the **Preparation ends** threshold has an information button explaining the
+configured arrival margin. A target of `21 °C` with a `0.1 °C` arrival margin ends
+heating preparation at `20.9 °C`; this is separate from the Room Assist control
+band. See [Temporary Setpoint Offset](adaptive-preconditioning.md#temporary-setpoint-offset)
+for heating, cooling and physical-limit examples.
+
 ## Automation Events
 
 Velair emits the standard `velair_event` Home Assistant event.
@@ -574,6 +1012,13 @@ The four hysteresis fields are optional. In automation events, they appear for a
 zero-deadband correction, scalar automatic modes, and all ranges. Fixed ranges
 with a configured reference expose their hysteresis phase in live runtime status;
 their automation events retain the complete boundary pairs and `range_shift`.
+
+Updated events can also include a `braking` object with the configured and
+effective level, active phase, effective stop/resume temperatures, setpoint
+bound and any inactivity reason. These additive fields describe the committed
+demand policy, not physical HVAC activity. See
+[Room Sensor Assist Updated](automation-events.md#room-sensor-assist-updated)
+for an example.
 
 A range update uses the complete scheduled and applied bands instead of scalar
 target fields:
@@ -622,9 +1067,50 @@ entities:
   - climate.living_room
 ```
 
-The live temperature scale separates two relationships. For a single target, the upper line compares the room sensor with the scheduled target and the lower control line compares the climate reading with the climate target. In fixed `heat` or `cool`, the striped band marks both hysteresis limits and the status names the active limit. In scalar automatic modes it remains a neutral margin. For a native range, red and blue brackets identify the complete scheduled and applied bands, including both limits. One signed `Range shift` connector runs between their centers so it represents the movement of the whole band rather than either boundary alone. These indicators describe only the setpoint sent by Velair; they do not claim that the thermostat, valve, or compressor is actively heating or cooling.
+The same live graph is used in the sidebar panel and cards. Compact **Room**,
+**Target**, **Equipment** and **Setpoint** chips connect vertically to their
+temperature positions. Hover, focus or press a chip for details. **Normal** shows
+the current request and next threshold; **Detailed** adds the room-to-objective
+gap, total adjustment and any preparation extra already included in that total.
+Measurement labels sit on their lines when space allows and below them otherwise.
 
-In narrow dashboard columns, the live temperature scale scrolls horizontally so temperature markers remain readable.
+A solid arrow represents requested heating or cooling. A dashed arrow represents
+waiting and points to the resumption threshold. These arrows describe Room Assist
+demand, not a measured temperature trend or proof that a valve or compressor is
+running. When accepted demand is unavailable, the graph reports that uncertainty
+instead of inventing a request or a waiting state.
+
+The hatched strip immediately above the axis retains the nominal control band
+and its legend. An effective braking stop is marked separately; the strip does
+not imply that demand continues beyond that stop. The setpoint chip identifies
+braking only when its guard actually changed the applied command. For a native
+`heat_cool` range, separate brackets show the complete objective and applied bands,
+with hatching at the outer Room Assist margins. Physical limits are labelled.
+
+The graph shows the request in its status badge, readings in the temperature
+chips, and the stop or restart threshold beside the arrow. When a missing room
+reading prevents drawing that relation, the threshold remains in the status badge.
+**Explanation** opens a short contextual explanation below the graph: how the
+sensor readings differ, why a cycle continues after reaching the comfort target,
+or which preparation, braking or equipment limit is affecting the adjustment.
+It adds context without repeating the displayed temperatures, request or
+control-band help. The graph has no separate repeated summary below it.
+**Technical data** groups the equipment setpoint stages, control limits, and
+source/timing in the same detail area. Readings stay in the graph instead of
+appearing again in a second table. Consecutive calculated, requested, before-step
+and applied values share one row when they match, with every stage still named;
+different values remain separate. Range commands and their scalar reference
+evidence remain distinct. Stop/resume values are not repeated as a next threshold
+or identical nominal boundary, and the cycle direction is shown without repeating
+its temperature. Device step and relevant protection or physical limits remain
+available. Preparation extra has its own group, including requested and applied
+values when they differ and a limited zero. Source/timing shows the sensor entity
+and the dated block start, using the clock-only start as a fallback. Groups stack
+in narrow panels and cards. Only one detail view is open at a time; select its
+button again or press Escape to close it. The buttons support keyboard and touch,
+and the detail stays below the graph without covering other controls. Opening or
+closing a detail view does not change the control request. The graph adapts to narrow columns without changing the temperature scale
+or moving a reading away from its actual position.
 
 The Room Assist Lovelace card can also hide individual parts when you want a compact dashboard-only view:
 

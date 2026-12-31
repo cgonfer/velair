@@ -8,8 +8,8 @@ Traductions: [Original en anglais](comfort.md) · [Español](comfort.es.md) · [
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.11 |
-| Dernière synchronisation | 2026-11-07 |
+| Version de référence | 1.9.3-beta.22 |
+| Dernière synchronisation | 2026-12-27 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -274,11 +274,9 @@ sont un contexte purement informatif supplémentaire et ne contrôlent jamais l�
 <a id="indoor-vs-outdoor"></a>
 ## Intérieur et extérieur
 
-La comparaison facultative avec l’extérieur ajoute du contexte sans changer les conditions de confort
-intérieures. Activez **Indoor vs outdoor** (comparaison intérieur/extérieur) dans le panneau replié **Configuration du confort**,
-sélectionnez un capteur explicite de température extérieure et, éventuellement, un capteur
-extérieur d’humidité. Désactiver la comparaison conserve ces choix de capteurs pour la réactiver
-sans reconfiguration.
+La comparaison facultative avec l’extérieur ajoute du contexte sans changer les conditions de confort intérieures. Activez **Intérieur et extérieur** dans le panneau replié **Configuration du confort**, puis sélectionnez un capteur de température extérieure et, si vous le souhaitez, un capteur d’humidité extérieure. Si vous désactivez la comparaison, ces choix sont conservés pour une réactivation sans reconfiguration.
+
+Pour l’une ou l’autre mesure, choisissez **Utiliser le capteur global** afin de suivre la source définie dans [Réglages → Capteurs extérieurs](usage.fr.md#outdoor-sensors). Vous pouvez associer un capteur de température local à un capteur d’humidité partagé ou inversement. Si la source globale d’humidité sélectionnée est retirée, Velair signale une mesure manquante. Pour utiliser uniquement la température, choisissez **Ne pas comparer l’humidité extérieure** dans Confort.
 
 Le panneau d’état en direct reste séparé du graphique. Il montre les températures intérieure et extérieure
 avec leur différence, les humidités absolues intérieure et extérieure et l’humidité relative qu’aurait

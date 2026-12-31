@@ -1,5 +1,9 @@
+import type { PanelShortcut } from "../domain/panel-navigation";
 import type { TranslationKey } from "../translations";
 import type { VelairPanelView } from "../types";
+
+export const MORE_MENU_ICON = "mdi:view-grid-outline";
+export const MORE_MENU_INCLUDED_ICON = "mdi:view-grid";
 
 export type PanelTabDefinition = {
   icon: string;
@@ -72,4 +76,12 @@ export const PANEL_TABS: PanelTabDefinition[] = [
 
 export function panelTabIcon(view: VelairPanelView): string {
   return PANEL_TABS.find((tab) => tab.view === view)?.icon ?? "mdi:circle";
+}
+
+export function panelShortcutIcon(shortcut: PanelShortcut): string {
+  if (!shortcut.wholeView) {
+    if (shortcut.destination.subsection === "profiles") return "mdi:account-clock-outline";
+    if (shortcut.destination.subsection === "presets") return "mdi:thermometer-lines";
+  }
+  return panelTabIcon(shortcut.destination.view);
 }

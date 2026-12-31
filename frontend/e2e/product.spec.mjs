@@ -12,6 +12,16 @@ const action = (id, variant = "default") => ({ annotation: [
 const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 async function useControl(locator, testInfo) {
+  // WebKit's automatic scroll can tuck the input behind the sticky HA header.
+  if (testInfo.project.use.browserName === "webkit" && testInfo.project.use.hasTouch
+      && await locator.evaluate(element => element.matches("input.temperature-input"))) {
+    await locator.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await assertFitsViewport(locator, locator.page(), { vertical: true });
+    const box = await locator.boundingBox();
+    await locator.page().touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(locator).toBeFocused();
+    return;
+  }
   await locator.scrollIntoViewIfNeeded();
   if (testInfo.project.use.hasTouch) await locator.tap();
   else await locator.click();
@@ -42,6 +52,17 @@ test("panel navigation and critical surfaces fit the viewport", action("panel.na
       const card = await openPanel(page, route);
       await assertFitsViewport(card, page);
       await expect(card.locator(".notice.error")).toHaveCount(0);
+      if (route === "/settings") {
+        const title = card.locator(".settings-zone-toolbar .section-label");
+        const name = card.locator(".settings-zone-title strong").first();
+        const summary = card.locator(".settings-zone-summary").first();
+        for (const label of [title, name]) {
+          await expect(label).toHaveCSS("font-size", "14px");
+          await expect(label).toHaveCSS("font-weight", "600");
+        }
+        await expect(summary).toHaveCSS("font-size", "12px");
+        await expect(summary).toHaveCSS("font-weight", "400");
+      }
     }
   });
 });
@@ -61,6 +82,14 @@ for (const [index, kind] of ["heat", "cool", "range"].entries()) {
       const expected = structuredClone((await api.call({ type: "velair/get_schedule" })).zones[entity].schedule.monday);
       expected[0][kind === "range" ? "target_temp_low" : "temperature"] = kind === "range" ? 19.5 : 21.5;
       const card = await test.step("schedule.open", () => openSchedule(page, entity));
+      if (kind === "range") {
+        const labels = card.locator(".editable-block").first().locator(".range-input-label");
+        await expect(labels).toHaveCount(2);
+        for (const label of await labels.all()) {
+          await expect(label).toHaveCSS("font-size", testInfo.project.name === "mobile" ? "8px" : "9px");
+          await expect(label).toHaveCSS("font-weight", "600");
+        }
+      }
       const target = card.locator(".editable-block input.temperature-input").first();
       await test.step("schedule.change-temperature", async () => {
         await useControl(target, testInfo);
@@ -131,20 +160,20 @@ test("a profile schedule applies to a climate and returns to the base schedule",
     const profiles = await test.step("profile.create", async () => {
       const card = await openPanel(page, "/schedules/profiles");
       const profiles = card.locator("velair-profiles-view");
-      await profiles.locator('button[title="New profile"]').click();
+      await useControl(profiles.locator('button[title="New profile"]'), testInfo);
       const previousKeys = new Set(before.profiles.map(profile => profile.key));
-      await expect.poll(async () => {
-        created = (await api.call({ type: "velair/get_schedule" })).profiles.find(profile => !previousKeys.has(profile.key));
-        return Boolean(created);
-      }).toBe(true);
       const name = profiles.getByRole("textbox", { name: "Profile name", exact: true });
-      await expect(name).toHaveValue(created.name);
+      await expect(name).toBeVisible();
+      const afterAdd = await api.call({ type: "velair/get_schedule" });
+      expect(afterAdd.profiles.filter(profile => !previousKeys.has(profile.key))).toEqual([]);
       await name.fill("Quality browser profile");
-      await useControl(profiles.locator('.profile-group-save-actions button[title="Save"]'), testInfo);
+      await useControl(profiles.getByRole("button", { name: "Save Profile", exact: true }), testInfo);
       await expect.poll(async () => {
         const response = await api.call({ type: "velair/get_schedule" });
-        return response.profiles.find(profile => profile.key === created.key)?.name;
+        created = response.profiles.find(profile => !previousKeys.has(profile.key));
+        return created?.name;
       }).toBe("Quality browser profile");
+      await expect(name).toHaveValue("Quality browser profile");
       return profiles;
     });
     await test.step("profile.edit-schedule", async () => {
@@ -253,6 +282,246 @@ test("committed frontend registers and controls a real Lovelace climate card", a
     });
   } finally {
     await api.call({ type: "velair/resume_automatic_control", entity_id: state.climate_entities[0] });
+    if (dashboard) await api.call({ type: "lovelace/dashboards/delete", dashboard_id: dashboard.id });
+    api.close();
+  }
+});
+
+async function expectCompactPauseHeader(dialog) {
+  // Browsers can focus the modal itself or its first control on open.
+  expect(await dialog.evaluate(element => element.matches(":focus-within"))).toBe(true);
+  const header = dialog.locator(".documentation-dialog-header");
+  const title = header.getByRole("heading");
+  const close = header.locator('[data-pause-action="close"]');
+  await expect(title).toHaveCSS("font-size", "16px");
+  await expect(header).toHaveCSS("border-bottom-width", "1px");
+  const hitArea = await close.boundingBox();
+  expect(hitArea).toMatchObject({ width: 44, height: 44 });
+  expect(await close.locator("span").boundingBox()).toMatchObject({ width: 32, height: 32 });
+  expect(await close.locator("ha-icon").boundingBox()).toMatchObject({ width: 16, height: 16 });
+  const bar = await header.boundingBox();
+  const firstItem = await dialog.locator(".zone-pause-item").first().boundingBox();
+  expect(firstItem.y - bar.y - bar.height).toBeCloseTo(14, 0);
+  expect(firstItem.x).toBeCloseTo((await title.boundingBox()).x, 0);
+  expect(bar.x + bar.width - hitArea.x - hitArea.width).toBeCloseTo(10, 0);
+}
+
+test("pause controls stay readable on a narrow phone", { tag: "@mobile-only" }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const api = await connect(state);
+  const entity_id = state.climate_entities[0];
+  const url_path = "quality-pause";
+  const reasons = ["kitchen_window", "balcony"];
+  let dashboard;
+  try {
+    dashboard = await api.call({ type: "lovelace/dashboards/create", url_path, title: "Pause", mode: "storage", show_in_sidebar: false, require_admin: true });
+    await api.call({ type: "lovelace/config/save", url_path, config: { views: [{
+      title: "Climate", path: "cards", cards: [{
+        type: "custom:velair-card", view: "climate", selected_entity: entity_id,
+        climate_actions: [{ type: "pause", enabled: true }],
+      }],
+    }] } });
+    await page.goto("/quality-pause/cards", { waitUntil: "domcontentloaded" });
+    await page.locator("velair-card button.pause").tap();
+    const selector = page.locator(".climate-card-pause-action select");
+    await selector.selectOption("turn_off_once");
+    // Native WebKit clips the selected line when the 38px field has vertical padding.
+    await expect(selector).toHaveCSS("padding-top", "0px");
+    await expect(selector).toHaveCSS("padding-bottom", "0px");
+    await assertFitsViewport(selector, page);
+    for (const pause_id of reasons) {
+      await api.service("velair", "pause_zone", {
+        entity_id, pause_id, action: pause_id === reasons[0] ? "turn_off_once" : "none",
+      });
+    }
+    const panel = await openPanel(page);
+    const zones = panel.locator(".overview-zone-card");
+    await expect(zones).toHaveCount(state.climate_entities.length);
+    for (const zone of await zones.all()) {
+      const name = await zone.locator(".overview-zone-card-name").boundingBox();
+      const activity = await zone.locator(".overview-zone-activity").boundingBox();
+      const icon = await zone.locator(".overview-zone-activity-icon").boundingBox();
+      const heading = await zone.locator(".overview-zone-card-heading").boundingBox();
+      const control = await zone.locator(".manual-control-segmented").boundingBox();
+      expect(activity.y).toBeCloseTo(name.y, 0);
+      expect(activity.x).toBeGreaterThanOrEqual(name.x + name.width);
+      expect(icon.x + icon.width).toBeCloseTo(heading.x + heading.width, 0);
+      expect(control.x).toBeCloseTo(name.x, 0);
+      expect(control.y).toBeGreaterThanOrEqual(activity.y + activity.height);
+    }
+    await panel.locator('[data-pause-action="manage"]').tap();
+    const dialog = panel.locator("dialog.zone-pause-dialog[open]");
+    await expect(dialog).toBeVisible();
+    await expectCompactPauseHeader(dialog);
+    await assertFitsViewport(dialog, page, { vertical: true });
+    const buttons = dialog.locator('[data-pause-action="remove"]');
+    await expect(buttons).toHaveCount(reasons.length);
+    for (const button of await buttons.all()) {
+      const lines = await button.evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      });
+      expect(lines).toBe(1);
+    }
+    await buttons.first().tap();
+    const selected = dialog.locator(".zone-pause-item[data-selected]");
+    await expect(selected).toHaveCSS("border-inline-start-width", "0px");
+    await expect(selected.locator(".zone-pause-info strong")).toHaveCount(1);
+    const description = await selected.locator(".zone-pause-info small").boundingBox();
+    const info = selected.locator(".zone-pause-confirm .notice");
+    await expect(info).toBeVisible();
+    const infoBox = await info.boundingBox();
+    expect(infoBox.x).toBeCloseTo(description.x, 0);
+    expect(infoBox.width).toBeCloseTo(description.width, 0);
+    const confirm = dialog.locator('[data-pause-action="confirm"]');
+    await assertFitsViewport(confirm, page, { vertical: true });
+    const footer = await dialog.locator(".zone-pause-dialog-actions").boundingBox();
+    const cancelBox = await dialog.locator('[data-pause-action="cancel"]').boundingBox();
+    const confirmBox = await confirm.boundingBox();
+    expect(confirmBox.height).toBe(44);
+    expect(cancelBox.height).toBe(confirmBox.height);
+    await expect(buttons).toBeDisabled();
+    expect((await buttons.boundingBox()).height).toBe(confirmBox.height);
+    expect(confirmBox.y).toBeCloseTo(cancelBox.y, 0);
+    expect(confirmBox.x + confirmBox.width).toBeCloseTo(footer.x + footer.width, 0);
+    await confirm.tap();
+    await expect(dialog.locator(".zone-pause-item")).toHaveCount(2);
+    await expect(panel.locator(".zone-pause-countdown")).toHaveCount(1);
+    const row = dialog.locator(".zone-pause-item[data-selected]");
+    const fill = row.locator(".notice-progress-fill");
+    await expect(fill).toBeVisible();
+    await expect(row.locator(".zone-pause-countdown .zone-pause-hint")).toBeVisible();
+    await expect(fill).toHaveCSS("animation-name", "velair-notice-countdown");
+    await expect(fill).toHaveCSS("animation-timing-function", "linear");
+    await expect(fill).toHaveCSS("animation-duration", "5s");
+    await row.locator('[data-pause-action="undo"]').tap();
+    await expect(buttons).toHaveCount(2);
+    await expect(buttons.first()).toBeEnabled();
+    await expect(dialog).toBeVisible();
+  } finally {
+    try {
+      await restoreAll([
+        ...reasons.map(pause_id => () => api.service("velair", "resume_zone", { entity_id, pause_id })),
+        ...dashboard ? [() => api.call({ type: "lovelace/dashboards/delete", dashboard_id: dashboard.id })] : [],
+      ], "Could not clean up the pause dashboard");
+    } finally { api.close(); }
+  }
+});
+
+async function expectSmoothCountdown(fill) {
+  await expect(fill).toBeVisible();
+  await expect(fill).toHaveCSS("animation-timing-function", "linear");
+  await expect(fill).toHaveCSS("animation-duration", "5s");
+  // A once-per-second jump also passes a simple "width decreased" check.
+  const widths = new Set();
+  await expect.poll(async () => {
+    widths.add(await fill.evaluate(element => element.getBoundingClientRect().width));
+    return widths.size;
+  }, { intervals: [100], timeout: 1800 }).toBeGreaterThanOrEqual(4);
+  const samples = [...widths];
+  expect(samples.at(-1)).toBeLessThan(samples[0]);
+}
+
+test("the timeline pause dialog waits for confirmation while the zone resumes directly", async ({ page }) => {
+  const api = await connect(state);
+  const entity_id = state.climate_entities[0];
+  const pause_id = "quality_pause_notice";
+  try {
+    await api.service("velair", "pause_zone", { entity_id, pause_id, action: "none" });
+    const panel = await openPanel(page);
+    const zone = panel.locator(".overview-zone-card").filter({ hasText: entity_id });
+    const resume = zone.locator('[data-pause-action="resume"]');
+    await expect(resume).toBeVisible();
+    const heading = await zone.locator(".overview-zone-card-heading").boundingBox();
+    const name = await zone.locator(".overview-zone-card-name").boundingBox();
+    const control = await zone.locator(".overview-manual-control").boundingBox();
+    const activity = await zone.locator(".overview-zone-activity").boundingBox();
+    if (heading.width >= 320 && heading.width <= 1120) {
+      expect(control.x).toBeCloseTo(name.x, 0);
+      expect(control.y - name.y - name.height).toBeCloseTo(10, 0);
+      expect(control.x + control.width).toBeLessThanOrEqual(activity.x);
+      expect(activity.y).toBeCloseTo(name.y, 0);
+      expect(activity.x + activity.width).toBeCloseTo(heading.x + heading.width, 0);
+    }
+    await expect(zone.locator(".overview-zone-signals:not(:has(> *))")).toBeHidden();
+    const dialog = panel.locator("dialog.zone-pause-dialog");
+    const timeline = panel.locator(".overview-timeline-pause");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(timeline).toHaveAttribute("aria-haspopup", "dialog");
+    await timeline.click();
+    await expect(dialog).toBeVisible();
+    await expectCompactPauseHeader(dialog);
+    await expect(dialog.locator(".zone-pause-info strong")).toHaveText(pause_id);
+    await expect(panel.locator(".zone-pause-countdown")).toHaveCount(0);
+    const confirm = dialog.locator('[data-pause-action="confirm"]');
+    await expect(confirm).toHaveText("Resume");
+    await assertFitsViewport(confirm, page, { vertical: true });
+    await dialog.locator('[data-pause-action="cancel"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(timeline).toBeFocused();
+    await timeline.click();
+    await confirm.click();
+    await expect(panel.locator(".zone-pause-countdown")).toHaveCount(1);
+    await expect(resume).toBeDisabled();
+    await expectSmoothCountdown(dialog.locator(".notice-progress-fill"));
+    await dialog.locator('[data-pause-action="undo"]').click();
+    await expect(confirm).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await resume.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(panel.locator(".zone-pause-countdown")).toHaveCount(1);
+    await expect(timeline).toBeDisabled();
+    await expectSmoothCountdown(zone.locator(".zone-pause-countdown .notice-progress-fill"));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const fill = panel.locator(".notice.success .notice-progress-fill");
+    await expect(fill).toBeVisible({ timeout: 10000 });
+    await expectSmoothCountdown(fill);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expectSmoothCountdown(fill);
+    await expect(fill).toBeHidden({ timeout: 6000 });
+  } finally {
+    try {
+      const { zones } = await api.call({ type: "velair/get_schedule" });
+      if (zones[entity_id].pauses?.some(reason => reason.pause_id === pause_id)) {
+        await api.service("velair", "resume_zone", { entity_id, pause_id });
+      }
+    } finally { api.close(); }
+  }
+});
+
+test("the Everyday thermostat halo keeps its full height during a drag", async ({ page }) => {
+  const api = await connect(state);
+  const [first, second] = state.climate_entities;
+  const urlPath = "quality-everyday";
+  let dashboard;
+  try {
+    dashboard = await api.call({ type: "lovelace/dashboards/create", url_path: urlPath, title: "Velair Everyday", mode: "storage", show_in_sidebar: false, require_admin: true });
+    await api.call({ type: "lovelace/config/save", url_path: urlPath, config: { views: [{ title: "Everyday", path: "quality", cards: [{
+      type: "custom:velair-card", view: "climate-everyday", entities: [first, second],
+      everyday_thermostat_transition: "continuous",
+    }] }] } });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(`/${urlPath}/quality`, { waitUntil: "domcontentloaded" });
+    const viewport = page.locator("velair-everyday-climate .thermostat-viewport");
+    const setpoint = viewport.locator(".setpoint").first();
+    await expect(setpoint).toBeVisible({ timeout: 45_000 });
+    const { x, y, width, height } = await setpoint.boundingBox();
+    const startX = x + width / 2;
+    const startY = y + height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(startX - 40, startY, { steps: 4 });
+      await expect(viewport).toHaveAttribute("data-thermostat-motion", "");
+      await expect(viewport.locator(".thermostat-preview")).toBeVisible();
+      await expect(viewport).toHaveCSS("overflow-x", "clip");
+      await expect(viewport).toHaveCSS("overflow-y", "visible");
+    } finally {
+      await page.mouse.up();
+    }
+  } finally {
     if (dashboard) await api.call({ type: "lovelace/dashboards/delete", dashboard_id: dashboard.id });
     api.close();
   }

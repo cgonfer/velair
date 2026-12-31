@@ -27,10 +27,28 @@ changing schedule rules. A later valid report becomes authoritative and is
 remembered again, so an inconsistent entity cannot invalidate existing decimal
 schedules merely by omitting the attribute.
 
-The valid target grid starts at the climate's published minimum temperature,
-not at zero. This preserves the device's real setpoints in both Celsius and
-Fahrenheit, including climates whose minimum is not an exact multiple of their
-step.
+## Temperature step alignment
+
+Open **Settings → Climates and groups** and find the thermostat or room group.
+**Temperature step alignment** appears when the two choices give different
+targets. Compare the examples with the values your thermostat accepts.
+
+| Alignment | Example with a 44.6 °F minimum and a 0.5 °F step |
+| --- | --- |
+| **Device minimum** (default) | 67.6 → 68.1 → 68.6 °F |
+| **Zero** | 67.5 → 68 → 68.5 °F |
+
+Keep **Device minimum** if your targets are already correct. Choose **Zero**
+if the thermostat accepts whole and half degrees in this example but Velair
+changes 68 °F to 68.1 °F. The step size stays the same. Both choices respect
+the equipment limits. With **Zero**, the first selectable target here is 45 °F.
+
+End an active Boost or manual adjustment before switching. When you confirm,
+Velair aligns the zone's schedule and profile targets to the nearest supported
+values. Shared templates and presets are adapted for each use without changing
+the originals. A room group uses one alignment for all its delivery members.
+Changing back applies the previous alignment to the current targets. Export
+your configuration first if you need to restore the original values exactly.
 
 ## Existing Stored Data
 

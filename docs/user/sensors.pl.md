@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](sensors.md) · [Español](sensors
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.1 |
-| Ostatnia synchronizacja | 2026-10-11 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -30,7 +30,9 @@ Pokazane identyfikatory encji są przykładami. Home Assistant może dodawać do
 | Następne zaplanowane zdarzenie | Integracja | Następne planowane działanie. |
 | Stan harmonogramu | Integracja | Bezczynność, plan, pauza lub nadpisanie. |
 | Stan diagnostyki | Integracja | Ostrzeżenia stanu działania. |
+| **Konflikt trybów HVAC** | Każda włączona grupa zgodności trybów HVAC | Wykrywanie przeciwnych trybów przy wspólnej jednostce zewnętrznej. |
 | Aktywna temperatura docelowa | Każda encja | Bieżący cel zarządzany przez Velair. |
+| **Harmonogram strefy** | Każda encja | Odczyt bieżącego bloku i następnej zmiany również podczas pauzy. |
 | Warunki otoczenia | Każda encja | Komfort, jakość, wskaźniki pochodne i kontekst zewnętrzny. |
 | Możliwość wentylacji | Każda zarządzana encja klimatu | Wyświetlanie ostrożnych możliwości otwarcia okien lub wykorzystanie ich w automatyzacjach. |
 | Jakość powietrza | Każda encja | CO2 niezależnie od komfortu cieplnego. |
@@ -41,6 +43,26 @@ Pokazane identyfikatory encji są przykładami. Home Assistant może dodawać do
 | Room Assist | Każda encja | Stan i zastosowana korekta. |
 
 Zapisywalne encje automatycznego harmonogramu i Trybu są sterowaniem, nie czujnikami; zobacz [poradnik](usage.pl.md#home-assistant-entities).
+
+<a id="hvac-mode-conflict"></a>
+## Konflikt trybów HVAC
+
+W sekcji [Ustawienia](usage.pl.md) utwórz grupę dla jednostek wewnętrznych ze wspólną jednostką zewnętrzną. W Home Assistant znajdź czujnik binarny tej grupy o nazwie **Konflikt trybów HVAC**. Sprawdza wybrany tryb, nawet gdy jednostka wewnętrzna zgłasza bezczynność. Nie zmienia ustawień urządzeń ani nie wstrzymuje harmonogramów.
+
+| Stan | Znaczenie |
+| --- | --- |
+| `on` | Co najmniej jedno urządzenie zgłasza `heat`, a inne `cool`, nawet jeśli trzecie jest niedostępne. |
+| `off` | Każde urządzenie zgłasza `heat`, `cool` lub `off` i nie ma przeciwnych trybów. |
+| `unknown` | Nie można potwierdzić konfliktu, a przynajmniej jedno urządzenie nie zgłasza trybu lub zgłasza inny tryb, np. `auto`, `heat_cool`, `fan_only` lub `dry`. |
+| `unavailable` | Monitorowanie wyłączono po utworzeniu czujnika. Usunięcie grupy usuwa również jej czujnik. |
+
+Atrybut `velair_hvac_group_id` łączy czujnik z grupą w ustawieniach nawet po zmianie nazwy encji. Recorder pomija ten identyfikator.
+
+Podczas konfliktu atrybuty `heating_entities` i `cooling_entities` zawierają listy urządzeń po obu stronach konfliktu. Znaczniki `conflict_started_at` i `conflict_updated_at` wskazują moment pierwszego wykrycia i ostatniej zmiany składu tych list. Gdy Velair wykryje zmianę trybu, opisują ją atrybuty `trigger_entity`, `previous_mode` i `new_mode`. Nie wskazują, kto wprowadził zmianę. W automatyzacji można na przykład użyć wyzwalacza stanu czujnika bez pól `from` i `to`, a w warunku sprawdzić, czy stan to `on`. Pozwala to również wykryć dołączenie kolejnej jednostki do trwającego konfliktu.
+
+Po ustąpieniu konfliktu pola opisujące jego ostatni stan otrzymują przedrostek `last_`. Pojawia się też pole `last_conflict_resolved_at`. Stan nieznany nie potwierdza zakończenia konfliktu. Dane te są przechowywane w pamięci, a Recorder nie zapisuje ich jako atrybutów. Zmiany czujnika nadal mogą tworzyć wpisy stanu. Ponowne uruchomienie lub przeładowanie Velair, wyłączenie monitorowania albo zmiana składu grupy usuwa te dane.
+
+Gdy włączono **Trwałe powiadomienia**, każda zmiana trybu, która wywołuje konflikt lub dodaje do niego kolejną jednostkę, powoduje wysłanie osobnego powiadomienia ze stanem z chwili wykrycia. Wycofanie się jednostki z konfliktu nie powoduje powiadomienia. Velair nie aktualizuje ani nie usuwa wcześniejszych powiadomień, nawet po ustąpieniu konfliktu lub wyłączeniu powiadomień. Sprawdź bieżący stan czujnika grupy. Pierwsza konfiguracja, przeładowanie i ponowne połączenie z tym samym trybem nie powodują ponowienia alertów. Powiadomienia są niezależne od rejestrowania historii i mogą się gromadzić do ich zamknięcia lub ponownego uruchomienia Home Assistant.
 
 <a id="global-sensors"></a>
 ## Czujniki globalne
@@ -141,7 +163,7 @@ triggers:
 <a id="per-climate-sensors"></a>
 ## Czujniki poszczególnych encji
 
-Dla `climate.living_room` HA zwykle tworzy np. `sensor.velair_control_living_room`. Używaj rzeczywistych ID.
+Dla zarządzanego urządzenia takiego jak `climate.living_room` Home Assistant zwykle tworzy nowe powiązane identyfikatory encji, np. `sensor.velair_living_room_control`. Istniejące identyfikatory w rejestrze zostają zachowane. Administratorzy mogą opcjonalnie przejrzeć je w sekcji **Ustawienia → Konserwacja → Sprawdź identyfikatory encji czujników**, zgodnie z [instrukcją użytkowania](usage.pl.md#sensor-entity-ids). W pulpitach i automatyzacjach używaj rzeczywistych identyfikatorów ze swojego rejestru.
 
 <a id="zone-active-target-temperature"></a>
 ### Aktywna temperatura docelowa strefy
@@ -159,6 +181,39 @@ Atrybuty:
 | `target_when` | Docelowa godzina komfortu, gdy przygotowanie przesunęło czas zastosowania na wcześniej. |
 
 Dla zakresu stan czujnika jest niedostępny, ponieważ nie istnieje jedna poprawna temperatura. Odczytaj obie granice z atrybutów.
+
+<a id="zone-schedule"></a>
+### Harmonogram strefy
+
+`sensor.velair_living_room_schedule` pozwala śledzić plan tygodniowy, nawet gdy urządzeniem steruje inny system. Każdy członek grupy pokazuje plan grupy. Czujnik uwzględnia obowiązujący profil, wyjątki stref, ustawienia wstępne i powiązane szablony. Zachowuje pierwotne godziny podczas pauzy lokalnej i globalnej, Wzmocnienia, regulacji ręcznej, działania Room Assist i wcześniejszego przygotowania. Odczyt nie wysyła poleceń do urządzenia.
+
+Stan oznacza bieżące działanie, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Wyłączona strefa, pusty tydzień lub pauza profilu bez zmiany ustawień urządzenia daje `no_schedule`. Profil z akcją `turn_off_once` również daje `no_schedule`, ponieważ polecenie wyłączenia jest wysyłane tylko raz, na początku pauzy. Profil z akcją `turn_off` daje `turn_off` bez godziny bloku. Gdy nie można ustalić harmonogramu, czujnik jest niedostępny.
+
+| Atrybuty na żywo | Znaczenie |
+| --- | --- |
+| `scheduled_weekday`, `scheduled_start` | Pierwotny dzień tygodnia i lokalna godzina rozpoczęcia, również dla bloku z poprzednich dni. |
+| `scheduled_hvac_mode` | Jawnie wybrany tryb, w tym `off` przy wyłączeniu. Brak, gdy blok nie określa trybu. |
+| `scheduled_temperature` | Pojedyncza temperatura zadana w jednostce urządzenia. |
+| `scheduled_target_temp_low`, `scheduled_target_temp_high` | Obie granice zakresu zamiast pojedynczej wartości. |
+| `scheduled_temperature_only` | Obecny i prawdziwy tylko wtedy, gdy blok ma ustawić wyłącznie temperaturę. |
+| `scheduled_fan_mode`, `scheduled_swing_mode`, `scheduled_swing_horizontal_mode`, `scheduled_preset_mode`, `scheduled_humidity` | Opcje podane w bloku. |
+| `scheduled_next_change`, `scheduled_next_action` | Lokalna data i godzina ISO z przesunięciem UTC oraz działanie następnej zmiany w ciągu tygodnia. |
+| `scheduled_next_hvac_mode`, `scheduled_next_temperature`, `scheduled_next_target_temp_low`, `scheduled_next_target_temp_high`, `scheduled_next_temperature_only` | Pola mające zastosowanie do tej zmiany. |
+
+Każdy blok aktualizuje bieżące wartości. Następna zmiana pomija powtórzenia i bloki z samymi opcjami. Liczy się zmiana trybu, temperatury zadanej, zakresu, działania lub zasady ustawiania samej temperatury. Po ogrzewaniu do 21 °C o 07:00, zmianie wentylatora o 10:00 i ponownym ustawieniu 21 °C w południe następną zmianą może być 19 °C o 18:00. O godz. 10:00 czujnik pokazuje polecenie wentylatora bez temperatury i nadal wskazuje 18:00. Bez kolejnej zmiany atrybuty `scheduled_next_*` są pomijane.
+
+Odczytuj opcjonalne wartości za pomocą `state_attr`. Przykład wyświetla następną pojedynczą temperaturę zadaną na pulpicie.
+
+```jinja
+{% set zone = 'sensor.velair_living_room_schedule' %}
+{% set at = state_attr(zone, 'scheduled_next_change') %}
+{% set target = state_attr(zone, 'scheduled_next_temperature') %}
+{% if at and target is not none %}
+  {{ target }}° at {{ as_local(as_datetime(at)).strftime('%H:%M') }}
+{% endif %}
+```
+
+Recorder zapisuje działanie oraz bieżący tryb HVAC i temperaturę lub zakres, jeśli są podane. Inne atrybuty są dostępne tylko na żywo. Ich zmiany mogą tworzyć wpisy w historii. W automatyzacjach obserwuj odpowiednie atrybuty, ponieważ działanie może pozostać `set_temperature` w kolejnych blokach.
 
 <a id="zone-environmental-condition"></a>
 ### Warunki otoczenia strefy
@@ -237,7 +292,7 @@ Atrybuty:
 Przykład:
 
 ```yaml
-{{ is_state('sensor.velair_ventilation_opportunity_living_room',
+{{ is_state('sensor.velair_living_room_ventilation_opportunity',
             'comfort_possible') }}
 ```
 
@@ -281,7 +336,7 @@ Atrybuty:
 | --- | --- |
 | `started_at` | Start aktywnego nadpisania. |
 | `until` | Planowany czas zakończenia nadpisania, jeśli dotyczy. |
-| `action` | Działanie nadpisania, jeśli dotyczy. |
+| `action` | Działanie nadpisania, jeśli dotyczy. W przypadku pauzy strefy `turn_off_once` pozwala na późniejsze zmiany zewnętrzne, a `turn_off` utrzymuje urządzenie w stanie wyłączonym. |
 | `pause_id` | ID pojedynczej aktywnej pauzy. |
 | `pause_count` / `pause_ids` | Zwarty kontekst kilku pauz. |
 | `manual` | Czy pauza jest regulacją ręczną. |
@@ -306,6 +361,7 @@ Atrybuty:
 | `runtime_state` | `idle`, `scheduled`, `preconditioning`, `boost`, `paused`, `stopped`, `externally_managed`, `temperature_migration_required`. |
 | `schedule_source` | `default`, `profile`, `profile_pause`. |
 | `profile_id` / `profile_name` | Efektywny Profil strefy, jeśli dotyczy. |
+| `profile_override` | Prawda przy jawnym wyjątku strefy lub grupy, również przy wyborze Domyślny. Brak przy dziedziczeniu wyboru bazowego. |
 | `mode_id` / `mode_name` | Wybrany Tryb, jeśli dotyczy. |
 | `manual_source` | `explicit`, `external_change`, `other`, tylko ręczne. |
 | `manual_started_at` | Start regulacji ręcznej. |
@@ -315,8 +371,8 @@ Atrybuty:
 Przykład:
 
 ```yaml
-{{ is_state('sensor.velair_control_living_room', 'automatic')
-   and state_attr('sensor.velair_control_living_room', 'runtime_state')
+{{ is_state('sensor.velair_living_room_control', 'automatic')
+   and state_attr('sensor.velair_living_room_control', 'runtime_state')
        == 'scheduled' }}
 ```
 
@@ -358,7 +414,7 @@ Przykład:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: sensor.velair_delivery_diagnostics_living_room
+    entity_id: sensor.velair_living_room_delivery_diagnostics
     to: exhausted
 ```
 

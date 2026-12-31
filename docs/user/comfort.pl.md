@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](comfort.md) · [Español](comfort
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.11 |
-| Ostatnia synchronizacja | 2026-11-07 |
+| Wersja odniesienia | 1.9.3-beta.22 |
+| Ostatnia synchronizacja | 2026-12-27 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -166,7 +166,9 @@ Opisana niżej zgodna wartość Warunków otoczenia nie zmienia się. Istniejąc
 <a id="indoor-vs-outdoor"></a>
 ## Wewnątrz i na zewnątrz
 
-Opcjonalne porównanie z warunkami na zewnątrz dodaje kontekst bez zmiany oceny Komfortu w pomieszczeniu. Włącz **Indoor vs outdoor** w zwiniętej **Konfiguracji komfortu**, wybierz czujnik mierzący temperaturę na zewnątrz i opcjonalnie czujnik wilgotności na zewnątrz. Wyłączenie porównania zachowuje wybór czujników, dzięki czemu można je ponownie włączyć bez powtarzania konfiguracji.
+Opcjonalne porównanie z warunkami na zewnątrz dodaje kontekst bez zmiany oceny Komfortu w pomieszczeniu. W zwiniętej sekcji **Konfiguracja komfortu** włącz **Wewnątrz a na zewnątrz**, wybierz czujnik mierzący temperaturę na zewnątrz i opcjonalnie czujnik wilgotności na zewnątrz. Wyłączenie porównania zachowuje wybór czujników, dzięki czemu można je ponownie włączyć bez powtarzania konfiguracji.
+
+Dla każdego z tych odczytów możesz wybrać **Użyj czujnika globalnego**, aby korzystać ze źródła z sekcji [Ustawienia → Czujniki zewnętrzne](usage.pl.md#outdoor-sensors). Możesz połączyć lokalny czujnik temperatury ze wspólnym czujnikiem wilgotności lub odwrotnie. Po usunięciu wybranego globalnego źródła wilgotności Velair zgłosi brak odczytu. Aby korzystać tylko z temperatury, w sekcji **Komfort** wybierz **Nie porównuj wilgotności zewnętrznej**.
 
 Panel bieżących danych jest osobny od wykresu. Pokazuje temperaturę wewnętrzną i zewnętrzną oraz różnicę, wilgotność bezwzględną w obu miejscach i wilgotność względną, jaką powietrze zewnętrzne miałoby po osiągnięciu bieżącej temperatury wewnętrznej. Oba obszary są symetryczne na szerokich ekranach i ułożone pionowo na telefonie.
 

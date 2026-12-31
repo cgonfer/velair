@@ -106,6 +106,15 @@ export async function login(page, state = readState()) {
   await expect(panel.locator("velair-panel-card")).toBeVisible();
 }
 
+// The More dialog and the introduction also render their own tab bars.
+export function panelTabBar(page) {
+  return page.locator("velair-sidebar-panel main.panel > .header > ha-tab-group.panel-tabs");
+}
+
+export function panelTab(page, id) {
+  return panelTabBar(page).locator(`ha-tab-group-tab[panel="${id}"]`);
+}
+
 export async function openPanel(page, route = "") {
   await page.goto(`/velair${route}`, { waitUntil: "domcontentloaded" });
   const card = page.locator("velair-sidebar-panel velair-panel-card");

@@ -2,6 +2,99 @@
 
 Use these terms consistently when translating Velair user documentation. Keep Home Assistant entity IDs, service names, attributes, YAML keys, code samples, and external URLs unchanged. Interface labels may be translated to match the maintained locale; identifiers such as `Room Assist`, `Humidex`, and `HVAC` remain recognizable.
 
+Use **tab bar** for the horizontal row, including when describing scrolling.
+Use **tabs** for an account's selected entries and their preferences.
+
+| English | Spanish | French |
+| --- | --- | --- |
+| More | Más | Plus |
+| Customize menu | Personalizar menú | Personnaliser le menu |
+| Customize More… | Personalizar Más… | Personnaliser Plus… |
+| Quick access | Accesos rápidos | Accès rapide |
+| Shortcut order | Orden de los accesos | Ordre des raccourcis |
+| Button format | Formato del botón | Format du bouton |
+| Show as a tab | Mostrar como pestaña | Afficher sous forme d’onglet |
+| Hide tab | Ocultar pestaña | Masquer l’onglet |
+| Customize tabs… | Personalizar pestañas… | Personnaliser les onglets… |
+| Reset tabs | Restablecer pestañas | Réinitialiser les onglets |
+| When opening the tab | Al abrir la pestaña | À l’ouverture de l’onglet |
+
+Use these panel labels under **Settings → Climates and groups**.
+
+| English | Spanish | French |
+| --- | --- | --- |
+| Expand all | Desplegar todos | Tout déplier |
+| Collapse all | Contraer todos | Tout replier |
+| Reorder | Reordenar | Réorganiser |
+| Done | Hecho | Terminé |
+| Behavior | Comportamiento | Comportement |
+| Automatic delivery retries | Reintentos automáticos de entrega | Nouvelles tentatives d’envoi automatiques |
+| Compare examples | Comparar ejemplos | Comparer les exemples |
+
+The Room Assist selector **Braking** uses the canonical English options
+**Default**, **Moderate** and **High**. Here, braking means withdrawing heating
+or cooling demand more firmly around the room target; it does not mean an
+explicit physical shutdown or predictive preconditioning. These new labels
+use the maintained panel translations; the Spanish and French labels are:
+
+| English | Spanish | French |
+| --- | --- | --- |
+| Braking | Frenado | Freinage |
+| Default | Predeterminado | Par défaut |
+| Moderate | Moderado | Modéré |
+| High | Alto | Élevé |
+
+**High braking steps** is the per-zone Settings count used by High braking;
+it is dimensionless. The temperature equivalent follows the equipment's step
+in the active Celsius or Fahrenheit unit. Match these panel labels:
+
+| English | Spanish | French |
+| --- | --- | --- |
+| High braking steps | Pasos de frenado Alto | Pas de freinage Élevé |
+
+The former Room Assist **Minimum control margin** is now **Minimum request
+margin**. **Minimum withdrawal margin** follows it unless customized; zero is
+an independent value. They set minimum requested gaps from the equipment's
+internal reading and do not widen the room's deadband or change braking
+thresholds.
+
+**Limit setpoint to scheduled target** is a separate optional output protection:
+a floor in fixed heating and a ceiling in fixed cooling. It is disabled by
+default and does not disable ordinary correction when withdrawal margin is
+zero. Do not reuse a braking or deadband label for this switch.
+
+Use the maintained panel labels for these controls and the guided explorer:
+
+| Language | Minimum request margin | Minimum withdrawal margin | Limit setpoint to scheduled target | Understand and try |
+| --- | --- | --- | --- | --- |
+| Spanish | Margen mínimo de solicitud | Margen mínimo de retirada | Limitar consigna al objetivo programado | Entender y probar |
+| French | Marge minimale de demande | Marge minimale de retrait | Limiter la consigne à la cible programmée | Comprendre et essayer |
+| German | Mindestanforderungsabstand | Mindestrücknahmeabstand | Sollwert auf Zeitplanziel begrenzen | Verstehen und ausprobieren |
+| Italian | Margine minimo di richiesta | Margine minimo di ritiro | Limita la temperatura impostata all’obiettivo programmato | Comprendi e prova |
+| Dutch | Minimale aanvraagmarge | Minimale terugnamemarge | Instelpunt begrenzen tot schemadoel | Begrijpen en uitproberen |
+| Polish | Minimalny margines żądania | Minimalny margines wycofania | Ogranicz wartość zadaną do celu harmonogramu | Zrozum i wypróbuj |
+| Portuguese (Brazil) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
+| Portuguese (Portugal) | Margem mínima de solicitação | Margem mínima de retirada | Limitar temperatura solicitada à temperatura-alvo programada | Entender e experimentar |
+| Russian | Минимальный запас запроса | Минимальный запас снятия запроса | Ограничивать заданную температуру целью расписания | Разобраться и попробовать |
+
+**Equipment shutdown** reuses the existing Room Assist demand thresholds to send
+an explicit climate Off request and restore scheduled heating/cooling. It is
+separate from setpoint braking and from switching a distinct shared source.
+Its minimum times protect commanded mode transitions, not measured compressor
+operation. Use these maintained panel labels:
+
+| Language | Equipment shutdown | Minimum time on | Minimum time off |
+| --- | --- | --- | --- |
+| Spanish | Apagado del equipo | Tiempo mínimo encendido | Tiempo mínimo apagado |
+| French | Arrêt de l’équipement | Durée minimale de marche | Durée minimale d’arrêt |
+| German | Geräteabschaltung | Mindestlaufzeit | Mindeststillstandszeit |
+| Italian | Spegnimento dell’apparecchio | Tempo minimo di accensione | Tempo minimo di spegnimento |
+| Dutch | Apparaat uitschakelen | Minimale inschakelduur | Minimale uitschakelduur |
+| Polish | Wyłączanie urządzenia | Minimalny czas pracy | Minimalny czas postoju |
+| Portuguese (Brazil) | Desligamento do equipamento | Tempo mínimo ligado | Tempo mínimo desligado |
+| Portuguese (Portugal) | Desligamento do equipamento | Tempo mínimo ligado | Tempo mínimo desligado |
+| Russian | Выключение оборудования | Минимальное время работы | Минимальное время простоя |
+
 | English | Spanish | French |
 | --- | --- | --- |
 | sidebar panel | panel de la barra lateral | panneau de la barre latérale |
@@ -20,7 +113,25 @@ Use these terms consistently when translating Velair user documentation. Keep Ho
 | Base | Base | Base |
 | Exceptions | Excepciones | Exceptions |
 | Day layout | Distribución de días | Répartition des jours |
+| Controls and behavior | Controles y comportamiento | Commandes et comportement |
+| Information and indicators | Información e indicadores | Informations et indicateurs |
+| Information layout | Distribución de la información | Disposition des informations |
+| Mode display | Visualización del modo | Affichage du mode |
+| Control permissions | Permisos de control | Autorisations de commande |
+| View only | Solo visualización | Consultation seule |
 | Temperature only | Solo temperatura | Température uniquement |
+| Full control | Control completo | Contrôle total |
+| Quick Boost | Refuerzo rápido | Forçage rapide |
+| Apply changes | Aplicar cambios | Appliquer les modifications |
+| Initial duration | Duración inicial | Durée initiale |
+| Duration options | Opciones de duración | Options de durée |
+| Undo | Deshacer | Annuler |
+| Show climate name | Mostrar nombre del termostato | Afficher le nom du thermostat |
+| Close after inactivity | Cerrar tras inactividad | Fermer après une période d’inactivité |
+| Apply | Aplicar | Appliquer |
+| Temperature step alignment | Alineación del paso de temperatura | Alignement du pas de température |
+| Device minimum | Mínimo del dispositivo | Minimum de l’appareil |
+| Zero | Cero | Zéro |
 | climate preset | preset climático | préréglage climatique |
 | linked template | plantilla vinculada | modèle lié |
 | times only | solo horarios | horaires uniquement |
@@ -57,6 +168,32 @@ Use these terms consistently when translating Velair user documentation. Keep Ho
 English remains the canonical source. Synchronization and linguistic review are recorded separately for each guide. A blank glossary cell means the term is pending translation, not an English fallback copy.
 
 Literal control names follow the interface even when a locale still displays an English label. Narrative wording may use a natural localized term and explain that label. Blueprint form labels remain English unless the blueprint itself provides a translation.
+
+## Room Assist graph controls
+
+The shared graph uses **Normal** and **Detailed** for its presentation modes.
+**Explanation** and **Technical data** open alternate views in the same inline
+detail area. Use these maintained panel labels for literal control references;
+an explanation of a request does not confirm physical equipment operation.
+The temperature roles are **Room**, **Target**, **Equipment** and **Setpoint**.
+Guided examples reuse these same panel keys, including while paused. Their
+**Example** context and separate sample help identify computed values rather
+than delivered commands; do not introduce a second set of temperature names.
+Scheduled-target withdrawal protection, active braking and the optional final
+target limit are distinct causes. Preserve their distinction in chip help and
+explanations; a calculated example request is not an applied equipment command.
+
+| Language | Normal | Detailed | Explanation | Technical data |
+| --- | --- | --- | --- | --- |
+| Spanish | Normal | Detallado | Explicación | Datos técnicos |
+| French | Normal | Détaillé | Explication | Données techniques |
+| German | Normal | Detailliert | Erklärung | Technische Daten |
+| Italian | Normale | Dettagliato | Spiegazione | Dati tecnici |
+| Dutch | Normaal | Gedetailleerd | Uitleg | Technische gegevens |
+| Polish | Normalny | Szczegółowy | Wyjaśnienie | Dane techniczne |
+| Portuguese (Brazil) | Normal | Detalhado | Explicação | Dados técnicos |
+| Portuguese (Portugal) | Normal | Detalhado | Explicação | Dados técnicos |
+| Russian | Обычный | Подробный | Объяснение | Технические данные |
 
 ## Supply control terminology
 
@@ -102,6 +239,19 @@ match the maintained panel controls. Backend identifiers such as
 | Portuguese (Portugal) | Usar histerese do fornecimento | Valores de histerese personalizados |
 | Russian | Использовать гистерезис источника подачи | Свои значения гистерезиса |
 
+| Language | Demand source | Hysteresis | Thermostat activity | Use supply demand source | Use hysteresis |
+| --- | --- | --- | --- | --- | --- |
+| English | Demand source | Hysteresis | Thermostat activity | Use supply demand source | Use hysteresis |
+| Spanish | Fuente de demanda | Histéresis | Actividad del termostato | Usar la fuente de demanda del suministro | Usar histéresis |
+| French | Source de demande | Hystérésis | Activité du thermostat | Utiliser la source de demande de l’alimentation | Utiliser l’hystérésis |
+| German | Bedarfsquelle | Hysterese | Thermostataktivität | Bedarfsquelle der Versorgung verwenden | Hysterese verwenden |
+| Italian | Fonte della richiesta | Isteresi | Attività del termostato | Usa la fonte della richiesta dell’alimentazione | Usa l’isteresi |
+| Dutch | Bron van de vraag | Hysterese | Thermostaatactiviteit | Vraagbron van de toevoer gebruiken | Hysterese gebruiken |
+| Polish | Źródło zapotrzebowania | Histereza | Aktywność termostatu | Użyj źródła zapotrzebowania zasilania | Użyj histerezy |
+| Portuguese (Brazil) | Fonte de demanda | Histerese | Atividade do termostato | Usar a fonte de demanda do fornecimento | Usar histerese |
+| Portuguese (Portugal) | Fonte da procura | Histerese | Atividade do termóstato | Usar a fonte da procura do fornecimento | Usar histerese |
+| Russian | Источник данных о потребности | Гистерезис | Работа термостата | Как у источника подачи | Использовать гистерезис |
+
 The following field and mode names are literal panel labels. Their values are
 temperature differences from the target. Symmetric hysteresis is the magnitude
 on each side; deactivation hysteresis extends past the target in the heating or
@@ -141,7 +291,31 @@ can differ from these saved settings.
 | Base | Basis |
 | Exceptions | Ausnahmen |
 | Day layout | Tagesaufteilung |
+| More | Mehr |
+| Customize menu | Menü anpassen |
+| Customize More… | „Mehr“ anpassen… |
+| Quick access | Schnellzugriff |
+| Shortcut order | Reihenfolge der Verknüpfungen |
+| Button format | Schaltflächenformat |
+| Controls and behavior | Steuerung und Verhalten |
+| Information and indicators | Informationen und Anzeigen |
+| Information layout | Anordnung der Informationen |
+| Mode display | Modusanzeige |
+| Control permissions | Steuerungsrechte |
+| View only | Nur ansehen |
 | Temperature only | Nur Temperatur |
+| Full control | Volle Steuerung |
+| Quick Boost | Schnellanpassung |
+| Apply changes | Änderungen anwenden |
+| Initial duration | Anfangsdauer |
+| Duration options | Daueroptionen |
+| Undo | Rückgängig |
+| Show climate name | Name des Klimageräts anzeigen |
+| Close after inactivity | Bei Inaktivität schließen |
+| Apply | Anwenden |
+| Temperature step alignment | Ausgangspunkt der Temperaturschritte |
+| Device minimum | Geräteminimum |
+| Zero | Null |
 | climate preset | Klima-Preset |
 | linked template | verknüpfte Vorlage |
 | times only | Nur Zeiten |
@@ -196,7 +370,31 @@ The environmental-condition sensor is named **Raumklima** in the integration. **
 | Base | Base |
 | Exceptions | Eccezioni |
 | Day layout | Suddivisione dei giorni |
+| More | Altro |
+| Customize menu | Personalizza menu |
+| Customize More… | Personalizza Altro… |
+| Quick access | Accesso rapido |
+| Shortcut order | Ordine delle scorciatoie |
+| Button format | Formato del pulsante |
+| Controls and behavior | Comandi e comportamento |
+| Information and indicators | Informazioni e indicatori |
+| Information layout | Disposizione delle informazioni |
+| Mode display | Visualizzazione della modalità |
+| Control permissions | Permessi di controllo |
+| View only | Sola lettura |
 | Temperature only | Solo temperatura |
+| Full control | Controllo completo |
+| Quick Boost | Incremento rapido |
+| Apply changes | Applica modifiche |
+| Initial duration | Durata iniziale |
+| Duration options | Opzioni di durata |
+| Undo | Annulla |
+| Show climate name | Mostra nome del termostato |
+| Close after inactivity | Chiudi dopo un periodo di inattività |
+| Apply | Applica |
+| Temperature step alignment | Allineamento degli incrementi di temperatura |
+| Device minimum | Minimo del dispositivo |
+| Zero | Zero |
 | climate preset | preset climatico |
 | linked template | modello collegato |
 | times only | Solo orari |
@@ -251,7 +449,31 @@ The Planned Return selector uses **Ritorno programmato**, while history uses **R
 | Base | Basis |
 | Exceptions | Uitzonderingen |
 | Day layout | Dagindeling |
+| More | Meer |
+| Customize menu | Menu aanpassen |
+| Customize More… | Meer aanpassen… |
+| Quick access | Snelle toegang |
+| Shortcut order | Volgorde van snelkoppelingen |
+| Button format | Knopweergave |
+| Controls and behavior | Bediening en gedrag |
+| Information and indicators | Informatie en indicatoren |
+| Information layout | Indeling van informatie |
+| Mode display | Modusweergave |
+| Control permissions | Bedieningsrechten |
+| View only | Alleen bekijken |
 | Temperature only | Alleen temperatuur |
+| Full control | Volledige bediening |
+| Quick Boost | Snelle aanpassing |
+| Apply changes | Wijzigingen toepassen |
+| Initial duration | Beginduur |
+| Duration options | Duuropties |
+| Undo | Ongedaan maken |
+| Show climate name | Naam van thermostaat tonen |
+| Close after inactivity | Sluiten bij inactiviteit |
+| Apply | Toepassen |
+| Temperature step alignment | Beginpunt van temperatuurstappen |
+| Device minimum | Apparaatminimum |
+| Zero | Nul |
 | climate preset | klimaatpreset |
 | linked template | gekoppeld sjabloon |
 | times only | Alleen tijden |
@@ -306,7 +528,31 @@ The delivery sensor is named **Leveringsdiagnose van {zone}**. The general Boost
 | Base | Baza |
 | Exceptions | Wyjątki |
 | Day layout | Układ dni |
+| More | Więcej |
+| Customize menu | Dostosuj menu |
+| Customize More… | Dostosuj menu „Więcej”… |
+| Quick access | Szybki dostęp |
+| Shortcut order | Kolejność skrótów |
+| Button format | Format przycisku |
+| Controls and behavior | Sterowanie i zachowanie |
+| Information and indicators | Informacje i wskaźniki |
+| Information layout | Układ informacji |
+| Mode display | Wyświetlanie trybu |
+| Control permissions | Uprawnienia do sterowania |
+| View only | Tylko podgląd |
 | Temperature only | Tylko temperatura |
+| Full control | Pełne sterowanie |
+| Quick Boost | Szybkie wzmocnienie |
+| Apply changes | Stosowanie zmian |
+| Initial duration | Początkowy czas trwania |
+| Duration options | Opcje czasu trwania |
+| Undo | Cofnij |
+| Show climate name | Pokaż nazwę termostatu |
+| Close after inactivity | Zamknij po okresie bezczynności |
+| Apply | Zastosuj |
+| Temperature step alignment | Punkt odniesienia kroku temperatury |
+| Device minimum | Minimum urządzenia |
+| Zero | Zero |
 | climate preset | Preset klimatyczny |
 | linked template | powiązany szablon |
 | times only | Tylko godziny |
@@ -361,7 +607,31 @@ The Planned Return selector uses **Planowany powrót**, while history uses **Zap
 | Base | Base |
 | Exceptions | Exceções |
 | Day layout | Organização dos dias |
+| More | Mais |
+| Customize menu | Personalizar menu |
+| Customize More… | Personalizar Mais… |
+| Quick access | Acesso rápido |
+| Shortcut order | Ordem dos atalhos |
+| Button format | Formato do botão |
+| Controls and behavior | Controles e comportamento |
+| Information and indicators | Informações e indicadores |
+| Information layout | Layout das informações |
+| Mode display | Exibição do modo |
+| Control permissions | Permissões de controle |
+| View only | Somente visualizar |
 | Temperature only | Somente temperatura |
+| Full control | Controle total |
+| Quick Boost | Reforço rápido |
+| Apply changes | Aplicar alterações |
+| Initial duration | Duração inicial |
+| Duration options | Opções de duração |
+| Undo | Desfazer |
+| Show climate name | Mostrar nome do termostato |
+| Close after inactivity | Fechar após inatividade |
+| Apply | Aplicar |
+| Temperature step alignment | Alinhamento do incremento de temperatura |
+| Device minimum | Mínimo do dispositivo |
+| Zero | Zero |
 | climate preset | predefinição climática |
 | linked template | modelo vinculado |
 | times only | Somente horários |
@@ -414,7 +684,31 @@ The Planned Return selector uses **Planowany powrót**, while history uses **Zap
 | Base | Base |
 | Exceptions | Exceções |
 | Day layout | Organização dos dias |
+| More | Mais |
+| Customize menu | Personalizar menu |
+| Customize More… | Personalizar Mais… |
+| Quick access | Acesso rápido |
+| Shortcut order | Ordem dos atalhos |
+| Button format | Formato do botão |
+| Controls and behavior | Controlos e comportamento |
+| Information and indicators | Informação e indicadores |
+| Information layout | Disposição da informação |
+| Mode display | Apresentação do modo |
+| Control permissions | Permissões de controlo |
+| View only | Apenas visualizar |
 | Temperature only | Apenas temperatura |
+| Full control | Controlo total |
+| Quick Boost | Reforço rápido |
+| Apply changes | Aplicar alterações |
+| Initial duration | Duração inicial |
+| Duration options | Opções de duração |
+| Undo | Anular |
+| Show climate name | Mostrar nome do termóstato |
+| Close after inactivity | Fechar após inatividade |
+| Apply | Aplicar |
+| Temperature step alignment | Alinhamento do incremento de temperatura |
+| Device minimum | Mínimo do dispositivo |
+| Zero | Zero |
 | climate preset | predefinição climática |
 | linked template | modelo associado / modelo ligado |
 | times only | Apenas horários |
@@ -469,7 +763,31 @@ Some existing interface labels use other Portuguese variants: **Cronograma de pe
 | Base | База |
 | Exceptions | Исключения |
 | Day layout | Группировка дней |
+| More | Ещё |
+| Customize menu | Настроить меню |
+| Customize More… | Настроить меню «Ещё»… |
+| Quick access | Быстрый доступ |
+| Shortcut order | Порядок ярлыков |
+| Button format | Формат кнопки |
+| Controls and behavior | Управление и поведение |
+| Information and indicators | Информация и индикаторы |
+| Information layout | Расположение информации |
+| Mode display | Отображение режима |
+| Control permissions | Права управления |
+| View only | Только просмотр |
 | Temperature only | Только температура |
+| Full control | Полное управление |
+| Quick Boost | Быстрый форсаж |
+| Apply changes | Применение изменений |
+| Initial duration | Начальная длительность |
+| Duration options | Варианты длительности |
+| Undo | Отменить |
+| Show climate name | Показывать название термостата |
+| Close after inactivity | Закрывать при бездействии |
+| Apply | Применить |
+| Temperature step alignment | Выравнивание шага температуры |
+| Device minimum | Минимум устройства |
+| Zero | Ноль |
 | climate preset | климатический пресет |
 | linked template | связанный шаблон |
 | times only | Только время |

@@ -156,6 +156,36 @@
       "complete": true
     },
     {
+      "name": "everyday-climate-desktop.png",
+      "view": "everyday-climate",
+      "phase": "household",
+      "width": 1440,
+      "height": 1200,
+      "scale": 2,
+      "maxHeight": 1000,
+      "complete": true
+    },
+    {
+      "name": "everyday-climate-tablet.png",
+      "view": "everyday-climate",
+      "phase": "household",
+      "width": 820,
+      "height": 1100,
+      "scale": 2,
+      "maxHeight": 900,
+      "complete": true
+    },
+    {
+      "name": "everyday-climate-mobile.png",
+      "view": "everyday-climate",
+      "phase": "household",
+      "width": 390,
+      "height": 1000,
+      "scale": 3,
+      "maxHeight": 800,
+      "complete": true
+    },
+    {
       "name": "climate-card-desktop.png",
       "view": "climate-card",
       "phase": "household",

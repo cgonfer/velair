@@ -91,6 +91,23 @@ function groupedData(): ScheduleResponse {
 }
 
 describe("group-filtered Home Assistant updates", () => {
+  it("refreshes Temperature only when a hidden group member blocks or restores temperature control", () => {
+    const schedule = groupedData();
+    schedule.zones["group.room"].preconditioning = undefined;
+    const host = { _data: schedule, _config: {
+      view: "climate-everyday" as const, entities: ["climate.office"], everyday_mode_control: "temperature" as const,
+    } };
+    const previous = hass(18);
+    const changed = (state: string) => ({ ...previous, states: { ...previous.states,
+      "climate.bedroom": { ...previous.states!["climate.bedroom"], state },
+    } });
+    expect(shouldUpdateForHass(host, changed("off"), previous)).toBe(true);
+    expect(shouldUpdateForHass(host, previous, changed("cool"))).toBe(true);
+    expect(shouldUpdateForHass(host, changed("cool"), changed("off"))).toBe(false);
+    expect(shouldUpdateForHass({ ...host, _config: { ...host._config, everyday_mode_control: "change" } },
+      changed("off"), previous)).toBe(false);
+  });
+
   it.each(["overview", "overview-zones", "overview-timeline", "overview-events", "comfort"])("refreshes %s for a physical group member, without requiring a HA group entity", view => {
     const host = { _data: groupedData(), _config: { view, entities: ["group.room"] } } as any;
     const previous = hass(18);

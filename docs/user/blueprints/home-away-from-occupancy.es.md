@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](home-away-from-occupancy.md) · [Español](h
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.0-beta.2 |
-| Última sincronización | 2026-10-17 |
+| Versión de referencia | 1.9.3-beta.7 |
+| Última sincronización | 2026-12-03 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -38,7 +38,7 @@ Utiliza este blueprint si Home Assistant ya dispone de una entidad que represent
 
 ## Requisitos
 
-- Versión 1.0.0 del blueprint y Home Assistant 2024.6.0 o posterior.
+- Versión 1.1.0 del blueprint y Home Assistant 2024.6.0 o posterior.
 - Un `binary_sensor` o `input_boolean` con `on`/`off`, o un grupo de personas con `home`/`not_home`.
 - Velair solo es necesario si las acciones configuradas utilizan sus Modos, Perfiles, entidades o servicios. En los demás casos, el blueprint puede ejecutar acciones estándar de Home Assistant sin Velair.
 
@@ -88,6 +88,8 @@ Los Modos suelen ser más claros para las opciones En casa, Ausente y Vacaciones
 Los disparadores de estado ocupado (`on`/`home`) y vacío (`off`/`not_home`) utilizan duraciones `for` nativas de Home Assistant, por lo que el estado debe mantenerse de forma continua durante todo el retardo. Otros disparadores de plantilla de disponibilidad detectan un estado `unknown`/`unavailable` sostenido y la recuperación de cualquier estado admitido. Home Assistant crea una notificación persistente propia de la automatización una vez transcurrido el retardo de aviso de disponibilidad, la actualiza en lugar de duplicarla y la descarta tras la recuperación. Las acciones En casa y Ausente no se ejecutan mientras la entidad carezca de un estado válido.
 
 Al iniciar, las comprobaciones de ocupación, casa vacía y disponibilidad se ejecutan en ramas internas paralelas. Cada una comprueba su estado inicial, espera de forma interrumpible al estado opuesto hasta agotar el tiempo configurado, continúa solo si se agota ese tiempo y vuelve a comprobar antes de actuar. El modo paralelo externo, con un límite de ejecuciones, evita que una espera de disponibilidad al iniciar bloquee una transición posterior de ocupación válida. No hay sondeo periódico.
+
+Las notificaciones usan el idioma general de Home Assistant cuando está disponible el servicio de textos de notificación de Velair, con inglés como alternativa para traducciones ausentes. Sin el servicio, permanecen en inglés. Vuelve a importar este blueprint tras actualizar Velair para habilitar este comportamiento; actualizar solo la integración no sustituye los blueprints importados.
 
 <a id="safety-and-precedence"></a>
 

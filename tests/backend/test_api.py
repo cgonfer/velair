@@ -18,6 +18,31 @@ from custom_components.velair.external_execution.models import ExternalScheduleR
 api_module = importlib.import_module("custom_components.velair.api")
 
 
+class ZonePauseApiTest(unittest.IsolatedAsyncioTestCase):
+    async def test_targeted_release_forwards_the_snapshot_and_reports_conflict(self):
+        scheduler = SimpleNamespace(async_resume_zone=AsyncMock())
+        runtime = {
+            "scheduler": scheduler,
+            "storage": SimpleNamespace(temperature_migration_required=False),
+        }
+        connection = SimpleNamespace(send_result=Mock(), send_error=Mock())
+        pause = {"started_at": "2026-10-10T11:00:00Z", "action": "turn_off_once"}
+        message = {"id": 4, "entity_id": "group.office", "expected_pause": pause}
+        with patch.object(api_module, "_get_runtime", return_value=runtime), \
+                patch.object(api_module, "_build_schedule_response", return_value={"zones": {}}) as build:
+            await api_module.ws_resume_zone_pause(helpers.FakeHass(), connection, message)
+            scheduler.async_resume_zone.assert_awaited_once_with("group.office", expected_pause=pause)
+            connection.send_result.assert_called_once_with(4, {"zones": {}})
+            scheduler.async_resume_zone.side_effect = ValueError("pause changed")
+            await api_module.ws_resume_zone_pause(helpers.FakeHass(), connection, message)
+            connection.send_error.assert_called_once_with(4, "invalid_pause", "pause changed")
+            build.assert_called_once_with(runtime)
+            runtime["operation_active"] = True
+            await api_module.ws_resume_zone_pause(helpers.FakeHass(), connection, message)
+            self.assertEqual(2, scheduler.async_resume_zone.await_count)
+            self.assertEqual("operation_in_progress", connection.send_error.call_args.args[1])
+
+
 class ManualAdjustmentApiSchemaTest(unittest.TestCase):
     def test_enter_manual_adjustment_ws_rejects_legacy_session_fields(self) -> None:
         schema = vol.Schema(
@@ -640,6 +665,25 @@ class DiagnosticsApiTest(unittest.IsolatedAsyncioTestCase):
 class ClimateProfileImportValidationTest(unittest.TestCase):
     """Reject malformed profiles before portable temperature conversion."""
 
+    def test_only_profiles_with_initial_shutdown_need_model_40(self):
+        data = helpers.normalize_schedule_data(None, ["climate.salon"])
+        runtime = {
+            "storage": SimpleNamespace(data=data, effective_temperature_unit=api_module.CELSIUS),
+            "entry": SimpleNamespace(options={}, data={"climate_entities": ["climate.salon"]}),
+        }
+        zone = {"behavior": "pause", "action": "turn_off"}
+        data["profiles"] = [{"key": "away", "name": "Away", "zones": {"climate.salon": zone}}]
+        self.assertLess(api_module._build_export_payload(runtime, ["profiles"])["model_version"], 40)
+        zone["action"] = "turn_off_once"
+        self.assertLess(api_module._build_export_payload(runtime, ["zones"])["model_version"], 40)
+        payload = api_module._build_export_payload(runtime, ["profiles"])
+        self.assertEqual(payload["model_version"], 40)
+        restored = api_module._build_import_data(runtime, payload, ["profiles"])
+        self.assertEqual(restored["profiles"][0]["zones"]["climate.salon"], zone)
+        payload["model_version"] = 39
+        with self.assertRaisesRegex(ValueError, "model 40"):
+            api_module._build_import_data(runtime, payload, ["profiles"])
+
     def test_import_rejects_duplicate_keys_and_null_temperatures(self) -> None:
         data = helpers.normalize_schedule_data(None, ["climate.salon"])
         runtime = {
@@ -816,6 +860,44 @@ class ResetDataOrderingTest(unittest.IsolatedAsyncioTestCase):
         )
 
 
+class PortableImportRecoveryTest(unittest.IsolatedAsyncioTestCase):
+    """A committed import failure must not look like an atomic rejection."""
+
+    async def test_failure_after_commit_keeps_recovery_block_while_rejection_releases_it(self):
+        for committed in (False, True):
+            with self.subTest(committed=committed):
+                error = RuntimeError("profile completion unavailable")
+                if committed:
+                    error.velair_import_persisted = True
+                scheduler = SimpleNamespace(
+                    async_replace_portable_data=AsyncMock(side_effect=error),
+                    set_temperature_migration_blocked=Mock(),
+                    async_start=AsyncMock(),
+                )
+                runtime = {
+                    "scheduler": scheduler,
+                    "storage": SimpleNamespace(temperature_migration_required=False),
+                    "operation_active": None,
+                    "operation_recovery": None,
+                }
+                connection = SimpleNamespace(send_error=Mock(), send_result=Mock())
+                with patch.object(api_module, "_get_runtime", return_value=runtime), \
+                     patch.object(api_module, "_build_import_data", return_value={"profiles": []}):
+                    await api_module.ws_import_data(
+                        SimpleNamespace(), connection,
+                        {"id": 1, "payload": {}, "sections": ["profiles"]})
+                self.assertEqual(connection.send_error.call_args.args[1],
+                                 "operation_recovery_required" if committed else "invalid_import")
+                scheduler.set_temperature_migration_blocked.assert_called_with(committed)
+                scheduler.async_start.assert_not_awaited()
+                connection.send_result.assert_not_called()
+                self.assertIsNone(runtime["operation_active"])
+                if committed:
+                    self.assertTrue(runtime["operation_recovery"]["persisted"])
+                else:
+                    self.assertIsNone(runtime["operation_recovery"])
+
+
 class TemperatureMigrationFailureTest(unittest.IsolatedAsyncioTestCase):
     """Verify failed persistence always releases the exclusive operation guard."""
 
@@ -953,7 +1035,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
 
         payload = api_module._build_export_payload(export_runtime, ["zones"])
 
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertEqual(
             payload["sections"]["zones"]["climate.salon"]["preconditioning"][
                 "room_sensor_assist_deadband"
@@ -982,7 +1064,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
             self._runtime(api_module.CELSIUS), payload, ["zones"]
         )
 
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertEqual(
             payload["sections"]["zones"]["climate.salon"]["preconditioning"][
                 "room_sensor_assist_deadband"
@@ -1099,7 +1181,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
             "monday"
         ] = [block]
         payload = api_module._build_export_payload(export_runtime, ["zones"])
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         imported = api_module._build_import_data(
             self._runtime(api_module.FAHRENHEIT), payload, ["zones"]
         )
@@ -1142,7 +1224,7 @@ class PortableTemperatureContractTest(unittest.TestCase):
         )
         comfort = imported["zones"]["climate.salon"]["comfort"]
 
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertTrue(comfort["outdoor_comparison_enabled"])
         self.assertEqual(
             comfort["outdoor_temperature_entity_id"],

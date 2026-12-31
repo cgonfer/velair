@@ -27,19 +27,105 @@ async function libraryFixture() {
 }
 
 describe("global preset library editor", () => {
+  it("previews the preset color and stages a reset until saved", async () => {
+    const { library, card, sendMessagePromise } = await libraryFixture();
+    const root = library.shadowRoot!;
+    const original = library.data!.block_presets![0];
+    const hex = root.querySelector<HTMLInputElement>(".preset-color-value")!;
+    expect(hex.value).toBe("");
+    expect(hex.placeholder).toBe("#RRGGBB");
+    expect(hex.closest(".preset-color-input")).toBe(root.querySelector("input[type=color]")?.closest(".preset-color-input"));
+    const preview = root.querySelector<HTMLElement>(".preset-color-preview .overview-timeline-block")!;
+    expect(preview.classList.contains("mode-cool")).toBe(true);
+    expect(preview.textContent).toContain("25");
+    expect(preview.hasAttribute("data-preset-color")).toBe(false);
+    const help = root.querySelector<HTMLButtonElement>(".preset-color-heading button.inline-help")!;
+    expect(help.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:information-outline");
+    expect(root.getElementById(help.getAttribute("aria-controls")!)?.getAttribute("role")).toBe("tooltip");
+    help.click();
+    expect(help.getAttribute("aria-expanded")).toBe("true");
+    help.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(help.getAttribute("aria-expanded")).toBe("false");
+
+    vi.spyOn(card, "_applyScheduleData").mockImplementation(data => { library.data = data; });
+    const success = vi.spyOn(card as unknown as VelairViewHost, "_showSuccess").mockImplementation(() => {});
+    sendMessagePromise
+      .mockResolvedValueOnce({ ...library.data, configuration_revision: 9, block_presets: [{ ...original, color: "#b86ee1" }] })
+      .mockResolvedValueOnce({ ...library.data, configuration_revision: 10, block_presets: [original] });
+    const picker = root.querySelector<HTMLInputElement>("input[type=color]")!;
+    const save = root.querySelector<HTMLButtonElement>(".draft-action-primary")!;
+    hex.value = "black";
+    hex.dispatchEvent(new Event("input"));
+    await library.updateComplete;
+    expect(hex.getAttribute("aria-invalid")).toBe("true");
+    expect(save.disabled).toBe(true);
+    expect(preview.hasAttribute("data-preset-color")).toBe(false);
+    hex.value = "#47AF80";
+    hex.dispatchEvent(new Event("input"));
+    await library.updateComplete;
+    expect(preview.dataset.presetColor).toBe("#47af80");
+    expect(preview.style.getPropertyValue("--velair-preset-color")).toBe("#47af80");
+    picker.value = "#b86ee1";
+    picker.dispatchEvent(new Event("input"));
+    await library.updateComplete;
+    expect(preview.dataset.presetColor).toBe("#b86ee1");
+    expect(root.querySelector(".preset-color-swatch")).toBeNull();
+    expect(sendMessagePromise).not.toHaveBeenCalled();
+    expect(save.disabled).toBe(false);
+    save.click();
+    await vi.waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+    await library.updateComplete;
+    expect(sendMessagePromise).toHaveBeenNthCalledWith(1, {
+      type: "velair/set_block_preset", ...original, color: "#b86ee1", expected_revision: 8,
+    });
+    expect(root.querySelector(".preset-color-swatch")?.getAttribute("style")).toContain("#b86ee1");
+
+    const reset = root.querySelector<HTMLButtonElement>(".preset-color-controls button")!;
+    expect(reset.textContent).toContain("Reset color");
+    expect(reset.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:restore");
+    reset.click();
+    await library.updateComplete;
+    expect(hex.value).toBe("");
+    expect(preview.hasAttribute("data-preset-color")).toBe(false);
+    expect(preview.style.getPropertyValue("--velair-preset-color")).toBe("");
+    expect(root.activeElement).toBe(picker);
+    expect(sendMessagePromise).toHaveBeenCalledTimes(1);
+    expect(root.querySelector(".preset-color-swatch")).not.toBeNull();
+    save.click();
+    await vi.waitFor(() => expect(success).toHaveBeenCalledTimes(2));
+    await library.updateComplete;
+    expect(sendMessagePromise).toHaveBeenNthCalledWith(2, {
+      type: "velair/set_block_preset", ...original, color: null, expected_revision: 9,
+    });
+    expect(root.querySelector(".preset-color-swatch")).toBeNull();
+  });
+
   it.each(["HTTPS", "local HTTP"])("creates and saves a new preset over %s without changing existing identifiers", async (access) => {
     if (access === "local HTTP") vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
-    const { library, sendMessagePromise } = await libraryFixture();
+    const { library, card, sendMessagePromise } = await libraryFixture();
+    const showSuccess = vi.spyOn(card as unknown as VelairViewHost, "_showSuccess").mockImplementation(() => {});
+    vi.spyOn(card, "_applyScheduleData").mockImplementation((data) => { library.data = data; });
+    sendMessagePromise.mockImplementationOnce(async ({ key, name, config }) => ({
+      ...library.data!,
+      configuration_revision: 9,
+      block_presets: [...library.data!.block_presets!, { key, name, config }],
+    }));
     expect(library.shadowRoot!.querySelector(".preset-automation-id code")?.textContent).toBe("summer");
     library.shadowRoot!.querySelector<HTMLButtonElement>('.template-list-heading button')!.click();
     await library.updateComplete;
     const newName = library.shadowRoot!.querySelector<HTMLInputElement>(".template-name-field input")!;
-    newName.value = "Local preset"; newName.dispatchEvent(new Event("input")); await library.updateComplete;
+    newName.value = " Local preset "; newName.dispatchEvent(new Event("input")); await library.updateComplete;
     expect(sendMessagePromise).not.toHaveBeenCalled();
-    library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button')!.click();
+    library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!.click();
     await vi.waitFor(() => expect(sendMessagePromise).toHaveBeenCalledWith(expect.objectContaining({
       type: "velair/set_block_preset", key: expect.stringMatching(/^preset_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/), name: "Local preset", expected_revision: 8,
     })));
+    await vi.waitFor(() => expect(showSuccess).toHaveBeenCalledExactlyOnceWith("Preset saved"));
+    await library.updateComplete;
+    expect(newName.value).toBe("Local preset");
+    expect(library.shadowRoot!.querySelector(".template-name-field input")).toBe(newName);
+    expect(library.shadowRoot!.querySelector('.template-item-main[aria-pressed="true"]')?.textContent).toContain("Local preset");
+    expect(library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-primary')!.disabled).toBe(true);
     expect(library.data!.block_presets![0].key).toBe("summer");
   });
   it("creates a new Preset with a pair when all climates require ranges", async () => {
@@ -51,7 +137,7 @@ describe("global preset library editor", () => {
     expect(library.shadowRoot!.querySelector('.target-format-action')).toBeNull();
     expect((library as any)._block.target_temp_low).toBe("");
   });
-  it("saves and reopens Temperature only without carrying device options or HVAC mode", async () => {
+  it("keeps the editor open after saving Temperature only without device options or HVAC mode", async () => {
     const { library, card, sendMessagePromise } = await libraryFixture();
     const mode = library.shadowRoot!.querySelectorAll<HTMLSelectElement>('.editable-block select')[1];
     mode.value = "temperature_only"; mode.dispatchEvent(new Event("change")); await library.updateComplete;
@@ -61,16 +147,62 @@ describe("global preset library editor", () => {
     const config = { action: "set_temperature", temperature: 25, temperature_only: true };
     const saved = { ...library.data!, block_presets: [{ key: "summer", name: "Summer", config }], configuration_revision: 9 };
     vi.spyOn(card, "_applyScheduleData").mockImplementation((data) => { library.data = data; });
+    const showSuccess = vi.spyOn(card as unknown as VelairViewHost, "_showSuccess").mockImplementation(() => {});
     sendMessagePromise.mockResolvedValueOnce(saved);
-    library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button')!.click();
-    await vi.waitFor(() => expect(library.shadowRoot!.querySelector('.preset-editor')).toBeNull());
+    const editor = library.shadowRoot!.querySelector(".preset-editor");
+    library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!.click();
+    await vi.waitFor(() => expect(showSuccess).toHaveBeenCalledExactlyOnceWith("Preset saved"));
+    await library.updateComplete;
+    expect(library.shadowRoot!.querySelector(".preset-editor")).toBe(editor);
     expect(sendMessagePromise).toHaveBeenCalledWith(expect.objectContaining({ type: "velair/set_block_preset", config }));
-    library.editPreset("summer"); await library.updateComplete;
     expect(library.shadowRoot!.querySelectorAll<HTMLSelectElement>('.editable-block select')[1].value).toBe("temperature_only");
-    expect(library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button')!.disabled).toBe(true);
+    expect(library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!.disabled).toBe(true);
     library.shadowRoot!.querySelector<HTMLButtonElement>(".advanced-climate-options button")!.click(); await library.updateComplete;
     expect(library.shadowRoot!.querySelectorAll<HTMLSelectElement>('.editable-block select')[1].value).toBe("temperature_only");
     expect(library.shadowRoot!.querySelectorAll('input[inputmode="decimal"]')).toHaveLength(2);
+  });
+
+  it("uses the latest saved revision for another edit and keeps the editor open after a failed save", async () => {
+    const { library, card, sendMessagePromise } = await libraryFixture();
+    const showSuccess = vi.spyOn(card as unknown as VelairViewHost, "_showSuccess").mockImplementation(() => {});
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.spyOn(card, "_applyScheduleData").mockImplementation((data) => { library.data = data; });
+    const root = library.shadowRoot!;
+    const initialData = library.data!;
+    const initialPreset = initialData.block_presets![0];
+    const firstSave = { ...initialData, configuration_revision: 9, block_presets: [{ ...initialPreset, name: "Changed" }] };
+    const secondSave = { ...initialData, configuration_revision: 10, block_presets: [{ ...initialPreset, name: "Changed again" }] };
+    sendMessagePromise.mockResolvedValueOnce(firstSave).mockRejectedValueOnce(new Error("Save failed")).mockResolvedValueOnce(secondSave);
+    const name = root.querySelector<HTMLInputElement>(".template-name-field input")!;
+    const save = root.querySelector<HTMLButtonElement>(".draft-action-primary")!;
+    async function rename(value: string) {
+      name.value = value;
+      name.dispatchEvent(new Event("input"));
+      await library.updateComplete;
+    }
+
+    await rename("Changed");
+    save.click();
+    await vi.waitFor(() => expect(showSuccess).toHaveBeenCalledTimes(1));
+    await library.updateComplete;
+    expect(save.disabled).toBe(true);
+    library.editPreset("summer");
+    expect(confirm).not.toHaveBeenCalled();
+
+    await rename("Changed again");
+    save.click();
+    await vi.waitFor(() => expect(root.querySelector("[role=alert]")?.textContent).toContain("Save failed"));
+    expect(name.value).toBe("Changed again");
+    expect(save.disabled).toBe(false);
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+
+    save.click();
+    await vi.waitFor(() => expect(showSuccess).toHaveBeenCalledTimes(2));
+    await library.updateComplete;
+    expect(sendMessagePromise.mock.calls.map(([request]) => request.expected_revision)).toEqual([8, 9, 9]);
+    expect(root.querySelector(".template-name-field input")).toBe(name);
+    expect(root.querySelector("[role=alert]")).toBeNull();
+    expect(save.disabled).toBe(true);
   });
   it.each(["turn_off", "set_climate_options", "set_hvac_mode"])("clears Temperature only when changing the preset action to %s", async (actionValue) => {
     const { library, sendMessagePromise } = await libraryFixture();
@@ -86,7 +218,7 @@ describe("global preset library editor", () => {
       const fan = library.shadowRoot!.querySelector<HTMLInputElement>('[list="preset-fan_mode"]')!;
       fan.value = "auto"; fan.dispatchEvent(new Event("input")); await library.updateComplete;
     }
-    library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button')!.click();
+    library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!.click();
     await vi.waitFor(() => expect(sendMessagePromise).toHaveBeenCalledWith(expect.objectContaining({ type: "velair/set_block_preset", config: expect.objectContaining({ action: actionValue }) })));
     const config = sendMessagePromise.mock.calls[0][0].config;
     expect(config).not.toHaveProperty("temperature_only");
@@ -96,7 +228,7 @@ describe("global preset library editor", () => {
     const target = library.shadowRoot!.querySelector<HTMLInputElement>('.editable-block input[inputmode="decimal"]')!;
     target.value = value; target.dispatchEvent(new Event("input")); await library.updateComplete;
     expect(target.value).toBe(value);
-    library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button')!.click();
+    library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!.click();
     await vi.waitFor(() => expect(sendMessagePromise).toHaveBeenCalledWith(expect.objectContaining({
       type: "velair/set_block_preset", config: { action: "set_temperature", temperature: 21.5, hvac_mode: "cool", fan_mode: "turbo" },
     })));
@@ -116,7 +248,7 @@ describe("global preset library editor", () => {
     })));
     expect(targets[0].value).toBe("19,5");
     await vi.waitFor(() => expect(library.shadowRoot!.querySelector('.preset-compatibility-result.success')).not.toBeNull());
-    library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button')!.click();
+    library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!.click();
     await vi.waitFor(() => expect(sendMessagePromise).toHaveBeenCalledWith(expect.objectContaining({
       type: "velair/set_block_preset", config: expect.objectContaining({ target_temp_low: 19.5, target_temp_high: 24.5 }),
     })));
@@ -126,7 +258,7 @@ describe("global preset library editor", () => {
     for (const value of ["21,5.2", "21,,5", "0x10", "NaN", "", "Infinity"]) {
       const target = library.shadowRoot!.querySelector<HTMLInputElement>('.editable-block input[inputmode="decimal"]')!;
       target.value = value; target.dispatchEvent(new Event("input")); await library.updateComplete;
-      library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-actions button')!.click(); await library.updateComplete;
+      library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!.click(); await library.updateComplete;
       expect(sendMessagePromise).not.toHaveBeenCalled();
       expect(target.value).toBe(value);
       expect(library.shadowRoot!.querySelector('.notice.error')?.textContent).toContain("Enter a valid temperature or range.");
@@ -249,10 +381,14 @@ describe("global preset library editor", () => {
     expect(sections[0].open).toBe(true); expect(sections[1].open).toBe(false); expect(sections[2].open).toBe(false);
     expect(sections.some((section) => section.querySelector("summary button"))).toBe(false);
   });
-  it("uses standard comboboxes, dedicated action labels and a save icon next to the name", async () => {
+  it("uses standard comboboxes, dedicated action labels and one labelled save in the footer", async () => {
     const { library } = await libraryFixture();
-    const save = library.shadowRoot!.querySelector<HTMLButtonElement>('.template-detail-heading .template-detail-actions button')!;
-    expect(save.getAttribute("aria-label")).toBe("Save"); expect(save.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:content-save"); expect(save.disabled).toBe(true);
+    const save = library.shadowRoot!.querySelector<HTMLButtonElement>('.draft-action-footer button')!;
+    expect(save.textContent?.trim()).toBe("Save preset");
+    expect(library.shadowRoot!.querySelectorAll(".preset-editor .draft-action-primary")).toHaveLength(1);
+    expect(library.shadowRoot!.querySelector(".template-detail-heading .draft-action-primary")).toBeNull();
+    expect(save.querySelector("ha-icon")?.getAttribute("icon")).toBe("mdi:content-save");
+    expect(save.disabled).toBe(true);
     expect(library.shadowRoot!.querySelector(".preset-actions")).toBeNull();
     expect([...library.shadowRoot!.querySelectorAll("select")].every((select) => select.parentElement?.classList.contains("select-wrap"))).toBe(true);
     const action = library.shadowRoot!.querySelector<HTMLSelectElement>(".preset-fields select")!;

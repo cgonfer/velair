@@ -1,3 +1,6 @@
 {
-  "name": "Velair"
+  "name": "Velair",
+  "zip_release": true,
+  "filename": "velair.zip",
+  "hide_default_branch": true
 }

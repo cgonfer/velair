@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](room-assist.md) · [Español](roo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.0-beta.10 |
-| Ostatnia synchronizacja | 2026-11-05 |
+| Wersja odniesienia | 1.9.3-beta.9 |
+| Ostatnia synchronizacja | 2026-12-06 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -33,7 +33,9 @@ W bloku **Tylko temperatura** Room Assist jest wstrzymany, gdy termostat jest wy
 
 Temperatura z harmonogramu pozostaje rzeczywistą temperaturą docelową użytkownika. Velair tymczasowo koryguje wartość wysyłaną do urządzenia na podstawie czujnika pokojowego i odczytu samego urządzenia.
 
-Dla pojedynczej temperatury w stałym trybie `heat` lub `cool` niezerowa strefa nieczułości wyznacza dwie granice przełączania. Room Assist pamięta, do której granicy zmierza, i zmienia kierunek dopiero po osiągnięciu przeciwnej granicy przez czujnik pokojowy. Tworzy to cykl histerezy oparty na osobnym czujniku pokojowym, zamiast pozwalać czujnikowi wewnętrznemu rozpoczynać nowy cykl przy środkowej temperaturze docelowej. Maksymalna różnica wspomagania ogranicza korektę ze znakiem obliczoną względem aktywnej granicy.
+Opcjonalne [Wyłączanie urządzenia](#equipment-shutdown) pozwala tej samej decyzji o zapotrzebowaniu wyłączyć zgodne urządzenie i przywrócić zaplanowany tryb po powrocie zapotrzebowania. Domyślnie jest wyłączone.
+
+Dla pojedynczej temperatury w stałym trybie `heat` lub `cool` niezerowa strefa nieczułości wyznacza dwie granice przełączania. Przy hamowaniu **Domyślne** Room Assist pamięta, do której granicy zmierza, i zmienia kierunek dopiero po osiągnięciu przeciwnej granicy przez czujnik pokojowy. Tworzy to cykl histerezy oparty na osobnym czujniku, zamiast pozwalać czujnikowi wewnętrznemu rozpoczynać nowy cykl przy środkowej temperaturze docelowej. Maksymalna różnica wspomagania ogranicza korektę ze znakiem obliczoną względem aktywnej granicy. Opcjonalne poziomy hamowania mocniej ograniczają zapotrzebowanie; **Silne** rozpoczyna ograniczanie przy zaplanowanej temperaturze zamiast na dalszej granicy przełączania.
 
 Pojedyncze temperatury w trybach `auto` i `heat_cool` oraz natywne zakresy `heat_cool` zachowują działanie neutralne lub margines wokół zakresu. Velair nie wymusza w tych trybach naprzemiennego ogrzewania i chłodzenia według cyklu histerezy dla pojedynczej temperatury.
 
@@ -41,7 +43,7 @@ Encja klimatu nadal odpowiada za wykonanie polecenia. Velair nie tworzy wirtualn
 
 Dla dwóch wartości w stałym `heat` lub `cool` wybierz najpierw **Wartość zadana odniesienia** dla urządzenia i trybu w **Ustawienia → Urządzenia klimatyczne i grupy**: **Dolna wartość zadana** lub **Górna wartość zadana**, zgodnie z rzeczywistym użyciem przez urządzenie. Velair nie wnioskuje tego z samej obsługi zakresu. Adaptacyjne przygotowanie współdzieli wybór.
 
-Room Assist używa wybranej granicy jako stałego celu ogrzewania lub chłodzenia, wraz z cyklem histerezy pojedynczego celu i ochroną celu harmonogramu. Przesuwa obie granice o tę samą wartość, zachowując odstęp. Obie muszą pasować do kroku i fizycznych limitów urządzenia, więc druga granica może ograniczyć korektę. Dotychczasowe ostrzeżenia o ograniczeniach nadal obowiązują.
+Room Assist używa wybranej granicy jako stałego celu ogrzewania lub chłodzenia, wraz z cyklem histerezy pojedynczego celu i ochroną celu harmonogramu. Przesuwa obie granice o tę samą wartość, zachowując odstęp. Obie muszą pasować do kroku i fizycznych limitów urządzenia, więc druga granica może ograniczyć korektę. Informacje o fizycznych limitach pozostają dostępne na wykresie i w sekcji **Dane techniczne**.
 
 Przy **Nie skonfigurowano** pary stałego trybu są wysyłane bez zmian i bez korekty Room Assist. Zakresy `auto` nadal nie są obsługiwane; natywne pasma `heat_cool` zachowują działanie. Zapisane ustawienia pozostają. Zmiana odniesienia lub trybu usuwa nieaktualne wspomaganie bez przywracania starego skorygowanego celu na nowy zamiar.
 
@@ -54,7 +56,11 @@ Przy **Nie skonfigurowano** pary stałego trybu są wysyłane bez zmian i bez ko
 4. Włącz **Asystent czujnika pokojowego**.
 5. Ustaw strefę nieczułości Room Assist dla stałego ogrzewania lub chłodzenia wokół pojedynczego celu lub wybranego odniesienia zakresu; dla automatycznych pojedynczych celów i natywnych pasm `heat_cool` określa ona neutralny margines.
 6. Zwiększ ustawienie **Maksymalna delta wspomagania**, jeśli domyślna wartość jest za mała dla pomieszczenia lub dla różnicy temperatur, której termostat potrzebuje do zatrzymania ogrzewania albo chłodzenia.
-7. Dostosuj opóźnienie odświeżania, jeśli odczyty są uwzględniane zbyt wolno lub zbyt często.
+7. Opcjonalnie wybierz **Hamowanie: Umiarkowane** lub **Silne**, aby mocniej ograniczać zapotrzebowanie. Te poziomy wymagają strefy nieczułości Room Assist większej od zera. **Domyślne** zachowuje dotychczasowe działanie.
+8. Opcjonalnie ustaw **Minimalny margines żądania**, jeśli małe korekty nie wywołują reakcji termostatu. **Minimalny margines wycofania** początkowo go dziedziczy; wpisz osobną wartość lub wybierz **Użyj marginesu żądania**, aby przywrócić dziedziczenie. Oba muszą mieścić się w Maksymalnej delcie wspomagania. Żądanie `0` i dziedziczone wycofanie zachowują dotychczasowe działanie.
+9. Opcjonalnie włącz **Ogranicz wartość zadaną do celu harmonogramu** dla stałego ogrzewania lub chłodzenia. Końcowa skorygowana nastawa nie spadnie poniżej celu ogrzewania ani nie wzrośnie ponad cel chłodzenia z harmonogramu. Opcja jest domyślnie wyłączona.
+10. Dostosuj opóźnienie odświeżania, jeśli odczyty są uwzględniane zbyt wolno lub zbyt często.
+11. Opcjonalnie rozwiń **Wyłączanie urządzenia** i włącz **Wyłączaj urządzenie po ustaniu zapotrzebowania**. Ustaw **Minimalny czas pracy** i **Minimalny czas postoju** dla zlecanych zmian trybu; oba domyślnie wynoszą `0` sekund.
 
 Samo wybranie czujnika zapisuje jedynie jego przypisanie. Velair zaczyna używać go jako źródła rzeczywistej temperatury pomieszczenia dopiero po włączeniu wspomagania.
 
@@ -66,10 +72,188 @@ Opóźnienie odświeżania grupuje zmiany odczytów czujnika pokojowego lub urz�
 
 Strefa nieczułości jest niezależna od minimalnej różnicy adaptacyjnego przygotowania. Domyślnie wynosi `0.3 °C` lub `1 °F`. Wartość `0` ją wyłącza; regulacja odbywa się co `0.1` stopnia, do `5 °C` lub `9 °F`. Zapisanie ustawienia podczas działania Room Assist natychmiast odświeża korygowaną temperaturę.
 
-Skala temperatury pokazuje strefę nieczułości jako neutralny, kreskowany pas. Dla pojedynczej temperatury w stałym trybie jego krawędzie oznaczają granice histerezy, a stan wskazuje, do której granicy zmierza Room Assist. Dla pojedynczych temperatur w trybach automatycznych pas pozostaje marginesem neutralnym. Dla natywnego zakresu `heat_cool` rozciąga się od dolnej granicy pomniejszonej o strefę nieczułości do górnej granicy powiększonej o nią. Skala rozszerza się, aby obie krawędzie były widoczne. Pełna, przetłumaczona legenda pozostaje wyśrodkowana względem rzeczywistego pasa, nawet jeśli tekst jest szerszy, więc znaczenie nie zależy od szerokości wykresu. Pełne objaśnienie jest także dostępne dla technologii wspomagających i po najechaniu kursorem. Przy wartości `0` pas nie jest rysowany, a legenda wyraźnie informuje o braku strefy nieczułości. Wykres i legenda korzystają z wartości zapisanej w backendzie. Ukrycie `show_room_assist_deadband` w karcie Lovelace ukrywa jednocześnie ustawienie, pas i legendę.
+Wykres na żywo pokazuje nominalną strefę nieczułości jako cienki kreskowany pasek tuż nad osią temperatury z odpowiednią legendą poniżej. Efektywne progi zatrzymania i wznowienia pochodzą z zatwierdzonego stanu regulacji, więc **Silne** może zatrzymać zapotrzebowanie przy celu, choć cały nominalny pasek pozostaje widoczny. W trybach automatycznych z pojedynczą temperaturą pasek oznacza margines neutralny. Natywne zakresy `heat_cool` kreskują jedynie zewnętrzne marginesy obok nominalnego pasa, z legendą **Margines zewnętrzny**. Zerowa strefa nieczułości nie rysuje kreskowania; legenda pokazuje ustawiony zerowy margines. Te wskaźniki opisują skonfigurowane granice, a nie ruch odczytów. Ukrycie `show_room_assist_deadband` w karcie Lovelace Room Assist ukrywa razem ustawienie, pasek i legendę.
 
 Wyświetlana jest tylko wybrana opcja. Gdy **Stały czujnik** jest już zapisanym sposobem działania, zmiana jego czujnika zapisuje się natychmiast. Przełączanie między **Stały czujnik** a **Według harmonogramu** zmienia wersję roboczą: **Zapisz** stosuje wybór i jego ustawienia, a **Anuluj** przywraca zapisaną konfigurację. Przy przełączaniu zachowywane są stały czujnik i zapisany harmonogram; obie opcje nie są aktywne jednocześnie.
 
+
+<a id="understand-and-try"></a>
+### Zrozum i wypróbuj
+
+Ustawienia pogrupowano według celu; wszystkie grupy są początkowo zwinięte. Rozwiń potrzebne. **Kiedy żądać i wycofywać** zawiera pasmo i hamowanie. **Reakcja termostatu** zawiera oba minimalne marginesy i **Maksymalną deltę wspomagania**. **Ochrona i aktualizacje** zawiera ograniczenie celu harmonogramu oraz opóźnienie odświeżania. Zamknięte grupy podsumowują zapisane wartości, w tym dziedziczenie marginesu wycofania i włączone ograniczenie celu. Zwykłe kontrolki nadal zapisują zmiany od razu. Dłuższe objaśnienia są dostępne przez przyciski pomocy zamiast stale zajmować formularz. **Wyłączanie urządzenia** zawiera opcjonalne polecenie wyłączenia i minimalne czasy trybów.
+
+Wybierz **Zrozum i wypróbuj** lub **Zobacz efekt** w pomocy pola, aby otworzyć niezależną próbę. Wykres jest pierwszy. Pytania pod nim wyjaśniają zmiany i pokazują kontrolki; otwarcie pytania nie wybiera wartości. Przy wejściu ogólnym pytania są zamknięte. **Zobacz efekt** otwiera pytanie właściwe dla pola. Każde proponuje sposób porównania, a opisy pól wyjaśniają wpływ kontrolek. Komunikat nad wykresem podąża za wybranym krokiem, nie zasłaniając zawartości. Widoczne zastrzeżenie przykładu mówi, że nie wysyła on poleceń i nie uwzględnia tymczasowego przygotowania. **Pokój**, **Cel**, **Urządzenie** i **Nastawa** mają te same nazwy co wykres na żywo. Nastawa jest tutaj obliczonym żądaniem przykładowym, nigdy dowodem dostarczenia. Komunikat odróżnia nastawę urządzenia od temperatury pokoju, przy której zapotrzebowanie jest wycofywane lub wznawiane.
+
+1. Wybierz stałe Ogrzewanie lub Chłodzenie dla przykładu. Obsługiwane są pojedyncze cele i stałe zakresy ze skonfigurowanym odniesieniem. Auto i natywne Ogrzewanie/Chłodzenie nadal można konfigurować, lecz nie są tutaj odwzorowane.
+2. Otwórz pytanie i zmień wartości próby. Powiązane kontrolki są razem, np. margines żądania i maksymalna korekta. Zero dla wycofania pozostaje niezależną wartością; **Użyj marginesu żądania** przywraca dziedziczenie. Zwarte porównanie obok aktywnych kontrolek jest dostępne także na telefonie. Objaśnienie dotyczy zmienionego lub jawnie wybranego ustawienia; przejście Tabem do innego pola nie przypisuje mu poprzedniej zmiany. Przy kilku zmianach **Obecnie**/**Próba** porównuje całą próbę. **Zobacz, gdzie się zmienia** przegląda zapisane wyniki bez zmiany wartości i bez kolejnego żądania podglądu. Ustawienie nie musi zmieniać każdej próbki; kroki urządzenia, limity i faza mogą pochłonąć jego wpływ.
+3. Przełączaj **Obecnie** i **Próba** w tym samym kroku przykładu. Odtwarzaj, wstrzymuj lub przechodź krok naprzód/wstecz. Odtwarzanie płynnie przesuwa wykres między obliczonymi próbkami; pauza zamraża cały widoczny stan przejścia, w tym znaczniki, połączenia i rozmiary kół. Wykres rezerwuje wysokość, więc nakładające się etykiety nie przesuwają kontrolek. **Przykład** i **Nastawa** opisują obliczone żądania, nie wysłane polecenia. Kroki, limity fizyczne i zabezpieczenia mogą pochłonąć zmianę. Podczas pauzy **Nastawa** zachowuje nazwę, a osobne objaśnienie wskazuje ostatnią obliczoną wartość urządzenia; nie jest to interpolowane polecenie. Znacznik Pokoju pokazuje odczyt zamrożonej pozycji. Zmiana regulacji zachowuje ten odczyt i kierunek cyklu. Obie wersje przeliczają własną historię faz dla tego odczytu; stary numer próbki nie zastępuje tej samej temperatury. Zmiana pasma aktualizuje kreskowanie i legendę, nawet gdy Silne nadal wycofuje na celu harmonogramu.
+4. Rozwiń **Dane przykładu i szczegóły**, aby sprawdzić lub zmienić cel i odczyt wewnętrzny. Dostępne rzeczywiste wartości inicjują przykład; wartości uzupełnione są oznaczone, gdy brakowało odczytu. Nie są nigdy stosowane do rzeczywistego harmonogramu ani trybu urządzenia. Szczegóły wykresu, dane techniczne i skróty do etapów cyklu są zawsze dostępne. Zmiana trybu przykładu, celu lub odczytu wewnętrznego rozpoczyna nowy cykl. Zakres musi zachować dodatnią, możliwą do dostarczenia szerokość przy krokach i limitach urządzenia. Niezgodne wartości są odrzucane zamiast cichego zwężania pasma. Popraw je w danych przykładu; pozostają po błędzie, a poprzedni wykres jest oznaczony jako ostatnio obliczony przykład.
+5. Po edycji sprawdź wyrównane kolumny **Obecnie** i **Próba** w **Zmianach do zastosowania**, wybierz **Zastosuj zmiany** lub odrzuć próbę. Zapisywane są tylko zmienione ustawienia Room Assist. Jeśli konfiguracja, własność, możliwości lub jednostki się zmienią, przed zastosowaniem zaktualizuj i sprawdź przykład. Nieudane żądanie zachowuje szkic do poprawienia lub ponowienia.
+
+Kliknij poza oknem, użyj przycisku zamknięcia, Escape lub **Odrzuć**, aby wyjść. Gdy ustawienia Room Assist różnią się od zapisanych, potwierdź odrzucenie; anulowanie pozostawia próbę otwartą. Zmiany przykładowych odczytów, trybu i odtwarzania nie wymagają potwierdzenia. Okno pozostaje otwarte podczas zapisywania przez **Zastosuj zmiany**.
+
+Odczyty pokoju podążają przykładową drogą w obie strony; wewnętrzny pozostaje zamrożony do edycji. Przykład nie przewiduje zmian temperatury, bezwładności cieplnej ani czasu ogrzewania/chłodzenia. Pokazuje zwykłą regulację bez tymczasowego dodatku przygotowania. Silne używa liczby kroków zapisanej w Ustawieniach; jego głębokość nie jest drugim edytowalnym ustawieniem próby.
+
+Opóźnienie odświeżania ma osobną wirtualną sekwencję zdarzeń. Pierwszy odczyt rozpoczyna okno aktualizacji; kolejne aktualizują dane bez wydłużania terminu. Velair obecnie używa najkrótszego opóźnienia spośród aktywnych kandydatów Room Assist. Przykład pokazuje ustawione i efektywne opóźnienie, gdy inna strefa je skraca. Wirtualne sekundy opisują okno zdarzeń, nie prognozę cieplną. Widok zdarzeń zachowuje wstrzymaną pozycję cyklu. **Wróć do cyklu** lub zamknięcie pytania o opóźnienie przywraca pozycję i zachowuje ustawienia próby. Opóźnienie zmienia czas aktualizacji, nie przestrzenne pasmo regulacji.
+
+Odtwarzanie, pauza i wznowienie używają obliczonych wyników bez żądań podglądu. Pauza natychmiast zatrzymuje ilustrację, zamiast zastępować ją wcześniejszą lub późniejszą próbką. Edycja ustawienia ocenia zamrożony odczyt pokoju przez podgląd tylko do odczytu. Pełne koła płynnie zmieniają rozmiar, gdy temperatury się zbiegają lub rozchodzą; wykres na żywo zachowuje dotychczasowe znaczniki. Ruch nie interpoluje nowych decyzji sterowania: liczbowe żądania pozostają wartościami obliczonych próbek. Odtwarzanie jest wstrzymywane po ukryciu strony i kończy się przy zamknięciu; przy ograniczonym ruchu można nawigować bez automatycznego odtwarzania. Jawna nawigacja widoku wykresu zwalnia zamrożoną ilustrację do jej obliczonej próbki. Eksploracja nigdy nie wysyła poleceń, nie zapisuje konfiguracji, nie zmienia fazy na żywo ani nie dodaje obserwacji uczenia.
+
+<a id="optional-braking"></a>
+
+### Opcjonalne hamowanie
+
+Hamowanie zmienia nastawę wysyłaną do urządzenia, zachowując zaplanowaną temperaturę jako rzeczywisty cel dla pomieszczenia. Jest dostępne w stałych trybach **Ogrzewanie** i **Chłodzenie**, również dla urządzeń z dwiema nastawami i skonfigurowaną nastawą odniesienia. Nie zmienia automatycznych trybów z jedną nastawą ani natywnych pasm `heat_cool`.
+
+**T** oznacza zaplanowaną temperaturę, **H** strefę nieczułości Room Assist, a **S** efektywny krok nastawy urządzenia:
+
+| Hamowanie | Ogrzewanie: ograniczenie zapotrzebowania | Ogrzewanie: ponowne żądanie ciepła | Chłodzenie: ograniczenie zapotrzebowania | Chłodzenie: ponowne żądanie chłodu |
+| --- | --- | --- | --- | --- |
+| Domyślne | Dotychczasowe działanie | Dotychczasowe działanie | Dotychczasowe działanie | Dotychczasowe działanie |
+| Umiarkowane | Przy T + H | Przy T − H | Przy T − H | Przy T + H |
+| Silne | Przy T | Przy T − H | Przy T | Przy T + H |
+
+Podczas ograniczania zapotrzebowania **Umiarkowane** ogranicza nastawę ogrzewania do najwyżej **T − S**, a chłodzenia do co najmniej **T + S**. **Silne** domyślnie wykorzystuje **dwa kroki**. Jeżeli dotychczasowe obliczenie ogranicza zapotrzebowanie jeszcze bardziej, Velair zachowuje ten silniejszy wynik. Są to stałe ograniczenia podczas aktywnego hamowania: każda aktualizacja czujnika nie dodaje ani nie odejmuje kolejnego kroku.
+
+Aby zmienić siłę hamowania Silne dla jednej strefy, otwórz **Ustawienia → Urządzenia klimatyczne i grupy** i ustaw **Kroki silnego hamowania** dla danego urządzenia lub grupy. Ustawienie przyjmuje liczby całkowite od `2` do `10` i pokazuje odpowiadającą im różnicę temperatury, obliczoną z efektywnego kroku nastawy urządzenia w jego bieżącej jednostce. Wartość jest zapisywana niezależnie dla każdej strefy i działa tylko po wybraniu **Silne** w Room Assist. **Domyślne** i **Umiarkowane** nie korzystają z tego ustawienia.
+
+Na przykład `3` kroki po `0.5 °C` odpowiadają różnicy `1.5 °C`. Trzy kroki po `1 °F` odpowiadają różnicy `3 °F`. Liczba kroków nie jest temperaturą i nie zmienia się przy przeliczaniu między Celsjuszem a Fahrenheitem; odpowiednia różnica zależy od efektywnego kroku urządzenia. Room Assist zachowuje dotychczasowy selektor i wyświetla skonfigurowaną liczbę oraz odpowiadającą jej różnicę.
+
+Przykład dla temperatury ogrzewania `20.5 °C`, strefy nieczułości `0.5 °C` i kroku urządzenia `0.5 °C`:
+
+- **Umiarkowane** ogranicza zapotrzebowanie przy `21 °C`, przy nastawie urządzenia nie wyższej niż `20 °C`.
+- **Silne** z domyślnymi dwoma krokami ogranicza je przy `20.5 °C`, przy nastawie nie wyższej niż `19.5 °C`.
+- Po ustawieniu **Kroki silnego hamowania** na `3` poziom Silne nadal ogranicza zapotrzebowanie przy `20.5 °C`, ale nastawa urządzenia nie przekracza `19 °C`.
+- Oba poziomy ponownie żądają ciepła, gdy zewnętrzny czujnik osiągnie `20 °C`.
+
+Zmiana liczby kroków hamowania Silne zmienia limit nastawy, a nie temperaturę ograniczenia lub wznowienia zapotrzebowania. W chłodzeniu odpowiedni limit znajduje się powyżej zaplanowanej temperatury docelowej zamiast poniżej niej. Jest to stała korekta; nie narasta stopniowo, gdy temperatura pomieszczenia pozostaje poza pasmem.
+
+Przed ograniczeniem zapotrzebowania dotychczasowe obliczanie wspomagania nie zmienia się. Hamowanie trwa do osiągnięcia granicy ponownej aktywacji, również po przekroczeniu centralnej temperatury. Jeśli wspomaganie startuje lub uruchamia się ponownie, gdy temperatura jest już w paśmie, zachowuje dotychczasową ostrożną inicjalizację bez celowego rozpoczynania cyklu ogrzewania lub chłodzenia.
+
+Stan na żywo pokazuje efektywne temperatury ograniczenia i ponownej aktywacji. Wykres zachowuje nominalną strefę nieczułości i odróżnia efektywne progi hamowania. Zapotrzebowanie wspólnego źródła podąża za tą samą zatwierdzoną fazą.
+
+Wyłącz **Wyłączanie urządzenia** przed ustawieniem strefy nieczułości na zero. Wybierz **Domyślne** przed ustawieniem strefy nieczułości na zero. Zapisany poziom pozostaje zachowany, jeśli aktualny tryb lub źródło temperatury nie pozwala go użyć; stan wyjaśnia brak dodatkowego hamowania. Nieprawidłowe zapisane kombinacje wstrzymują dodatkowe hamowanie zamiast po cichu zmieniać strefę nieczułości.
+
+Fizyczna minimalna i maksymalna nastawa mogą ograniczyć dostępne hamowanie. Przy dwóch nastawach przesuwana jest cała para, a każda granica może ograniczyć przesunięcie. Sekcja **Dane techniczne** rozróżnia wynik żądany i zastosowany, a wykres oznacza osiągnięty limit.
+
+Hamowanie zmniejsza żądanie ogrzewania lub chłodzenia; nie potwierdza zatrzymania zaworu, sprężarki ani termostatu. Sterowanie urządzeniem, minimalne czasy pracy i bezwładność cieplna nadal mogą powodować przekroczenie temperatury. Ta opcja nie uczy się cykli ani nie ogranicza zapotrzebowania przed zaplanowaną temperaturą. Sprawdź ją w rzeczywistych cyklach, zanim zaczniesz polegać na danym poziomie w konkretnym pomieszczeniu.
+
+<a id="equipment-shutdown"></a>
+
+### Wyłączanie urządzenia
+
+**Wyłączaj urządzenie po ustaniu zapotrzebowania** zmienia działanie przy istniejących progach Room Assist. Nie tworzy dodatkowej histerezy ani nie zmienia progów Domyślne, Umiarkowane i Silne. Bez tej opcji wycofanie zmienia wartość zadaną jak wcześniej. Z opcją Room Assist może wysłać `off`, a następnie przywrócić aktualnie zaplanowany tryb **Ogrzewanie** lub **Chłodzenie** i cel.
+
+Potrzebne są prawidłowy zewnętrzny czujnik pomieszczenia, dodatnia strefa nieczułości Room Assist, jawny blok Ogrzewanie lub Chłodzenie i urządzenie zgłaszające obsługę `off`. Zakresy o stałym trybie używają skonfigurowanej **Wartości zadanej odniesienia**. **Tylko temperatura**, **Zachowaj bieżący tryb**, tryby automatyczne i natywne zakresy dwukierunkowe zachowują dotychczasowe działanie. Ustawienia są zachowane, jeśli blok lub urządzenie nie mogą ich użyć; stan wyjaśnia przyczynę nieaktywności.
+
+Na przykład przy Ogrzewaniu do `21 °C`, strefie `1 °C` i silnym hamowaniu Room Assist wycofuje zapotrzebowanie przy `21 °C` i ponownie żąda ciepła przy `20 °C`. Wyłączanie urządzenia używa tych samych progów do poleceń wyłączenia i ogrzewania. Cel pomieszczenia pozostaje `21 °C`, gdy urządzenie jest wyłączone. Chłodzenie odwraca kierunek temperatury.
+
+**Minimalny czas pracy** i **Minimalny czas postoju** przyjmują całkowite sekundy od `0` do `86400`. Oba mają domyślnie `0`, co wyłącza dane oczekiwanie. Minimalny czas pracy opóźnia tylko wyłączenie z powodu temperatury; do jego końca działa istniejące wycofanie przez wartość zadaną. Jawny blok wyłączenia lub przejęcie ręczne nadal mają pierwszeństwo. Minimalny czas postoju chroni nowy automatyczny rozruch, w tym przywracanie natywne, Wzmocnienie i kolejne bloki. Zmiana ustawienia przelicza pozostałą ochronę od pierwotnej zmiany trybu; każdy odczyt nie rozpoczyna pełnego odliczania od nowa.
+
+Gdy czujnik pomieszczenia jest niedostępny, Velair wstrzymuje tę regulację i przywraca aktualnie zaplanowany tryb i cel, kiedy pozwoli ochrona rozruchu. Po zaakceptowaniu przywrócenia [Sterowanie zasilaniem](shared-climate-supply.pl.md#equipment-shutdown) może znów używać natywnej nastawy i temperatury. Jeśli urządzenie ukrywa temperaturę wewnętrzną po wyłączeniu, czujnik zewnętrzny nadal może wykryć powrót zapotrzebowania; cel harmonogramu zostaje przywrócony przed wznowieniem zwykłej korekty z prawidłowymi odczytami.
+
+Wyłączenie opcji zachowuje zapisane czasy i już trwającą ochronę rozruchu. Restart Home Assistant respektuje istniejące ustawienie stosowania aktywnego harmonogramu przy uruchomieniu. Velair nie zapisuje starego celu ani fazy histerezy do odtworzenia. Odtwarza ochronę trybu z dostępnego stanu i czeka pełny skonfigurowany interwał, jeśli wiek przejścia jest niepewny.
+
+Wykres zachowuje progi zatrzymania i wznowienia oraz dodaje żądane wyłączenie/ponowne włączenie, tryb, powód oczekiwania i najwcześniejszy dopuszczalny czas. Zachowana po wyłączeniu nastawa jest kontekstem, nie żądaniem pracy. Stany Zasilania są osobne, ponieważ inne pomieszczenie może utrzymywać wspólne źródło włączone. **Zrozum i wypróbuj** pokazuje to samo działanie i osobną przykładową oś czasu: próbki ścieżki temperatury nie oznaczają upływu czasu. Wykres, zaakceptowane wywołania i zgłoszone tryby nie dowodzą fizycznej pracy sprężarki lub zaworu; czasy minimalne chronią zlecane zmiany trybu.
+
+Room Assist przełącza zarządzane `climate`, a nie osobny przełącznik. Przełącznik Zasilania musi sterować odrębnym wspólnym źródłem, nie drugą drogą wyłączania tego samego urządzenia. Zobacz [Wyłączanie urządzenia i wspólne zasilanie](shared-climate-supply.pl.md#equipment-shutdown), aby poznać koordynację czasów.
+
+Przenośne eksporty używają modelu **33**, aby zachować osobne marginesy żądania i wycofania, opcjonalne ograniczenie celu harmonogramu, liczbę kroków Silnego hamowania, poziom hamowania i przesunięcia przygotowania. Starsze obsługiwane importy bez liczby kroków Silnego hamowania używają `2`. Zachowaj kopię z poprzedniej wersji na wypadek powrotu; starsze wersje Velair nie importują modelu 33. Zachowują też Wyłączanie urządzenia i jego czasy. Starsze obsługiwane importy bez tych ustawień pozostawiają je wyłączone z oboma czasami minimalnymi równymi `0`.
+
+<a id="minimum-control-margin"></a>
+### Minimalny margines sterowania
+
+Niektóre termostaty reagują dopiero przy znacznej różnicy między temperaturą wewnętrzną a żądaną nastawą. Czujnik przy grzejniku może wskazywać kilka stopni więcej niż w pokoju, gdy czujnik pokojowy nadal żąda ciepła. **Minimalny margines żądania** wymaga co najmniej takiej różnicy podczas żądania ogrzewania lub chłodzenia. **Minimalny margines wycofania** wzmacnia korektę w przeciwnym kierunku przy wycofywaniu zapotrzebowania. Żądanie domyślnie wynosi `0`; wycofanie dziedziczy je do wpisania osobnej wartości. Domyślne działanie pozostaje bez zmian, także przy aktualizacjach ze starszych klientów.
+
+Te ustawienia mają różne zadania:
+
+| Ustawienie | Zadanie |
+| --- | --- |
+| Strefa nieczułości Room Assist | Określa granice przełączania lub strefę neutralną dla zewnętrznego czujnika pokojowego. |
+| Minimalny margines żądania | Wzmacnia żądanie względem odczytu wewnętrznego termostatu. |
+| Minimalny margines wycofania | Wzmacnia wycofanie; początkowo dziedziczy margines żądania. |
+| Maksymalna delta wspomagania | Ogranicza tę korektę; samo zwiększenie maksimum nie żąda większej korekty. |
+| Hamowanie | Zmienia progi wycofania zapotrzebowania i dodaje ochronę zaplanowanej temperatury docelowej. |
+
+Oba marginesy przyjmują wartości `0–10 °C` (`0–18 °F`) i nie mogą przekraczać
+Maksymalnej delty wspomagania. Przy sprzecznych ustawieniach Velair prosi
+o zwiększenie najpierw maksimum albo zmniejszenie marginesu. Nie zmienia żadnej
+z wartości automatycznie. Przyrosty pola odpowiadają efektywnemu krokowi
+nastawy urządzenia.
+
+Room Assist najpierw porównuje zwyczajnie zaokrągloną nastawę z wewnętrznym odczytem urządzenia. Jeśli różnica w żądanym kierunku już osiąga wybrane minimum i mieści się w maksimum, nastawa pozostaje bez zmian. Minimum nie jest dodawane do już wystarczającej korekty.
+
+Przy efektywnym kroku `0.5 °C`:
+
+| Odczyt wewnętrzny | Zwykła nastawa | Minimum | Wynik przed późniejszymi zabezpieczeniami |
+| --- | --- | --- | --- |
+| `22 °C` | `23.5 °C` | `0.5 °C` w górę | Zachowaj `23.5 °C`: różnica już wynosi `1.5 °C`. |
+| `22.2 °C` | `22.5 °C` | `0.5 °C` w górę | Użyj `23 °C`: `22.5 °C` zapewnia tylko `0.3 °C`. |
+| `22.3 °C` | `22 °C` | `0.5 °C` w dół | Użyj `21.5 °C`: `22 °C` zapewnia tylko `0.3 °C`. |
+
+W górę dotyczy żądania ciepła lub wycofania chłodzenia; w dół — żądania chłodzenia lub wycofania ciepła. Porównanie korzysta z raportowanego odczytu wewnętrznego bez wcześniejszego zaokrąglania go do kroku nastawy.
+
+Dodatnie minimum zachowuje też dotychczasową ochronę maksymalnej korekty. Przy wycofaniu ciepła z odczytem `21.4 °C` zwykła nastawa `20.5 °C` jest odległa o `0.9 °C`. Dla maksimum `0.6 °C` i minimum `0.1 °C` użyj `21 °C`, aby pozostać w maksimum. Zerowe minimum zachowuje dotychczasowe obliczenie i zaokrąglenie. Żadne minimum nie zmienia pasma przełączania pokoju.
+
+Przykład: ustaw ogrzewanie na `19.5 °C`, strefę nieczułości `±0.3 °C`,
+hamowanie **Domyślne**, a margines i maksimum na `10 °C`. Przy odczycie
+wewnętrznym `21.5 °C` i zgodnym kroku nastawy `0.5 °C`:
+
+| Zewnętrzny czujnik pokojowy | Faza Room Assist | Żądana nastawa urządzenia |
+| --- | --- | --- |
+| `19.2 °C` lub mniej | Żądanie ciepła w kierunku `19.8 °C` | `31.5 °C`: odczyt wewnętrzny + 10 |
+| Wzrost wewnątrz strefy | Dalsze żądanie ciepła | Bieżący odczyt wewnętrzny + 10 |
+| Osiąga `19.8 °C` | Wycofanie ciepła do `19.2 °C` | `11.5 °C`: odczyt wewnętrzny − 10 |
+
+Odczyt wewnętrzny może się zmieniać, więc kolejne żądania używają jego bieżącej
+wartości. Cel dla pomieszczenia pozostaje równy `19.5 °C`; duże różnice nastaw
+urządzenia nie poszerzają strefy komfortu. Hamowanie Umiarkowane lub Silne
+zachowuje własne progi zatrzymania i wznowienia oraz istniejący wynik, który
+silniej wycofuje zapotrzebowanie.
+
+Stałe chłodzenie działa odwrotnie. Dla celu `24 °C`, strefy nieczułości
+`±0.3 °C`, odczytu wewnętrznego `26 °C` i marginesu/maksimum `10 °C`
+Room Assist żąda `16 °C`, gdy potrzebne jest chłodzenie, i `36 °C`, gdy
+pomieszczenie osiąga `23.7 °C`, przed zastosowaniem granic urządzenia.
+Chłodzenie wznawia się przy `24.3 °C`. Przy zerowej strefie nieczułości i bez
+zachowanej fazy wzmacniane są tylko niezerowe korekty; równość pozostaje neutralna.
+
+Automatyczne tryby z jedną nastawą i natywne zakresy **Ogrzewanie/Chłodzenie**
+wzmacniają tylko aktywne żądania ogrzewania lub chłodzenia. W neutralnej strefie
+pomieszczenia zachowują dotychczasowe utrzymywanie temperatury. Mocne obniżenie nastawy,
+aby zatrzymać ogrzewanie, mogłoby uruchomić chłodzenie w urządzeniu
+dwukierunkowym. W natywnych zakresach obie granice przesuwają się razem,
+zachowując pierwotną odległość. Pary w stałym trybie używają skonfigurowanej
+nastawy odniesienia; nieobsługiwane konfiguracje zakresów pozostają nieobsługiwane.
+
+Krok i fizyczne granice urządzenia mogą uniemożliwić uzyskanie żądanego marginesu.
+Na przykład przy odczycie wewnętrznym `21.7 °C`, marginesie/maksimum `10 °C`
+i siatce `0.5 °C` nie istnieje punkt oddalony dokładnie o `10 °C`. Velair
+wybiera prawidłową korektę w granicach maksimum, gdy jest to możliwe,
+i informuje, że krok ogranicza margines. Przy dwóch nastawach zachowanie
+szerokości zakresu może dodatkowo ograniczyć przesunięcie. Objaśnienie na żywo
+i **Dane techniczne** wskazują margines aktywny lub ograniczony.
+
+Ochrona zaplanowanej temperatury, hamowanie i tymczasowe przesunięcia
+przygotowania mogą dać końcowe przesunięcie większe niż Maksymalna delta
+wspomagania. To ustawienie ogranicza korektę Room Assist, a nie każdą późniejszą
+ochronę lub tymczasowy dodatek. Podczas przygotowania margines podąża za jego
+bieżącym kierunkiem, zanim zostanie dodany tymczasowy dodatek.
+
+Ta funkcja żąda różnicy nastawy. Nie potwierdza fizycznego otwarcia zaworu,
+pracy sprężarki ani natychmiastowego zatrzymania. Użyj najmniejszego marginesu,
+który działa z Twoim urządzeniem, i sprawdź pełne rzeczywiste cykle ogrzewania
+lub chłodzenia.
+
+Ustawienie wycofania na `0` usuwa tylko jego minimalne wzmocnienie. Zwykła korekta ze znakiem i wybrane hamowanie nadal działają. Przy celu ogrzewania `20 °C`, pokoju `21 °C`, urządzeniu `20 °C`, zerowej strefie nieczułości i hamowaniu Domyślnym Room Assist nadal może żądać `19 °C`. Przy chłodzeniu: cel `24 °C`, pokój `23 °C`, urządzenie `24 °C` mogą podobnie dać `25 °C`. Wybierz **Użyj marginesu żądania**, aby usunąć nadpisanie zamiast kopiować bieżącą wartość żądania; przyszłe zmiany żądania będą wtedy wpływać też na wycofanie.
+
+<a id="optional-scheduled-target-limit"></a>
+### Opcjonalne ograniczenie celu harmonogramu
+
+**Ogranicz wartość zadaną do celu harmonogramu** dodaje końcową ochronę wyjścia Room Assist. Ogrzewanie nie wyśle nastawy poniżej nominalnego celu harmonogramu, a chłodzenie powyżej. Powyższe przykłady wysyłają więc co najmniej `20 °C` przy ogrzewaniu i najwyżej `24 °C` przy chłodzeniu. Cel ogrzewania poza siatką kroków używa pierwszego prawidłowego kroku powyżej; chłodzenie pierwszego poniżej. Stałe zakresy używają skonfigurowanego odniesienia i przesuwają obie granice razem, zachowując szerokość możliwą do dostarczenia. Gdy żaden cel nie mieści się w ograniczeniach fizycznych i kroku, wyświetlany jest dotychczasowy błąd dostarczenia zamiast przekroczenia granicy.
+
+Ochrona działa po zwykłej korekcie, minimalnych marginesach, hamowaniu i dodatku przygotowania. Może zastąpić nastawę hamowania Umiarkowanego lub Silnego, ale nie zmienia progów zatrzymania/wznowienia pokoju. Maksymalna delta wspomagania nadal ogranicza wcześniejszą korektę; końcowa ochrona może przekroczyć ten limit. Wykres i dane techniczne pokazują końcowe żądanie oraz wyjaśniają przechwycone żądanie hamowania. Efektywny dodatek przygotowania może zostać częściowo lub całkowicie pochłonięty; baza plus efektywny dodatek nadal równa się końcowemu żądaniu.
+
+Ustawienie pozostaje zapisane, ale nieaktywne dla trybów automatycznych, natywnych pasm Ogrzewanie/Chłodzenie i gdy Room Assist nie ma zastosowania; stan wyjaśnia powód. Zachowaj i Tylko temperatura używają go przy efektywnym stałym ogrzewaniu lub chłodzeniu. Nowe bloki, Profile i jawne polecenia użytkownika nadal mogą zmienić nominalny cel. Wspólne zasilanie klimatyczne nadal używa istniejącego zapotrzebowania pokoju i progów, niezależnie od tej końcowej ochrony nastawy.
 
 <a id="optional-sensor-schedule-beta"></a>
 
@@ -112,12 +296,12 @@ Karta Room Assist informuje, co Velair może obecnie zrobić dla każdego urząd
 | **Zablokowany** | Pauza, Wzmocnienie, sterowanie ręczne lub inny stan harmonogramu ma pierwszeństwo. |
 | **Niedostępny** | Nie można obecnie użyć urządzenia lub wymaganej możliwości ustawiania temperatury. Interfejs pokazuje przyczynę, jeśli jest znana. |
 
-Podczas działania Room Assist przegląd pokazuje skrócony stan: zmierzanie do dolnej lub górnej granicy, aktywność, utrzymywanie albo ochronę harmonogramu, oraz wartości zaplanowane i zastosowane. Fizyczna temperatura minimalna lub maksymalna urządzenia różni się od ochrony harmonogramu: karta Room Assist pokazuje ostrzeżenie z wartością żądaną, zastosowaną i obsługiwanym zakresem, a Home Assistant otrzymuje jedno trwałe powiadomienie do czasu ustąpienia ograniczenia.
+Podczas działania Room Assist przegląd pokazuje skrócony stan: zmierzanie do dolnej lub górnej granicy, aktywność, utrzymywanie albo ochronę harmonogramu, oraz wartości zaplanowane i zastosowane. Fizyczna temperatura minimalna lub maksymalna urządzenia różni się od ochrony harmonogramu: wykres oznacza osiągnięty limit fizyczny, **Dane techniczne** oddzielają wartość żądaną i zastosowaną, a Home Assistant otrzymuje jedno trwałe powiadomienie do czasu ustąpienia ograniczenia.
 
 <a id="fixed-heating-hysteresis-example"></a>
 ## Przykład histerezy przy stałym ogrzewaniu
 
-Założenia:
+Przykład z hamowaniem **Domyślne**:
 
 - Blok harmonogramu: `21 °C`, `heat`
 - Strefa nieczułości: `±0.3 °C`
@@ -152,7 +336,7 @@ Widoczna temperatura harmonogramu nadal wynosi `21 °C`. Tymczasowa temperatura 
 
 Faza stałego trybu istnieje tylko podczas działania programu. Nowy blok, temperatura lub tryb HVAC, wyczyszczenie Room Assist albo przeładowanie Velair rozpoczyna nowy cykl. Cykl `heat` rozpoczęty wewnątrz pasa zmierza ku dolnej granicy, aby nie żądać od razu ogrzewania.
 
-Gdy ochrona zmienia wynik, bieżący stan wyjaśnia obie wartości: obliczoną temperaturę i temperaturę faktycznie utrzymywaną. Przegląd pokazuje skrócony stan ochrony harmonogramu. Jest to normalne działanie ochronne, nie błąd termostatu, więc nie tworzy trwałego powiadomienia. Fizyczne ograniczenia termostatu mają osobne ostrzeżenie i powiadomienie.
+Gdy ochrona zmienia wynik, bieżący stan wyjaśnia obie wartości: obliczoną temperaturę i temperaturę faktycznie utrzymywaną. Przegląd pokazuje skrócony stan ochrony harmonogramu. Jest to normalne działanie ochronne, nie błąd termostatu, więc nie tworzy trwałego powiadomienia. Fizyczne ograniczenia termostatu pozostają oznaczone na wykresie i w sekcji **Dane techniczne**, z osobnym powiadomieniem.
 
 Za ochronę sprężarki, minimalny czas pracy i reakcję urządzenia nadal odpowiada jego oprogramowanie. Cykl histerezy poprawia sposób wyznaczania nastaw, lecz nie gwarantuje dokładnej chwili przełączenia przekaźnika, zaworu lub sprężarki.
 
@@ -187,7 +371,7 @@ Zapobiega to wysyłaniu nierealistycznych nastaw, nadal pozwalając urządzeniu 
 <a id="fixed-cooling-hysteresis-example"></a>
 ## Przykład histerezy przy stałym chłodzeniu
 
-Założenia:
+Przykład z hamowaniem **Domyślne**:
 
 - Blok harmonogramu: `24 °C`, `cool`
 - Strefa nieczułości: `±0.5 °C`
@@ -236,6 +420,12 @@ Ogrzewanie działa symetrycznie. Przy harmonogramie `20 °C`, pokoju `21 °C` i 
 
 Dlatego odwrócenie nadal jest przydatne: może bardziej odsunąć nastawę od żądania pracy, jeśli pozwala na to odczyt urządzenia. Ochrona obejmuje przypadki, w których odczyt wewnętrzny przesunął się na niewłaściwą stronę.
 
+Gdy ochrona celu harmonogramu wyznacza końcowe żądanie bez późniejszej zmiany, wykres na żywo oznacza ją obok **Nastawy**. Jeśli inny limit zmienia końcowe żądanie, jego dotychczasowe oznaczenie ma pierwszeństwo, a wcześniejsza ochrona pozostaje wyjaśniona w szczegółach. Najechanie, fokus lub dotknięcie pokazuje obliczoną wartość, właściwą granicę i znany wynik końcowy. **Wyjaśnienie** i **Dane techniczne** używają tych samych dowodów. Oznaczenie wymaga zapisanego działania ochrony; sama zgodność z **Celem** nie oznacza, że zmieniła żądanie.
+
+Przykład z objaśnieniami pokazuje tę samą przyczynę na wykresie, w wyjaśnieniu i zwartym porównaniu. To obliczone żądania, nie dostarczone polecenia. **Obecnie** i **Próba** mogą mieć identyczne końcowe nastawy, choć ograniczono tylko jedną wersję; wyjaśnienie wskazuje właściwą bez przypisywania ochrony drugiej. Dla zakresów wartości pośrednie odnoszą się do wybranego punktu odniesienia, a końcowa Nastawa pozostaje pełną parą. Hamowanie zachowuje własną nazwę. Późniejsze limity kroku, zakresu, fizyczne lub opcjonalnego celu są opisane osobno, zamiast przypisywać cały wynik wcześniejszej ochronie.
+
+Ta ochrona wycofania różni się od **Ogranicz wartość zadaną do celu harmonogramu**: zwykła górna granica ogrzewania/dolna chłodzenia nie pozwala, by żądanie niepobudzające pracy przeszło na stronę zapotrzebowania. Opcjonalny limit zapobiega nastawie ogrzewania poniżej Celu lub chłodzenia powyżej Celu. Żadne wyjaśnienie nie potwierdza fizycznego zatrzymania urządzenia.
+
 Przy niezerowej strefie nieczułości stałe tryby `heat` i `cool` korzystają z opisanego cyklu z pamięcią fazy, zamiast zmieniać kierunek przy środkowej temperaturze. Wartość `0` zachowuje dotychczasowe obliczenia: korekta zmienia znak przy przekroczeniu celu, a faza histerezy nie jest przechowywana.
 
 Zgodne pojedyncze temperatury `auto` i `heat_cool` także zachowują dotychczasowe obliczenia. Wewnątrz strefy nieczułości Velair wybiera obsługiwaną nastawę najbliższą odczytowi urządzenia, zamiast wymuszać naprzemienne ogrzewanie i chłodzenie. Natywne `heat_cool` zachowuje obie granice użytkownika i otrzymuje cały skorygowany zakres opisany niżej.
@@ -247,7 +437,7 @@ Room Assist steruje nastawą wysyłaną przez Home Assistant. Nie zastępuje his
 
 Cykl ogrzewania zmierzający ku dolnej granicy wysyła nastawę ograniczającą żądanie ogrzewania aż do osiągnięcia tej granicy przez pokój. Urządzenie z szeroką histerezą wewnętrzną lub minimalnym czasem pracy może jednak chwilowo rozpocząć albo kontynuować ogrzewanie. Velair nie zgaduje nieudokumentowanego marginesu zatrzymania ani nie zmienia fazy na podstawie `hvac_action`.
 
-Ochrona harmonogramu zapobiega przesuwaniu nastawy na drugą stronę celu użytkownika wskutek zmian czujnika wewnętrznego; nie obiecuje natychmiastowego zatrzymania HVAC. Bezpośrednie powiązanie czujnika lub kalibracja urządzenia pozostają najlepszym rozwiązaniem, jeśli są dostępne. Użyj bloku `Wyłączony`, jeśli potrzebujesz jawnego zatrzymania, a nie utrzymywania temperatury przez termostat.
+Ochrona harmonogramu zapobiega przesuwaniu nastawy na drugą stronę celu użytkownika wskutek zmian czujnika wewnętrznego; nie obiecuje natychmiastowego zatrzymania HVAC. Bezpośrednie powiązanie czujnika lub kalibracja urządzenia pozostają najlepszym rozwiązaniem, jeśli są dostępne. Użyj bloku `Off` do zaplanowanego zatrzymania lub włącz [Wyłączanie urządzenia](#equipment-shutdown), gdy zgodna regulacja stałego ogrzewania/chłodzenia ma wysyłać jawne wyłączenie na progu wycofania.
 
 Maksymalna różnica wspomagania musi pozwalać na odwróconą korektę potrzebną urządzeniu. Edytor pokazuje tę wskazówkę pod nazwą ustawienia. Przykład:
 
@@ -257,14 +447,16 @@ Maximum assist delta:    2.0 °C  -> may be insufficient
 Maximum assist delta:    3.0 °C  -> permits enough inverse correction
 ```
 
-Ustawienie `3 °C` nie powoduje natychmiastowej korekty o `3 °C`. Jedynie pozwala osiągnąć tę wartość, gdy wymaga tego różnica temperatury w pokoju.
+Przy Minimalnym marginesie sterowania równym `0` ustawienie `3 °C` nie powoduje natychmiastowej korekty o `3 °C`. Jedynie pozwala osiągnąć tę wartość, gdy wymaga tego różnica temperatury w pokoju.
+
+Ta opcja ogranicza korektę proporcjonalną, a nie końcową nastawę po ochronie zaplanowanej temperatury. Opcjonalne hamowanie wzmacnia tę ochronę ograniczeniem jednego lub dwóch kroków; nie zmienia maksymalnej różnicy wspomagania ani nie stosuje całej maksymalnej wartości przy każdej aktualizacji. Niezerowy [Minimalny margines sterowania](#minimum-control-margin) może żądać większej korekty nawet przy małej różnicy temperatury zewnętrznej.
 
 <a id="why-climate-target-can-differ-from-the-calculation"></a>
 ### Dlaczego nastawa urządzenia może różnić się od obliczeń
 
-**Cel encji klimatu** oznacza aktualnie zgłaszaną nastawę, gdy Room Assist jest gotowe lub zablokowane. Podczas wspomagania lub utrzymywania zastosowanej pojedynczej temperatury pokazuje zamiast tego tymczasową nastawę wysłaną przez Velair. Żadna z tych wartości nie jest temperaturą pokojową z harmonogramu ani aktywną granicą histerezy. Urządzenie przyjmuje temperatury w określonych odstępach, więc końcową nastawę trzeba czasem dopasować do bieżącego, ostatnio zgłoszonego, ręcznego lub domyślnego kroku.
+**Nastawa** oznacza wartość aktualnie zgłaszaną przez encję klimatu, gdy Room Assist jest gotowe lub zablokowane. Podczas wspomagania lub utrzymywania zastosowanej pojedynczej temperatury pokazuje zamiast tego tymczasową nastawę wysłaną przez Velair. Żadna z tych wartości nie jest temperaturą pokojową z harmonogramu ani aktywną granicą histerezy. Urządzenie przyjmuje temperatury w określonych odstępach, więc końcową nastawę trzeba czasem dopasować do efektywnego publikowanego, ostatnio zgłoszonego, ręcznego lub domyślnego kroku.
 
-Na przykład dla stałego chłodzenia obliczenie może dać `23.9 °C`, a urządzenie przyjmować krok `0.5 °C`. Velair stosuje `24.0 °C`: zaokrągla w górę, aby nie chłodzić mocniej, niż wynika z obliczeń. Ogrzewanie zaokrągla w dół, a pojedyncze temperatury automatyczne do najbliższego kroku. Przycisk informacji obok nastawy dostosowuje objaśnienie do pokazywanej wartości; gdy dopasowanie faktycznie zmieniło wysłaną nastawę, przedstawia obliczenie, efektywny krok i zastosowaną wartość. Fizyczne ograniczenia i ochrona harmonogramu są opisywane osobno, nie jako zaokrąglenie do kroku.
+Na przykład dla stałego chłodzenia obliczenie może dać `23.9 °C`, a urządzenie przyjmować krok `0.5 °C`. Velair stosuje `24.0 °C`: zaokrągla w górę, aby nie chłodzić mocniej, niż wynika z obliczeń. Ogrzewanie zaokrągla w dół, a pojedyncze temperatury automatyczne do najbliższego kroku. Rozwiń etykietę **Nastawa** lub otwórz **Dane techniczne**, aby sprawdzić wyświetlaną wartość oraz dostępne obliczenia, efektywny krok i zastosowaną wartość. Gdy dopasowanie zmieniło zatwierdzoną nastawę, **Dane techniczne** pokazują też wartość sprzed dopasowania do kroku. Fizyczne minimum i maksimum oraz ochrona celu harmonogramu są opisywane osobno, a nie jako dopasowanie do kroku.
 
 <a id="heatcool-range-example"></a>
 ## Przykład zakresu ogrzewania i chłodzenia
@@ -289,7 +481,7 @@ Odczyt urządzenia `22 °C` jest poniżej zastosowanej dolnej granicy, więc urz
 
 Zastosowany zakres zawsze uwzględnia krok urządzenia i przy osiągnięciu ograniczeń jest przesuwany w całości. Velair nigdy nie reguluje Min i Max niezależnie.
 
-Jeśli obliczona temperatura lub zakres przekracza minimum albo maksimum termostatu, stosowany jest najbliższy prawidłowy wynik. Stan nad wykresem pokazuje nastawę żądaną, zastosowaną i osiągnięte ograniczenie. Home Assistant tworzy jedno trwałe powiadomienie dla aktywnego ograniczenia. Kolejne odczyty nie tworzą duplikatów, a Velair usuwa powiadomienie po ustąpieniu problemu.
+Jeśli obliczona temperatura lub zakres przekracza minimum albo maksimum termostatu, stosowany jest najbliższy prawidłowy wynik. Wykres oznacza osiągnięty limit; **Dane techniczne** pokazują żądaną i zastosowaną pojedynczą nastawę lub zakres. Home Assistant tworzy jedno trwałe powiadomienie dla aktywnego ograniczenia. Kolejne odczyty nie tworzą duplikatów, a Velair usuwa powiadomienie po ustąpieniu problemu.
 
 <a id="when-velair-does-nothing"></a>
 ## Kiedy Velair nie koryguje temperatury
@@ -344,8 +536,16 @@ To ważne, ponieważ bieżąca godzina może jeszcze należeć do poprzedniego b
 
 Przy włączonym wspomaganiu adaptacyjne przygotowanie także korzysta z wybranego czujnika pokojowego jako źródła temperatury do decyzji i uczenia.
 
+Opcjonalne, osobne przesunięcia ogrzewania i chłodzenia ustawia się w Przygotowaniu wstępnym. Room Assist oblicza cel bazowy z pierwotnego celu pokoju, a następnie Velair stosuje dodatek przygotowania. Limity urządzenia zmniejszają dodatek; pasy z dwiema nastawami zachowują szerokość. Dodatnio ustawione przesunięcie tymczasowo utrzymuje kierunek przygotowania do pierwotnego progu pokoju, nawet przy efektywnym dodatku zero lub odziedziczonej fazie bez zapotrzebowania. Po tym progu albo zaplanowanym rozpoczęciu dodatek kończy się i wracają zwykła histereza oraz hamowanie. Natywne zakresy `heat_cool` zachowują dotychczasowe ograniczenia obsługi hamowania.
+
+Room Assist potwierdza efektywne zapotrzebowanie na ogrzewanie lub chłodzenie wraz z zastosowaną nastawą. Podczas przygotowania obejmuje ono tymczasowe żądanie, przy osobnym zachowaniu zwykłej fazy histerezy. Wspólne zasilanie klimatyzacji podąża za tym efektywnym zapotrzebowaniem przez istniejącą integrację Room Assist; nie dodaje kolejnego przesunięcia, histerezy ani reguły przygotowania. Po zakończeniu dodatku wraca zwykłe zapotrzebowanie Room Assist. Nieudane lub zastąpione polecenie nie potwierdza nowego żądania, a nieudane przywrócenie nie może pozostawić zakończonego przygotowania żądającego zasilania bez końca. Zobacz [Wspólne zasilanie klimatyzacji](shared-climate-supply.pl.md#room-assist).
+
+Wykres oddziela nominalny cel od końcowej nastawy Room Assist z dodatkiem przygotowania. Etykieta dodatku obejmuje ograniczone `0`; **Dane techniczne** oddzielają bazę, żądany dodatek, efektywny dodatek i końcowe polecenie. Podczas przygotowania próg **Koniec przygotowania** ma przycisk informacji objaśniający ustawiony margines osiągnięcia celu. Cel `21 °C` z marginesem `0.1 °C` kończy przygotowanie ogrzewania przy `20.9 °C`; to wartość odrębna od pasa regulacji Room Assist. Przykłady ogrzewania, chłodzenia i fizycznych limitów zawiera [Tymczasowe przesunięcie nastawy](adaptive-preconditioning.pl.md#temporary-setpoint-offset).
+
 <a id="automation-events"></a>
 ## Zdarzenia automatyzacji
+
+Zdarzenia aktualizacji mogą również zawierać obiekt `braking` z poziomem skonfigurowanym i efektywnym, aktywną fazą, efektywnymi temperaturami zatrzymania i wznowienia, ograniczeniem nastawy oraz ewentualną przyczyną nieaktywności. Te dodatkowe pola opisują zatwierdzoną politykę zapotrzebowania, a nie fizyczną aktywność urządzenia. Przykład: [Aktualizacja Room Sensor Assist](automation-events.pl.md#room-sensor-assist-updated).
 
 Velair emituje standardowe zdarzenie Home Assistant `velair_event`.
 
@@ -427,9 +627,15 @@ entities:
   - climate.living_room
 ```
 
-Skala temperatury rozdziela dwie zależności. Przy pojedynczej temperaturze górna linia porównuje odczyt pokojowy z celem harmonogramu, a dolna — odczyt urządzenia z jego nastawą. W stałych trybach `heat` lub `cool` kreskowany pas oznacza obie granice histerezy, a stan wskazuje aktywną granicę. W trybach automatycznych pozostaje marginesem neutralnym. Dla natywnego zakresu czerwone i niebieskie nawiasy pokazują pełne pasy zaplanowane i zastosowane, z obiema granicami. Jeden łącznik przesunięcia zakresu ze znakiem biegnie między środkami pasów, wskazując przesunięcie całości, a nie pojedynczej granicy. Oznaczenia opisują tylko nastawę wysłaną przez Velair; nie potwierdzają aktywnego ogrzewania lub chłodzenia przez termostat, zawór czy sprężarkę.
+Panel boczny i karty używają tego samego wykresu na żywo. Zwarte etykiety **Pokój**, **Cel**, **Urządzenie** i **Nastawa** łączą się prostopadle ze swoimi pozycjami temperatury. Najedź na etykietę, ustaw na niej fokus lub ją naciśnij, aby zobaczyć szczegóły. Widok **Normalny** pokazuje bieżące żądanie i następny próg; **Szczegółowy** dodaje różnicę między pokojem a celem, łączną korektę oraz dodatek przygotowania już uwzględniony w tej sumie. Etykiety pomiarów leżą na swoich liniach, jeśli wystarcza miejsca, lub poniżej nich.
 
-W wąskich kolumnach pulpitów skala przewija się poziomo, aby oznaczenia pozostały czytelne.
+Ciągła strzałka oznacza żądanie ogrzewania lub chłodzenia. Przerywana strzałka oznacza oczekiwanie i wskazuje próg wznowienia. Strzałki opisują zapotrzebowanie Room Assist, a nie zmierzony trend temperatury ani dowód pracy zaworu lub sprężarki. Gdy zatwierdzone zapotrzebowanie jest niedostępne, wykres informuje o tej niepewności, zamiast wymyślać żądanie lub stan oczekiwania.
+
+Kreskowany pasek tuż nad osią zachowuje nominalny pas regulacji i legendę. Efektywny próg hamowania jest oznaczony osobno; pasek nie oznacza utrzymania zapotrzebowania za tym progiem. Etykieta nastawy wskazuje hamowanie tylko wtedy, gdy jego ograniczenie rzeczywiście zmieniło zastosowane polecenie. Dla natywnego zakresu `heat_cool` osobne nawiasy pokazują pełne pasy docelowe i zastosowane, z kreskowaniem na zewnętrznych marginesach Room Assist. Fizyczne limity są opisane.
+
+Wykres pokazuje zapotrzebowanie na plakietce stanu, odczyty na etykietach temperatur oraz próg zatrzymania lub wznowienia obok strzałki. Jeśli brak odczytu z pomieszczenia uniemożliwia narysowanie tej relacji, próg pozostaje na plakietce stanu. **Wyjaśnienie** otwiera pod wykresem krótki opis kontekstu: różnic między czujnikami, powodu kontynuowania cyklu po osiągnięciu celu komfortu albo wpływu przygotowania, hamowania czy limitu urządzenia na korektę. Uzupełnia to informacje bez powtarzania wyświetlanych temperatur, zapotrzebowania lub pomocy o paśmie regulacji. Pod wykresem nie ma osobnego, powtórzonego podsumowania.
+
+**Dane techniczne** grupują etapy nastawy urządzenia, granice regulacji oraz źródło i czas we wspólnym obszarze szczegółów. Odczyty pozostają na wykresie, zamiast pojawiać się ponownie w drugiej tabeli. Kolejne wartości obliczone, żądane, sprzed dopasowania do kroku i zastosowane zajmują wspólny wiersz, jeśli są jednakowe; nazwa każdego etapu pozostaje widoczna. Różne wartości są rozdzielone. Polecenia zakresu i dowody dotyczące pojedynczej nastawy odniesienia pozostają osobne. Progi zatrzymania i wznowienia nie są powtarzane jako następny próg lub identyczna granica nominalna, a kierunek cyklu jest pokazywany bez ponownego podawania temperatury. Krok urządzenia i istotne zabezpieczenia lub limity fizyczne pozostają dostępne. Dodatek przygotowania ma własną grupę, w tym wartości żądaną i zastosowaną, gdy się różnią, oraz ograniczone zero. Źródło i czas pokazują encję czujnika i początek bloku z datą; sama godzina jest używana zastępczo. W wąskich panelach i kartach grupy są ustawione jedna pod drugą. Jednocześnie otwarty jest tylko jeden widok szczegółów; ponowne wybranie przycisku lub naciśnięcie Escape zamyka go. Przyciski obsługują klawiaturę i dotyk, a szczegóły pozostają pod wykresem i nie zasłaniają innych elementów sterowania. Otwieranie i zamykanie szczegółów nie zmienia zapotrzebowania regulacji. Wykres dostosowuje się do wąskich kolumn bez zmiany skali temperatury ani odsuwania odczytu od jego rzeczywistej pozycji.
 
 Poszczególne części karty można ukryć, aby uzyskać zwarty widok:
 

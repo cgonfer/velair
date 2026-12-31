@@ -9,8 +9,8 @@ Traductions: [Original en anglais](automation-events.md) · [Español](automatio
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.2 |
-| Dernière synchronisation | 2026-10-17 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -282,7 +282,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -298,7 +298,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -355,7 +355,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -371,7 +371,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -414,8 +414,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+Ici, la pièce a atteint le seuil huit minutes en avance. Le confort à 07:00 reste inconnu. Une vérification passive ultérieure peut mettre à jour l’observation enregistrée sans émettre à nouveau cet événement.
 
 Une observation invalide comprend également `invalid_reason`.
 
@@ -693,7 +702,22 @@ deadband_high: 21.3
 reason: scheduled_event
 ```
 
-Pour une consigne unique fixe `heat` ou `cool` avec bande morte non nulle, les quatre champs d’hystérésis identifient la phase d’exécution appliquée, son bord actif et toute la bande de commutation. Ils sont omis sans bande morte, pour les modes automatiques à consigne unique et les plages natives. La phase reste inchangée lorsque la pièce traverse la consigne centrale et s’inverse seulement après que le capteur externe atteint le bord opposé.
+Pour une consigne unique fixe `heat` ou `cool` avec une bande morte non nulle, les quatre champs d’hystérésis identifient la phase d’exécution appliquée, son bord actif et la bande nominale. Ils sont omis avec une bande morte nulle, pour les modes automatiques à consigne unique et les plages natives. Avec les niveaux de freinage Par défaut ou Modéré, la phase reste inchangée lorsque la pièce traverse la consigne centrale et s’inverse seulement lorsque le capteur externe atteint le bord opposé. Élevé commence la phase sans demande à la consigne programmée tout en conservant le seuil de réactivation existant.
+
+Un événement de mise à jour peut aussi inclure des métadonnées supplémentaires `braking` décrivant la politique appliquée, y compris lorsqu’une plage en mode fixe utilise une référence configurée :
+
+```yaml
+braking:
+  configured_level: high
+  effective_level: high
+  active: true
+  stop_temperature: 20.5
+  resume_temperature: 20
+  setpoint_bound: 19.5
+  reason: null
+```
+
+Cet exemple décrit le chauffage avec une consigne de `20.5 °C`, une bande morte de `0.5 °C` et un pas de l’équipement de `0.5 °C`. Le niveau effectif est `default` lorsque le freinage supplémentaire ne peut pas s’appliquer ; le niveau configuré est conservé et `reason` en explique la raison. Les seuils ou la limite de consigne peuvent valoir `null` lorsqu’ils sont indisponibles. Ces métadonnées décrivent le retrait de la demande, et non un arrêt physique confirmé de l’équipement. Les consommateurs d’événements existants peuvent ignorer cet objet. Consultez [Freinage facultatif](room-assist.fr.md#optional-braking) pour les règles de commutation.
 
 Lorsque la consigne programmée protège un résultat de chauffage ou de refroidissement fixe, la mise à jour à consigne unique ajoute deux champs facultatifs :
 
@@ -807,7 +831,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Zone mise en pause
 
-`zone_paused` est émis lorsqu’une zone gérée passe de zéro raison à une raison. Si `action` vaut `turn_off`, `climate_target_applied` est émis d’abord pour cet arrêt.
+`zone_paused` est émis lorsqu’une zone gérée passe de zéro à un motif de pause. Si la commande initiale `turn_off` ou `turn_off_once` réussit, Velair émet d’abord `climate_target_applied` pour cet arrêt. Un motif `turn_off_once` autorise ensuite les réglages externes tout en laissant la programmation en pause.
 
 ```yaml
 domain: velair

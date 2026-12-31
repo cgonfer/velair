@@ -145,7 +145,7 @@ export function syncPauseTick(host: SchedulerControlsHost): void {
 }
 
 export function nextCountdownExpirationMs(host: SchedulerControlsHost): number | undefined {
-  return calculateNextCountdownExpirationMs(host._data?.global, host._data?.active_overrides);
+  return calculateNextCountdownExpirationMs(host._data?.global, host._data?.active_overrides, Date.now(), host._data?.room_sensor_assist);
 }
 
 export function stopPauseTick(host: SchedulerControlsHost): void {

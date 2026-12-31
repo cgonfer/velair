@@ -19,6 +19,30 @@ function editor(view: string, entities?: string[]) {
 }
 
 describe("physical card editor selections", () => {
+  it("keeps the chosen supply selected after native user changes and a library reorder", async () => {
+    const element = editor("supply-live");
+    const living = { id: "living", name: "Living room" }, office = { id: "office", name: "Office" };
+    element._scheduleData = { settings: { shared_demand_groups: [living, office] } };
+    element.setConfig({ view: "supply-live", supply_id: "living" });
+    document.body.append(element);
+    const update = async () => { element.requestUpdate(); await element.updateComplete; };
+    await update();
+    const select = element.shadowRoot!.querySelector(".supply-live-selector") as HTMLSelectElement;
+    // Visiting both options gives them native dirty selectedness before the rows move.
+    for (const id of ["office", "living", "office"]) {
+      select.value = id; select.dispatchEvent(new Event("change")); await update();
+      expect(select.value).toBe(id); expect(element._config.supply_id).toBe(id);
+    }
+    element._scheduleData = { settings: { shared_demand_groups: [office, living] } }; await update();
+    expect([...select.options].map(option => option.value)).toEqual(["", "office", "living"]);
+    expect(select.value).toBe("office"); expect(element._config.supply_id).toBe("office");
+    expect([...select.selectedOptions].map(option => option.value)).toEqual(["office"]);
+    element._scheduleData = { settings: { shared_demand_groups: [living] } }; await update();
+    expect(select.value).toBe("office"); expect(element._config.supply_id).toBe("office");
+    element._scheduleData = { settings: { shared_demand_groups: [office, living] } }; await update();
+    expect(select.value).toBe("office");
+    element.remove();
+  });
   it("defaults group visibility on and persists the editor switch independently of the name", () => {
     const element = editor("climate");
     const container = document.createElement("div");
@@ -54,5 +78,32 @@ describe("physical card editor selections", () => {
     delete single._scheduleData.control_units;
     expect(single._orderedEntities()).toEqual(["climate.a", "climate.single", "climate.b"]);
     expect(single._selectedEntities()).toEqual(["climate.a"]);
+  });
+
+  it("keeps the existing technical configuration when visiting Everyday use", () => {
+    const element = editor("climate");
+    const original = {
+      type: "custom:velair-card",
+      view: "climate",
+      selected_entity: "climate.b",
+      climate_show_preconditioning: false,
+    };
+    element.setConfig(original);
+    element._updateView("climate-everyday");
+    expect(element._selectedEntities()).toEqual(["climate.b"]);
+    expect(element._orderedEntities()[0]).toBe("climate.b");
+    element._updateView("climate");
+    expect(element._config).toEqual(original);
+  });
+
+  it("shows Everyday thermostats in YAML order and makes the visual order explicit", () => {
+    const element = editor("climate-everyday");
+    element.setConfig({ view: "climate-everyday", entities: ["climate.b", "climate.a", "climate.b", "climate.unknown"] });
+    expect(element._selectedEntities()).toEqual(["climate.b", "climate.a"]);
+    expect(element._orderedEntities()).toEqual(["climate.b", "climate.a", "climate.single"]);
+    element._updateZoneOrder(["climate.a", "climate.single", "climate.b"]);
+    expect(element._selectedEntities()).toEqual(["climate.a", "climate.b"]);
+    element._toggleEntityVisibility("climate.single", true);
+    expect(element._config.entities).toEqual(["climate.a", "climate.single", "climate.b"]);
   });
 });

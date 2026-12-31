@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.9 |
-| Letzte Synchronisierung | 2026-11-02 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -92,6 +92,8 @@ Manche Geräte melden beim Verarbeiten eines Befehls mehrere Werte. Sie kehren k
 
 Lässt sich ein anonymes Update während der Stabilisierung nicht zuverlässig von der Geräteangleichung unterscheiden, behält Velair vorsichtig die automatische Steuerung. So wird ein abgelehnter oder verzögerter Velair-Befehl nicht zur falschen manuellen Anpassung. Dieser Zustand existiert nur zur Laufzeit und wird beim Neustart gelöscht. Weicht das Gerät nach Ablauf noch vom angeforderten Wert ab, bleibt die automatische Steuerung bestehen und Velair vermerkt eine Laufzeitwarnung zur Befehlsstabilisierung. Die nächste aktuelle Diagnose-Momentaufnahme zeigt sie; der Bericht enthält erwartete und beobachtete Werte. Velair wiederholt den Befehl nicht blind und macht daraus keine verspätete manuelle Anpassung.
 
+Bei einem kürzlich gesendeten Velair-Off-Befehl wird auch das Zurücksetzen eines einzelnen Sollwerts auf das vom Gerät ausdrücklich gemeldete Minimum als mögliche Folge des Ausschaltens erkannt. Das Minimum kann vor, zusammen mit oder nach der `off`-Meldung eintreffen, auch während der Befehl noch läuft. Diese Ausnahme setzt gültige Mindest- und Höchstgrenzen sowie eine weiterhin auf Off gerichtete Steuerungsabsicht von Velair voraus; erkennbare Benutzer- oder Automationsaktionen werden dadurch nicht verborgen. Es gilt dieselbe begrenzte Stabilisierungsphase. Ein neuerer Sollwert- oder HVAC-Befehl verwirft die älteren Zuordnungsnachweise. Das Minimum wird weder angefordert noch vorausgesetzt: Ein Thermostat, das seinen bisherigen Sollwert beibehält, kann den Off-Befehl weiterhin normal bestätigen. Eine Meldung des Minimums allein bestätigt nicht, dass das Thermostat ausgeschaltet hat.
+
 Eine gesonderte Ausnahme gilt, solange Velair ein automatisch gesteuertes Klimagerät in `off` hält. Manche Geräte melden einen Platzhalter als Zieltemperatur, etwa `0 °C` bei einem veröffentlichten Minimum von `5 °C`. Ändern sich ausschließlich Zieltemperaturen und liegen alle neuen Werte außerhalb des vom Gerät ausdrücklich gemeldeten Minimums und Maximums, ignoriert Velair die Aktualisierung, auch wenn sie erst nach der Stabilisierung eintrifft. Es wird kein Ereignis für eine externe Änderung ausgelöst, keine manuelle Anpassung gestartet und die Zeitplanausführung nicht unterbrochen. Beide Grenzwerte müssen gültig sein; fehlt einer, bleibt die bisherige Erkennung aktiv. Gültige Zieländerungen, externe HVAC-Modusänderungen, erkennbare Benutzer- oder Automationsaktionen sowie bestehende manuelle Sitzungen behalten ihr bisheriges Verhalten.
 
 Die Erwartungsliste ist begrenzt, läuft automatisch ab, wird nie dauerhaft gespeichert und fragt nicht regelmäßig ab. Quellen müssen den Home-Assistant-`Context` für einen Abgleich nicht erhalten, auch wenn er die Zuordnung präziser macht.
@@ -110,7 +112,7 @@ Interner Wert: `keep_automatic`.
 
 Das ist der Standard, auch für ältere Konfigurationen vor Einführung externer Anpassungen. Velair meldet die Änderung, belässt automatische Zeitplanung und ermittelt sofort die aktuelle maßgebliche Steuerungsabsicht. Ist eine Absicht zuständig, wird sie über den normalen seriellen Übertragungsweg erneut angewendet: Standard- oder Profilzeitplan, temporäre Anpassung, aktives Vorkonditionierungsziel, Room-Assist-Ziel, `off`, Einzel- oder natives Bereichsziel.
 
-Bestehende Pausen und Zeitplanerbedingungen werden nicht umgangen. Pause mit `none`, globale Pause, deaktivierte Zone, gestoppter Zeitplaner oder fehlendes aktuelles Ziel senden nichts. Eine Zonen- oder Profilpause mit `turn_off` setzt `off` erneut durch.
+Bestehende Pausen und Zeitplanerbedingungen werden nicht umgangen. Bei einer Zonen- oder Profilpause mit `none` oder `turn_off_once`, einer globalen Pause, einer deaktivierten Zone, einem gestoppten Zeitplaner oder einem fehlenden aktuellen Ziel sendet Velair nichts. Eine Zonen- oder Profilpause mit `turn_off` setzt `off` erneut durch.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Manuell bis zum nächsten Zeitplanblock
@@ -157,8 +159,11 @@ Diese Tabelle zeigt das genaue Ergebnis einer Nicht-Velair-Steuerungsänderung b
 | --- | --- | --- | --- |
 | Keine Pause oder temporäre Anpassung | Gesendet | Ja | Vollständigen externen Modus und Ziel erhalten. |
 | Unabhängige Zonenpause mit `none` | Gesendet | Nein | Nichts senden; die bestehende Pause gibt weiter die Steuerung ab. |
+| Unabhängige Zonenpause mit `turn_off_once` | Gesendet | Nein | Die externe Änderung beibehalten. Velair fordert das Ausschalten nur zu Beginn der Pause an. |
 | Unabhängige Zonenpause mit `turn_off` | Gesendet | Nein | `off` erneut durchsetzen; externes Einschalten umgeht die Pause nicht. |
 | Aktive Profilpause einschließlich `turn_off` | Gesendet | Nein | In diesem Erkennungsweg nichts senden; Profilaktion nicht allein aufgrund der Beobachtung erneut ausführen. |
+
+Überschneiden sich mehrere Zonenpausen, hält jeder Pausengrund mit `turn_off` das Gerät ausgeschaltet. Über die [Steuerung für Zonenpausen in der Übersicht](usage.de.md#pause-stop-and-resume) kannst du einzelne Gründe entfernen. Eine Änderung der Regel für **Externe Anpassungen** hebt keine Pause auf.
 
 Ein global pausierter Zeitplaner oder eine deaktivierte Zone folgt demselben Beobachtungsmuster: Änderungsereignis senden, keine manuelle Anpassung erstellen und in diesem Erkennungsweg kein neues Zeitplanziel senden.
 
@@ -322,10 +327,13 @@ Angenommen, extern gilt `heat`, `22 °C`. Der Benutzer wählt währenddessen Hom
 
 Wird ein pausierendes Profil während einer aktiven manuellen Anpassung aktiviert, bleibt der externe Zustand bis zu deren Ende erhalten. Beim Fortsetzen:
 
-- Profilpause ohne Ausschalten sendet kein neues Ziel; die Zone kehrt zur automatischen Zuständigkeit zurück, unterliegt aber weiter der Profilpause.
+- Bei einer Profilpause ohne Ausschalten sendet Velair kein neues Ziel. Die Zone wird wieder automatisch gesteuert, die Profilpause gilt jedoch weiterhin.
+- Auch bei einer Profilpause mit `turn_off_once` sendet Velair beim Fortsetzen kein Ziel. Die bestehende manuelle Anpassung hat den anfänglichen Ausschaltbefehl verhindert.
 - Profilpause mit `turn_off` schaltet das Gerät aus.
 
 War die Profilpause bereits vor der externen Änderung aktiv, sendet Velair `external_climate_change_detected`, beginnt aber keine manuelle Anpassung. Dieser Erkennungsweg führt weder Profilpause noch `turn_off` sofort erneut aus, sondern meldet nur die Beobachtung. Ein späterer Profilwechsel, ausdrückliche Zeitplananwendung oder anderer Zeitplanerübergang ermittelt das Profilverhalten erneut.
+
+Bei **Ausschalten und externe Anpassungen zulassen** (`turn_off_once`) fordert Velair das Ausschalten nur beim Wechsel der Zone zu diesem Profilverhalten an. Spätere externe Änderungen lassen die Profilpause bestehen. Weder das erneute Anwenden des Zeitplans noch die Auswahl eines anderen Profils mit derselben Pausenaktion löst einen weiteren Ausschaltbefehl aus.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Externe Änderung während einer temporären Anpassung
@@ -416,7 +424,7 @@ Die Übersicht zeigt je Gerät **Velair-Steuerung** als **Automatische Zeitplanu
 
 Bei aktiver manueller Anpassung zeigt die Übersicht die genaue Ausstiegsrichtlinie und Ablaufzeit darunter sowie das gehaltene physische Einzel- oder Bereichsziel statt des ruhenden Zeitplanziels. Kann manuell nicht starten, bleibt das Segment mit zugänglicher Erklärung sichtbar: Gerät nicht verfügbar oder deaktiviert, Automatik gestoppt, aktive Profilpause oder andere zuständige Zonenpause. Es ist auch bei ausstehender Temperatureinheitenmigration deaktiviert, da manuelle Konfiguration und Sitzungen bis zum Abschluss unveränderlich bleiben. Eine temporäre Anpassung blockiert nicht, da sie ersetzt wird.
 
-Die entsprechende Aktion verwendet ebenfalls die gespeicherte Richtlinie und akzeptiert nur `entity_id`:
+Rufe die entsprechende Aktion nur mit `entity_id` auf, um die gespeicherte Richtlinie zu verwenden.
 
 ```yaml
 action: velair.enter_manual_adjustment
@@ -424,7 +432,9 @@ data:
   entity_id: climate.living_room
 ```
 
-Für 90 Minuten speichere zunächst `for_duration` und `duration_minutes: 90` mit `velair.set_external_change_policy`, dann rufe diese Aktion auf. Sie lehnt nicht verwaltete, deaktivierte, `unknown`- oder `unavailable`-Geräte sowie Geräte mit globalem Stopp, aktiver Profilpause oder unabhängiger Zonenpause ab. Aktive temporäre Anpassungen werden ersetzt. Heizen, Kühlen, `off`, Einzelziele und native `heat_cool`-Bereiche werden über denselben seriellen Weg erfasst.
+Auf der Alltagskarte kannst du in der Schnellanpassung auch **∞** wählen. Dabei wird ein ausdrücklicher Sollwert übermittelt. Die manuelle Anpassung bleibt aktiv, bis du den Zeitplan fortsetzt oder zu einem Timer wechselst. Die gespeicherte Richtlinie bleibt unverändert. Wie du Sollwertänderungen gegen konkurrierende Änderungen absicherst, erfährst du in der [Dienstbeschreibung](../developer/api.md).
+
+Für eine Anpassung von 90 Minuten mit der gespeicherten Richtlinie speichere zunächst `for_duration` und `duration_minutes: 90` mit `velair.set_external_change_policy`, dann rufe diese Aktion auf. Sie lehnt nicht verwaltete, deaktivierte, `unknown`- oder `unavailable`-Geräte sowie Geräte mit globalem Stopp, aktiver Profilpause oder unabhängiger Zonenpause ab. Aktive temporäre Anpassungen werden ersetzt. Heizen, Kühlen, `off`, Einzelziele und native `heat_cool`-Bereiche werden über denselben seriellen Weg erfasst.
 
 <a id="resume-with-a-service"></a>
 ## Über einen Dienst fortsetzen

@@ -77,7 +77,7 @@ describe("grouped Default editor", () => {
     base.click(); refresh();
     expect(card._groupBaseChosen).toBe(true);
     expect(card._dirty).toBe(true);
-    const save = [...container.querySelectorAll<HTMLButtonElement>(".schedule-save-actions button")].find((button) => button.textContent?.trim() === "Save")!;
+    const save = container.querySelector<HTMLButtonElement>(".schedule-save-footer button")!;
     expect(save.disabled).toBe(false);
     expect(card._draftBlocks[0].temperature).toBe(21);
   });

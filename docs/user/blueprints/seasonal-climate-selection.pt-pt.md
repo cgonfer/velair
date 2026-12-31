@@ -8,8 +8,8 @@ Traduções: [Original em inglês](seasonal-climate-selection.md) · [Español](
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.0-beta.4 |
-| Última sincronização | 2026-10-21 |
+| Versão de referência | 1.9.3-beta.7 |
+| Última sincronização | 2026-12-03 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -37,7 +37,7 @@ Tanto um sensor de previsão diária como um sensor exterior que muda frequentem
 <a id="requirements"></a>
 ## Requisitos
 
-- Blueprint versão 1.1.0 e Home Assistant 2024.6.0 ou mais recente.
+- Blueprint versão 1.2.0 e Home Assistant 2024.6.0 ou mais recente.
 - Um sensor numérico com classe de dispositivo de temperatura e unidade declarada de °C ou °F.
 - O Velair só é necessário para ações que usam as suas entidades ou serviços. Scripts normais e outras ações do Home Assistant funcionam sem o Velair.
 - Prepare o sensor de previsão separadamente se o fornecedor de meteorologia disponibilizar previsões em vez de um sensor numérico. Este blueprint não obtém previsões.
@@ -55,13 +55,13 @@ Modos e o seletor nativo de Modo do Velair estão disponíveis no Velair 1.6.0 o
 | Summer threshold | Valores acima deste limite executam as ações de verão; predefinição 27 |
 | Winter / Mild-weather / Summer actions | Sequências normais de ações do Home Assistant; inicialmente vazias |
 | Range confirmation delay | Durante quanto tempo a temperatura deve permanecer no novo intervalo sazonal; predefinição 30 minutos |
-| Language for diagnostic notifications | Qualquer idioma aceite pelo Velair para avisos persistentes de sensores e configuração; inglês por predefinição |
+| Fallback language for diagnostic notifications | Idioma usado apenas quando o serviço de textos de notificação do Velair está indisponível; inglês por predefinição |
 
 O limite de inverno deve ser menor que o de verão, e o atraso deve ser positivo. Os valores dos limites não mudam automaticamente ao escolher Fahrenheit: introduza os limites desejados em Fahrenheit.
 
-Essas duas escolhas são explícitas porque o Home Assistant não disponibiliza as suas preferências globais de unidade de temperatura ou idioma aos templates de blueprints. O idioma do utilizador do navegador também não é uma configuração da automação. A unidade declarada do sensor é lida automaticamente e convertida para a unidade escolhida dos limites; as notificações de diagnóstico usam o idioma selecionado aqui.
+Escolha explicitamente a unidade dos limites porque o Home Assistant não disponibiliza as suas preferências globais de unidade aos templates de blueprints. A unidade declarada do sensor é lida automaticamente e convertida para a escolhida. As notificações obtêm o idioma geral do Home Assistant através do Velair quando o seu serviço de textos de notificação está disponível, com inglês como alternativa para traduções em falta. O idioma do navegador e do perfil do utilizador não afeta esta seleção. Sem o serviço, usa-se a escolha existente do idioma alternativo, pelo que o blueprint continua a funcionar sem o Velair.
 
-O seletor de idioma altera apenas o texto das notificações de diagnóstico. Os rótulos e descrições do formulário do blueprint permanecem em inglês; ele não traduz o formulário de configuração do Home Assistant.
+O seletor de idioma alternativo altera o texto das notificações de diagnóstico apenas quando o serviço de textos não está disponível. Os rótulos e descrições do formulário do blueprint permanecem em inglês; não traduz o formulário de configuração do Home Assistant.
 
 Uma sequência vazia de ações não faz nada. Não desliga a climatização, suspende o Velair nem seleciona Predefinição.
 
@@ -119,7 +119,7 @@ Sair de um intervalo cancela imediatamente a sua confirmação pendente. Uma sa�
 
 O arranque do Home Assistant verifica apenas o diagnóstico. Não escolhe um Modo sazonal. Os temporizadores pendentes não sobrevivem a um reinício, ao recarregamento da automação nem à desativação e reativação. O intervalo presente quando os acionadores são ligados é a referência inicial: mudanças posteriores dentro dele não o selecionam. Uma transição de intervalo ou a recuperação de leituras inválidas inicia a confirmação. Não há acionador periódico ou diário, nem auxiliar persistente que armazene a última seleção. Se a entidade estava ausente quando os acionadores foram ligados, a sua primeira aparição estabelece o intervalo inicial sem o selecionar.
 
-A validação do sensor ocorre separadamente da confirmação sazonal. Uma entidade ausente, `unknown`, `unavailable`, um valor não finito ou não numérico ou uma unidade incompatível cria imediatamente uma notificação persistente por automação no idioma selecionado. Ela identifica a automação e o sensor e explica que as ações sazonais estão suspensas. Uma configuração inválida usa uma notificação separada.
+A validação do sensor ocorre separadamente da confirmação sazonal. Uma entidade ausente, `unknown`, `unavailable`, um valor não finito ou não numérico ou uma unidade incompatível cria imediatamente uma notificação persistente por automação no idioma geral do Home Assistant quando o serviço de textos está disponível, ou no idioma alternativo selecionado caso contrário. Ela identifica a automação e o sensor e explica que as ações sazonais estão suspensas. Uma configuração inválida usa uma notificação separada.
 
 As leituras inválidas cancelam uma espera pendente. A recuperação de um estado não numérico ou de uma unidade incompatível inicia um novo atraso de confirmação completo. É um novo período contínuo de leituras válidas, pelo que a recuperação pode executar novamente as mesmas ações sazonais. A recuperação também remove o aviso do sensor.
 
@@ -165,5 +165,7 @@ O comportamento existente de Modos/Perfis do Velair continua válido, incluindo 
 ## Atualização e personalização
 
 Importe o blueprint explicitamente; instalar ou atualizar o Velair pelo HACS não o instala. Importe novamente o mesmo URL corrente de `main` para atualizações compatíveis. A versão 1.1.0 substitui o comportamento de temporização da beta inicial no mesmo URL, com os mesmos nomes dos campos e sem opção para manter a temporização antiga. Importe novamente e recarregue as automações afetadas para utilizar a confirmação por intervalo. Os restantes blueprints mantêm os seus contratos de compatibilidade publicados.
+
+A versão 1.2.0 também usa o idioma geral do Home Assistant nas notificações quando o serviço de textos de notificação do Velair está disponível; volte a importar o blueprint após atualizar o Velair para ativar este comportamento.
 
 O Home Assistant é responsável pela automação resultante. O Velair não migra automações ou `.storage`. Use **Assumir controlo** para uma lógica diferente, sabendo que a automação independente deixa de receber atualizações do blueprint. Consulte o [Catálogo de blueprints](../blueprints.pt-pt.md) para as regras partilhadas de distribuição e atualização.

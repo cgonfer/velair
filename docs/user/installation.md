@@ -32,11 +32,13 @@ can export a reference copy first if needed.
 
 Manual installation is normally only needed when you do not use HACS or when you want to test a GitHub Actions or GitHub Release build.
 
-Release assets include `velair-custom-component-<version>.zip`. Extract it so this folder exists:
+Download `velair.zip` from the [GitHub release](https://github.com/cgonfer/velair/releases) for the version you want. Create `custom_components/velair/` in your Home Assistant configuration directory if needed. Extract the contents directly into that folder. Check that `manifest.json` is at this path:
 
 ```text
-<home_assistant_config>/custom_components/velair
+<home_assistant_config>/custom_components/velair/manifest.json
 ```
+
+If an older ZIP already contains a `velair/` folder, extract that folder into `custom_components/`.
 
 For a repository checkout, copy:
 

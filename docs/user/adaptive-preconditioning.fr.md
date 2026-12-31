@@ -9,8 +9,8 @@ Traductions: [Original en anglais](adaptive-preconditioning.md) · [Español](ad
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.0-beta.6 |
-| Dernière synchronisation | 2026-10-28 |
+| Version de référence | 1.9.3-beta.22 |
+| Dernière synchronisation | 2026-12-27 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -47,6 +47,42 @@ Les plages natives `heat_cool` sont prises en charge. Sous la cible basse de plu
 Pour deux consignes en `heat` ou `cool` fixe, sélectionnez **Consigne de référence** pour l’équipement et le mode dans **Paramètres → Équipements et groupes**. Choisissez la limite réellement utilisée : **Consigne basse** ou **Consigne haute**. Room Assist partage ce réglage. Préparation et apprentissage utilisent uniquement cette limite comme cible de chauffage ou de refroidissement selon le mode, même si la limite choisie est haute pour chauffer ou basse pour refroidir. Velair démarre la paire nominale complète en avance, y compris pour Retour prévu ; il n’envoie jamais seulement la limite choisie.
 
 Avec **Non configurée**, les paires en mode fixe gardent leur horaire et ne produisent pas d’échantillons thermiques. Retour prévu les applique à l’arrivée sans préparation anticipée. Les plages `auto` gardent cette limite car choisir une borne ne définit pas le comportement de chauffage ou de refroidissement. Le comportement natif `heat_cool` reste inchangé. Changer de référence invalide les observations commencées selon l’interprétation précédente.
+
+<a id="temporary-setpoint-offset"></a>
+## Décalage temporaire de consigne
+
+**Décalage de chauffage** et **Décalage de refroidissement** ajoutent un effort facultatif à l'actionneur pendant la préparation anticipée. Ils commencent à `0`, ce qui conserve le comportement existant. Choisissez chaque valeur selon le pas effectif de température de l'appareil, jusqu'à `5 °C` (`9 °F`). La valeur maximale sélectionnable est le plus grand pas compatible dans cette limite. Ce sont des écarts de température : un décalage de chauffage de `2 °C` ajoute deux degrés ; un décalage de refroidissement de `2 °C` en soustrait deux.
+
+La cible programmée de la pièce et l'objectif d'apprentissage restent inchangés. Par exemple, préparer un bloc de chauffage à `21 °C` avec un décalage de `2 °C` envoie temporairement `23 °C`. Préparer un bloc de refroidissement à `24 °C` avec un décalage de `1.5 °C` envoie temporairement `22.5 °C`. Avec un écart minimal de température de `0.1 °C`, ces préparations se terminent respectivement à `20.9 °C` et `24.1 °C`. Le décalage est aussi retiré au début du bloc. Velair réconcilie alors la programmation actuelle, Room Assist et les autres contrôles actifs selon son fonctionnement existant de transmission et de récupération.
+
+Pour une cible à deux consignes, les deux limites se déplacent de la même quantité. Une bande de chauffage `20–24 °C` avec un décalage demandé de `3 °C` et un maximum physique de `25 °C` devient `21–25 °C` : sa largeur reste de quatre degrés et le décalage effectif est réduit à `1 °C`. Le refroidissement suit la même logique au minimum physique. Le supplément effectif est arrondi vers le bas à un pas d'écart compatible et ne dépasse jamais la demande. Sans marge disponible, un décalage positif configuré peut appliquer `0 °C` ; la préparation conserve sa direction jusqu'au seuil initial de la pièce.
+
+Modifier le décalage configuré d'une direction réinitialise uniquement son apprentissage. Le prédicteur, la sélection des échantillons et les règles de validité des observations restent identiques. Les sessions dont le supplément effectif varie avec les limites de l'appareil ou Room Assist restent admissibles selon ces règles. Rétablir les valeurs par défaut du préconditionnement remet les deux décalages à zéro et ne réinitialise que les directions dont le décalage change ; les réglages distincts de Room Assist, dont le freinage, sont conservés.
+
+Si l'appareil signale ensuite un autre pas, Velair conserve la demande enregistrée et réduit seulement le supplément appliqué à un pas compatible. La conversion d'unité conserve l'écart physique sans réinitialiser l'apprentissage. Le modèle portable `28` associe à l'apprentissage exporté le décalage configuré de sa direction ; son importation exige une configuration résultante correspondante. L'ancien apprentissage est considéré comme ayant un décalage nul. Un import de configuration seule qui modifie un décalage réinitialise l'apprentissage local conservé de cette direction.
+
+Le panneau conserve **Cible programmée** et la valeur attribuée à Velair à la cible initiale. Le marqueur existant **Cible appliquée** montre la commande finale. Un badge de décalage actif affiche son supplément effectif signé, y compris un zéro limité ; ses détails expliquent la cible initiale, la base Room Assist, le supplément demandé, le supplément effectif, la commande finale et les limites éventuelles de l'appareil.
+
+<a id="after-reaching-the-target"></a>
+## Après avoir atteint la cible
+
+Lorsqu'une préparation anticipée acceptée atteint son seuil d'arrivée avant le début du bloc, Velair conserve la cible initiale de ce bloc jusqu'à son heure programmée. Le décalage temporaire cesse à l'arrivée. Cela fonctionne aussi avec un décalage nul, sans Room Assist et lorsque l'observation est trop courte pour devenir un échantillon d'apprentissage.
+
+Par exemple, le bloc actuel est à `20 °C` et la préparation d'un futur bloc à `21 °C` se termine à `20.9 °C`. Vue d'ensemble conserve **Consigne** à `21 °C`, au lieu de revenir à `20 °C` à la fin de l'observation. Avec un décalage de chauffage de `2 °C`, la commande temporaire à `23 °C` revient à la valeur nominale de `21 °C`. Si **Appliquée** vaut aussi `21 °C`, le doublon est masqué comme d'habitude. Le refroidissement suit la même logique : une future cible à `24 °C` atteinte à `24.1 °C` conserve le nominal `24 °C` après la fin d'une commande temporaire à `22 °C`. Room Assist peut appliquer sa correction ou son freinage ordinaire à cette cible nominale.
+
+Velair enregistre localement cette préparation terminée et valide la programmation et le contexte de contrôle correspondants après un redémarrage. **Appliquer le programme actif au démarrage** détermine toujours l'envoi d'une commande :
+
+| Option de démarrage | Préparation terminée valide avant le bloc |
+| --- | --- |
+| Activée | Appliquer la cible nominale récupérée, par exemple `21 °C`, par la transmission normale. Ne pas restaurer son décalage de préparation. |
+| Désactivée | Récupérer le nominal `21 °C` pour le panneau et l'intention actuelle sans envoyer de cible, de mode ni d'autres options du bloc du fait de cette récupération. Afficher séparément la cible réellement appliquée si elle diffère. |
+
+La récupération ne rouvre pas l'apprentissage et ne réactive pas le supplément si la température dérive pendant que Home Assistant est hors ligne. Elle nécessite une fin de préparation correctement enregistrée ; une consigne rapportée ne suffit pas à prouver cette fin. Un échec d'enregistrement ne garantit pas la continuité après un redémarrage ultérieur. Les pauses, le réglage manuel, les dérogations, la préparation désactivée et les programmations ou responsabilités de contrôle remplacées restent prioritaires. Modifier la consigne de référence, la composition du groupe de pièce ou le Mode actif invalide aussi une fin enregistrée lorsque son contexte préparé ne correspond plus. À l'heure nominale du bloc, la programmation ordinaire prend le relais.
+
+Sans préparation anticipée terminée et confirmée, la distinction existante reste valable : **Consigne** `20 °C` et **Appliquée** `21 °C` peuvent décrire des valeurs différentes de programmation et d'appareil. Activer seulement le préconditionnement ne change pas cette distinction.
+
+<a id="live-predictions"></a>
+## Prévisions en direct
 
 Lorsque l’appareil est développé, chaque mode pris en charge affiche une carte de prévision en direct. Elle utilise les mêmes données backend du prochain événement que Vue d’ensemble ; les pauses, forçages, modes non pris en charge et blocs ne pouvant pas démarrer en avance sont donc traités de façon cohérente. Lorsqu’un futur bloc correspondant existe, la carte affiche l’heure de début calculée, l’heure cible, l’avance, la température et le mode programmés, ainsi que le choix du modèle initial ou d’un historique local similaire.
 
@@ -110,7 +146,7 @@ Pour le refroidissement :
 delta = current temperature - target temperature
 ```
 
-Si l’écart est inférieur à l’écart minimal de température, Velair conserve l’horaire normal du bloc et ne démarre pas en avance.
+Si l’écart est inférieur ou égal à l’écart minimal de température, Velair conserve l’horaire normal du bloc et ne démarre pas en avance.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 ## Limites du programme et autres équipements
@@ -122,17 +158,17 @@ Un équipement déjà en préconditionnement ne retarde pas les blocs ni les dé
 <a id="initial-model-example"></a>
 ## Exemple du modèle initial
 
-Lorsque l’historique local est insuffisant, Velair utilise le modèle initial :
+Le modèle initial comprend 30 minutes fixes. Le démarrage minimal écarte les avances trop courtes.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Scénario :
 
 - Bloc programmé : `21 °C`, `heat`, heure cible `07:00`
 - Température de la pièce : `18 °C`
-- Avance minimale : `10 min`
+- Démarrage minimal : `10 min`
 - Modèle initial : `25 min/°C` ou son équivalent `13.89 min/°F`
 - Avance maximale : `24 h`
 
@@ -140,11 +176,11 @@ Calcul :
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair applique la consigne programmée à `05:35` et conserve `07:00` comme heure cible de confort visible.
+Velair applique la consigne programmée à `05:15` et conserve `07:00` comme heure cible de confort visible.
 
 <a id="heating-with-learned-history"></a>
 ## Chauffage à partir de l’historique d’apprentissage
@@ -166,13 +202,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Avec le percentile de confort réglé à `80`, Velair choisit une valeur prudente parmi les échantillons complets similaires. Dans cet exemple, il s’agit de `35.0 min/°C`.
+Supposons que les cinq observations aient le même âge et qu’aucune mesure extérieure ne soit disponible. Avec le percentile de confort réglé à `80`, Velair choisit une valeur prudente parmi les échantillons complets similaires. Dans cet exemple, il s’agit de `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair arrondit l’avance finale vers le haut à la prochaine minute prise en charge par le planificateur, plutôt qu’en dessous de la valeur calculée.
+Velair arrondit au multiple de cinq minutes supérieur. Les multiples exacts restent inchangés.
 
 ```text
 87.5 min -> 90 min
@@ -186,7 +222,7 @@ Scénario :
 
 - Bloc programmé : `23 °C`, `cool`, heure cible `22:00`
 - Température de la pièce : `27 °C`
-- Avance minimale : `10 min`
+- Démarrage minimal : `10 min`
 - Modèle initial : `25 min/°C`
 - Avance maximale : `24 h`
 
@@ -194,8 +230,8 @@ Calcul :
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Si l’appareil dispose ensuite d’assez d’observations de refroidissement, Velair utilise uniquement cet historique. L’historique de chauffage n’est pas mélangé à celui du refroidissement, car une même pièce et un même appareil peuvent chauffer et refroidir à des vitesses différentes.
@@ -209,14 +245,24 @@ Les observations complètes sont des exemples utiles où la pièce a atteint le 
 
 Les observations partielles signifient que Velair a démarré en avance, mais que la pièce n’a pas atteint le seuil de consigne à l’heure de confort programmée. Elles servent de bornes inférieures : Velair sait qu’il fallait davantage de temps, sans inventer une durée d’achèvement.
 
-Les observations invalides sont conservées seulement pour le diagnostic et n’alimentent pas le modèle. Il peut s’agir d’écarts minuscules, de durées impossibles, de sessions interrompues, de températures manquantes, de forçages, de pauses ou de changements d’état du planificateur.
+Les observations invalides sont conservées seulement pour le diagnostic et n’alimentent pas le modèle. Un écart trop faible ou un délai pour atteindre la consigne hors des limites autorisées peut invalider une observation. Si la session est interrompue ou si une température requise manque, Velair ignore ou abandonne généralement la tentative sans enregistrer d’échantillon.
 
-Si des observations partielles anciennes sont suivies d’assez d’observations complètes montrant que la pièce atteint désormais la consigne de façon fiable, ces anciennes observations partielles cessent de pousser la prévision vers le haut.
+Quand les conditions identiques occupent toute la sélection, cinq changements dans le même sens sur les sept derniers essais peuvent faire entrer des observations plus récentes dans le calcul. Une journée exceptionnelle ne suffit pas à départager les observations.
+
+Avec au moins cinq observations complètes similaires, Velair peut réduire la marge liée à un essai partiel si l’écart du jour est plus faible. Trois réussites similaires ultérieures suppriment la marge pour les écarts qu’elles couvrent. Un essai prolongé peut continuer à protéger les journées difficiles jusqu’à son expiration.
+
+Avec **Percentile de confort dynamique** activé et dix essais valides, un échec récent avec un délai proche de la prévision et une réussite plus lente peuvent encore ajouter jusqu’à cinq minutes à une avance déjà prévue.
+
+Par exemple, 150 minutes n’ont pas suffi pour chauffer de 16 à 18,5 °C. Avec une consigne de 18,5 °C à 06:45 et une pièce déjà à 17,65 °C, le même historique peut donner une avance de 80 minutes (05:25) au lieu de 180 (03:45). Le résultat dépend de l’historique de la pièce. Si la pièce refroidit encore entre-temps, Velair peut recalculer le démarrage.
+
+Velair vérifie séparément le confort à l’heure prévue. La pièce peut atteindre la consigne en avance puis se refroidir avant 06:45. Une observation partielle le reste même si le seuil est atteint avec un retard de 15 minutes au plus. Des mesures absentes ou trop anciennes laissent le confort indéterminé. Cette vérification n’envoie aucune commande et ne modifie pas l’apprentissage.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Capteur de température extérieure
 
 Le capteur de température extérieure est facultatif.
+
+Choisissez **Utiliser le capteur global** pour suivre la source de température définie dans [Réglages → Capteurs extérieurs](usage.fr.md#outdoor-sensors). Vous pouvez conserver un capteur propre à cette zone ou désactiver la prise en compte des conditions extérieures. Changer la source partagée peut modifier les prochaines heures de démarrage, y compris pour la préparation du Retour prévu. Les observations antérieures conservent les mesures enregistrées à l’époque.
 
 S’il est configuré, Velair enregistre sa valeur comme contexte local des observations, puis compare les conditions actuelles à des observations passées similaires. Il ne consulte pas de service météo, ne nécessite pas Internet et n’applique pas de décalage fixe au modèle initial.
 
@@ -228,6 +274,8 @@ Si le capteur extérieur est indisponible lors de l’enregistrement d’un éch
 Par défaut, le préconditionnement adaptatif utilise `current_temperature` de l’entité climatique.
 
 Si l’assistance par capteur ambiant est activée pour cet appareil et qu’un capteur de pièce est sélectionné, le préconditionnement adaptatif utilise ce capteur comme température effective de la pièce pour ses décisions et son apprentissage.
+
+Pendant la préparation, Room Assist calcule d'abord sa cible de base valide habituelle ; le décalage temporaire est ajouté ensuite. Par exemple, une cible nominale de chauffage de `21 °C`, une base Room Assist de `22 °C` et un décalage de chauffage de `2 °C` envoient `24 °C` si l'appareil le permet. Room Assist n'utilise jamais cette commande temporaire comme objectif d'apprentissage de la pièce. Un décalage positif configuré maintient temporairement la direction de préparation active, même si Room Assist a hérité d'une phase d'hystérésis sans demande. Une fois le seuil initial de préparation atteint, l'hystérésis normale et le niveau de freinage choisi s'appliquent à nouveau. Cette priorité demeure lorsque les limites physiques réduisent le supplément effectif à zéro ; configurer zéro conserve le comportement existant.
 
 C’est utile pour les têtes thermostatiques ou thermostats dont le capteur intégré se trouve trop près d’un radiateur, d’une sortie d’air ou d’une autre source locale de chaleur. Consultez [Room Assist](room-assist.fr.md) pour le fonctionnement côté actionneur.
 
@@ -263,7 +311,7 @@ Le préconditionnement adaptatif ne démarre pas en avance lorsque :
 - la zone est en pause ou en forçage ;
 - le prochain bloc est `Off` ;
 - l’appareil ne prend pas en charge la direction de chauffage ou de refroidissement nécessaire ;
-- l’écart de température est inférieur à l’écart minimal de température ;
+- l’écart de température est inférieur ou égal à l’écart minimal de température ;
 - la température nécessaire est indisponible ou non numérique.
 
 <a id="lovelace"></a>

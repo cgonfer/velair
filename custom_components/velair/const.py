@@ -5,8 +5,8 @@ from homeassistant.const import Platform
 DOMAIN = "velair"
 NAME = "Velair"
 MAX_PROFILE_DESCRIPTION_LENGTH = 500
-MODE_DEFAULT_OPTION = "Default"
-MODE_MANUAL_OPTION = "Manual"
+MODE_DEFAULT_OPTION = "default"
+MODE_MANUAL_OPTION = "manual"
 
 CONF_CLIMATE_ENTITIES = "climate_entities"
 CONF_APPLY_ACTIVE_SCHEDULE_ON_STARTUP = "apply_active_schedule_on_startup"
@@ -113,9 +113,11 @@ ACTION_OPTIONS = [
 
 ZONE_PAUSE_ACTION_NONE = "none"
 ZONE_PAUSE_ACTION_TURN_OFF = ACTION_TURN_OFF
+ZONE_PAUSE_ACTION_TURN_OFF_ONCE = "turn_off_once"
 ZONE_PAUSE_ACTION_OPTIONS = [
     ZONE_PAUSE_ACTION_NONE,
     ZONE_PAUSE_ACTION_TURN_OFF,
+    ZONE_PAUSE_ACTION_TURN_OFF_ONCE,
 ]
 
 MAX_PAUSE_ID_LENGTH = 128
@@ -156,10 +158,12 @@ PLATFORMS: tuple[Platform, ...] = (
     Platform.SENSOR,
     Platform.SELECT,
     Platform.SWITCH,
+    Platform.BINARY_SENSOR,
 )
 
 ZONE_SENSOR_UNIQUE_ID_SUFFIXES = (
     "active_target_temperature",
+    "schedule",
     "environmental_condition",
     "ventilation_opportunity",
     "air_quality",

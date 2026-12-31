@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.2 |
-| Laatst gesynchroniseerd | 2026-11-12 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -22,6 +22,36 @@ Deze handleiding legt Velair uit vanuit het perspectief van een Home Assistant-g
 
 Gebruik [Kamergroepen](room-groups.nl.md) als meerdere apparaten dezelfde kamer regelen. De groep bezit één schema, profieltoewijzing en leermodel; Overzicht blijft individuele apparaten tonen. Stel leden in bij Kamergroepen en weergavevolgorde bij Instellingen.
 
+Als meerdere binnenunits een buitenunit delen die niet tegelijk kan verwarmen en koelen, open je **Instellingen → HVAC-compatibiliteit**. Kies **Compatibiliteitsgroep toevoegen**, geef de groep een unieke naam en selecteer minstens twee beheerde klimaatapparaten. Elk apparaat kan bij één compatibiliteitsgroep horen, ook als de bewaking uitstaat. Leden van dezelfde kamergroep kunnen verschillende buitenunits gebruiken. De bewaking laat schema’s, handmatige aanpassingen en apparaatopdrachten ongemoeid.
+
+Bij elke nieuwe groep staan **Bewaking inschakelen** en **Blijvende meldingen** aan. Schakel meldingen uit als je zelf automatiseringen wilt maken met de [binaire sensor voor HVAC-modusconflicten](sensors.nl.md#hvac-mode-conflict). Velair kan de modi melden die Home Assistant ziet, maar kan niet voorkomen dat de installatie blokkeert.
+
+De kop **HVAC-compatibiliteit** toont **Conflict** zodra een bewaakte groep tegengestelde modi heeft. Anders zie je **Niet beschikbaar** als een sensor ontbreekt of niet beschikbaar is, **Onbekend** bij onvolledige metingen of **OK** als alle bewaakte groepen vrij van conflicten zijn. Uitgeschakelde groepen tellen niet mee. Zonder actieve groepen toont de kop geen status.
+
+Klap de sectie uit om de status per groep te zien. Selecteer een rij om de groep te bewerken of gebruik het prullenbakpictogram om de groep en de sensor na bevestiging te verwijderen. Eerdere meldingen blijven in Home Assistant staan.
+
+<a id="outdoor-sensors"></a>
+## Buitensensoren
+
+Gebruiken meerdere kamers hetzelfde weerstation? Kies dan onder **Instellingen → Buitensensoren** de temperatuursensor, de luchtvochtigheidssensor of beide. Bij het opslaan blijven bestaande sensorkeuzes intact, ook als ze naar dezelfde entiteit verwijzen.
+
+Kies **Globale sensor gebruiken** voor elke buitenmeting afzonderlijk in [Comfort](comfort.nl.md#indoor-vs-outdoor) of voor de buitentemperatuur in [Voorconditionering](adaptive-preconditioning.nl.md#outdoor-temperature-sensor). Een wijziging van de globale sensor geldt alleen voor deze koppelingen. Als je de sensor wist, blijft de meting onbeschikbaar totdat je een nieuwe bron kiest. Kies voor een uitzondering een specifieke sensor in de betreffende functie. De buitenweergave van de thermostaatkaart behoudt haar eigen sensorkeuze.
+
+Kies **Toepassen op zones** om meerdere kamers tegelijk in te stellen. Wissel tussen **Comfort** en **Voorconditionering** om per kamer de metingen te kiezen. **Alles selecteren** omvat alle beschikbare metingen in de huidige lijst, ook die met een andere lokale sensor. Vink metingen uit die je lokaal wilt houden. Metingen die al een globale sensor gebruiken, blijven gekoppeld en tellen niet als wijzigingen. Controleer het totaal en het aantal vervangingen en kies **Toepassen** om beide lijsten samen op te slaan.
+
+In een kamergroep geldt Comfort voor elk lid. Als slechts enkele leden afwijkende lokale sensoren hebben, verschijnt bij het selecteren van een meting een aparte optie om deze te **vervangen**. **Alles selecteren** vinkt ook die optie aan. Vink deze uit om de lokale sensoren van die leden te behouden. Voorconditionering geldt voor de groep en slaat extern bestuurde zones over. Alle aan-uitschakelaars behouden hun huidige stand.
+
+<a id="library-order"></a>
+## Bibliotheekvolgorde
+
+Gebruik **Omhoog verplaatsen** en **Omlaag verplaatsen** naast opgeslagen items om Profielen, eigen Modi, Sjablonen, Klimaatpresets, Kamergroepen en gedeelde toevoeren te ordenen. De knoppen verschijnen pas bij minstens twee zichtbare opgeslagen items; nieuwe concepten tellen niet mee en krijgen geen pijlen. De bediening werkt op mobiel, tablet en desktop. Elke verplaatsing wordt direct opgeslagen, onafhankelijk van openstaande wijzigingen in de resource-editor. Een concept verwerpen behoudt de opgeslagen volgorde.
+
+Keuzelijsten gebruiken de bijbehorende bibliotheekvolgorde, waaronder Actieve instelling, Profielen binnen Modi, schemasjablonen en presets, doelen voor Geplande terugkeer en de toevoerkiezer in de kaarteditor. Ingebouwde keuzes behouden hun positie. Nieuwe Profielen, eigen Modi, Sjablonen, presets en toevoeren komen achteraan; hernoemen behoudt de positie.
+
+Kamergroepen delen de eenheidsvolgorde uit Instellingen. Een groep in de bibliotheek verplaatsen wijzigt de onderlinge groepsvolgorde in andere eenheidsweergaven, terwijl onafhankelijke klimaatapparaten hun positie behouden. Een nieuwe groep neemt eerst de positie van het vroegste lid. De ledenvolgorde binnen een groep blijft een aparte instelling.
+
+Velair slaat de volgorde op en deelt die tussen browsers. Neem **Instellingen** op bij export en import van een back-up om de bibliotheekvoorkeuren mee te nemen. Alleen resources importeren behoudt compatibele lokale volgordevoorkeuren.
+
 <a id="climate-name-display"></a>
 
 ## Weergave van klimaatnamen
@@ -32,14 +62,45 @@ In **Instellingen** van het zijbalkpaneel bepaalt **Weergave van klimaatnamen** 
 
 Als ruimte- of apparaatcontext herhaalde namen niet kan onderscheiden, blijft de entiteits-ID beschikbaar als referentie. Opties in native keuzelijsten tonen de context op dezelfde regel. Aangepaste kaartnamen en namen van Kamergroepen behouden hun voorrang. Velair slaat de voorkeur op en deelt deze tussen browsers en kaarten; wijzig deze via Instellingen van het zijbalkpaneel. De voorkeur hernoemt geen Home Assistant-entiteiten en verandert hun ID's, schema's of klimaatopdrachten niet. Oudere Home Assistant-versies behouden hun bestaande namen wanneer gestructureerde naammetadata niet beschikbaar zijn.
 
+<a id="sensor-entity-ids"></a>
+
+## Entiteits-ID’s van sensoren
+
+Nieuwe Velair-sensoren gebruiken de entiteits-ID van het bronklimaatapparaat en de functie van de sensor als basis voor hun oorspronkelijke ID’s. Home Assistant past zijn naamgevingsregels toe en handelt reeds bezette ID’s af. Klimaatapparaten met dezelfde zichtbare naam kunnen daardoor onderscheidbare sensor-ID’s krijgen. Sensornamen blijven zoals voorheen vertaald.
+
+Bestaande sensoren behouden hun geregistreerde ID’s, inclusief aangepaste ID’s. Het wijzigen van **Weergave van klimaatnamen**, het importeren van Instellingen of een herstart hernoemt ze niet.
+
+Beheerders kunnen **Instellingen → Onderhoud → Entiteits-ID’s van sensoren controleren** openen om bestaande sensoren te bekijken. Het overzicht toont elk bronklimaatapparaat, de huidige ID en de voorgestelde ID, ook voor sensoren zonder numeriek achtervoegsel en uitgeschakelde diagnostische sensoren. Er wordt niets automatisch geselecteerd. Selecteer de gewenste wijzigingen en bevestig het hernoemen; je kunt het overzicht ook sluiten zonder wijzigingen aan te brengen. Het vernieuwen van het overzicht wist de selecties. Een gewijzigd of verouderd voorstel moet opnieuw worden gecontroleerd voordat het kan worden toegepast.
+
+Het wijzigen van een entiteits-ID kan aanpassingen vereisen aan automatiseringen, dashboards, sjablonen en externe verwijzingen. Controleer die verwijzingen voordat je bevestigt; Velair garandeert niet dat ze worden herschreven. Deze bewerking verandert geen sensornamen, interne identiteiten, instellingen of klimaatopdrachten. Als een reeks wijzigingen mislukt, probeert Velair de vorige ID’s te herstellen en meldt het welke wijzigingen overblijven.
+
 <a id="panel-navigation-and-direct-links"></a>
 ## Paneelnavigatie en rechtstreekse links
 
-Het zijbalkpaneel werkt zijn URL bij wanneer je van tabblad wisselt of een onderdeel van Schema's of Sjablonen selecteert. Vernieuwen of een gekopieerde URL openen herstelt dat onderdeel. Ook de browserknoppen Vorige en Volgende volgen deze navigatie.
+**Overzicht** is altijd beschikbaar als tabblad. Als de tabbladen niet allemaal op het scherm passen, veeg of scrol dan horizontaal over de tabbladbalk. **Meer** blijft in de kopbalk van Velair staan en opent een venster boven de huidige sectie. Kies een snelkoppeling om de sectie te openen en het venster te sluiten. In browsers zonder ondersteuning voor modale vensters opent **Meer** direct de volledige menu-editor.
+
+Kies **Menu aanpassen** in het venster om alle secties te bekijken en te kiezen wat er op de tabbladbalk en in **Meer** verschijnt. Kies het lege raster naast een sectie zonder tabblad om een snelkoppeling toe te voegen. Een gevuld raster betekent dat de snelkoppeling is toegevoegd. Kies het opnieuw om de snelkoppeling te verwijderen. De punaise biedt **Als tabblad weergeven** of **Tabblad verbergen**. Een gevulde punaise geeft aan dat de sectie een tabblad heeft. Bij je eerste bezoek aan de editor op een telefoon legt een korte tip uit hoe de punaises werken. Als een nieuw tabblad buiten beeld staat, bevestigt Velair dat het is toegevoegd.
+
+Bij **Schema's en Profielen** en **Sjablonen en presets** opent de punaise met een pijl een menu. Daar kun je één sectie, beide samen of geen van beide weergeven. Een vinkje geeft aan welke secties via de tabbladen toegankelijk zijn. Als beide secties één tabblad delen, kies je bij **Bij het openen van het tabblad** welke sectie als eerste opent. Via de menu-editor kun je beide secties ook rechtstreeks openen.
+
+Je navigatievoorkeuren worden opgeslagen voor je Home Assistant-account op die installatie. Bij een update blijven je tabbladen, hun volgorde en weergave behouden. Bij de eerste update naar aanpasbare tabbladen begint Velair met **Schema's** en voegt het tabbladen toe voor functies die je al hebt ingesteld. Voor nieuwe accounts is **Schema's** het enige optionele tabblad dat aanvankelijk zichtbaar is. Je kunt alle optionele tabbladen verbergen.
+
+**Meer** bevat aanvankelijk elke sectie zonder tabblad. Korte lijsten tonen de snelkoppelingen direct. Langere lijsten gebruiken dezelfde categorieën als de catalogus. Toon je bijvoorbeeld alleen **Standaardplanningen** op de tabbladbalk, dan vind je **Profielplanningen** in **Meer**. Een gecombineerd tabblad **Schema's en Profielen** omvat beide. Velair bewaart je gewijzigde selectie voor **Meer**, ook als die leeg is. **Menu aanpassen** blijft altijd beschikbaar in het venster. Een geselecteerde snelkoppeling die je vastmaakt als tabblad verdwijnt uit **Meer** totdat je het tabblad weer losmaakt.
+
+Kies **Meer aanpassen…** in de menu-editor om de snelkoppelingen te ordenen of de knop in de kopbalk te wijzigen. **Automatisch** volgt de volgorde van de catalogus en groepeert langere lijsten per categorie. Kies **Aangepast** en orden de lijst zonder groepen met de pijlen. Als je teruggaat naar **Automatisch**, blijft je eigen volgorde bewaard voor later. Vergelijk bij **Knopweergave** de opties **Pictogram en tekst** en **Alleen pictogram** in het voorbeeld van de kopbalk. Elke wijziging wordt direct in je account opgeslagen. Je gekozen snelkoppelingen blijven behouden.
+
+Kies **Tabbladen aanpassen…** in de menu-editor. Kies **Pictogram en tekst**, **Alleen pictogram** of **Alleen tekst** voor elk zichtbaar tabblad, ook voor **Overzicht**. Gebruik **Omhoog verplaatsen** of **Omlaag verplaatsen** om de tabbladen te ordenen. Elke wijziging wordt direct opgeslagen. Een nieuw zichtbaar tabblad komt achteraan. Als je een tabblad verbergt, blijven de andere in dezelfde volgorde staan. De positie blijft gelijk als je tussen één sectie en beide secties van een groep wisselt.
+
+Gebruik **Tabbladen herstellen** in hetzelfde venster om de standaardinstellingen voor je account te bekijken en terug te zetten. Dit herstelt de tabbladen **Overzicht** en **Schema's** en zet de volgorde, weergave en startsectie van elke tabbladgroep terug. Je gekozen snelkoppelingen voor **Meer** blijven behouden. Daarna kun je terug naar een geopende editor om verder te werken aan je concept.
+
+Als Velair na het bijwerken een korte introductie aanbiedt, kun je die sluiten en later opnieuw openen via **Menuwijzigingen**. **Tabbladen bekijken** opent de menu-editor en rondt de introductie af. Vink **Niet meer weergeven** aan voordat je **Overslaan** kiest om de introductie voor je account te verbergen.
+
+Het zijbalkpaneel werkt zijn URL bij wanneer je een sectie opent, van subsectie wisselt of de menu-editor opent. Bij het openen en sluiten van **Meer** blijft de URL gelijk. Vernieuwen of een gekopieerde URL openen herstelt de betreffende sectie. Ook de browserknoppen Vorige en Volgende volgen deze navigatie.
 
 | Onderdeel | Pad |
 | --- | --- |
 | Overzicht | `/velair` |
+| Menu-editor | `/velair/more` |
 | Schema's: standaard | `/velair/schedules/default` |
 | Schema's: profielen | `/velair/schedules/profiles` |
 | Modi | `/velair/modes` |
@@ -112,7 +173,7 @@ Per zone bepaal je wat Velair doet als een HVAC-modus of doeltemperatuur buiten 
 
 Zolang Velair de regeling afstaat, selecteert Overzicht **Handmatige aanpassing** in de vaste Automatisch/Handmatig-bediening. Dit staat los van de Velair-modus **Handmatig**: die beschrijft hoe profielen zijn geselecteerd; een handmatige aanpassing beschrijft wie één klimaatentiteit bestuurt. Hervatten past het actieve profielschema, standaardschema of andere huidige planningsinstelling opnieuw toe. Andere onafhankelijke pauzeredenen blijven gelden.
 
-Overzicht selecteert **Automatische planning** wanneer Velair de klimaatentiteit bestuurt. Selecteer **Handmatige aanpassing** om de huidige instellingen vast te houden zonder eerst het apparaat te wijzigen. Dit gebruikt het handmatige beleid uit Instellingen. Met **Automatisch behouden** blijft een expliciete handmatige actie toch actief tot hervatten, zonder die instelling te veranderen. Dezelfde handeling is beschikbaar via `velair.enter_manual_adjustment`: deze legt de actuele verwarmings-, koel-, uit- of bereikinstellingen vast en accepteert alleen het entiteits-ID.
+Overzicht selecteert **Automatische planning** wanneer Velair de klimaatentiteit bestuurt. Selecteer **Handmatige aanpassing** om de huidige instellingen vast te houden zonder eerst het apparaat te wijzigen. Dit gebruikt het handmatige beleid uit Instellingen. Met **Automatisch behouden** blijft een expliciete handmatige actie toch actief tot hervatten, zonder die instelling te veranderen. Roep `velair.enter_manual_adjustment` aan met alleen de entiteits-ID van het klimaatapparaat om de huidige toestand voor verwarmen, koelen, uit of een oorspronkelijk temperatuurbereik vast te leggen volgens het opgeslagen beleid.
 
 Bij **Automatisch behouden** herberekent Room Assist zijn geldende doeltemperatuur en past deze opnieuw toe. Bij een handmatig beleid geeft het de regeling af zonder zijn geplande correctie te herstellen. Eén doeltemperatuur en oorspronkelijke temperatuurintervallen worden beide ondersteund.
 
@@ -126,7 +187,13 @@ Elke betrokken klimaatentiteit krijgt een violet signaal voor geplande terugkeer
 
 Terugkeervoorbereidingsinformatie staat los van de aansturingsindicator: elk apparaat kan Wachtend, Voorbereiden, Doel bereikt, Onderbroken, Niet beschikbaar of Alleen bij aankomst tonen, met geschatte start, aankomstdoel en reden, ook als het nog Afwezig volgt. Ontbrekende schattingen worden niet door verzonnen tijden vervangen. Inactieve terugkeer behoudt geen toekomstig voorbereidingsvoorbeeld.
 
+Onder **Instellingen → Klimaatapparaten en groepen** zijn de rijen eerst ingeklapt. Selecteer meerdere namen om de instellingen tegelijk te bekijken of gebruik **Alles uitklappen** en **Alles inklappen**. **Afremstappen voor Hoog** verschijnt als Room Assist voor die zone is ingeschakeld. Kies **Volgorde wijzigen** om rijen aan de greep te verslepen of met de pijlen te verplaatsen. Velair slaat elke verplaatsing op. Met **Klaar** klap je de eerder geopende rijen weer uit.
+
+Plaatst je hub opdrachten in een wachtrij? Klap de zone uit en zet onder **Gedrag** de optie **Automatisch opnieuw verzenden** uit. Deze optie staat standaard aan voor lokaal aangestuurde zones. Alle leden van een kamergroep delen één instelling. Velair blijft controleren of de opdracht is bevestigd en toont het resultaat in [Diagnostiek](diagnostics.nl.md). Lees in [Betrouwbare overdracht van klimaatopdrachten](resilient-climate-delivery.nl.md) wat er gebeurt als de verbinding wordt hersteld.
+
 Wanneer een klimaatentiteit geen `target_temp_step` publiceert, toont haar rij in **Instellingen** **Temperatuurstap**. Velair gebruikt standaard `1`; je kunt de werkelijke positieve stap instellen. Velair onthoudt de laatst geldige gerapporteerde stap, zodat decimalen geldig blijven als het attribuut verdwijnt. Een momenteel gerapporteerde stap heeft altijd voorrang. Een handmatige waarde opslaan terwijl het attribuut ontbreekt vervangt de onthouden terugvalwaarde. Als het apparaat later weer een stap publiceert, onthoudt Velair dat nieuwe raster, ook als de handmatige terugvalwaarde opgeslagen blijft.
+
+Accepteert de thermostaat 68 °F maar maakt Velair er 68,1 °F van? Kies **Voorbeelden vergelijken** bij **Beginpunt van temperatuurstappen** onder **Instellingen → Klimaatapparaten en groepen**. **Apparaatminimum** behoudt de bestaande werking. **Nul** gebruikt veelvouden van dezelfde stapgrootte. De keuzelijst verschijnt alleen als de uitkomsten verschillen. Zie [Beginpunt van temperatuurstappen](temperature-units.nl.md#temperature-step-alignment).
 
 **Diagnostics** biedt een alleen-lezen momentopname van planning en zones, een begrensde geschiedenis voor de huidige uitvoering en een opgeschoond JSON-rapport voor probleembijlagen. Dit voegt geen peilingen toe en vereist Recorder niet. Op desktop kun je logboekkolommen voor de huidige sessie in breedte aanpassen; herladen herstelt de breedtes en ze worden nooit opgeslagen. Op mobiel verschijnt dezelfde informatie in een compacte responsieve indeling.
 
@@ -141,15 +208,16 @@ Velair maakt blijvende Home Assistant-entiteiten die de tijdelijke automatiserin
 - **Plannerstatus** beschrijft of Velair inactief, gepland, tijdelijk aangepast of gepauzeerd is. Attributen bevatten algemene modus en pauze-eindtijd. Komende gebeurtenissen en zoneaanpassingen blijven in hun eigen sensoren, om dubbele Recorder-geschiedenis te vermijden.
 - **Diagnosestatus** is een diagnostische enum-sensor met toestanden `ok`, `warning` en `error`. Compacte attributen bevatten plannerstatus, aantallen gezonde zones en zones met waarschuwingen of fouten, probleemaantallen en actieve probleemcodes. Dashboards en toestandstriggers kunnen de gezondheid zo gebruiken zonder onbewerkte fouttekst.
 - **Actieve doeltemperatuur** bestaat per zone. Ze toont de doeltemperatuur die Velair momenteel beheert, inclusief tijdelijke aanpassingen en vervroegd gestarte blokken. De eenheid volgt de klimaatentiteit. Bij een oorspronkelijk bereik is één sensorwaarde niet beschikbaar, omdat er niet één juiste temperatuur is; gebruik `target_temp_low` en `target_temp_high`.
+- **Zoneschema** volgt het weekschema tijdens pauzes, handmatige wijzigingen en tijdelijke aanpassingen. Gebruik [het huidige blok en de volgende wijziging](sensors.nl.md#zone-schedule) voor een dashboard of een aparte regelaar.
 - **Omgevingsconditie** bestaat per zone en biedt leesbare toestanden zoals comfortabel, koud, vochtig of warm en vochtig. Compacte attributen tonen gegevenskwaliteit en bronentiteiten, zonder de oorspronkelijke temperatuur- en vochtigheidsmetingen te kopiëren.
 - **Ventilatiemogelijkheid** bestaat per zone en beschrijft voorzichtig of buitenlucht de kamer naar de ingestelde comfortzone kan brengen. Ze opent geen ramen en bestuurt het apparaat niet.
 - **Luchtkwaliteit** bestaat per zone en houdt de afzonderlijke CO2-beoordeling bij: goed, verhoogd, slecht, niet beschikbaar of niet bewaakt.
 - **Tijdelijke aanpassing** toont of de zone geen aanpassing, een tijdelijke temperatuurinstelling of een zonepauze heeft.
-- **Bediening** bestaat per zone en toont of lokale regeling `automatic` is, een handmatige aanpassing actief is of een externe schemaprovider de fysieke uitvoering beheert. Attributen bieden de huidige planner-, profiel-, modus- en handmatige context.
+- **Bediening** bestaat per zone en toont of lokale regeling `automatic` is, een handmatige aanpassing actief is of een externe schemaprovider de fysieke uitvoering beheert. Attributen bieden de huidige planner-, profiel-, modus- en handmatige context. Een expliciete profieluitzondering voegt `profile_override: true` toe.
 - **Leveringsdiagnose** bestaat per zone als standaard uitgeschakelde diagnostische sensor. Ze toont de laatste uitvoeringsuitkomst en de laatste doelinstellingen waarvoor Home Assistant de volledige servicereeks heeft geaccepteerd, zonder onbewerkte fouttekst of uitspraak over het fysieke apparaat.
 - **Start voorconditionering** is een tijdstempelsensor met de berekende start van het volgende of actieve vervroegde blok. Attributen bevatten doeltijd, voorsprong, richting, modelbron, doeltemperatuur en HVAC-modus.
 - **Room Assist** toont de actuele uitvoeringstoestand en compacte doelcontext zonder de oorspronkelijke kamer- en apparaatmetingen te herhalen.
-- **Automatische planning** en **Modus** zijn bestuurbare entiteiten. Automatische planning uitschakelen stopt onbeperkt; inschakelen hervat het actieve schema. Een aangepaste modus selecteren activeert de gekoppelde profielen; **Standaard** wist de actieve combinatie. **Handmatig** betekent dat geen aangepaste modus die combinatie bepaalt; rechtstreekse activering komt doorgaans in die toestand. Velair toont deze toestand, maar biedt haar niet als actie. Gebruik `velair.pause` voor een tijdelijke pauze met duur.
+- **Automatische planning** en **Modus** zijn bestuurbare entiteiten. Automatische planning uitschakelen stopt onbeperkt; inschakelen hervat het actieve schema. Een aangepaste modus selecteren activeert de gekoppelde profielen; **Standaard** wist de actieve combinatie. **Handmatig** betekent dat geen aangepaste modus de volledige effectieve profielkeuze beschrijft. Bij zone-uitzonderingen blijft de basismodus beschikbaar in `base_mode_id` en `base_mode_name`. De live-attributen tonen ook de ID’s van de basisprofielen en effectieve profielen en eventuele uitzonderingen. Velair toont deze toestand, maar biedt haar niet als actie. Gebruik `velair.pause` voor een tijdelijke pauze met duur.
 
 Deze entiteiten hergebruiken backendmomentopnamen, ontvangen dispatcherupdates en peilen Home Assistant niet. Gebeurtenissen zijn geschikt om op overgangen te reageren; entiteiten om de huidige toestand te raadplegen. Room Assist kan de verzonden doeltemperatuur na de geaccepteerde regelwaarde aanpassen; gebruik de eigen **Room Assist**-sensor voor die correctiecontext. Zie [Sensorreferentie](sensors.nl.md) voor sensoren, attributen en voorbeelden en [Sensoren voor zonebediening en opdrachtuitvoering](zone-sensors.nl.md) voor diepere afspraken over regeling, comfort, ventilatie en uitvoering.
 
@@ -172,13 +240,20 @@ grid_options:
 
 De lijst met komende gebeurtenissen in Overzicht en dashboardkaarten toont de volgende verwachte aansturingswijziging per klimaatapparaat, inclusief geschatte voorbereiding en aankomst bij bevestigde Geplande terugkeer. Alle rijen gebruiken naam/bron/tijd/actie/HVAC zonder statusondertitel onder de naam. De hulp aan het einde verklaart fase en bij terugkeervoorrang aankomstmodus, onderbrekingsdetails en huidige weekreferentie. Ze opent bij aanwijzen, toetsenbordfocus of tikken. Onderbrekingen verklaren blokkeringen met hogere prioriteit in plaats van een geblokkeerde start te beloven. Bestaande gebeurtenissensoren en speciale weekvoorbereidingsweergaven behouden hun weekbetekenis. De voorspelling is voor weergave; ze wijzigt de planneruitvoering niet en bevestigt geen apparaatuitvoering.
 
-Het zoneoverzicht gebruikt compacte responsieve kaarten om te tonen wat Velair en het apparaat nu doen. Als de klimaatentiteit `hvac_action` rapporteert, gebruikt de samenvatting haar actuele waarde voor verwarmen, koelen, drogen, ventileren, inactief, uit, voorverwarmen of ontdooien. Vervolgens vermeldt dezelfde samenvatting Velairs planning, handmatige regeling, tijdelijke aanpassing, pauze, voorbereiding of uitgeschakelde automatisering, de gerapporteerde HVAC-modus en relevante tijden, zonder de activiteit elders te herhalen. Ontbreekt `hvac_action` of is de waarde ongeldig, dan toont Velair zijn eigen uitvoeringstoestand zonder apparaatactiviteit te raden.
+Het zoneoverzicht gebruikt compacte responsieve kaarten om te tonen wat Velair en het apparaat nu doen. Als de klimaatentiteit `hvac_action` rapporteert, gebruikt de samenvatting haar actuele waarde voor verwarmen, koelen, drogen, ventileren, inactief, uit, voorverwarmen of ontdooien. Vervolgens vermeldt dezelfde samenvatting Velairs planning, handmatige regeling, tijdelijke aanpassing, pauze, voorbereiding of uitgeschakelde automatisering, de gerapporteerde HVAC-modus en relevante tijden, zonder de activiteit elders te herhalen. Ontbreekt `hvac_action` of is de waarde ongeldig, dan wordt een ingeschakelde verwarmings- of koelmodus als gevraagd weergegeven met de melding **Geen activiteit gemeld**. Een gemelde uitstand gaat vóór verouderde activiteitsgegevens. Als de reden bekend is, staat er **Uit · Room Assist**, **Uit · Handmatige bediening** of **Uit · Schema**. Anders toont Velair **Uit** met onbekende reden. Bij door Room Assist uitgeschakelde apparatuur toont Velair waar mogelijk de drempel voor hervatten. Bij bescherming van de minimale aan- of uitduur toont het **Wacht op uitschakelen** of **Wacht op herstart**, met de resterende tijd tot de eerstvolgende mogelijke regelactie. Ook tijdens het wachten blijft de gemelde verwarmings- of koelactiviteit zichtbaar. De wachttijd hoort bij de bescherming van moduswisselingen en zegt niets over compressorbedrijf of een gegarandeerde start.
 
-Elke kaart begint met naam en entiteits-ID, daarna het actieve profiel en geordende signalen voor Room Assist, comfort, lucht en gegevenskwaliteit. Op zeer brede kaarten staan deze signalen en de compacte samenvatting samen in de kop. Op smalle kaarten, ook mobiel en compacte Lovelace-indelingen, blijven identiteit en status naast elkaar, terwijl profiel- en comfortsignalen de volgende hele rij gebruiken. Profiel-, terugkeer-, Room Assist-, comfort-, lucht- en gegevenschips delen compacte typografie met aparte pictogram-/label- en waardedelen. Terugkeer gebruikt ingetogen paars; comfortkleuren onderscheiden normaal, informatie, waarschuwing en fout. Lange waarden kunnen visueel ingekort worden voor compacte hoogte maar blijven volledig beschikbaar via aanwijzen, toetsenbordfocus of tikken. De samenvatting gebruikt een consistent icoon, evenwichtige tekst en terughoudend activiteitsaccent, zonder vaste kop of versierende buitenrand. Bij actieve of vasthoudende Room Assist zijn details gegroepeerd in Temperatuur (apparaat, dan sensor), Doeltemperatuur (apparaat, dan gepland) en richtingsafhankelijke Correctie. Ontbrekende waarden worden weggelaten. Neutrale signalen blijven rustig; waarschuwingskleur is voor situaties die aandacht vragen.
+Elke kaart begint met naam en entiteits-ID, daarna het actieve profiel en geordende signalen voor Room Assist, comfort, lucht en gegevenskwaliteit. Op zeer brede kaarten staan deze signalen en de compacte samenvatting samen in de kop. Op smalle kaarten, ook mobiel en compacte Lovelace-indelingen, blijven identiteit en status naast elkaar zolang er ruimte is. Op heel smalle kaarten staat de status onder de identiteit. Profiel- en comfortsignalen gebruiken daaronder de volle breedte. Profiel-, terugkeer-, Room Assist-, comfort-, lucht- en gegevenschips delen compacte typografie met aparte pictogram-/label- en waardedelen. Terugkeer gebruikt ingetogen paars; comfortkleuren onderscheiden normaal, informatie, waarschuwing en fout. Lange waarden kunnen visueel ingekort worden voor compacte hoogte maar blijven volledig beschikbaar via aanwijzen, toetsenbordfocus of tikken. De samenvatting gebruikt een consistent icoon, evenwichtige tekst en terughoudend activiteitsaccent, zonder vaste kop of versierende buitenrand. Bij actieve of vasthoudende Room Assist zijn details gegroepeerd in Temperatuur (apparaat, dan sensor), Doeltemperatuur (apparaat, dan gepland) en richtingsafhankelijke Correctie. Ontbrekende waarden worden weggelaten. Neutrale signalen blijven rustig; waarschuwingskleur is voor situaties die aandacht vragen.
+
+Als een opgeslagen Velair-preset het huidige doel bepaalt, toont Overzicht ernaast een ingetogen thermometerpictogram. Dit duidt een preset uit de bibliotheek aan en staat los van de ingebouwde presetmodus van het apparaat. In Diagnostiek staan de naam en de selecteerbare automatiseringssleutel onder **Velair-preset** bij **Actieve instelling**. Bij rechtstreekse blokinstellingen ontbreekt het pictogram, ook als de temperatuur overeenkomt met die van een opgeslagen preset. Bij tijdelijke of handmatige aanpassingen, pauzes en externe uitvoering blijft de vorige geplande preset niet zichtbaar.
+
+**Volgende gebeurtenissen** en **Geplande terugkeer** gebruiken hetzelfde pictogram bij elk toekomstig doel of elke toekomstige actie. De bijbehorende preset kan afwijken van de huidige preset. Een bereik heeft één pictogram voor beide grenzen. De klimaatkaart toont geen Velair-presetpictogram.
+
+Wijs het pictogram aan, tik erop of geef het toetsenbordfocus om **Preset: volledige naam** in de contexthulp te zien. Het pictogram schaalt mee met het doel ernaast. De naam verschijnt in de hulp en bij aanwijzen verschijnt er geen onderstreping. Sluit de hulp met Escape of door erbuiten te drukken. Als het aangepaste instelpunt van een gegroepeerde kamer afwijkt van het nominale doel van de preset, toont de hulp ook dat nominale doel. Bij **Uit**, alleen een moduswijziging of alleen apparaatopties staat de actie naast het pictogram. Diagnostiek kort de naam in tot maximaal 24 zichtbare tekens, inclusief het beletselteken. Daaronder blijft de volledige automatiseringssleutel selecteerbaar. De hulp toont de volledige naam. De weergave verandert de opgeslagen naam en automatiseringssleutel niet.
 
 De Lovelace-kaart ondersteunt de volgende waarden van `view`:
 
 - `climate`;
+- `climate-everyday`;
 - `overview-status`;
 - `overview-boosts`;
 - `overview-events`;
@@ -235,9 +310,9 @@ type: custom:velair-card
 view: planned-return
 ```
 
-Bij een normaal wachtend vertrek legt een timerregel de leegtecontrole uit en toont de backendtermijn in lokale Home Assistant-tijd. Afwezig wordt pas na bevestiging actief als alle bronnen nog afwezigheid melden. Er is vóór bevestiging geen liveaftelling of vertrektijdlijn. Met **Afwezig-modus nu toepassen** beginnen Afwezig en de tijdlijn meteen; vertrekbevestiging geeft apart automatische terugkeer door aanwezigheid vrij, terwijl geplande voorbereiding en aankomst actief blijven.
+Bij een normaal wachtend vertrek legt een timerregel de leegtecontrole uit en toont de backendtermijn in lokale Home Assistant-tijd. De afwezigheidsconfiguratie wordt pas na bevestiging actief als alle bronnen nog afwezigheid melden. Er is vóór bevestiging geen liveaftelling of vertrektijdlijn. Met **Afwezigheidsconfiguratie nu toepassen** beginnen Afwezig en de tijdlijn meteen; vertrekbevestiging geeft apart automatische terugkeer door aanwezigheid vrij, terwijl geplande voorbereiding en aankomst actief blijven.
 
-De visuele editor noemt deze weergave **Geplande terugkeer**. Ze toont alleen de compacte bediening voor **Eenmalige terugkeer**, met rechtsboven aantallen aanwezige, afwezige en onbekende bronnen. De opgeslagen bevestigingsvertraging staat daar alleen vóór bevestigde actieve afwezigheid. Zonder aanwezigheidsbronnen ontbreken deze signalen: **Terugkeer plannen** bevestigt vertrek expliciet en activeert Afwezig onmiddellijk. De aankomsttijd bepaalt nog steeds voorbereiding en doelmodusactivering, maar zonder bronnen kan Velair fysieke aankomst niet herkennen. Onbekende of onbeschikbare ingestelde bronnen behouden hun normale wachtgedrag tenzij **Afwezig-modus nu toepassen** is geselecteerd; de wekelijkse routine vereist bronnen.
+De visuele editor noemt deze weergave **Geplande terugkeer**. Ze toont alleen de compacte bediening voor **Eenmalige terugkeer**, met rechtsboven aantallen aanwezige, afwezige en onbekende bronnen. De opgeslagen bevestigingsvertraging staat daar alleen vóór bevestigde actieve afwezigheid. Zonder aanwezigheidsbronnen ontbreken deze signalen: **Terugkeer plannen** bevestigt vertrek expliciet en activeert Afwezig onmiddellijk. De aankomsttijd bepaalt nog steeds voorbereiding en activering van de doelconfiguratie, maar zonder bronnen kan Velair fysieke aankomst niet herkennen. Onbekende of onbeschikbare ingestelde bronnen behouden hun normale wachtgedrag tenzij **Afwezigheidsconfiguratie nu toepassen** is geselecteerd; de wekelijkse routine vereist bronnen.
 
 Stel vóór vertrek of tijdens afwezigheid een toekomstige datum en tijd in. Een actieve episode biedt alleen **Annuleren** en **Terugkomst wijzigen**. Annuleren stopt de terugkeerautomatisering en herstelt na bevestigd vertrek of direct handmatig Afwezig de vorige modus en profielen, ook vóór bevestiging van het gemonitorde vertrek; bij een normaal wachtende bevestiging blijft de selectie gelijk. Start bijvoorbeeld vanuit Comfort met vijf minuten vertraging: annuleren na twee minuten laat Comfort actief; annuleren nadat Afwezig is toegepast herstelt Comfort en zijn oorspronkelijke profielen. Zie de [annuleringsvoorbeelden](planned-return.nl.md#cancelling-a-return-examples), ook voor starten zonder sensoren, aankomstwijzigingen en expliciete modusselecties.
 
@@ -255,10 +330,187 @@ Tijdens bevestigde afwezigheid staan opgeslagen vertrek en bewerkbare aankomst b
 
 Geschikte adaptieve apparaten hebben individuele gekleurde voorbereidingspunten met passende legenda van namen en zichtbare geschatte starttijden plus volledige hulp. Overlappende punten delen een gesegmenteerde cirkel. Onderbroken, al op doel zijnde, onbeschikbare en alleen bij aankomst actieve kamers krijgen geen punten. De huishoudlegenda begint op één regel; +N toont extra kamers binnen de kaart, Minder tonen klapt dicht. Gewone updates behouden uitbreiding; gewijzigde opgeslagen aankomst, bestemming of periode reset die. Huishoudlabels behouden aantallen en aankomst-/vroegstestartdetails in contexthulp. Aanwezigheidstellers, bevestigingstijd en fase hebben ook toetsenbord-/mobiele hulp. Weekconfiguratie, bronnen en volledige kamerdetails blijven in de zijbalk. Schatting en verstreken tijd bevestigen geen fysieke HVAC-werking of thermische voortgang.
 
+<a id="everyday-climate-card"></a>
+### Thermostaatkaart voor dagelijks gebruik
+
+Kies in de Velair-kaarteditor **Thermostaat: dagelijks gebruik**. Elk van de vijf secties vat je keuzes samen. Als je een sectie opent, sluit de vorige. Open eerst **Thermostaten op deze kaart** om te kiezen welke thermostaten je wilt tonen en in welke volgorde. Stel bij **Bediening en gedrag** de rechten, temperatuurknoppen en acties in. Kies onder **Informatie en indicatoren** wat je wilt zien en orden de pictogrammen onderaan de sectie. Onder **Schema** en **Uiterlijk** vind je de tijdlijn, de volgende gebeurtenis, de achtergrond en de voettekst. Zie voor lettertypen en kleuren [De kaart voor dagelijks gebruik opmaken met card-mod](#styling-everyday-with-card-mod).
+
+Standaard opent de eerste thermostaat in de gekozen volgorde. Bij twee of meer thermostaten staat de lijst standaard op één schuifbare regel. Als de namen niet naast elkaar passen, staat de actieve thermostaat midden op de kaart. Veeg of sleep om te scrollen. Zodra de lijst stilstaat, wordt de thermostaat geselecteerd die het dichtst bij het midden staat. Met de pijlen ga je één thermostaat vooruit of terug. In de indeling met meerdere regels selecteer je een thermostaat door op de naam te drukken.
+
+Veeg op de kaart zijwaarts of sleep met de linkermuisknop ingedrukt. Dit kan overal op de kaart, ook op de tijdlijn, de bedieningselementen, de randen en het logo. Zodra je loslaat, ga je één thermostaat vooruit of terug. Tik of klik op een blok in de tijdlijn om de details te bekijken. Verticaal vegen scrolt nog steeds door het dashboard. De thermostaatkiezer, het uitgeklapte paneel **Snelle aanpassing**, pop-ups, geopende menu’s en dialoogvensters behouden hun eigen gebaren.
+
+Bij één thermostaat staat de naam standaard midden boven de doeltemperatuur. Staat de kamernaam al op je dashboard? Schakel dan **Naam van thermostaat tonen** uit onder **Thermostaten op deze kaart** (`everyday_show_name: false`). De kaart bewaart je aangepaste naam en toont altijd de keuzelijst zodra je een tweede thermostaat toevoegt.
+
+Bij traag opstarten toont de kaart **Verbinding maken met Velair…**. Na het laden van het schema wacht de kaart maximaal acht seconden op een statusmelding van de eerste thermostaat op de kaart. Ook een uitgeschakelde thermostaat geldt als gereed.
+
+Is een thermostaat niet beschikbaar, dan kun je nog steeds een andere kamer kiezen. De kaart verbergt de bediening en metingen voor de onbeschikbare kamer. De tijdlijn en volgende gebeurtenis blijven zichtbaar voor zover bekend. De bediening komt automatisch terug zodra de thermostaat weer verbinding maakt. Is Velair zelf onbereikbaar of duurt de eerste aanvraag langer dan tien seconden, kies dan **Opnieuw proberen** om het schema opnieuw op te vragen.
+
+Met twee of meer thermostaten kun je **Activiteit naast thermostaatnamen tonen** inschakelen om de activiteit per thermostaat te zien zonder die te selecteren. De stippen gebruiken dezelfde gerapporteerde activiteit als de gloed rond de doeltemperatuur. Standaard zijn verwarmen en voorverwarmen oranje, koelen is blauw en inactief is grijs. Een open stip duidt op uit of niet beschikbaar.
+
+Met twee of meer thermostaten vind je **Overgang tussen thermostaten** naast **Indeling van de thermostaatlijst**. Bij **Met de sleepbeweging mee** (standaard) volgt de naastgelegen thermostaat je veeg- of sleepbeweging. Beweeg over minstens 24% van de breedte van de kaartinhoud voor je loslaat om te wisselen. Kies je een naam, dan schuift de weergave helemaal door. Bij **Schuiven en vervagen** schuiven beide thermostaten in tegengestelde richting met een geleidelijke overgang. Bij **Geleidelijk schalen** verschijnt de geselecteerde thermostaat met een kleine verandering in grootte.
+
+Bij al deze animaties wordt de naam van de nieuwe kamer gemarkeerd zodra de overgang is voltooid. In een schuifbare lijst komt de gekozen naam in het midden te staan. De schemablokken en de volgende gebeurtenis verschijnen geleidelijk, terwijl de tijdschaal op zijn plaats blijft. Met **Zonder animatie** wissel je direct, net als wanneer je apparaat beweging vermindert. Kaarten die eerder waren opgeslagen met **Subtiel** of **Meer zichtbaar** gebruiken nu **Met de sleepbeweging mee**. Kaarten met **Direct** gebruiken **Zonder animatie**.
+
+Onder **Thermostaatnamen op deze kaart** kun je elke thermostaat een kortere naam geven.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+  - climate.bedroom
+everyday_show_thermostat_activity: true
+everyday_thermostat_names:
+  climate.living_room: Living room
+everyday_humidity_entities:
+  climate.living_room: sensor.living_room_humidity
+```
+
+Het grote getal toont de doeltemperatuur. De kleinere waarden tonen de temperatuur die de gekozen thermostaat meldt en de luchtvochtigheid. Open **Vochtigheidssensoren** onder **Temperatuur, luchtvochtigheid en Comfort**. Daar staat **Vochtigheidsbron** voor elke thermostaat standaard op **Automatisch**. Als Comfort de luchtvochtigheid voor een thermostaat volgt, gebruikt de kaart de meting van Comfort, ook als daar een reservebron actief is. Anders gebruikt de kaart de luchtvochtigheid van de thermostaat. **Automatisch** vermeldt de naam en entiteits-ID van de bron. De gekozen ID staat als **Bron** boven de keuzelijst, naast de thermostaatnaam als de kaart meerdere thermostaten toont. De informatieknop naast **Vochtigheidsbron** legt uit hoe deze wordt gekozen.
+
+Selecteer een Home Assistant-sensor als je deze op de kaart wilt gebruiken. Een eerder gekozen sensor houdt voorrang totdat je weer **Automatisch** kiest. De kaart toont een streepje wanneer de bron geen bruikbare meting heeft.
+
+Als Comfort voor die thermostaat aanstaat, verschijnt naast de metingen een gekleurd bankpictogram. Wijs het aan of tik erop voor de huidige comfortstatus. Onder **Temperatuur, luchtvochtigheid en Comfort** kies je welke metingen en of het Comfort-pictogram te zien zijn. Onder **Statusindicatoren** bepaal je of Room Assist, voorconditionering, fouten en actieve afwijkingen van het schema zichtbaar zijn. Wijs een indicator aan of tik erop voor details. Een functiepictogram verschijnt als de functie voor de gekozen thermostaat aanstaat en er een status beschikbaar is.
+
+Open **Ramen en deuren** en kies bij **Vensterweergave** voor **Geen**, **Open ramen**, **Gesloten ramen** of **Open en gesloten ramen**. Open **Contacten instellen** om de raam- of deurcontacten per thermostaat te kiezen. **Geen** verbergt de lijst en bewaart je keuzes. Contacten in het Home Assistant-gebied van de thermostaat staan bovenaan, met hun naam, gebied en entiteits-ID. De kaart toont een pictogram en een aantal voor elke ingeschakelde groep met passende contacten. Wijs het pictogram aan of tik erop om de namen te zien. Onbeschikbare contacten tellen in geen van beide groepen mee. De indicatoren zijn informatief. Een aparte automatisering of de [blauwdruk voor pauzeren bij open ramen](blueprints/pause-zone-for-open-windows.nl.md) kan de thermostaat pauzeren.
+
+Gebruik **Indeling van informatie** onder **Informatie en indicatoren** om de metingen en indicatoren voor alle thermostaten op deze kaart in rijen te zetten. Standaard staan temperatuur, luchtvochtigheid, Comfort en de ingeschakelde raamtellingen op de eerste rij. Andere indicatoren staan eronder. De thermostaatmodus blijft naast **Bediening** staan totdat je een andere **Modusweergave** kiest.
+
+De editor toont voorbeelden van ingeschakelde items. Zo kun je ook een inactieve waarschuwing of tijdelijke aanpassing plaatsen. Sleep een item of selecteer het om de pijlen onder het voorbeeld te tonen. Je kunt ook de pijltoetsen gebruiken. Druk op Esc of kies de sluitknop om het verplaatsen te beëindigen.
+
+**Rij toevoegen** maakt een lege rij. Verwijder deze met de sluitknop van de rij. Selecteer een item en kies **Rijen samenvoegen** om de rij met de vorige te combineren. De eerste rij wordt samengevoegd met de tweede. **Herstellen** herstelt de volgorde zonder de zichtbaarheid van items of de modusweergave te wijzigen. Verborgen items behouden hun plaats wanneer je ze weer inschakelt. Op het dashboard lopen items bij ruimtegebrek door op de volgende regel en verdwijnen lege rijen.
+
+De gloed achter de doeltemperatuur volgt de gemelde activiteit van de geselecteerde thermostaat. De verwarmings- of koelkleur verdwijnt wanneer de thermostaat inactief is of geen activiteit meldt. Bij een tijdelijke aanpassing blijven de indicator en eindtijd ook zichtbaar wanneer de thermostaat inactief is.
+
+Schakel onder **Uiterlijk** de optie **Achtergrond animeren** in om trage warmtegolven te tonen tijdens verwarmen en zwevende sneeuwvlokken tijdens koelen. Animatie staat standaard uit en volgt de apparaatvoorkeur voor minder beweging. De amberkleurige gloed bij een pauze blijft stil.
+
+**Bediening** biedt standaard **Handmatig**, **Tijdelijke aanpassing** en **Pauzeren**. Onder **Bediening en gedrag** → **Bedieningsmenu** kies je de opdrachten, voeg je Home Assistant-scripts toe en stel je de menuvolgorde in. Voor een scriptactie kun je een naam, pictogram, kleur en optionele bevestiging instellen. Als één actie is ingeschakeld, vervangt de bijbehorende knop **Bediening**. Bij meerdere acties opent **Bediening** het menu. Het eenkleurige Velair-logo staat midden onderaan de kaart. Schakel onder **Uiterlijk** de optie **Velair-paneel openen via het logo onderaan de kaart** in om van het logo een snelkoppeling naar het paneel te maken. Deze optie staat standaard uit.
+
+Handmatige bediening, tijdelijke aanpassing en pauze openen een dialoogvenster boven het dashboard, ook wanneer de kaart in een Bubble Card-pop-up staat. Op een laag scherm scrollen de velden binnen het venster terwijl de titel en actieknoppen in beeld blijven. Keuzelijsten openen boven het formulier en hun opties kunnen onafhankelijk scrollen.
+
+Bij een tijdelijke aanpassing of een pauze met tijdslimiet geef je de duur op in uren of minuten. Kies **Vaste doeltemperatuur** om een doel in te voeren of **Relatieve aanpassing** om de huidige doeltemperatuur van het apparaat te verhogen of verlagen. Bij een thermostaat met een temperatuurbereik verschuift een relatieve aanpassing beide grenzen samen.
+
+Bij **Pauzeren** kies je onder **Tijdens pauze** wat er met het apparaat gebeurt. **Uitschakelen en externe aanpassingen toestaan** schakelt het één keer uit. Je kunt het daarna weer inschakelen zonder de pauze te beëindigen. Beide uitschakelopties zijn alleen beschikbaar bij **Volledige bediening** als de kaart **Uit** toestaat.
+
+Gebruik onder **Bediening en gedrag** de **Temperatuurknoppen (+ en −)** om in te stellen wat deze knoppen op de kaart doen. Je kunt Tijdelijke aanpassing of Snelle aanpassing ook openen als de actie Tijdelijke aanpassing in het **Bedieningsmenu** verborgen is. **Thermostaatbeleid volgen** is de standaard. In Automatisch volgen de knoppen het beleid voor [Externe aanpassingen](#external-adjustments-and-manual-adjustment). Bij beleid dat aanpassingen toestaat, start handmatige bediening. Met **Automatisch behouden** leggen de gedimde knoppen uit waar je het beleid kunt wijzigen.
+
+Als een nieuwe tijdelijke aanpassing mogelijk is, opent **Tijdelijke aanpassing openen** het venster met de voorgestelde doeltemperatuur, ongeacht het beleid voor externe aanpassingen. Kies een duur en selecteer **Toepassen**.
+
+**Snelle aanpassing in de kaart openen** toont de voorgestelde temperatuur en de bewerkbare duur onder de thermostaatbediening. Kies bij **Wijzigingen toepassen** hoe je wilt bevestigen.
+
+- **Handmatig** is de standaard. Tik op **+** en **−** om de voorgestelde temperatuur aan te passen. Kies **Toepassen** om te bevestigen of **Verwerpen** om terug te keren naar de huidige doeltemperatuur.
+- **Automatisch** verstuurt standaard zes seconden na de laatste aanpassing één wijziging. Stel **Wachttijd voor toepassen (seconden)** in op een geheel getal van minstens 3. Houd het dashboard open tot het aftellen klaar is. Het aftellen pauzeert terwijl je de schuifregelaar sleept of een duurveld bewerkt. De cirkel op **Toepassen** toont de resterende tijd. Tik op **Toepassen** om direct te bevestigen of op **Ongedaan maken** om te annuleren. Beide knoppen blijven beschikbaar als het paneel is ingeklapt. Tik op de doeltemperatuur of druk op **Esc** om het paneel in te klappen zonder het aftellen te onderbreken. De voorgestelde temperatuur blijft zichtbaar met de voorgestelde eindtijd of **Handmatig ∞**. Tik op de samenvatting om het paneel te openen zonder het aftellen opnieuw te starten. Als je beide waarden terugzet, annuleer je de openstaande wijziging ook. Alleen het paneel openen start nooit een tijdelijke aanpassing.
+
+Elke thermostaat bewaart zijn eigen openstaande wijziging zolang de kaart open is. Het aftellen gaat door als je van kamer wisselt of een andere bediening opent. Bij nul past Velair de wijziging toe op de oorspronkelijke thermostaat. Ga bij handmatige bevestiging terug naar die thermostaat en kies **Toepassen** of **Verwerpen**. Als de thermostaat lid wordt van een kamergroep, de groep verlaat of de samenstelling van de groep verandert, vervalt de wijziging. Verandert alleen de volgorde van de leden, dan blijven de wijziging en het aftellen behouden.
+
+**Bediening → Tijdelijke aanpassing** neemt waar mogelijk de voorgestelde temperatuur en timer over. Sluit je het venster, dan blijft de snelle aanpassing behouden. Bevestig je voor dezelfde thermostaat een andere actie, dan vervangt die de openstaande wijziging.
+
+Na een geslaagde automatische wijziging toont het open paneel kort **Toegepast** en klapt het in tot de actieve indicator. Was het al ingeklapt, dan verschijnt de indicator direct. Bij een fout opent het paneel met de melding en kun je **Opnieuw proberen** of **Ongedaan maken** kiezen.
+
+Bij **Duuropties** behoudt **Alleen met timer** de oorspronkelijke schuifregelaar. Kies **Standaard met timer, ∞ toestaan** of **Standaard ∞, timer toestaan** om beide keuzes aan te bieden. De eerste gemarkeerde stop rechts is de maximale timerduur. Sleep verder of tik op **∞** voor een handmatige aanpassing voor onbepaalde tijd. Tik tijdens het bewerken opnieuw op **∞** om de vorige timer te herstellen of sleep terug naar een tijdsduur. De timer en de wachttijd voor toepassen staan los van elkaar.
+
+**Handmatig ∞** houdt de gekozen temperatuur of het bereik vast totdat je de automatische bediening hervat, ook bij **Automatisch behouden**. Het beleid voor externe aanpassingen van de thermostaat blijft ongewijzigd. Tik op de indicator om de aanpassing te bewerken of op de vierkante stopknop om het huidige schema te hervatten. Met ∞ ingeschakeld kun je direct wisselen tussen een tijdelijke aanpassing en een expliciete handmatige aanpassing voor onbepaalde tijd. Andere handmatige aanpassingen behouden hun gebruikelijke rechtstreekse bediening.
+
+Met **Automatisch** of ∞ ingeschakeld kun je tijdens een tijdelijke aanpassing op **+** en **−** blijven tikken. Wijzig je alleen de temperatuur, dan blijft de eindtijd exact gelijk. Een andere duur begint zodra Velair de wijziging accepteert. Eindigt een tijdelijke aanpassing om 21:30, dan blijft de eindtijd na een verhoging om 21:15 dus 21:30. Tik op de vierkante stopknop om de tijdelijke aanpassing te annuleren. Tijdens het bewerken tonen de tijdlijn en **Huidige tijdelijke aanpassing eindigt** de bevestigde aanpassing totdat Velair de wijziging accepteert.
+
+Bij **Weergave** bedekt **Overlay** zoals voorheen tijdelijk de metingen en tijdlijn. Kies **Uitklapbaar** om ze zichtbaar te houden. Tik op de doeltemperatuur om Snelle aanpassing te openen zonder de doeltemperatuur te wijzigen. Tik opnieuw of druk op **Esc** om het paneel in te klappen. Bij **Handmatig** en niet-opgeslagen wijzigingen blijft de huidige doeltemperatuur boven de knop **Openstaand** staan. De knop toont de voorgestelde temperatuur en duur of ∞. Bij een actieve tijdelijke aanpassing waarvan je alleen de temperatuur wijzigt, is de duur de resterende tijd. Bij een ongeldige duur verschijnt **Openstaande wijzigingen**. Tik op de knop om de wijziging te bekijken en toe te passen of te verwerpen.
+
+Vul bij **Uitklapbaar** of **Automatisch** onder **Sluiten bij inactiviteit** een geheel aantal seconden van 1 tot en met 300 in. De standaard is 10 seconden. Kies **Nooit** om de timer uit te schakelen. Als je **Nooit** uitvinkt, geldt weer 10 seconden. De timer loopt bij een geldig voorstel zonder openstaande wijzigingen en pauzeert tijdens het typen of slepen van de schuifregelaar. Ook bij **Nooit** klapt het paneel na een geslaagde automatische wijziging in. Een toegepaste tijdelijke aanpassing loopt na het sluiten door.
+
+Stel de **Beginduur** voor deze kaart in uren en minuten in. Is ∞ de standaard, dan bepaalt **Standaardduur van de timer** de voorgestelde duur bij terugkeer naar de timer. Elke nieuwe timer begint met de ingestelde duur, standaard één uur. De kaart houdt de beginwaarde binnen de grenzen van de schuifregelaar zonder deze af te ronden op een stap. Zo kun je met stappen van 10 minuten beginnen bij 45 minuten.
+
+Stel het minimum, het maximum en de stapgrootte voor Snelle aanpassing in hele minuten in. Laat het minimum leeg voor **Automatisch**. De schuifregelaar begint bij één stap of bij het maximum als dat kleiner is. Standaard loopt hij van 10 tot 240 minuten in stappen van 10. Je kunt nog steeds een duur vanaf 1 minuut typen. Bestaande kaarten met een minimum van nul gebruiken **Automatisch**.
+
+Een positief minimum geldt voor zowel de schuifregelaar als getypte waarden. Bij een minimum van 5, een stap van 10 en een maximum van 32 biedt de schuifregelaar 5, 15, 25 en 32 minuten. Gelijke grenzen geven een vaste duur en schakelen de velden voor de beginduur uit. Tik op een van de getallen om het te selecteren en voer een exacte duur in, bijvoorbeeld **1 h 25 min**. Met **↑** en **↓** wijzig je het actieve veld met een uur of minuut. Met **Volgende** of **Enter** ga je van uren naar minuten. Een ingevoerde duur mag tussen twee stappen liggen. Een duur van nul of buiten het bereik verhindert zowel handmatig als automatisch toepassen.
+
+Bij een doel van 21 °C en een stap van 0,5 °C stelt **+** bijvoorbeeld 21,5 °C voor. Gebruikt de thermostaat een bereik van 20–24 °C, dan stelt **+** naast de ondergrens 20,5–24 °C voor. Elke knop volgt de stap en de grenzen van de thermostaat. Gebruik de indicator van een actieve tijdelijke aanpassing om die te bewerken. Met het vierkante stopknopje op dezelfde indicator beëindig je die direct.
+
+Selecteer de naam of eindtijd van een actieve pauze van de dagelijkse kaart om het venster te openen. Het rode vierkant beëindigt de eigen pauze van de kaart of hervat de automatische bediening na een handmatige aanpassing. Pauzes van andere automatiseringen blijven actief. Zolang een andere pauze actief is, blijft de indicator zichtbaar.
+
+Open onder **Bediening en gedrag** de **Thermostaatmodus** en kies **Modusweergave**.
+
+- **Naast de bediening** houdt de huidige modus naast **Bediening**. Dit is de standaard voor nieuwe en bestaande kaarten. Een pijltje geeft aan wanneer je de keuzelijst kunt openen.
+- **Als indicator** plaatst het moduspictogram naast de metingen. Tik erop of wijs het aan voor de modus en de gemelde activiteit. Verplaats het onder **Indeling van informatie**. De kaart onthoudt de positie bij een andere weergave.
+- **Verborgen** verwijdert de modus uit de hoofdweergave. De kaart meldt nog steeds wanneer de thermostaat uitstaat, niet beschikbaar is of extern wordt bediend.
+
+Zonder moduskeuze centreert de kaart de resterende knop. Zijn er geen acties, dan verdwijnt de hele bedieningsrij. De weergave verandert je rechten niet. Kies direct eronder **Bedieningsrechten**.
+
+- **Alleen bekijken** (`everyday_mode_control: view`) toont metingen en status. De kaart kan geen temperatuur of modus wijzigen en geen aanpassing starten of stoppen.
+- **Alleen temperatuur** (`everyday_mode_control: temperature`) laat je de doeltemperatuur in de actieve modus wijzigen via de ingestelde temperatuurknoppen, inclusief Snelle aanpassing en ∞. Het aanpassingsbeleid van de thermostaat blijft gelden. Tik bij een uitgeschakelde thermostaat op een vergrendelde temperatuurknop voor hulp. In een kamergroep moeten alle leden aanstaan en dezelfde modus gebruiken. De kaart verbergt moduswijzigingen, Pauzeren en eigen scripts. Na beëindiging van een temperatuuraanpassing neemt het schema de bediening weer over en kan de modus veranderen.
+- **Volledige bediening** (standaard, `everyday_mode_control: change`) biedt **Toegestane modi per thermostaat**. Vink de uit te sluiten modi uit. Thermostaten in een kamergroep delen deze instellingen. Bij een ander toegangsniveau blijven de uitsluitingen bewaard voor je terugkeer naar volledige bediening.
+
+Bestaande kaarten met `everyday_mode_control: show` behouden hun eerdere gedrag. **Alleen tonen (oude instelling)** blokkeert moduswijzigingen en nieuwe tijdelijke aanpassingen. Rechtstreekse temperatuurwijzigingen kunnen nog beschikbaar zijn. Kies **Alleen bekijken** om ook die uit te schakelen. De instellingen gelden alleen voor deze kaart. Andere bedieningselementen van Home Assistant blijven onafhankelijk.
+
+Bij volledige bediening geldt dezelfde keuze voor Tijdelijke aanpassing en de snelkoppeling met **+** en **−**. Als je de keuze beperkt, vereist de aanpassing een toegestane modus. Is de huidige modus uitgesloten, dan blijft de kaart die tonen. Kies een toegestane modus in het venster voor de tijdelijke aanpassing. Is **Uit** uitgesloten, dan laat Pauze de thermostaat ongemoeid. Aangepaste scripts zijn verborgen op kaarten met modusbeperkingen, omdat ze zelf de modus kunnen wijzigen. Na het beëindigen van een pauze of aanpassing of bij terugkeer naar Automatisch kan het actieve schema nog steeds worden hersteld.
+
+Met **Automatisch behouden** legt het kiezen van een andere modus in de hoofdkeuze uit hoe je **Handmatige aanpassing** start of de regel bij **Externe aanpassingen** wijzigt. De huidige modus blijft actief. Open voor een tijdelijke moduswijziging **Tijdelijke aanpassing** en kies daar een ondersteunde modus en een duur. Als de regel aanpassingen toestaat, opent de keuze voor verwarmen of koelen in de stand **Automatisch** een tijdelijke wijziging met de gekozen modus in de titel en een voorbeeld van het tijdstip waarop het schema wordt hervat. Bij een thermostaat in een kamergroep verlopen handmatige aanpassingen via de groepsbediening. De metingen blijven die van de geselecteerde thermostaat.
+
+De tijdlijn toont het effectieve schema van vandaag. Een hand op een effen goudkleurig blok markeert een handmatige aanpassing. Een gestreept blok met een pauzepictogram betekent dat het schema is gepauzeerd. Een wijziging voor onbepaalde tijd gaat in bij activering en loopt na middernacht door tot hervatting. **∞** en het bijschrift **Tot hervatting** onderscheiden deze van een wijziging met een timer. Selecteer een blok om de begin- en eindtijd te zien. Smalle blokken behouden hun pictogram.
+
+Open **Schema** om de tijdlijn en de volgende gebeurtenis afzonderlijk in te stellen. Schakel **Huidige tijd tonen** uit om de tijdmarkering en het bijschrift te verbergen. De markering staat standaard aan. Onder **Labels op tijdlijnblokken** kies je **Temperatuur**, **Modus** of **Temperatuur en modus**. Bij de gecombineerde weergave krijgt het setpoint in smalle blokken voorrang. Blokken zonder setpoint tonen hun actie. Selecteer een blok om het tijdsbereik, de actie, de eventueel ingestelde HVAC-modus en het eventuele setpoint te bekijken. Past de temperatuur niet volledig, dan verdwijnt het label. Tik op het blok om de volledige waarde te zien.
+
+Kies onder **Tijdlijnkleuren** voor deze kaart **Op preset** of **Op temperatuur**. **Op preset** is de standaard voor nieuwe kaarten. Een blok gebruikt de [kleur van zijn klimaatpreset](linked-schedules.nl.md#block-presets) als die is ingesteld en anders de gebruikelijke Velair-kleuren. **Op temperatuur** gebruikt de kleuren van de temperatuurbereiken op deze kaart. Kaarten waarvoor temperatuurbereiken al waren ingeschakeld blijven ze gebruiken. Als je terugschakelt naar **Op preset** blijven je opgeslagen bereiken beschikbaar.
+
+Open bij **Op temperatuur** de optie **Temperatuurbereiken** om kleuren toe te wijzen aan maximaal 12 bereiken. Aangrenzende bereiken delen een grens. Een setpoint precies op de grens valt in het lagere bereik. Met een grens van 17 °C krijgt bijvoorbeeld 17 °C de lagere kleur en 17,5 °C de volgende kleur. **Bereik toevoegen** splitst een bestaand bereik bij een nieuwe grens. Verwijder je een bereik, dan zie je vóór bevestiging welk bereik en welke kleur de samenvoeging oplevert. Kies per bereik één kleur. Het voorbeeld naast de kleurkiezer toont de rand en vulling in het actieve thema. Geplande blokken en tijdelijke aanpassingen gebruiken dezelfde temperatuurbereiken. Een paar doeltemperaturen gebruikt de bereikkleur als beide waarden daarin vallen. De bliksemschicht geeft een tijdelijke aanpassing aan. Handmatige aanpassingen en pauzes behouden hun gewone kleuren.
+
+De samenvatting toont wanneer een tijdelijke afwijking van het schema eindigt en, als Velair dat kan bepalen, wat daarna wordt toegepast.
+
+<a id="styling-everyday-with-card-mod"></a>
+#### De kaart voor dagelijks gebruik opmaken met card-mod
+
+Je kunt de typografie en kleuren van één kaart voor dagelijks gebruik aanpassen zonder het dashboardthema te wijzigen. Installeer en laad [card-mod](https://github.com/thomasloven/lovelace-card-mod) in Home Assistant voor deze voorbeelden. Velair zelf werkt ook zonder deze uitbreiding.
+
+**Metingen beter leesbaar maken op een telefoon.** Open de code-editor van de kaart. Kopieer bij een bestaande kaart alleen het gedeelte `card_mod` en laat het even ver inspringen als `view`. Vervang bij een nieuwe kaart `climate.living_room` door je thermostaat.
+
+```yaml
+type: custom:velair-card
+view: climate-everyday
+entities:
+  - climate.living_room
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-reading-size: 1.125rem;
+      --velair-everyday-target-size: clamp(28px, 10cqi, 42px);
+      --velair-everyday-target-weight: 500;
+    }
+```
+
+Hiermee maak je de huidige metingen groter en de cijfers van de doeltemperatuur dunner. `10cqi` komt overeen met 10% van de binnenbreedte van de kaart. `clamp()` houdt het resultaat tussen 28 en 42 pixels. Laat bij een thermostaat met twee doeltemperaturen eerst `target-size` weg zodat Velair de compactere bereikweergave behoudt.
+
+**Kleuren afstemmen op het dashboard.** Gebruik een vaste kleur per activiteit en laat Home Assistant de actiekleur kiezen wanneer je van thema wisselt.
+
+```yaml
+card_mod:
+  style: |
+    ha-card {
+      --velair-everyday-heat-color: #df7139;
+      --velair-everyday-cool-color: #378bd5;
+      --velair-everyday-accent-color: var(--primary-color);
+    }
+```
+
+Plak de kleurregels in het eerste blok `ha-card { ... }` om de voorbeelden te combineren. Gebruik per kaart maar één sleutel `card_mod`. Voeg onderstaande variabelen op dezelfde manier toe en sluit elke regel af met een puntkomma. Verwijder een regel om de standaardwaarde te herstellen. Controleer na het wijzigen van tekstgroottes of kleuren de smalste dashboardkolom en zowel lichte als donkere thema’s.
+
+| Variabele | Effect |
+| --- | --- |
+| `--velair-everyday-name-size` | Lettergrootte van de kamernaam bovenaan of de namen in de thermostaatkeuzelijst |
+| `--velair-everyday-name-weight` | Letterdikte van die namen |
+| `--velair-everyday-target-size` | Grootte van de doeltemperatuur, inclusief beide waarden van een bereik. De eenheid schaalt mee |
+| `--velair-everyday-target-weight` | Letterdikte van de doeltemperatuur en de eenheid |
+| `--velair-everyday-target-color` | Normale tekstkleur van de doeltemperatuur. Het voorbeeld van Snelle aanpassing gebruikt de kleur van de tijdelijke aanpassing |
+| `--velair-everyday-reading-size` | Grootte van de huidige temperatuur, luchtvochtigheid en indicatoren in de informatieregels |
+| `--velair-everyday-heat-color` | Gloed bij verwarmen, activiteitsstippen en pictogrammen voor verwarming en temperatuur |
+| `--velair-everyday-cool-color` | Gloed bij koelen, activiteitsstippen en pictogrammen voor koeling en luchtvochtigheid |
+| `--velair-everyday-boost-color` | Indicatoren voor tijdelijke aanpassingen, voorbeeld van Snelle aanpassing, schuifregelaar, aftellen en standaardkleur van tijdelijke aanpassingen op de tijdlijn |
+| `--velair-everyday-accent-color` | Accenten voor acties zoals de tint van de knop **Toepassen** en het pictogram voor de volgende gebeurtenis |
+
+Gebruik CSS-lengtes zoals `18px` of `1.125rem` voor groottes, getallen zonder eenheid zoals `400` of `700` voor letterdiktes en CSS-kleuren of themavariabelen voor kleuren. Velair mengt de gloed en de knopachtergronden met de kaartachtergrond. De tijdlijn behoudt kleuren die per preset of temperatuurbereik zijn toegewezen.
+
 <a id="climate-status-and-control-card"></a>
 ### Kaart voor apparaatstatus en bediening
 
-Gebruik `view: climate` voor een compacte kaart voor één beheerde `climate.*`-entiteit. Ze volgt het actieve Home Assistant-thema via kleur- en oppervlakvariabelen en past zich aan lichte, donkere, mobiele, tablet- en desktopindelingen aan.
+Kies **Thermostaat: technische weergave** in de kaarteditor of gebruik `view: climate` voor een compacte kaart voor één beheerde `climate.*`-entiteit. Ze volgt het actieve Home Assistant-thema via kleur- en oppervlakvariabelen en past zich aan lichte, donkere, mobiele, tablet- en desktopindelingen aan.
 
 De kaart combineert apparaattemperatuur, luchtvochtigheid, HVAC-modus en `hvac_action` met Velairs huidige regeling en uitvoeringsgegevens. Ze gebruikt dezelfde effectieve dagtijdlijn, profielkleur en profielicoon als Overzicht. Modus, profiel, comfort, Room Assist en voorbereiding verschijnen alleen als ze ingesteld en relevant zijn. Bij externe uitvoering toont de kaart provider en publicatiestatus in plaats van lokale functies of apparaatacties. De optionele eenmalige terugkeer bestuurt het huishouden en staat los van wie de geselecteerde zone beheert.
 
@@ -341,7 +593,7 @@ Geaccepteerde terugkeervoorbereiding wordt apart van weekvoorbereiding getoond m
 
 `climate_preconditioning_display` volgt hetzelfde model. De kop houdt geplande of actieve toestand zichtbaar; de optionele tweede regel toont doel en berekende start. Alleen een grafiek houdt uitsluitend de toestand boven de uitklapbare vooruitblik. Beide grafische onderdelen beginnen ingeklapt tenzij anders ingesteld; de editor toont die beginoptie alleen bij een grafiek. Tijdlijntitel, actief profiel en actieve modus hebben elk zichtbaarheid; modus- en profielchips gebruiken een lagere kaarthoogte. Handmatig uitklappen blijft lokaal voor de sessie.
 
-Tijdelijke aanpassing opent een kaartformulier voor alle opties die apparaat en service ondersteunen: doeltemperatuur of bereik, duur, HVAC-modus, ventilator, preset, oscillatie, horizontale oscillatie en vochtigheid. Pauze biedt beperkte of onbeperkte duur en de keuze apparaat ongewijzigd te laten of uit te schakelen. De kaart toont `pause_id` niet; dat identificeert redenen van automatiseringen. Als een pauze een andere eigenaar of reden kan hebben, opent de kaart Velair in plaats van redenen stilzwijgend te wissen. Handmatige regeling kan vanuit de kaart worden hervat. Deze lokale acties verschijnen niet voor extern uitgevoerde zones. Tijdelijke aanpassing en Pauze/Hervatten kunnen onafhankelijk verborgen of verplaatst worden in dezelfde geordende lijst als scripts. Hun gedrag, labels, iconen en formulieren komen van Velair en zijn niet aanpasbaar.
+Tijdelijke aanpassing opent een kaartformulier voor een absolute doeltemperatuur of een bereik en de opties die het apparaat ondersteunt: duur, HVAC-modus, ventilator, preset, oscillatie, horizontale oscillatie en vochtigheid. Bij **Pauzeren** kies je een bepaalde of onbepaalde duur en een [actie voor de zonepauze](#velairpause_zone). Je kunt het apparaat ongewijzigd laten, uitgeschakeld houden of één keer uitschakelen en externe aanpassingen toestaan. De kaart toont geen `pause_id` voor het identificeren van pauzeredenen van automatiseringen. Als een pauze een andere eigenaar of reden kan hebben, opent de kaart Velair in plaats van redenen stilzwijgend te wissen. Via de kaart kun je na handmatige bediening terugkeren naar automatische bediening. Deze lokale acties verschijnen niet voor extern uitgevoerde zones. Tijdelijke aanpassing en Pauze/Hervatten kunnen onafhankelijk verborgen of verplaatst worden in dezelfde geordende lijst als scripts. Hun gedrag, labels, iconen en formulieren komen van Velair en zijn niet aanpasbaar.
 
 De actielijst kan ook gekozen Home Assistant-`script.*`-entiteiten bevatten. Elke snelkoppeling heeft een lokale kaartnaam, MDI-icoon, kleur en optionele bevestiging. Velair bewaart alleen deze presentatie in Lovelace en voert het script uit via `script.turn_on`; scriptinhoud, rechten en acties blijven bij Home Assistant. De kaart accepteert geen vrije JavaScript, sjablonen, servicegegevens of ingebedde actiereeksen. Scripts moeten zonder verplichte invoervelden kunnen starten: definieer benodigde waarden in het script of geef daar standaardwaarden.
 
@@ -363,7 +615,7 @@ Standaard is <code>both</code>; elke variant toont **Basis** en **Uitzonderingen
 
 **Verdeling in het huishouden** onder de basis begint gesloten. Het label opent balk en legenda; opnieuw selecteren of Escape sluit met behoud van de koppositie. De balk omvat alle beheerde zones en vermeldt hun totaal. De compacte legenda gebruikt profielkleuren, kleine pictogrammen en rechts uitgelijnde aantallen. Uitzonderingen komen overeen met de lijst, ook buiten de basis. Niet-opgenomen zones zonder uitzondering vormen een neutraal Standaard-segment. Huishoudtotaal en basisbereik blijven gescheiden. Zonder zones is er geen balk. Basisprofielen staan in de uitgebreide legenda zonder aparte moduscomponentenlijst. Brede indelingen geven uitzonderingen meer ruimte; smalle behouden de gestapelde samenvatting.
 
-De volledige uitzonderingsrij opent de kamers eronder terwijl alle uitzonderingen zichtbaar blijven. Opnieuw selecteren of Escape sluit; rij en aantal blijven staan terwijl details naar beneden groeien. Een andere groep openen sluit de vorige. Kamernamen ontbreken in de compacte samenvatting; lange lijsten schuiven intern. De details zijn in alle varianten alleen-lezen; Actieve configuratie heeft geen apart zonemenu. De profielbediening behoudt Standaardplanningen als actie. Directe profielselectie vervangt alle basisprofielen en zet de oorspronkelijke modus op Handmatig. Niet meer opgenomen zones keren terug naar Standaard in plaats van vorige modusinstellingen te behouden. Gebruik voor meerdere niet-overlappende basisprofielen een modus. Het lagenpictogram past een profiel alleen op zijn ingestelde zones als uitzonderingen toe en behoudt andere kamers. Zie [basis en zone-uitzonderingen](climate-profiles.nl.md#a-base-with-independent-zone-exceptions).
+De volledige uitzonderingsrij opent de kamers eronder terwijl alle uitzonderingen zichtbaar blijven. Opnieuw selecteren of Escape sluit; rij en aantal blijven staan terwijl details naar beneden groeien. Een andere groep openen sluit de vorige. Kamernamen ontbreken in de compacte samenvatting; lange lijsten schuiven intern. De details zijn in alle varianten alleen-lezen; Actieve instelling heeft geen apart zonemenu. De profielbediening behoudt Standaardplanningen als actie. Directe profielselectie vervangt alle basisprofielen en zet de oorspronkelijke modus op Handmatig. Niet meer opgenomen zones keren terug naar Standaard in plaats van vorige modusinstellingen te behouden. Gebruik voor meerdere niet-overlappende basisprofielen een modus. Het lagenpictogram past een profiel alleen op zijn ingestelde zones als uitzonderingen toe en behoudt andere kamers. Zie [basis en zone-uitzonderingen](climate-profiles.nl.md#a-base-with-independent-zone-exceptions).
 
 ```yaml
 type: custom:velair-card
@@ -495,6 +747,13 @@ De configuratie blijft intact totdat beleid en correcties samen kunnen worden op
 
 Twee instelpunten voor Verwarmen, Koelen of Auto schakelen Room Assist en adaptieve voorconditionering niet in. Thermische bereikondersteuning blijft beperkt tot Verwarmen/koelen; Geplande terugkeer past het nominale doel bij aankomst toe.
 
+<a id="repairing-saved-temperatures"></a>
+## Opgeslagen temperaturen corrigeren
+
+Als het toegestane bereik verandert, kies dan **Bekijken in Diagnostiek** onder **Schema's**. Bij [Problemen met schema's](diagnostics.nl.md) zie je waar elke opgeslagen doeltemperatuur vandaan komt en welk bereik de thermostaat accepteert. Ook na het opslaan kan Velair nog aangeven hoeveel blokken elders aandacht nodig hebben.
+
+Pas bij een standaardschema de geselecteerde dag of groep dagen aan. Corrigeer bij een profiel alle betreffende blokken in dat profiel voordat je het opslaat. Gedeelde presets moeten geschikt zijn voor alle thermostaten die ze gebruiken. Externe regelaars ontvangen steeds een hele week. Daarom moet de volledige week geldig zijn voordat je het schema publiceert. Bij het opstarten slaat Velair lokale doeltemperaturen buiten het toegestane bereik over en stuurt ze niet door.
+
 <a id="timeline-editing"></a>
 ## De tijdlijn bewerken
 
@@ -509,6 +768,8 @@ De tijdlijn toont de gekozen dag over 24 uur.
 
 Zie [Geplande terugkeer](planned-return.nl.md) voor aanwezigheidsgestuurde afwezigheid met wekelijkse of eenmalige aankomst. Stel de routine in op het tabblad Geplande terugkeer; gebruik actuele status voor bronnen en eenmalige aankomstwijzigingen zonder de week aan te passen. **Terugkeer plannen** kan met een eenmalige tijd op bevestigd vertrek wachten terwijl de wekelijkse routine uitstaat. Zonder opgeslagen bronnen activeert expliciet starten Afwezig meteen; normale voorbereiding en aankomst blijven werken.
 
+Kies [Vorige configuratie herstellen](planned-return.nl.md#restore-previous-setup) voor je terugkeer om de schema’s van vóór vertrek voor te bereiden, inclusief kameruitzonderingen. **Standaard** heft de selectie van actieve Profielen op en gebruikt het Standaardschema van elke kamer. Kamerpauzes en tijdelijke aanpassingen met een eindtijd behouden in beide gevallen hun oorspronkelijke eindtijd.
+
 Voorconditionering laat Velair een gepland comfortdoel voor één zone vóór de zichtbare bloktijd starten. Met deze functie ingeschakeld betekent de bloktijd het gewenste comforttijdstip. Velair kan eerder starten met een adaptieve voorspelling en houdt de oorspronkelijke tijd zichtbaar bij komende gebeurtenissen. Herberekent het terwijl het al binnen de voorbereidingsperiode zit, dan wordt het doel onmiddellijk toegepast als verwarmen of koelen nog nodig is.
 
 Voorconditionering toont zones in de volgorde uit Instellingen. Per zone kun je:
@@ -517,7 +778,7 @@ Voorconditionering toont zones in de volgorde uit Instellingen. Per zone kun je:
 - maximale voorsprong instellen, tot 1440 minuten;
 - modelparameters en minimumtemperatuurverschil instellen;
 - verwarmings- en koelleren afzonderlijk bekijken;
-- afstelparameters herstellen zonder leergegevens te wissen;
+- de standaardwaarden van de afstelparameters herstellen;
 - één leerrichting herstellen zonder de andere te beïnvloeden.
 
 Configuratie is gegroepeerd in timing en grenzen, leermodel, geschiedenis en optionele buitencontext. Zonder buitencontext is de sensorkeuze uitgeschakeld. Onbeschikbare apparaten kunnen voorbereiding niet inschakelen; de reden wordt getoond. Elke afsteloptie heeft compacte contexthulp. Beweeg over, focus op of tik het informatie-icoon voor het effect van verhogen, verlagen of inschakelen.
@@ -537,7 +798,11 @@ Dit is een geavanceerde optie met een vereiste kamersensor, maar zonder vereiste
 
 Een dode zone van `0` behoudt de eerdere correctie rond het middendoel. Enkele doelen in `auto` en `heat_cool` houden neutraal gedrag; oorspronkelijke `heat_cool`-bereiken behouden hun stabiele vasthoudband. Velair dwingt een automatisch apparaat dus niet actief tussen verwarmen en koelen te wisselen.
 
-De dode zone is standaard `0.3 °C` of `1 °F`, instelbaar in stappen van `0.1` graad van `0` tot `5 °C` of `9 °F`, en geldt meteen na opslaan. Maximale correctie is standaard `2 °C` of `4 °F`, instelbaar per `0.1` graad tot `10 °C` of `18 °F`. Het zichtbare schemadoel blijft intact; stapuitlijning, geplande bescherming en fysieke grenzen blijven gelden. De fase bestaat alleen tijdens uitvoering en begint opnieuw na een blok-, doel- of moduswijziging, het wissen van Room Assist of herladen van de integratie. Velair beïnvloedt via de doeltemperatuur en kan apparaathysterese, compressorbeveiliging of minimale draaitijd niet omzeilen. Gebruik **Uit** als expliciet uitschakelen nodig is.
+De dode zone is standaard `0.3 °C` of `1 °F`, instelbaar in stappen van `0.1` graad van `0` tot `5 °C` of `9 °F`, en geldt meteen na opslaan. Maximale correctie is standaard `2 °C` of `4 °F`, instelbaar per `0.1` graad tot `10 °C` of `18 °F`. Het zichtbare schemadoel blijft intact; stapuitlijning, geplande bescherming en fysieke grenzen blijven gelden. De fase bestaat alleen tijdens uitvoering en begint opnieuw na een blok-, doel- of moduswijziging, het wissen van Room Assist of herladen van de integratie. Gewone Room Assist werkt via het instelpunt en kan apparaatfirmware niet omzeilen. Gebruik een `Off`-blok voor gepland stoppen of activeer Apparaat uitschakelen voor een expliciete Uit-aanvraag bij de bestaande terugnamedrempel.
+
+Room Assist-instellingen staan onder **Wanneer aanvragen en terugnemen**, **Thermostaatrespons**, **Bescherming en updates** en **Apparaat uitschakelen**, met samenvattingen van opgeslagen waarden. Gewone bediening slaat direct op. **Begrijpen en uitproberen** opent een apart concept met een begrensde illustratieve verwarmings-/koelcyclus van dezelfde berekening. Er wordt niets verzonden of opgeslagen tot **Wijzigingen toepassen**; het voorbeeld voorspelt geen fysieke verwarmings-/koeltijd. Zie [het begeleide voorbeeld](room-assist.nl.md#understand-and-try) voor vergelijking, overerving, effectieve updatevertraging en ondersteunde referenties van vaste bereiken.
+
+Optioneel [Apparaat uitschakelen](room-assist.nl.md#equipment-shutdown) gebruikt dezelfde hysteresedrempels om bij vraagbeëindiging `off` te sturen en bij terugkeer de momenteel geplande verwarmings-/koelmodus en het doel te herstellen. Standaard staat het uit en zijn beide minimum-modustijden nul seconden. Een positieve dode zone, geldige externe referentie, expliciet verwarmings-/koelblok en gemelde Uit-ondersteuning zijn vereist. De grafiek scheidt de aangevraagde actie en wachtende beveiliging van de [Toevoerregeling](shared-climate-supply.nl.md#equipment-shutdown), waarvan wachttijden tegelijk lopen zonder tweede thermische cyclus.
 
 Velair volgt de Home Assistant-temperatuureenheid, zonder aparte Celsius-/Fahrenheitkeuze. Instellingen toont die alleen-lezen; verander haar in Home Assistant. Nieuwe schema's, ingebouwde sjablonen, comfortgrenzen, Room Assist-limieten en voorbereidingsstandaarden zijn fysiek gelijkwaardig. Externe temperatuursensoren worden vóór vergelijking omgerekend.
 
@@ -545,15 +810,17 @@ Thermische waarden worden onbewerkt opgeslagen in de vastgelegde eenheid. Bij ee
 
 De eenmalige upgrade van gepubliceerde gegevens die alleen Celsius ondersteunden is anders. Gebruikt Home Assistant al Fahrenheit, dan neemt Velair zonder vraag aan dat oude gegevens Celsius zijn, houdt planning gestopt en verwijst naar **Velair resetten**. Reset wist de oude configuratie en maakt atomair nieuwe Fahrenheit-standaarden. Latere eenheidswijzigingen gebruiken daarna de volledige expliciete conversie met gegevensbehoud.
 
-Huidige draagbare exports in model v26 behouden onbewerkte waarden en vermelden hun eenheid. Oudere Velair-versies kunnen v26 niet importeren; gebruik een ondersteunende versie. Eerdere ondersteunde bestanden, waaronder v4, v5, v8 en v9, blijven importeerbaar. Bij verschil met Home Assistant worden gekozen thermische gegevens omgerekend. Oudere bestanden zonder eenheid gelden als Celsius, omdat alle gepubliceerde versies die ze maakten Celsius opsloegen. Export blijft beschikbaar tijdens een eenheidsstop, zodat je vóór reset een referentie bewaart en daarna importeert.
+Huidige draagbare exports in model v33 behouden onbewerkte waarden en vermelden hun eenheid. Oudere Velair-versies kunnen v33 niet importeren; gebruik een ondersteunende versie. Eerdere ondersteunde bestanden, waaronder v4, v5, v8 en v9, blijven importeerbaar. Bij verschil met Home Assistant worden gekozen thermische gegevens omgerekend. Oudere bestanden zonder eenheid gelden als Celsius, omdat alle gepubliceerde versies die ze maakten Celsius opsloegen. Export blijft beschikbaar tijdens een eenheidsstop, zodat je vóór reset een referentie bewaart en daarna importeert.
 
 Was een apparaat tijdens migratie of import niet beschikbaar, dan controleert Velair later grenzen en effectieve temperatuurstap. Een actuele geldige `target_temp_step` heeft voorrang op de laatst gemelde stap en handmatige zoneterugval. Het paneel waarschuwt bij onverenigbare opgeslagen doelen, zodat je vóór gebruik kunt corrigeren. Zie [Temperatuureenheden en migratie](temperature-units.nl.md) voor volledige upgrade-, migratie-, back-up- en herstelregels.
 
-Met kamersensorondersteuning en een actief temperatuurblok toont Room Assist een compacte actuele schaal. Voor één doel markeert deze gepland doel, kamersensor, apparaatdoel en apparaatmeting. Een neutraal gestreepte band markeert de dode-zonegrenzen. Bij vast `heat` of `cool` vermeldt status beweging naar onder- of bovengrens; bij automatische enkele doelen is de band een neutrale marge.
+Bij ingeschakelde kamersensorondersteuning scheidt de actuele grafiek **Kamer**, **Doel**, **Apparaat** en **Instelpunt** in compacte chips die loodrecht verbonden zijn met hun temperatuurpositie. Vouw een chip uit voor details. **Normaal** toont de huidige vraag, volgende effectieve drempel en eventuele voorbereidingsextra; **Gedetailleerd** voegt het kamerverschil, de totale aanpassing en de al daarin opgenomen extra toe. Labels staan bij voldoende ruimte op hun meetlijnen en anders eronder. Een doorgetrokken pijl stelt vraag voor; een gestreepte pijl wijst tijdens wachten naar hervatting. Geen van beide stelt een gemeten sensortrend of fysieke HVAC-werking voor.
 
-Bij een oorspronkelijk `heat_cool`-bereik loopt de band van geplande ondergrens minus marge tot bovengrens plus marge. Aparte haken tonen volledige geplande en toegepaste bereiken, met één verbinding tussen hun middelpunten voor de verplaatsing met teken. Kamer- en apparaatmetingen blijven afzonderlijke markeringen. De volledige vertaalde legenda blijft rond de dode zone gecentreerd, ook als die smaller is dan het label. Nul verwijdert de band en wordt expliciet vermeld. `show_room_assist_deadband` verbergen verbergt instelling, band en legenda samen. Bij een ingesteld vast verwarmings- of koelbereik markeert de band in plaats daarvan het gekozen referentie-instelpunt min en plus de dode band.
+Een dunne gearceerde strook boven de as toont de nominale regelband met de legenda eronder. Effectieve afremdrempels blijven apart. Een oorspronkelijk `heat_cool`-bereik arceert alleen de buitenste Room Assist-marges. Bij een vast verwarmings- of koelbereik ligt de strook in plaats daarvan rond het geselecteerde referentie-instelpunt. Aparte haakjes tonen de volledige nominale en toegepaste banden; **Gedetailleerd** meet hun gezamenlijke verschuiving met teken wanneer die niet nul is. Een dode zone van nul tekent geen arcering en de legenda toont nul. Het verbergen van `show_room_assist_deadband` verbergt instelling, strook en legenda.
 
-Deze waarden komen uit Home Assistant en actuele Velair-toestand, zonder nieuwe opgeslagen geschiedenis. Zonder actief temperatuurblok verschijnt een wachttoestand in plaats van voorbeeldwaarden. Met een gekozen sensor maar uitgeschakelde ondersteuning staat vermeld dat de sensor opgeslagen maar niet operationeel is.
+De grafiek toont de vraag één keer in de statusbadge en de stop- of hervattingsdrempel naast de pijl. **Uitleg** opent beknopte context onder de grafiek zonder die labels of temperatuurmetingen te herhalen; **Technische gegevens** groeperen instelpunten van het apparaat, regelgrenzen en bron/tijdgegevens in hetzelfde gebied. Er staat slechts één detailweergave tegelijk open. Selecteer de knop opnieuw of druk op Escape om deze te sluiten; deze presentatiebediening verandert de vraag niet. Overeenkomende berekenings-, vraag- en toepassingsfasen delen één waarde met behoud van alle faselabels. Gewijzigde waarden, bewijs voor de bereikreferentie en voorbereidingsgrenzen blijven apart. Metingen blijven in de grafiek; groepen voor voorbereidingsextra of beveiliging verschijnen alleen als ze relevant zijn.
+
+Onbekende vraag blijft onbekend. Waarden komen uit Home Assistant en de actuele Velair-toestand, zonder nieuwe geschiedenis. Zonder actief beheerd temperatuurblok toont het tabblad een wachtstatus. Een gekozen sensor blijft bij uitgeschakelde ondersteuning opgeslagen en wordt als inactief weergegeven.
 
 Room Assist reageert op gebeurtenissen en peilt temperaturen niet. Het luistert alleen naar gekozen sensor en klimaatentiteit zolang ondersteuning actief is, voegt wijzigingen samen via **Vernieuwingsvertraging**, lijnt tijdelijke doelen uit op actuele, laatst gemelde of ingestelde stap, negeert beweging kleiner dan die stap en herstelt het echte geplande doel bij algemene of zonepauze, tijdelijke aanpassing, uitschakelblok, onbruikbare sensor of uitgeschakelde functie. Het wissen van de uitvoeringstoestand wist ook de vaste hysterese. Heeft voorbereiding al een toekomstig blok gestart, dan volgt Room Assist dat doel tot comforttijd in plaats van terug te vallen op het vorige blok.
 
@@ -561,9 +828,13 @@ Bij uitgeschakelde voorbereiding registreert Velair daarvoor geen temperatuurlui
 
 Velair houdt een compacte lokale leergeschiedenis van voorbereidingspogingen bij. Een vroege comfortstart opent een sessie; het bereiken van de doeldrempel of comforttijd slaat een waarneming op. Onderbreking door tijdelijke aanpassing, pauze, stop of schemawijziging verwerpt de sessie. De tab toont per apparaat afzonderlijk verwarmen en koelen; niet-ondersteunde richtingen zijn onbeschikbaar. Met voldoende volledige waarnemingen gebruikt Velair vergelijkbare geschiedenis in plaats van het beginmodel.
 
-Elke ondersteunde richting heeft een compacte kaart met leerbereidheid, actieve modelbron en aantallen volledige, gedeeltelijke en ongeldige waarnemingen. Per richting kun je leren vanaf nul herstellen, met behoud van schema's, instellingen en andere richting. De afzonderlijke herstelactie per apparaat herstelt alleen afstelparameters en behoudt inschakeltoestand, kamersensorinstellingen en alle verwarmings- en koelwaarnemingen.
+Elke ondersteunde richting heeft een compacte kaart met leerbereidheid, actieve modelbron en aantallen volledige, gedeeltelijke en ongeldige waarnemingen. Per richting kun je leren vanaf nul herstellen, met behoud van schema's, instellingen en andere richting.
 
-Gedeeltelijke waarnemingen worden geen verzonnen voltooiingstijden. Ze geven een ondergrens: de benodigde tijd was langer dan de tijd die voor de poging beschikbaar was. Bewijzen genoeg latere volledige waarnemingen dat minder voorsprong werkt, dan verhogen oudere gedeeltelijke waarnemingen de voorspelling niet meer. Zo blijft leren voorzichtig zonder hoge voorsprong blijvend te maken. Aparte verwarmings- en koelgeschiedenissen voorkomen dat seizoensgebruik de andere richting verdringt.
+**Standaardinstellingen herstellen** zet de verwarmingsverschuiving en de koelverschuiving op nul en herstelt de overige instellingen voor voorconditionering. De in- of uitgeschakelde toestand en de instellingen van de kamersensor blijven behouden. Velair wist de leermetingen alleen voor de standen waarvan de verschuiving verandert. Bij een verschuiving van +2 °C voor verwarming en 0 °C voor koeling worden bijvoorbeeld alleen de leermetingen voor verwarming gewist.
+
+Een onvoltooide poging kan een toekomstige start vervroegen. Op mildere dagen kan de marge kleiner zijn, terwijl moeilijkere dagen beschermd blijven. Velair beoordeelt het comfort op het geplande tijdstip los van de waarneming voor het leerproces. [Voorbeelden](adaptive-preconditioning.nl.md#partial-and-invalid-observations).
+
+Aparte verwarmings- en koelgeschiedenissen voorkomen dat seizoensgebruik de andere richting verdringt.
 
 Alle berekeningen en instellingen blijven lokaal in Home Assistant; klimaatgeschiedenis en schema's gaan niet naar externe diensten. Technische uitleg over leerstatus, API en voorspelregels staat in [Adaptive preconditioning internals](../developer/adaptive-preconditioning.md).
 
@@ -598,7 +869,7 @@ Sjablonen kunnen alle opties bevatten die in de beheerde apparaten beschikbaar z
 <a id="climate-profiles"></a>
 ## Klimaatprofielen
 
-Profielen schakelen meerdere zones tussen gecoördineerde weekschema's zonder standaardplanningen te overschrijven. Een profiel kan een zone een alternatieve week geven, pauzeren, pauzeren en uitschakelen of op het standaardschema laten. Weggelaten zones volgen hun standaardplanningen.
+Met klimaatprofielen schakel je meerdere zones tussen op elkaar afgestemde weekschema’s zonder hun standaardschema’s te overschrijven. Een profiel kan een zone een alternatief weekschema geven, de zone pauzeren of het standaardschema behouden. Zones die niet in het profiel staan, volgen hun standaardschema. Kies bij **Pauzeren** de actie **Uitschakelen en externe aanpassingen toestaan** om het apparaat alleen uit te schakelen wanneer de zone op dit gedrag overgaat. Daarna kun je het apparaat bedienen zonder het profiel te verlaten. Zie [Klimaatprofielen](climate-profiles.nl.md) voor alle pauzeopties.
 
 Een modus kan meerdere profielen tegelijk activeren als hun zones niet overlappen. Rechtstreekse activering vervangt de actieve combinatie door één profiel en selecteert Handmatig. Zones die het nieuwe profiel niet meer dekt, keren terug naar standaard. Activering past huidige blokken toe, ook van een eerdere dag, en annuleert tijdelijke aanpassingen in betrokken zones. Algemene en zonepauzes houden voorrang.
 
@@ -633,9 +904,19 @@ Algemene bediening:
 - **Stoppen** onderbreekt onbeperkt.
 - **Hervatten** brengt de planner terug naar automatisch.
 
-Bij tijdelijke pauze toont Overzicht resterende tijd en voortgang. Pauze- en aanpassingsduur zijn in minuten. De Home Assistant-service-interface accepteert maximaal 10 080 minuten, oftewel zeven dagen.
+Bij tijdelijke pauze toont Overzicht resterende tijd en voortgang. Zodra de pauze afloopt, past Velair voor elke automatisch geregelde zone het blok toe dat op dat moment geldt. Afzonderlijke zonepauzes blijven van kracht. Pauze- en aanpassingsduur zijn in minuten. De Home Assistant-service-interface accepteert maximaal 10 080 minuten, oftewel zeven dagen.
 
-Zonepauzes via services en automatiseringen betreffen één beheerde entiteit; overige zones volgen hun schema's. Bij hervatten past Velair alleen een momenteel actief blok toe; zonder actief blok blijft het apparaat ongewijzigd.
+Een zonepauze geldt voor één beheerd klimaatapparaat of de bijbehorende [kamergroep](room-groups.nl.md). Andere zones blijven hun schema volgen. Kijk in **Overzicht** onder **Automatisch / Handmatig** of selecteer het gestreepte pauzeblok in de tijdlijn van vandaag.
+
+**Overzicht**, de **Thermostaatkaart** en de **Thermostaatkaart voor dagelijks gebruik** laten zien wat de pauze voor het apparaat betekent. Als meerdere redenen overlappen, heeft **Uitgeschakeld houden** voorrang op **Externe aanpassingen toegestaan**. Die optie heeft weer voorrang op **Klimaatentiteit ongewijzigd**. De details in de tijdlijn tonen hetzelfde gedrag.
+
+- Bij één pauze start je met **Hervatten** onder **Automatisch / Handmatig** direct het aftellen. Een groepspauze geldt voor alle leden.
+- Als je in de tijdlijn een zonepauze selecteert, opent er altijd een dialoogvenster. Bij één reden kies je **Annuleren** om de pauze te behouden of **Hervatten** om in het venster te beginnen met aftellen. Als een andere regeling de uitvoering van het schema tegenhoudt, wist **Verwijderen** alleen de zonepauze. De andere regeling blijft van kracht.
+- Kies **Beheren** als er meerdere redenen actief zijn. Selecteer de reden die je wilt verwijderen en bevestig je keuze. De teller verschijnt naast die reden. De andere redenen blijven zichtbaar. Zodra er nog maar één reden over is, sluit het venster. Een automatisering kan haar reden opnieuw toevoegen bij een volgende trigger.
+
+In Overzicht en de bijbehorende tijdlijn heb je tijdens het aftellen vijf seconden om **Ongedaan maken** te kiezen. Velair stuurt het verzoek om de pauze te verwijderen pas na het aftellen. Sluit je intussen het pauzevenster of de kaart waarop je de actie hebt gestart, dan annuleer je het verzoek ook. Met **Ongedaan maken** kun je een al verlopen pauze niet herstellen. Op de thermostaatkaart en de thermostaatkaart voor dagelijks gebruik werkt **Hervatten** direct.
+
+Verwijder je één reden, dan blijven alle andere redenen van kracht. Zodra de laatste reden vervalt, past Velair het huidige blok toe als er een blok actief is en de planning mag worden uitgevoerd. Anders blijft het apparaat ongewijzigd. Met **Automatisch / Handmatig** regel je de [handmatige aanpassing](manual-control.nl.md) afzonderlijk.
 
 <a id="boost"></a>
 ## Tijdelijke aanpassing
@@ -646,19 +927,23 @@ Bij het herstellen van de opgeslagen toestand stuurt Velair HVAC-modi en apparaa
 
 De functie is beschikbaar via services, scripts, automatiseringen en dashboards, zodat de schema-editor overzichtelijk blijft. Je kunt bijvoorbeeld via een knop, beweging of spraak een kamer tijdelijk aanpassen, eventueel met gewenste HVAC-modus.
 
-Bij verlopen bepaalt Velair de uitkomst in deze volgorde:
+Bij verlopen of annuleren van een tijdelijke aanpassing bepaalt Velair de uitkomst in deze volgorde:
 
 1. Een actief blok met expliciete HVAC-modus past zijn geplande doel toe.
 2. Een actief uitschakelblok schakelt uit.
 3. Zonder actief blok herstelt Velair de toestand van vóór de aanpassing.
-4. Ook bij `Huidige modus behouden` herstelt het die eerdere toestand, omdat dat blok geen nieuwe HVAC-modus voor na de tijdelijke aanpassing bepaalt.
+4. Als het actieve temperatuurblok `Huidige modus behouden` gebruikt, past Velair de huidige temperatuur of het volledige bereik van dat blok toe met de HVAC-modus die vóór de tijdelijke aanpassing is opgeslagen. Opgeslagen apparaatopties worden hersteld, tenzij het huidige blok een andere waarde kiest. Was de opgeslagen modus uit, dan kiest Behouden zoals gebruikelijk de eerste compatibele modus behalve Uit. Onverenigbare of ontbrekende opgeslagen modi worden als overdrachtsfouten gemeld; Velair raadt geen modus.
 
-Velair verzint zo geen verwarmings- of koeldoel als het schema er geen expliciet vastlegt.
+Een apparaat in Koelen op 24 °C kan bijvoorbeeld tijdelijk in Verwarmen op 22 °C werken. Als bij het einde Huidige modus behouden op 20 °C actief is, keert Velair terug naar Koelen op 20 °C, zonder eerst de oude 24 °C te sturen. Blokken met alleen temperatuur, expliciete modus, alleen modus, alleen opties en Uit behouden hun normale gedrag. Deze terugkeerregel verandert Behouden bij gewone schematoepassing niet.
+
+Velair slaat een wachtende terugkeer op voordat het de tijdelijke aanpassing verwijdert. Als Home Assistant opnieuw start voordat de overdracht is bevestigd, wordt de terugkeer hervat met het dan geldende blok, ook als **Actief schema toepassen na opstarten** uitgeschakeld is. Dit voltooit een al begonnen terugkeer; het activeert de tijdelijke aanpassing niet opnieuw en past niet alle zoneschema’s toe. Tijdelijke onbeschikbaarheid van het apparaat gebruikt het bestaande overdrachtsherstel. Nieuwe handmatige bediening, een tijdelijke aanpassing, pauze, profiel- of Velair-moduswijziging, of uitschakelen/opnieuw toewijzen van de zone vervangt de oude terugkeer.
 
 <a id="startup-behavior"></a>
 ## Gedrag bij opstarten
 
 Standaard herstelt Velair na Home Assistant-start de opgeslagen plannerstatus, zonder apparaten naar schemadoelen te dwingen. Schakel in Instellingen **Actief schema toepassen na opstarten** in om huidige actieve blokken na opstarten toe te passen, mits automatische planning actief is. Een blok van een eerdere dag blijft actief tot het volgende weekblok. Actieve tijdelijke aanpassingen worden gerespecteerd.
+
+Een onvoltooide terugkeer na een tijdelijke aanpassing wordt onafhankelijk van deze instelling hersteld, zoals beschreven onder [Tijdelijke aanpassing](#boost).
 
 <a id="automation-blueprints"></a>
 ## Automatiseringsblueprints
@@ -678,7 +963,17 @@ De [seizoensblueprint](blueprints/seasonal-climate-selection.nl.md) bevestigt st
 
 Instellingen kan een JSON-bestand met versie exporteren en importeren. Het kan thermostaatschema's, sjablonen, gedeelde blokpresets, paneelinstellingen, leergegevens voor adaptieve voorconditionering, klimaatprofielen en modussen bevatten.
 
-Huidige exports in model 26 behouden beide sjabloonkoppelingen, presetverwijzingen, voorconditioneringsmasterrelaties, doel- en referentiebeleid, kamergroepeigenaarschap en gedeelde configuratie. Zone-instellingen behouden ook optionele Room Assist-sensorschema’s, onafhankelijk van temperatuurschema’s en profielen. Geaccepteerde masteruitvoeringsankers blijven lokaal. Schema- en profielexports nemen benodigde sjablonen en presets automatisch op als extra geselecteerde onderdelen. Bij groepsgegevens worden vereiste kamergroepen, schema's en profielen ook opgenomen, zelfs vanuit een leerexport. Imports valideren de gecombineerde configuratie inclusief bestaande gebruikers van vervangen gedeelde bronnen. Presets worden op stabiele sleutel samengevoegd: overeenkomsten vervangen, ontbrekende lokale behouden. Oude back-ups blijven importeerbaar; oudere Velair-versies kunnen model 26 niet importeren. Bewaar een back-up van de vorige versie als je mogelijk wilt teruggaan. Zie [het back-upvoorbeeld](linked-schedule-examples.nl.md#back-up-the-whole-setup).
+Exports behouden beide sjabloonkoppelingen, presetverwijzingen, voorconditioneringsmasterrelaties, doel- en referentiebeleid, kamergroepeigenaarschap en gedeelde configuratie. Zone-instellingen behouden ook optionele Room Assist-sensorschema’s en het gekozen afremniveau, het aantal afremstappen voor Hoog per zone en afzonderlijke minimale aanvraag-/terugnamemarges en de optionele schemadoelbegrenzing, onafhankelijk van temperatuurschema’s en profielen. Geaccepteerde masteruitvoeringsankers blijven lokaal. Schema- en profielexports nemen benodigde sjablonen en presets automatisch op als extra geselecteerde onderdelen. Bij groepsgegevens worden vereiste kamergroepen, schema's en profielen ook opgenomen, zelfs vanuit een leerexport. Imports valideren de gecombineerde configuratie inclusief bestaande gebruikers van vervangen gedeelde bronnen. Presets worden op stabiele sleutel samengevoegd: overeenkomsten vervangen, ontbrekende lokale behouden. Zone-instellingen bewaren ook Apparaat uitschakelen en de minimale aan-/uitduur, onafhankelijk van temperatuurschema’s en profielen.
+
+Exports met een profiel dat **Uitschakelen en externe aanpassingen toestaan** gebruikt, vereisen overdraagbaar model 40. Bij andere exports blijft de vereiste modelversie afhankelijk van de geselecteerde inhoud.
+
+Selecteer **Instellingen** en **Thermostaatschema's** om zowel de ID’s van de globale buitensensoren als de koppelingen naar die sensoren over te zetten. Als je alleen de zones overzet, verwijzen de koppelingen naar de globale sensoren van het doelsysteem. Exports met globale buitensensoren of verwijzingen ernaar vereisen minimaal model 39.
+
+Exporteer **Instellingen** om HVAC-compatibiliteitsgroepen en hun meldingsvoorkeuren mee te nemen. Bestanden met deze groepen vereisen minstens model 38. Het doelsysteem moet alle geselecteerde klimaatapparaten beheren. Back-ups bevatten geen details over conflicten.
+
+In andere gevallen gebruiken exports met een zone waarvoor **Automatisch opnieuw verzenden** uitstaat model 37. Bij oudere back-ups van zones staat deze optie standaard aan.
+
+In andere gevallen gebruiken exports met **Vorige configuratie herstellen** voor Geplande terugkeer model 36 en vereisen een importfunctie die deze bestemming ondersteunt. Andere exports met een zone met **Nul** als beginpunt van de temperatuurstappen gebruiken model 35. De importfunctie moet dit beginpunt ondersteunen. Oudere back-ups van zones gebruiken **Apparaatminimum**. Anders gebruiken exports model 34 als ze een ingestelde vraagbron voor een gedeelde toevoer of thermostaat bevatten. Voor die bestanden is Velair 1.9.3-beta.11 of een compatibele latere versie nodig. Exports zonder een van deze instellingen gebruiken model 33, dat Velair 1.9.3-beta.9 en compatibele latere versies kunnen importeren. Oudere ondersteunde imports gebruiken hysterese als geen vraagbron is ingesteld. Als de instellingen voor Apparaat uitschakelen ontbreken, blijft die functie uit en staan beide minimumtijden op nul. Bewaar bij een mogelijke downgrade een export van je vorige versie. Zie [het back-upvoorbeeld](linked-schedule-examples.nl.md#back-up-the-whole-setup).
 
 Bij import kies je te overschrijven secties. Import vervangt gekozen gegevens; exporteer eerst voor een herstelpunt. Profiel- en modusdefinities zijn overdraagbaar, de actieve selectie niet. Velair behoudt actieve profiel-ID's die nog bestaan en keert pas naar standaard terug als geen meer overblijven.
 
@@ -691,7 +986,7 @@ Een groepsleerback-up herstellen herstelt ook het vereiste groepeigenaarschap en
 <a id="maintenance"></a>
 ## Onderhoud
 
-Instellingen toont frontendbuild, draagbare exportmodelversie, opslag-/modelversie en integratieversie. Reset verwijdert alle opgeslagen Velair-schemagegevens: schema's, sjablonen, paneelvoorkeuren, tijdelijke aanpassingen en pauzes, externe-wijzigingsbeleid en handmatige sessies, comfort- en Room Assist-instellingen, voorbereidingsinstellingen en leren, en opstartgedrag. Daarna ontstaan eenheidsafhankelijke standaarden voor de huidige beheerde apparaten. De afzonderlijke diagnostiekcategorieën en het huidige uitvoeringslogboek vallen buiten deze reset. Velair vraagt bevestiging.
+Instellingen toont de frontendbuild, de versie van het draagbare exportmodel, de opslag-/modelversie en de integratieversie. De reset verwijdert opgeslagen planningsgegevens van Velair. Hieronder vallen schema's, sjablonen, weergave-instellingen per zone, actieve tijdelijke aanpassingen en pauzes, beleid voor externe aanpassingen per klimaatapparaat en actieve handmatige aanpassingen, instellingen voor Comfort en Room Assist, instellingen en leergegevens voor adaptieve voorconditionering en het opstartgedrag. Daarna maakt Velair standaardwaarden met de juiste eenheid voor de momenteel beheerde klimaatapparaten. De geselecteerde diagnostiekcategorieën en het huidige uitvoeringslogboek blijven beschikbaar. Je navigatievoorkeuren blijven bewaard in je Home Assistant-account. Gebruik **Tabbladen herstellen** in de menu-editor om de standaardtabbladen terug te zetten. Velair vraagt om bevestiging voordat de planningsgegevens worden gewist.
 
 <a id="services"></a>
 ## Services
@@ -729,7 +1024,7 @@ Werk een opgeslagen gedeelde preset bij met vaste `preset_key`. Gedeeltelijke up
 <a id="velairactivate_profile"></a>
 ### `velair.activate_profile`
 
-Activeer één opgeslagen profiel en pas onmiddellijk het huidige effectieve gedrag toe. Dit vervangt de volledige actieve combinatie; ongedekte zones vallen terug op standaard. Gebruik het vaste getoonde profiel-ID, niet de bewerkbare naam. Rechtstreekse activering zet de moduskeuze op `Manual`. Zonder `profile_id` keert de service voor compatibiliteit nog terug naar standaard; nieuwe automatiseringen moeten expliciet `velair.deactivate_profile` gebruiken.
+Activeer één opgeslagen profiel en pas onmiddellijk het huidige effectieve gedrag toe. Dit vervangt de volledige actieve combinatie; ongedekte zones vallen terug op standaard. Gebruik het vaste getoonde profiel-ID, niet de bewerkbare naam. Rechtstreekse activering zet de moduskeuze op `manual`. Zonder `profile_id` keert de service voor compatibiliteit nog terug naar standaard; nieuwe automatiseringen moeten expliciet `velair.deactivate_profile` gebruiken.
 
 ```yaml
 action: velair.activate_profile
@@ -819,12 +1114,49 @@ data:
   fan_mode: high
 ```
 
-Velair legt herstelbare toestand vóór toepassing vast. Is het apparaat niet beschikbaar en kan dit niet veilig, dan wordt starten afgewezen. Een bereik gebruikt `target_temp_low` en `target_temp_high` in plaats van `temperature`, volgens dezelfde regels als `velair.set_temperature`.
+Velair legt herstelbare toestand vóór toepassing vast. Is het apparaat niet beschikbaar en kan dit niet veilig, dan wordt starten afgewezen.
+
+Standaard vereist het starten van een tijdelijke aanpassing `duration_minutes` en vervangt het een bestaande tijdelijke aanpassing. Gebruik het optionele veld `expected_boost_start` om te voorkomen dat je de aanpassing van iemand anders overschrijft.
+
+- Stuur de tekenreeks `"none"` en een duur om alleen te starten als er geen tijdelijke aanpassing actief is.
+- Geef bij het bewerken de exacte tekenreeks `started_at` uit `active_overrides` in het antwoord van Velair op de schema-aanvraag mee. Laat `duration_minutes` weg om de oorspronkelijke eindtijd te behouden of geef een nieuwe duur op om die te wijzigen. De HVAC-modus en klimaatopties blijven behouden als je ze weglaat. Lees vóór elke volgende wijziging de bijgewerkte `started_at`.
+
+Velair weigert een verouderde wijziging als de tijdelijke aanpassing is verlopen, geannuleerd of vervangen. Elke tijdelijke aanpassing heeft nog steeds een eindtijd.
+
+Een bereik gebruikt `target_temp_low` en `target_temp_high` in plaats van `temperature`, volgens dezelfde regels als `velair.set_temperature`.
+
+Je kunt ook `temperature_offset` opgeven in plaats van `temperature` of een doeltemperatuurbereik. Velair leest de huidige door het apparaat gemelde doeltemperatuur voordat de correcties van Room Assist of voorbereiding worden verwijderd, telt het verschil met teken er één keer bij op en start een gewone tijdelijke aanpassing met een vaste doeltemperatuur. Het geplande doel wordt niet gebruikt of gevolgd. Het verschil gebruikt de temperatuureenheid die in Home Assistant is ingesteld, ook bij groepen met apparaten die verschillende eigen temperatuureenheden gebruiken: een negatieve waarde verlaagt het doel en een positieve waarde verhoogt het, ook bij koeling.
+
+Bijvoorbeeld, om de huidige doeltemperatuur van het apparaat met drie graden te verlagen:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: -3
+  duration_minutes: 60
+```
+
+Om deze in plaats daarvan met twee graden te verhogen:
+
+```yaml
+action: velair.boost
+data:
+  entity_id: climate.living_room
+  temperature_offset: 2
+  duration_minutes: 30
+```
+
+Als het berekende doel buiten de effectieve apparaatgrenzen in Velair valt, gebruikt de relatieve tijdelijke aanpassing het dichtstbijzijnde ondersteunde doel. Eén blijvende Home Assistant-melding vermeldt het gevraagde doel, het toegepaste doel en de bereikte grens. Gewone afronding op de temperatuurstap van het apparaat veroorzaakt deze waarschuwing niet. Bijvoorbeeld, `28 °C + 5 °C` met een maximum van `30 °C` start een tijdelijke aanpassing op `30 °C`. Bij bereiken verschuiven beide grenzen samen en blijft de breedte gelijk: `20–24 °C + 3 °C` met een maximum van `25 °C` wordt `21–25 °C`. Een verschil dat volledig door een grens wordt tegengehouden, start toch een tijdelijke aanpassing met een ongewijzigd doel.
+
+Een relatieve tijdelijke aanpassing vereist een geldig gemeld doel en een compatibel doelformaat en compatibele HVAC-modus. Een ontbrekende, ongeldige of onbeschikbare toestand wordt geweigerd; Velair gebruikt geen kamertemperatuur of gepland doel als vervanging. Groepen vereisen een gemeenschappelijk door de apparaten gemeld doel. Elke nieuwe serviceaanroep leest het doel opnieuw en kan verschillen laten optellen; nieuwe afleverpogingen en herstarts gebruiken het opgeslagen absolute doel opnieuw. Duur, annuleren, vervangen en terugkeergedrag zijn hetzelfde als bij andere tijdelijke aanpassingen. De formulieren in het paneel en de kaarten blijven absolute doelen accepteren.
+
+De grensmelding wordt gemaakt nadat Home Assistant de begrensde tijdelijke aanpassing accepteert; een mislukte melding blokkeert de klimaatregeling niet. De waarschuwing eindigt samen met de bijbehorende tijdelijke aanpassing of na een geslaagde vervanging. Bij het starten van de integratie worden oude waarschuwingen gewist zonder het verschil opnieuw te berekenen of de waarschuwing opnieuw te maken. De gebeurtenis `boost_started` meldt zoals gebruikelijk het berekende absolute doel.
 
 <a id="velaircancel_boost"></a>
 ### `velair.cancel_boost`
 
-Beëindig een actieve tijdelijke aanpassing vroeg. Dit gebruikt hetzelfde herstel als verlopen: een actief expliciet doel of anders, ook bij `Huidige modus behouden`, de opgeslagen klimaattoestand, inclusief ondersteunde apparaatopties. Zonder actieve aanpassing doet de aanroep niets.
+Beëindig een actieve tijdelijke aanpassing vroeg. Dit gebruikt hetzelfde terugkeergedrag als verlopen: een temperatuurblok met `Huidige modus behouden` combineert zijn huidige doel met de HVAC-modus van vóór de tijdelijke aanpassing; expliciete blokken behouden hun normale gedrag. Zonder toepasselijk schemablok herstelt Velair de opgeslagen klimaattoestand, inclusief ondersteunde apparaatopties. Zonder actieve aanpassing doet de aanroep niets.
 
 ```yaml
 action: velair.cancel_boost
@@ -890,12 +1222,21 @@ data:
   until_next_block: true
 ```
 
-Optioneel `action`:
+Het optionele veld `action` bepaalt hoe het apparaat reageert.
 
-- `none`: laat het apparaat exact intact en stop alleen automatische Velair-wijzigingen;
-- `turn_off`: schakel onmiddellijk uit en houd gepauzeerd.
+| Actie | Bij het begin van de pauze | Als iemand het apparaat tijdens de pauze inschakelt |
+| --- | --- | --- |
+| `none` (standaard voor de service) | Ongewijzigd laten. | Ingeschakeld laten. |
+| `turn_off` | Uitschakelen. | Opnieuw uitschakelen. |
+| `turn_off_once` | Eén keer uitschakelen. | Ingeschakeld laten. |
 
-Automatiseringen kunnen `pause_id` sturen met 1 tot 128 letters, cijfers, punten, underscores, dubbele punten of koppeltekens, beginnend met letter of cijfer. Een geïdentificeerde pauze voegt een reden toe zonder andere ID's te vervangen. Hetzelfde ID werkt alleen die reden bij; identieke herhaling doet niets. Zonder ID blijft handmatige voorrang gelden en worden alle redenen vervangen door één handmatige pauze.
+Met **Uitschakelen en externe aanpassingen toestaan** (`turn_off_once`) kun je de verwarming of koeling via Home Assistant of de thermostaat weer aanzetten zonder het schema te hervatten. De wijziging start geen handmatige aanpassing en verandert de eindtijd van de pauze niet. Als een andere actieve reden `turn_off` vereist, blijft het apparaat uitgeschakeld.
+
+Bij `turn_off_once` vraagt Velair maar één keer om uitschakeling. Is het apparaat niet beschikbaar, dan wordt het schema toch gepauzeerd. Velair herhaalt het verzoek niet na verbindingsherstel of een herstart, zodat een latere externe wijziging behouden blijft. Ook bij het verlengen van dezelfde `turn_off_once`-pauze met dezelfde ID laat Velair het apparaat ongemoeid.
+
+Automatiseringen kunnen `pause_id` sturen met 1 tot 128 letters, cijfers, punten, underscores, dubbele punten of koppeltekens, beginnend met letter of cijfer. Een geïdentificeerde pauze voegt een reden toe zonder andere ID's te vervangen. Hetzelfde ID werkt alleen die reden bij; identieke herhaling doet niets. Aanroepen zonder `pause_id` vervangen de onafhankelijke zonepauzes door één handmatige pauze. De reden [Handmatige aanpassing](manual-control.nl.md) wordt afzonderlijk beheerd.
+
+Gebruik `expected_unpaused: true` om het verzoek te weigeren als er al een pauzereden voor deze zone actief is, inclusief een handmatige aanpassing. De thermostaatkaart en de thermostaatkaart voor dagelijks gebruik voeren deze controle uit zodat een pauze die begon terwijl het formulier openstond, behouden blijft. De controle werkt met en zonder `pause_id` en geldt alleen voor de redenen van deze zone. Laat het veld weg of gebruik `false` voor het hierboven beschreven standaardgedrag.
 
 ```yaml
 action: velair.pause_zone
@@ -909,7 +1250,7 @@ data:
 <a id="velairresume_zone"></a>
 ### `velair.resume_zone`
 
-Hervat één zone. Standaard wordt het huidige actieve blok toegepast indien aanwezig; zonder blok blijft het apparaat intact. Met `pause_id` verdwijnt alleen die reden. Andere redenen houden de pauze actief; pas na de laatste wordt het schema toegepast. `resume_all: true` wist expliciet alle redenen. Zonder beide velden blijft het oudere wis-alles-gedrag. De velden kunnen niet samen; `resume_all: false` zonder ID wordt geweigerd.
+Hervat één zone. Standaard wordt het huidige actieve blok toegepast indien aanwezig; zonder blok blijft het apparaat intact. Met `pause_id` verdwijnt alleen die reden. Andere redenen houden de pauze actief; pas na de laatste wordt het schema toegepast. Met `resume_all: true` verwijder je expliciet alle onafhankelijke zonepauzes. De handmatige aanpassing blijft behouden. Laat je beide velden weg, dan blijft het bestaande gedrag voor het hervatten van alle pauzes gelden. De velden kunnen niet samen; `resume_all: false` zonder ID wordt geweigerd.
 
 Redenen verlopen onafhankelijk. Zolang één reden `turn_off` gebruikt, blijft de effectieve actie uit. Tijdelijke aanpassingen worden bij zonepauze geweigerd.
 

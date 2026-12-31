@@ -222,8 +222,8 @@ describe("comfort view", () => {
     expect(styles).toMatch(
       /\.comfort-derived-config\s*\{[^}]*align-self:\s*start;[^}]*height:\s*auto;/,
     );
-    expect(styles).toMatch(/\.comfort-derived-title strong\s*\{[^}]*font-size:\s*0\.86rem;/);
-    expect(styles).toMatch(/\.comfort-derived-visual > strong,[\s\S]*font-size:\s*1rem;/);
+    expect(styles).toMatch(/\.comfort-derived-title strong\s*\{[^}]*font-size:\s*14px;/);
+    expect(styles).toMatch(/\.comfort-derived-visual > strong,[\s\S]*font-size:\s*16px;/);
     expect(styles).toContain(".comfort-humidex-delta");
     expect(styles).not.toContain(".comfort-humidex-link");
     expect(styles).toMatch(
@@ -1017,7 +1017,7 @@ describe("comfort view", () => {
       /\.comfort-derived-source\s*\{[^}]*border-top:/,
     );
     expect(comfortStyles.cssText).toMatch(
-      /\.comfort-derived-config-section \.comfort-derived-title strong\s*\{[^}]*font-size:\s*0\.9rem;[^}]*line-height:\s*1\.25;/,
+      /\.comfort-derived-title strong\s*\{[^}]*font-size:\s*14px;[^}]*line-height:\s*1\.25;/,
     );
     sourceRows.forEach((row) => {
       expect(row.classList.contains("comfort-config-row")).toBe(true);

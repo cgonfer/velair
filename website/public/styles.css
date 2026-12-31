@@ -152,6 +152,7 @@ p { line-height: 1.65; }
 .primary-shot { border-left: 1px solid var(--line); }
 .primary-shot .screenshot-link { align-items: center; display: flex; height: 490px; justify-content: center; }
 .primary-shot img { height: auto; max-height: 100%; object-fit: contain; width: 100%; }
+.modes-shot img { max-width: 100%; width: auto; }
 .adaptive-features { border-block: 1px solid var(--line); }
 .adaptive-grid, .feature-grid { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .adaptive-card, .resource-feature, .advanced-card { display: flex; flex-direction: column; }

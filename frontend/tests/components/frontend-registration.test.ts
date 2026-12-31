@@ -202,7 +202,8 @@ describe("frontend entrypoint", () => {
       }),
     );
     expect(options).toEqual([
-      { label: "Climate: status and control", value: "climate" },
+      { label: "Climate: Technical view", value: "climate" },
+      { label: "Climate: Everyday use", value: "climate-everyday" },
       { label: "Overview: scheduler status", value: "overview-status" },
       { label: "Overview: active boosts", value: "overview-boosts" },
       { label: "Overview: next events", value: "overview-events" },

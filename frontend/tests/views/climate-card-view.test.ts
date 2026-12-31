@@ -1241,7 +1241,7 @@ describe("climate card view", () => {
       climate_temperature: 19.5, hvac_mode: "heat", weekday: "monday",
     } };
     render(renderClimateCard(cardHost, "climate.office"), container);
-    expect(container.querySelector(".sensor-temperature-scale")).not.toBeNull();
+    expect(container.querySelector("velair-room-assist-graph")).not.toBeNull();
     expect(container.querySelector(".climate-card-feature-description")).not.toBeNull();
     expect(container.querySelector(".climate-card-feature-status")?.textContent).toContain("climateCardRoomAssistAssisting");
     expect(container.querySelector(".climate-card-feature-chip")).toBeNull();
@@ -1275,7 +1275,7 @@ describe("climate card view", () => {
     expect(panel?.querySelector(".climate-card-feature-description")).toBeNull();
     expect(panel?.querySelector(".climate-card-feature-body")?.getAttribute("aria-hidden")).toBe("true");
     expect(panel?.querySelector(".climate-card-feature-body")?.hasAttribute("inert")).toBe(true);
-    expect(panel?.querySelector(".sensor-temperature-scale")).not.toBeNull();
+    expect(panel?.querySelector("velair-room-assist-graph")).not.toBeNull();
     const heading = panel?.querySelector<HTMLButtonElement>(".climate-card-feature-heading");
     expect(heading?.getAttribute("aria-labelledby")).toBe("climate-card-room-assist-climate-office-title climate-card-room-assist-climate-office-status");
     expect(heading?.hasAttribute("aria-describedby")).toBe(false);
@@ -1312,7 +1312,7 @@ describe("climate card view", () => {
     expect(textContainer.querySelector(".climate-card-feature-heading button")).toBeNull();
     expect(textContainer.querySelector(".climate-card-feature-chevron")).toBeNull();
     expect(textContainer.querySelector(".climate-card-room-assist-metrics")).toBeNull();
-    expect(textContainer.querySelector(".sensor-temperature-scale")).toBeNull();
+    expect(textContainer.querySelector("velair-room-assist-graph")).toBeNull();
 
     const unchangedContainer = document.createElement("div");
     cardHost._data.room_sensor_assist["climate.office"].applied_temperature = 21;
@@ -1326,13 +1326,13 @@ describe("climate card view", () => {
     expect(chartContainer.querySelector(".climate-card-feature-chip")).toBeNull();
     expect(chartContainer.querySelector(".climate-card-feature-description")).toBeNull();
     expect(chartContainer.querySelector(".climate-card-feature-status")?.textContent).toContain("climateCardRoomAssistAssisting");
-    expect(chartContainer.querySelector(".sensor-temperature-scale")).not.toBeNull();
+    expect(chartContainer.querySelector("velair-room-assist-graph")).not.toBeNull();
 
     const bothContainer = document.createElement("div");
     cardHost._config.climate_room_assist_display = "both";
     render(renderClimateCard(cardHost, "climate.office"), bothContainer);
     expect(bothContainer.querySelector(".climate-card-feature-description")).not.toBeNull();
-    expect(bothContainer.querySelector(".sensor-temperature-scale")).not.toBeNull();
+    expect(bothContainer.querySelector("velair-room-assist-graph")).not.toBeNull();
     expect(bothContainer.querySelector(".climate-card-feature-heading")?.getAttribute("aria-describedby"))
       .toBe("climate-card-room-assist-climate-office-description");
   });
@@ -1353,7 +1353,7 @@ describe("climate card view", () => {
     expect(container.querySelector(".climate-card-feature-status")?.textContent).toContain("climateCardRoomAssistIdle");
     expect(container.querySelector(".climate-card-feature-heading.static")).not.toBeNull();
     expect(container.querySelector(".climate-card-feature-description")).toBeNull();
-    expect(container.querySelector(".sensor-temperature-scale")).toBeNull();
+    expect(container.querySelector("velair-room-assist-graph")).toBeNull();
   });
 
   it.each(["heat", "cool"])("shows each time once in the expanded %s preconditioning window", (direction) => {
@@ -1492,6 +1492,55 @@ describe("climate card view", () => {
     expect(container.querySelector("ha-icon.unavailable")).not.toBeNull();
   });
 
+  it("distinguishes keeping off from switching off once in the Pause form", () => {
+    const card = host();
+    const container = document.createElement("div");
+    card._climateCardPause = { entityId: "climate.office", durationMinutes: 60, indefinite: false, action: "none" };
+    card._updateClimateCardPause = vi.fn();
+    render(renderClimateCard(card, "climate.office"), container);
+    const action = container.querySelector<HTMLSelectElement>(".climate-card-pause-form select")!;
+    expect(Array.from(action.options, option => [option.value, option.textContent])).toEqual([
+      ["none", "profilePauseKeep"], ["turn_off", "zonePauseKeepOff"], ["turn_off_once", "zonePauseTurnOffOnce"],
+    ]);
+    expect(action.value).toBe("none");
+    action.value = "turn_off_once";
+    action.dispatchEvent(new Event("change"));
+    expect(card._updateClimateCardPause).toHaveBeenCalledWith("action", "turn_off_once");
+    expect(card._runClimateCardService).not.toHaveBeenCalled();
+  });
+
+  it("resumes the exact anonymous group reason shown and never clears named or missing reasons", () => {
+    const card = host();
+    const container = document.createElement("div");
+    const member = "climate.office", unit = "group.shared";
+    const reason = { action: "turn_off_once", started_at: "2026-09-07T09:00:00Z" };
+    card._data!.member_to_unit = { [member]: unit };
+    const zone = card._data!.zones[unit] = {
+      ...card._data!.zones[member], pauses: [reason], override: { ...reason, type: "pause" },
+    };
+    card._data!.zone_runtime![unit] = {
+      state: "paused", control_mode: "automatic", pause_count: 1, manual_pause: true,
+      pause_ends_at: null, until: "2026-09-07T12:00:00Z",
+    };
+    card._resumeZonePause = vi.fn();
+    render(renderClimateCard(card, member), container);
+    const status = container.querySelector(".climate-card-runtime")!.textContent;
+    expect(status).toContain("zonePauseExternalAllowed");
+    expect(status).toContain("overviewZoneUntilResumed");
+    const button = () => container.querySelector<HTMLButtonElement>(".climate-card-actions .pause")!;
+    button().click();
+    expect(card._resumeZonePause).toHaveBeenCalledExactlyOnceWith(unit, reason);
+    card._data!.zones[unit] = { ...zone, pauses: [{ ...reason, pause_id: "window" }] };
+    render(renderClimateCard(card, member), container);
+    button().click();
+    card._data!.zones[unit] = { ...zone, pauses: undefined };
+    render(renderClimateCard(card, member), container);
+    button().click();
+    expect(card._navigateToVelair).toHaveBeenCalledTimes(2);
+    expect(card._resumeZonePause).toHaveBeenCalledTimes(1);
+    expect(card._runClimateCardService).not.toHaveBeenCalled();
+  });
+
   it("accepts the default 60-minute duration in Pause and Boost forms", () => {
     const pauseContainer = document.createElement("div");
     const pauseHost = host();
@@ -1617,7 +1666,12 @@ describe("climate card view", () => {
     // Inline containment must fill the controls track, or paused reasons collapse to vertical text (#48).
     expect(climateCardStyles.cssText).toMatch(/\.climate-card-control-reason\s*\{[^}]*contain: inline-size;[^}]*justify-self: stretch;[^}]*overflow-wrap: anywhere/);
     expect(climateCardStyles.cssText).toContain("border-radius: 11px 11px 0 0");
-    expect(climateCardStyles.cssText).toContain("font-size: 10px");
+    expect(climateCardStyles.cssText).toMatch(/\.climate-card-target-value small\s*\{[^}]*font-size: 11px; font-weight: 500/);
+    for (const selector of [".climate-card-manual-segmented button", ".climate-card-actions button"]) {
+      const rule = climateCardStyles.cssText.split(selector + " {")[1].split("}")[0];
+      expect(rule).toContain("font-size: 13px");
+      expect(rule).toContain("font-weight: 500");
+    }
     expect(climateCardStyles.cssText).toContain("border-radius: 0 11px 11px 0");
   });
 });

@@ -20,7 +20,7 @@ Use this blueprint when Home Assistant already has one entity that represents wh
 
 ## Requirements
 
-- Blueprint version 1.0.0 and Home Assistant 2024.6.0 or newer.
+- Blueprint version 1.1.0 and Home Assistant 2024.6.0 or newer.
 - One `binary_sensor` or `input_boolean` with `on`/`off`, or a person group with `home`/`not_home`.
 - Velair is required only when the actions you configure use its Modes,
   Profiles, entities, or services. The blueprint can otherwise run standard
@@ -66,6 +66,8 @@ Using Modes is normally clearer for Home, Away, and Vacation choices because the
 The occupied (`on`/`home`) and empty (`off`/`not_home`) state triggers use Home Assistant's native `for` durations, so the state must remain continuous for the complete delay. Separate availability template triggers detect a sustained `unknown`/`unavailable` state and recovery to any supported state. Home Assistant creates one automation-scoped persistent notification after the availability warning delay, updates rather than duplicates it, and dismisses it after recovery. Home and Away actions do not run while the entity lacks a valid state.
 
 On startup, occupied, empty, and availability checks run as internal parallel branches. Each checks its initial state, waits interruptibly for the opposite state up to the configured timeout, continues only after a timeout, and rechecks before acting. Bounded outer parallel mode means a startup availability wait cannot block a later valid occupancy transition. There is no polling.
+
+Notifications use Home Assistant's general language when Velair's notification text service is available, with English fallback for missing translations. They remain in English without the service. Re-import this blueprint after updating Velair to enable this behavior; updating the integration alone does not replace imported blueprints.
 
 ## Safety and precedence
 

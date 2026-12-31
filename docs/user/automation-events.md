@@ -331,7 +331,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -347,7 +347,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -411,7 +411,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -427,7 +427,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -472,8 +472,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+Here the room reached the threshold eight minutes early. Comfort at 07:00 is still unknown. A later passive check can update the stored observation without emitting this event again.
 
 An invalid observation also includes `invalid_reason`.
 
@@ -795,10 +804,33 @@ reason: scheduled_event
 
 For a fixed scalar `heat` or `cool` target with a non-zero deadband, the four
 hysteresis fields identify the committed runtime phase, its active edge, and
-the complete switching band. They are omitted for a zero deadband, scalar
-automatic modes, and native ranges. The phase remains unchanged while the room
-crosses the scheduled center and reverses only after the external sensor
-reaches the opposite edge.
+the nominal band. They are omitted for a zero deadband, scalar automatic modes,
+and native ranges. With Default or Moderate braking, the phase remains unchanged
+while the room crosses the scheduled center and reverses only after the
+external sensor reaches the opposite edge. High starts the non-driving phase
+at the scheduled target while retaining the existing reactivation limit.
+
+An updated event can also include additive `braking` metadata for the committed
+policy, including when a fixed-mode range uses a configured reference:
+
+```yaml
+braking:
+  configured_level: high
+  effective_level: high
+  active: true
+  stop_temperature: 20.5
+  resume_temperature: 20
+  setpoint_bound: 19.5
+  reason: null
+```
+
+This example describes heating with a `20.5 °C` target, `0.5 °C` deadband and
+`0.5 °C` equipment step. The effective level is `default` when additional
+braking cannot apply; the configured level is retained and `reason` explains
+why. Thresholds or the setpoint bound can be `null` when unavailable. The
+metadata describes demand withdrawal, not a confirmed physical HVAC stop.
+Consumers of older events can ignore the object. See
+[Optional braking](room-assist.md#optional-braking) for switching rules.
 
 When the scheduled target protects a fixed heating or cooling result, the
 scalar update adds two optional fields:
@@ -931,8 +963,9 @@ restoration also emits `climate_target_applied` with `source: boost_ended`.
 ## Zone Paused
 
 `zone_paused` is emitted when a managed zone changes from zero reasons to one.
-If `action` is
-`turn_off`, `climate_target_applied` is emitted first for that turn-off.
+If the initial `turn_off` or `turn_off_once` command succeeds, Velair emits
+`climate_target_applied` first for that turn-off. A `turn_off_once` reason
+allows subsequent external changes while the schedule remains paused.
 
 ```yaml
 domain: velair

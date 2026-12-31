@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ACTION_SET_TEMPERATURE } from "../../src/velair/constants";
+import { activePauseBehaviorKey } from "../../src/velair/domain/overrides";
 import {
   activeOverrideEntityIds,
   activeOverrideForEntity,
@@ -62,6 +63,24 @@ const baseData = (until: string): ScheduleResponse => ({
 });
 
 describe("overview data controller", () => {
+  it("uses the zone action before the profile and keeps manual and global pauses distinct", () => {
+    const data = baseData("");
+    const id = "climate.bedroom";
+    const zone = data.zones[id];
+    data.profiles = [{ key: "night", name: "Night", zones: {
+      [id]: { behavior: "pause", action: "turn_off_once" },
+    } }];
+    data.effective_zone_profiles = { [id]: "night" };
+    zone.override = { type: "pause", action: "turn_off" };
+    expect(activePauseBehaviorKey(data, id)).toBe("zonePauseKeepOffStatus");
+    zone.override = { type: "pause", action: "none", pause_id: "velair.manual_adjustment" };
+    expect(activePauseBehaviorKey(data, id)).toBeUndefined();
+    zone.override = null;
+    expect(activePauseBehaviorKey(data, id)).toBe("zonePauseExternalAllowed");
+    data.global.mode = "paused";
+    expect(activePauseBehaviorKey(data, id)).toBeUndefined();
+  });
+
   it("resolves today's weekday in the Home Assistant timezone with a safe fallback", () => {
     const instant = new Date("2026-08-10T00:30:00Z");
     expect(todayWeekday({ config: { time_zone: "America/Los_Angeles" } } as never, instant))

@@ -2,7 +2,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseDocument } from "yaml";
 import { auditCatalog, discoverCatalogs, entries, exitStatus, parseDictionary, parseJsonDictionary } from "./translation-audit.mjs";
+import { auditServiceCatalog, serviceTranslationKeys } from "./service-translation-audit.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const args = process.argv.slice(2);
@@ -17,10 +19,15 @@ try {
   }
   const frontendPath = "frontend/src/velair/translations";
   const integrationPath = "custom_components/velair/translations";
+  const serviceDocument = parseDocument(readFileSync(resolve(root, "custom_components/velair/services.yaml"), "utf8"));
+  if (serviceDocument.errors.length) throw new Error(`services.yaml: ${serviceDocument.errors.map(error => error.message).join("; ")}`);
+  const serviceDefinitions = serviceDocument.toJS();
+  console.log(`Service coverage: ${serviceTranslationKeys(serviceDefinitions).length} required service, field and section texts from services.yaml.`);
   for (const [directory, extension, parse] of [[frontendPath, ".ts", parseDictionary], [integrationPath, ".json", parseJsonDictionary]]) {
     const sourcePath = `${directory}/en${extension}`;
     const source = parse(readFileSync(resolve(root, sourcePath), "utf8"), sourcePath);
     const baselineSource = parse(historical(sourcePath, true), sourcePath);
+    if (directory === integrationPath) findings.push(...auditServiceCatalog(serviceDefinitions, source, { canonical: true }).map(finding => ({ catalog: sourcePath, ...finding })));
     for (const [key, value] of entries(source)) if (!value.trim()) findings.push({ catalog: sourcePath, kind: "error", key, reason: "empty English string" });
     const baselineFiles = execFileSync("git", ["ls-tree", "-r", "--name-only", `refs/tags/${base}`, "--", `${directory}/`], { cwd: root, encoding: "utf8", stdio: "pipe" })
       .split(/\r?\n/).filter(Boolean).map(path => path.slice(directory.length + 1));
@@ -35,6 +42,11 @@ try {
       const locale = parse(readFileSync(resolve(root, path), "utf8"), path);
       const previous = historical(path);
       const results = auditCatalog(source, locale, baselineSource, previous === undefined ? undefined : parse(previous, path));
+      if (directory === integrationPath) {
+        for (const finding of auditServiceCatalog(serviceDefinitions, locale)) {
+          if (!results.some(result => result.key === finding.key && result.kind === finding.kind)) results.push(finding);
+        }
+      }
       findings.push(...results.map(finding => ({ catalog: path, ...finding })));
       console.log(`${path}: ${results.length ? `${results.length} findings` : "OK"}`);
     }

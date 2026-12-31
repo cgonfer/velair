@@ -23,4 +23,9 @@ describe("panel destinations", () => {
     expect(parsePanelPath("/templates/presets")).toEqual({ view: "templates", subsection: "presets" });
     expect(panelPath(parsePanelPath("/custom/schedules/profiles", "/custom"), "/custom")).toBe("/custom/schedules/profiles");
   });
+  it("round trips the catalog without treating it as an editor", () => {
+    expect(parsePanelPath("/velair/more")).toEqual({ view: "more" });
+    expect(parsePanelPath("/more")).toEqual({ view: "more" });
+    expect(panelPath(parsePanelPath("/custom/more/", "/custom"), "/custom")).toBe("/custom/more");
+  });
 });

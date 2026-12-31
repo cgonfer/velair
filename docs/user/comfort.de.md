@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.0-beta.11 |
-| Letzte Synchronisierung | 2026-11-07 |
+| Referenzversion | 1.9.3-beta.22 |
+| Letzte Synchronisierung | 2026-12-27 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -168,7 +168,9 @@ Der unten beschriebene kompatible Umgebungszustandswert bleibt unverändert. Bes
 <a id="indoor-vs-outdoor"></a>
 ## Innen- und Außenvergleich
 
-Der optionale Außenvergleich ergänzt Kontext, ohne den Komfortzustand im Innenraum zu verändern. Aktiviere **Indoor vs outdoor** im eingeklappten Panel **Komfortkonfiguration**, wähle einen ausdrücklichen Außentemperatursensor und optional einen Außenluftfeuchtigkeitssensor. Beim Deaktivieren des Vergleichs bleibt die Sensorauswahl erhalten, sodass du ihn ohne neue Konfiguration wieder aktivieren kannst.
+Der optionale Außenvergleich ergänzt Kontext, ohne den Komfortzustand im Innenraum zu verändern. Aktiviere **Innen und außen** im eingeklappten Panel **Komfortkonfiguration**, wähle einen Außentemperatursensor und optional einen Außenluftfeuchtigkeitssensor. Beim Deaktivieren des Vergleichs bleibt die Sensorauswahl erhalten, sodass du ihn ohne neue Konfiguration wieder aktivieren kannst.
+
+Wähle für den jeweiligen Messwert **Globalen Sensor verwenden**, um die Quelle unter [Einstellungen → Außensensoren](usage.de.md#outdoor-sensors) zu nutzen. Du kannst einen lokalen Temperatursensor mit einem gemeinsamen Luftfeuchtigkeitssensor kombinieren oder umgekehrt. Wird die ausgewählte globale Quelle für die Luftfeuchtigkeit entfernt, meldet Velair einen fehlenden Messwert. Wähle in Komfort **Außenluftfeuchtigkeit nicht vergleichen**, wenn du nur die Temperatur verwenden möchtest.
 
 Das Laufzeitpanel bleibt von der Grafik getrennt. Es zeigt Innen- und Außentemperatur mit ihrer Differenz, absolute Innen- und Außenluftfeuchtigkeit sowie die relative Luftfeuchtigkeit, die die Außenluft nach Erreichen der aktuellen Innentemperatur hätte. Auf breiteren Bildschirmen stehen beide Bereiche symmetrisch nebeneinander, auf Mobilgeräten untereinander.
 

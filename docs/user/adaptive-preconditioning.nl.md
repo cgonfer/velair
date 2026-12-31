@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](adaptive-preconditioning.md) · [Español](adapt
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.6 |
-| Laatst gesynchroniseerd | 2026-10-28 |
+| Referentieversie | 1.9.3-beta.22 |
+| Laatst gesynchroniseerd | 2026-12-27 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -46,6 +46,42 @@ Oorspronkelijke `heat_cool`-bereiken worden ondersteund. Als de kamertemperatuur
 Kies voor twee instelpunten in vaste `heat` of `cool` bij **Instellingen → Klimaatapparaten en groepen** het **Referentie-instelpunt** voor apparaat en modus: **Onderste instelpunt** of **Bovenste instelpunt**, afhankelijk van wat het apparaat werkelijk gebruikt. Room Assist deelt deze instelling. Voorbereiding en leren gebruiken alleen die grens als verwarmings- of koeldoel. De modus bepaalt de richting, ook bij bovenste grens voor verwarmen of onderste voor koelen. Velair start het volledige nominale paar vroeg, ook bij Geplande terugkeer, nooit alleen de referentiegrens.
 
 Bij **Niet ingesteld** behouden paren in vaste modi hun geplande tijd en produceren ze geen thermische leermonsters. Geplande terugkeer past ze zonder voorbereiding bij aankomst toe. `auto`-bereiken houden deze beperking: een grens kiezen bepaalt het verwarmings-/koelgedrag niet. Oorspronkelijk `heat_cool` blijft ongewijzigd. Referentiewijzigingen maken leerwaarnemingen met de oude interpretatie ongeldig.
+
+<a id="temporary-setpoint-offset"></a>
+## Tijdelijke instelpuntverschuiving
+
+**Verwarmingsverschuiving** en **Koelverschuiving** voegen optioneel extra aansturing toe tijdens vroege voorbereiding. Beide beginnen op `0`, zodat het bestaande gedrag behouden blijft. Kies elke waarde in de effectieve temperatuurstap van het apparaat, tot `5 °C` (`9 °F`). De hoogste keuze is de grootste passende stap binnen die grens. Dit zijn temperatuurverschillen: een verwarmingsverschuiving van `2 °C` telt twee graden op; een koelverschuiving van `2 °C` trekt twee graden af.
+
+Het geplande kamerdoel en leerdoel blijven gelijk. Voorbereiding voor een verwarmingsblok van `21 °C` met verschuiving `2 °C` verstuurt tijdelijk `23 °C`. Voorbereiding voor een koelblok van `24 °C` met verschuiving `1.5 °C` verstuurt tijdelijk `22.5 °C`. Bij minimaal temperatuurverschil `0.1 °C` eindigen deze voorbereidingen bij respectievelijk `20.9 °C` en `24.1 °C`. De verschuiving vervalt ook bij de blokstart. Velair stemt daarna het actuele schema, Room Assist en andere actieve regelingen af via het bestaande gedrag voor opdrachtuitvoering en herstel.
+
+Bij twee instelpunten verschuiven beide grenzen evenveel. Een verwarmingsband `20–24 °C` met gevraagde verschuiving `3 °C` en fysiek maximum `25 °C` wordt `21–25 °C`: de band blijft vier graden breed en de effectieve verschuiving daalt tot `1 °C`. Koelen werkt spiegelbeeldig bij het fysieke minimum. De effectieve extra wordt naar beneden afgerond op een passende verschil-stap en overschrijdt nooit de gevraagde waarde. Zonder resterende ruimte kan een positief ingestelde verschuiving `0 °C` toepassen; de voorbereidingsrichting blijft toch actief tot de oorspronkelijke kamerdrempel.
+
+Een gewijzigde verschuiving wist alleen de leergegevens voor die richting. Voorspeller, steekproefselectie en geldigheidsregels voor waarnemingen blijven gelijk. Sessies waarvan de effectieve verschuiving varieert door apparaatgrenzen of Room Assist blijven volgens die bestaande regels bruikbaar. Herstellen van de standaardinstellingen voor voorconditionering zet beide verschuivingen op nul, wist alleen richtingen waarvan de verschuiving veranderde en behoudt de aparte Room Assist-instellingen, inclusief afremming.
+
+Als het apparaat later een andere stap meldt, bewaart Velair de opgeslagen aanvraag en beperkt alleen de toegepaste extra tot een passende stap. Omrekenen van de temperatuureenheid behoudt het fysieke verschil en wist het leerproces niet. Draagbaar model `28` koppelt geëxporteerde leergegevens aan de ingestelde verschuiving van hun richting; leergegevens importeren vereist een overeenkomende resulterende configuratie. Oudere leergegevens gelden als verschuiving nul. Als een import van alleen configuratie een verschuiving verandert, wist dit de behouden lokale leergegevens voor die richting.
+
+Het paneel houdt **Gepland doel** en de aan Velair toegeschreven waarde op het oorspronkelijke doel. De bestaande markering **Toegepast doel** toont de uiteindelijke opdracht. Een actief verschuivingslabel toont de effectieve extra met teken, inclusief een beperkte nul; de details verklaren oorspronkelijk doel, Room Assist-basis, gevraagde extra, effectieve extra, uiteindelijke opdracht en apparaatbeperkingen.
+
+<a id="after-reaching-the-target"></a>
+## Na het bereiken van het doel
+
+Als een geaccepteerde vroege voorbereiding de aankomstdrempel vóór de blokstart bereikt, behoudt Velair het oorspronkelijke blokdoel tot het geplande tijdstip. De tijdelijke verschuiving eindigt bij aankomst. Dit werkt ook met verschuiving nul, zonder Room Assist en wanneer de waarneming te kort is om een leermeting te worden.
+
+Bijvoorbeeld: het huidige blok is `20 °C` en voorbereiding voor een toekomstig blok van `21 °C` eindigt bij `20.9 °C`. Overzicht houdt **Doel** op `21 °C`, in plaats van na de waarneming terug te gaan naar `20 °C`. Met verwarmingsverschuiving `2 °C` keert de tijdelijke opdracht `23 °C` terug naar nominaal `21 °C`. Als **Toegepast** ook `21 °C` is, wordt de dubbele waarde zoals gebruikelijk verborgen. Koelen werkt spiegelbeeldig: een toekomstig doel `24 °C` dat bij `24.1 °C` wordt bereikt, behoudt nominaal `24 °C` na afloop van de tijdelijke opdracht `22 °C`. Room Assist kan de gewone correctie of afremming toepassen op dat nominale doel.
+
+Velair bewaart de voltooide voorbereiding lokaal en controleert na herstart het bijbehorende schema en de regelcontext. **Actief schema toepassen na opstarten** blijft bepalen of er een opdracht wordt verstuurd:
+
+| Opstartoptie | Geldige voltooide voorbereiding vóór het blok |
+| --- | --- |
+| Ingeschakeld | Het herstelde nominale doel, bijvoorbeeld `21 °C`, normaal toepassen. De voorbereidingsverschuiving niet herstellen. |
+| Uitgeschakeld | Nominaal `21 °C` herstellen voor paneel en huidige intentie, zonder door dit herstel een doel, modus of andere blokopties te versturen. Het werkelijke toegepaste doel apart tonen als dit afwijkt. |
+
+Herstel opent het leerproces niet opnieuw en schakelt de extra niet opnieuw in als de kamertemperatuur verandert terwijl Home Assistant offline is. Een succesvol opgeslagen voltooiing is nodig; alleen een gemeld instelpunt bewijst niet dat voorbereiding voltooid is. Mislukt opslaan garandeert geen continuïteit na een volgende herstart. Pauzes, handmatige aanpassing, tijdelijke overrides, uitgeschakelde voorbereiding en vervangen schema's of eigenaarschap houden voorrang. Een gewijzigd referentie-instelpunt, groepslidmaatschap of actieve Modus maakt een opgeslagen voltooiing ook ongeldig als de voorbereide context niet meer overeenkomt. Op het nominale bloktijdstip neemt de gewone planning over.
+
+Zonder bevestigde voltooide vroege voorbereiding blijft het bestaande onderscheid geldig: **Doel** `20 °C` en **Toegepast** `21 °C` kunnen verschillende geplande en apparaatwaarden aangeven. Alleen voorconditionering inschakelen verandert dat niet.
+
+<a id="live-predictions"></a>
+## Actuele voorspellingen
 
 Wanneer je een klimaatapparaat uitvouwt, krijgt elke ondersteunde modus een kaart met een actuele voorspelling. Deze gebruikt dezelfde backendgegevens voor de volgende gebeurtenis als het tabblad Overzicht. Pauzes, tijdelijke aanpassingen, niet-ondersteunde modi en blokken zonder mogelijkheid voor voorconditionering worden daardoor op dezelfde manier afgehandeld. Als er een passend toekomstig blok bestaat, toont de kaart de berekende starttijd, de doeltijd, de voorbereidingstijd, de geplande temperatuur en modus en of Velair het beginmodel of vergelijkbare lokale geschiedenis gebruikt.
 
@@ -107,7 +143,7 @@ Voor koelen:
 delta = current temperature - target temperature
 ```
 
-Als het verschil kleiner is dan het minimale temperatuurverschil, houdt Velair de normale bloktijd aan en begint het niet eerder.
+Als het verschil kleiner is dan of gelijk is aan het minimale temperatuurverschil, houdt Velair de normale bloktijd aan en begint het niet eerder.
 
 <a id="schedule-boundaries-and-other-climates"></a>
 
@@ -120,17 +156,17 @@ Een toestel dat al voorconditioneert, vertraagt geen schemablokken of vervroegde
 <a id="initial-model-example"></a>
 ## Voorbeeld met het beginmodel
 
-Als er nog onvoldoende lokale geschiedenis is, gebruikt Velair het beginmodel:
+Het beginmodel bevat 30 vaste minuten. De minimale voorsprong sluit te korte voorspellingen uit.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Situatie:
 
 - Gepland blok: `21 °C`, `heat`, doeltijd `07:00`
 - Kamertemperatuur: `18 °C`
-- Minimale voorbereidingstijd: `10 min`
+- Minimale voorsprong: `10 min`
 - Beginmodel: `25 min/°C` of de equivalente `13.89 min/°F`
 - Maximale voorbereidingstijd: `24 h`
 
@@ -138,11 +174,11 @@ Berekening:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair past de geplande doeltemperatuur om `05:35` toe en blijft `07:00` tonen als het tijdstip waarop comfort gewenst is.
+Velair past de geplande doeltemperatuur om `05:15` toe en blijft `07:00` tonen als het tijdstip waarop comfort gewenst is.
 
 <a id="heating-with-learned-history"></a>
 ## Verwarmen met opgebouwde leergegevens
@@ -164,13 +200,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-Bij een comfortpercentiel van `80` kiest Velair een conservatieve waarde uit de vergelijkbare voltooide waarnemingen. In dit voorbeeld is dat `35.0 min/°C`.
+Neem aan dat alle vijf de waarnemingen even oud zijn en er geen buitenmetingen zijn. Bij een comfortpercentiel van `80` kiest Velair een conservatieve waarde uit de vergelijkbare voltooide waarnemingen. In dit voorbeeld is dat `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair rondt de uiteindelijke voorbereidingstijd naar boven af op de eerstvolgende ondersteunde plannerminuut, zodat de afgeronde waarde niet onder de berekende tijd ligt.
+Velair rondt naar boven af in stappen van vijf minuten. Exacte veelvouden blijven gelijk.
 
 ```text
 87.5 min -> 90 min
@@ -184,7 +220,7 @@ Situatie:
 
 - Gepland blok: `23 °C`, `cool`, doeltijd `22:00`
 - Kamertemperatuur: `27 °C`
-- Minimale voorbereidingstijd: `10 min`
+- Minimale voorsprong: `10 min`
 - Beginmodel: `25 min/°C`
 - Maximale voorbereidingstijd: `24 h`
 
@@ -192,8 +228,8 @@ Berekening:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 Als het klimaatapparaat later voldoende koelwaarnemingen heeft, gebruikt Velair uitsluitend de koelgeschiedenis. Verwarmings- en koelgeschiedenis worden niet gemengd: dezelfde kamer en hetzelfde apparaat kunnen met verschillende snelheden verwarmen en koelen.
@@ -207,14 +243,24 @@ Voltooide waarnemingen zijn bruikbare voorbeelden waarbij de kamer op tijd de do
 
 Gedeeltelijke waarnemingen betekenen dat Velair eerder is gestart, maar de kamer de doeldrempel niet vóór het geplande comforttijdstip bereikte. Ze vormen een ondergrens: Velair weet dat meer tijd nodig was, maar verzint geen tijdstip waarop het doel zou zijn bereikt.
 
-Ongeldige waarnemingen worden alleen voor diagnose bewaard en sturen het model niet aan. Voorbeelden zijn zeer kleine temperatuurverschillen, onmogelijke duurwaarden, onderbroken sessies, ontbrekende temperaturen, tijdelijke aanpassingen, pauzes of wijzigingen in de plannerstatus.
+Ongeldige waarnemingen worden alleen voor diagnose bewaard en sturen het model niet aan. Een te klein temperatuurverschil of een tijd tot het bereiken van het doel buiten de toegestane grenzen kan een waarneming ongeldig maken. Als de sessie wordt onderbroken of een vereiste temperatuur ontbreekt, slaat Velair de poging meestal over of breekt die af zonder een waarneming op te slaan.
 
-Als na oudere gedeeltelijke waarnemingen voldoende voltooide waarnemingen volgen die aantonen dat de kamer het doel nu betrouwbaar bereikt, dwingen die oudere gedeeltelijke waarnemingen de voorspelling niet langer omhoog.
+Als identieke omstandigheden alle plaatsen innemen, kunnen vijf veranderingen in dezelfde richting in de laatste zeven pogingen recentere waarnemingen in de berekening brengen. Eén uitzonderlijke dag doorbreekt die gelijke stand niet.
+
+Met minstens vijf vergelijkbare voltooide waarnemingen kan Velair de extra tijd van een gedeeltelijke poging verkorten als het verschil vandaag kleiner is. Drie latere vergelijkbare successen nemen die marge weg voor de verschillen die ze dekken. Een lange poging kan moeilijkere dagen blijven beschermen totdat deze vervalt.
+
+Met **Dynamisch comfortpercentiel** ingeschakeld en tien geldige pogingen kunnen een recente mislukte poging met een duur dicht bij de schatting en een tragere geslaagde poging nog maximaal vijf minuten aan een al geplande voorsprong toevoegen.
+
+Zo waren 150 minuten onvoldoende om van 16 naar 18,5 °C te verwarmen. Met een doel van 18,5 °C om 06:45 en een kamer die al 17,65 °C is, kan dezelfde geschiedenis een voorsprong van 80 minuten (05:25) opleveren in plaats van 180 (03:45). De uitkomst hangt af van de geschiedenis van de kamer. Als de kamer tijdens het wachten verder afkoelt, kan Velair de start opnieuw berekenen.
+
+Velair controleert het comfort op het geplande tijdstip afzonderlijk. Een kamer kan het doel vroeg bereiken en tegen 06:45 weer afkoelen. Een gedeeltelijke waarneming blijft gedeeltelijk als de drempel tot 15 minuten te laat wordt bereikt. Bij ontbrekende of verouderde metingen blijft het comfort onbekend. Deze controle verstuurt geen opdrachten en beïnvloedt het leren niet.
 
 <a id="outdoor-temperature-sensor"></a>
 ## Buitentemperatuursensor
 
 De buitentemperatuursensor is optioneel.
+
+Kies **Globale sensor gebruiken** om de temperatuurbron onder [Instellingen → Buitensensoren](usage.nl.md#outdoor-sensors) te volgen. Je kunt voor deze zone ook een eigen sensor behouden of de buitencontext uitschakelen. Een wijziging van de gedeelde bron kan komende starttijden beïnvloeden, ook bij de voorbereiding voor Geplande terugkeer. Eerdere waarnemingen behouden de meetwaarden die destijds zijn vastgelegd.
 
 Als deze is ingesteld, bewaart Velair de waarde als lokale context bij waarnemingen en vergelijkt het later de huidige omstandigheden met vergelijkbare eerdere waarnemingen. Velair raadpleegt geen weerservices, heeft geen internetverbinding nodig en voegt geen vaste correctie aan het beginmodel toe.
 
@@ -226,6 +272,8 @@ Als de buitensensor niet beschikbaar is wanneer een waarneming wordt opgeslagen,
 Standaard gebruikt adaptieve voorconditionering de `current_temperature` van de klimaatentiteit.
 
 Als Ondersteuning via kamersensor voor dat klimaatapparaat is ingeschakeld en een kamersensor is geselecteerd, gebruikt adaptieve voorconditionering die kamersensor als effectieve kamertemperatuur voor beslissingen en het leerproces.
+
+Tijdens voorbereiding berekent Room Assist eerst zijn gewone geldige basisdoel; daarna wordt de tijdelijke verschuiving toegevoegd. Een nominaal verwarmingsdoel `21 °C`, Room Assist-basis `22 °C` en verwarmingsverschuiving `2 °C` versturen bijvoorbeeld `24 °C` als het apparaat dat toestaat. Room Assist gebruikt die tijdelijke opdracht nooit als leerdoel voor de kamer. Een positief ingestelde verschuiving houdt de voorbereidingsrichting tijdelijk actief, ook als Room Assist een hysteresefase zonder vraag heeft overgenomen. Zodra de oorspronkelijke voorbereidingsdrempel wordt bereikt, gelden gewone hysterese en het gekozen afremniveau weer. Deze voorrang geldt ook wanneer fysieke grenzen de effectieve extra tot nul beperken; een ingestelde nul behoudt bestaand gedrag.
 
 Dit is nuttig voor thermostatische radiatorkranen en thermostaten waarvan de ingebouwde sensor te dicht bij een radiator, luchtuitlaat of andere plaatselijke warmtebron zit. Zie [Room Assist](room-assist.nl.md) voor de werking aan de apparaatkant.
 
@@ -261,7 +309,7 @@ Adaptieve voorconditionering begint niet eerder wanneer:
 - de zone gepauzeerd is of een tijdelijke aanpassing heeft;
 - het volgende blok `Uit` is;
 - het apparaat de benodigde verwarmings- of koelrichting niet ondersteunt;
-- het temperatuurverschil kleiner is dan het ingestelde minimum;
+- het temperatuurverschil kleiner is dan of gelijk is aan het ingestelde minimum;
 - de benodigde temperatuur niet beschikbaar of niet numeriek is.
 
 <a id="lovelace"></a>

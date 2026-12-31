@@ -56,12 +56,17 @@ class DocumentationSetupTest(unittest.TestCase):
         self.assertEqual(metadata["holding_name"], "Main Bedroom")
         self.assertEqual(metadata["profile_key"], "workday")
         self.assertEqual(metadata["dashboard_path"], "/velair-screenshots/climate")
+        self.assertEqual(metadata["everyday_dashboard_path"], "/velair-screenshots/everyday")
         messages = [call.args[1][0] for call in websocket.call_args_list][-2:]
         self.assertEqual([row["type"] for row in messages], ["lovelace/dashboards/create", "lovelace/config/save"])
         card = messages[1]["config"]["views"][0]["cards"][0]
         self.assertEqual(card["type"], "custom:velair-card")
         self.assertEqual(card["selected_entity"], metadata["card_entity"])
         self.assertEqual(messages[1]["config"]["views"][0]["type"], "panel")
+        everyday = messages[1]["config"]["views"][1]
+        self.assertEqual(everyday["type"], "panel")
+        self.assertEqual(everyday["cards"][0]["view"], "climate-everyday")
+        self.assertEqual(everyday["cards"][0]["entities"], [docs.GARDEN_ENTITY, bedroom])
         activate.assert_called_once_with({})
 
     def test_rich_comfort_and_card_resolve_real_fixture_measurements(self):

@@ -11,6 +11,12 @@ from copy import deepcopy
 from uuid import uuid4
 from typing import Any, Literal, NotRequired, TypedDict
 
+from .room_assist_braking import normalize_high_braking_steps
+from .preconditioning_evaluation import evaluation_fields
+from .planned_return_targets import target_from_mapping, target_mode_id, validate_return_target
+from .library_order import library_settings, normalize_library_order
+from .hvac_compatibility_config import normalize_hvac_compatibility_groups
+
 from .const import (
     ACTION_SET_CLIMATE_OPTIONS,
     ACTION_SET_HVAC_MODE,
@@ -29,6 +35,7 @@ from .const import (
     PAUSE_ID_PATTERN,
     ZONE_PAUSE_ACTION_NONE,
     ZONE_PAUSE_ACTION_TURN_OFF,
+    ZONE_PAUSE_ACTION_TURN_OFF_ONCE,
     ZONE_PAUSE_ACTION_OPTIONS,
     DEFAULT_EXTERNAL_CHANGE_DURATION_MINUTES,
     EXTERNAL_CHANGE_KEEP_AUTOMATIC,
@@ -103,7 +110,7 @@ PROFILE_ACCENT_COLORS = (
     "#5d4037",
     "#2e7d32",
 )
-PROFILE_COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
+HEX_COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
 MODE_RESERVED_NAMES = (
     MODE_DEFAULT_OPTION,
     MODE_MANUAL_OPTION,
@@ -153,6 +160,17 @@ class ZoneOverride(TypedDict):
     previous_state: NotRequired["ClimateStateSnapshot"]
 
 
+class PendingBoostReturn(TypedDict):
+    """Local delivery checkpoint for an ended Boost, never an active override."""
+
+    id: str
+    ended_at: str
+    reason: Literal["manual", "expired"]
+    boost: ZoneOverride
+    announced: NotRequired[bool]
+    mode_retired: NotRequired[bool]
+
+
 class ZonePauseReason(TypedDict):
     """One independently owned reason that keeps a zone paused."""
 
@@ -162,6 +180,7 @@ class ZonePauseReason(TypedDict):
     pause_id: NotRequired[str]
     manual_policy: NotRequired[str]
     manual_source: NotRequired[str]
+    targeted_manual: NotRequired[bool]
     duration_minutes: NotRequired[int]
     changed_fields: NotRequired[list[str]]
 
@@ -188,6 +207,8 @@ class PreconditioningData(TypedDict):
     master_entity_id: NotRequired[str | None]
     max_lead_minutes: int
     minimum_delta_temperature: float
+    heating_setpoint_offset: float
+    cooling_setpoint_offset: float
     learning_history_size: int
     similar_sample_count: int
     comfort_percentile: int
@@ -197,11 +218,20 @@ class PreconditioningData(TypedDict):
     min_start_minutes: int
     fallback_minutes_per_degree: float
     use_outdoor_temperature: bool
+    use_global_outdoor_temperature: NotRequired[bool]
     outdoor_temperature_entity_id: str | None
     room_temperature_entity_id: str | None
     room_sensor_schedule: NotRequired[dict[str, Any]]
     room_sensor_assist_enabled: bool
     room_sensor_assist_deadband: float
+    room_sensor_assist_braking_level: str
+    room_sensor_assist_high_braking_steps: int
+    room_sensor_assist_minimum_margin: float
+    room_sensor_assist_withdrawal_margin: float | None
+    room_sensor_assist_target_limit_enabled: bool
+    room_sensor_assist_shutdown_enabled: bool
+    room_sensor_assist_minimum_on_seconds: int
+    room_sensor_assist_minimum_off_seconds: int
     room_sensor_assist_max_delta: float
     room_sensor_assist_debounce_seconds: int
 
@@ -248,6 +278,8 @@ class ComfortData(TypedDict):
     co2_poor: int
     stale_after_minutes: int
     outdoor_comparison_enabled: bool
+    use_global_outdoor_temperature: NotRequired[bool]
+    use_global_outdoor_humidity: NotRequired[bool]
     outdoor_temperature_entity_id: str | None
     outdoor_humidity_entity_id: str | None
     ventilation_temperature_threshold: float
@@ -284,6 +316,10 @@ class PreconditioningObservation(TypedDict, total=False):
     target_boundary: str
     initial_temp: float
     observed_temp: float
+    comfort_status: str
+    comfort_temp: float
+    comfort_freshness: str
+    crossing_minutes: int
     outdoor_temp_start: float | None
     outdoor_temp_target: float | None
     temperature_source: str
@@ -358,6 +394,7 @@ class BlockPresetData(TypedDict):
     key: str
     name: str
     config: dict[str, Any]
+    color: NotRequired[str]
 
 
 class TemplateLinkData(TypedDict):
@@ -376,12 +413,15 @@ class ZoneData(TypedDict):
     template_links: NotRequired[dict[str, TemplateLinkData]]
     day_layout_key: NotRequired[str]
     override: NotRequired[ZoneOverride | None]
+    pending_boost_return: NotRequired[PendingBoostReturn]
     pauses: NotRequired[list[ZonePauseReason]]
     preconditioning: PreconditioningData
     comfort: ComfortData
     external_change_policy: ExternalChangePolicyData
+    automatic_delivery_retries: NotRequired[bool]
     target_range_modes: NotRequired[list[str]]
     target_range_reference: NotRequired[dict[str, str]]
+    target_temp_step_alignment: NotRequired[str]
     target_temp_step_override: NotRequired[float]
     last_reported_target_temp_step: NotRequired[float]
     execution: NotRequired[ZoneExecutionData]
@@ -401,11 +441,14 @@ class PanelSettingsData(TypedDict):
     first_weekday: str
     zone_order: list[str]
     unit_order: NotRequired[list[str]]
+    library_order: NotRequired[dict[str, list[str]]]
     entity_name_display: NotRequired[str]
     min_temperature: float
     max_temperature: float
     shared_demand_groups: NotRequired[list[dict[str, Any]]]
     shared_demand_cleanup: NotRequired[list[str]]
+    hvac_compatibility_groups: NotRequired[list[dict[str, Any]]]
+    outdoor_sensors: NotRequired[dict[str, str | None]]
 
 
 class GlobalData(TypedDict):
@@ -439,6 +482,7 @@ class ClimateProfileData(TypedDict):
     icon: str
     color: str
     description: str
+    show_in_active_setup: bool
     zones: dict[str, ClimateProfileZoneData]
 
 
@@ -901,7 +945,12 @@ def normalize_schedule_data(
             ),
         }
         from .day_layouts import normalize_day_layout_key
+        pending_return = _normalize_pending_boost_return(zone_data.get("pending_boost_return"))
+        if pending_return is not None and override is None and not pauses:
+            zones[entity_id]["pending_boost_return"] = pending_return
         zones[entity_id]["day_layout_key"] = normalize_day_layout_key(zone_data.get("day_layout_key"))
+        if zone_data.get("automatic_delivery_retries") is False:
+            zones[entity_id]["automatic_delivery_retries"] = False
         if "template_links" in zone_data:
             zones[entity_id]["template_links"] = _stored_template_link_modes(zone_data["template_links"])
         if "target_range_modes" in zone_data:
@@ -911,6 +960,10 @@ def normalize_schedule_data(
             from .target_format_policy import validate_range_reference
             zones[entity_id]["target_range_reference"] = validate_range_reference(
                 zone_data["target_range_reference"]
+            )
+        if "target_temp_step_alignment" in zone_data:
+            zones[entity_id]["target_temp_step_alignment"] = validate_target_temp_step_alignment(
+                zone_data["target_temp_step_alignment"]
             )
         target_temp_step_override = normalize_target_temp_step_override(
             zone_data.get("target_temp_step_override")
@@ -1062,7 +1115,7 @@ def normalize_schedule_data(
     overrides = {entity: key for entity, key in raw_overrides.items()
                  if entity in zones and (key is None or isinstance(key, str) and entity in profile_zones.get(key, set()))} if isinstance(raw_overrides, dict) else {}
 
-    planned_return = normalize_planned_return(data.get("planned_return"), modes)
+    planned_return = normalize_planned_return(data.get("planned_return"), modes, profiles)
     return {
         "version": 7,
         "block_presets": deepcopy(data.get("block_presets", [])),
@@ -1089,10 +1142,11 @@ def normalize_schedule_data(
             "base_mode_id": active_mode_id,
             "zone_profile_overrides": overrides,
         },
-        "settings": {
-            **normalize_panel_settings(data.get("settings"), climate_entities),
-            "zone_order": normalize_panel_settings(data.get("settings"), physical_entities)["zone_order"],
-        },
+        "settings": library_settings(
+            normalize_panel_settings(data.get("settings"), climate_entities,
+                                     physical_entities=physical_entities, loading=True),
+            {**data, "profiles": profiles, "modes": modes, "templates": templates},
+        ),
         "templates": templates,
         "templates_seeded": templates_seeded,
         "templates_seeded_version": templates_seeded_version,
@@ -1120,6 +1174,8 @@ def default_planned_return() -> dict[str, Any]:
     return {
         "enabled": False,
         "occupancy_entity_ids": [],
+        "away_target": {"kind": "default"},
+        "destination_target": {"kind": "default"},
         "away_mode_id": "default",
         "destination_mode_id": "default",
         "absence_delay_minutes": 10,
@@ -1127,8 +1183,8 @@ def default_planned_return() -> dict[str, Any]:
     }
 
 
-def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
-    """Strictly validate a routine and its stable mode references."""
+def validate_planned_return(raw: Any, modes: Any, profiles: Any = ()) -> dict[str, Any]:
+    """Strictly validate a routine and its stable Mode or Profile references."""
     defaults = default_planned_return()
     if not isinstance(raw, dict) or set(raw) - (set(defaults) | {"occupancy_entity_id"}):
         raise ValueError("Planned return configuration is not valid")
@@ -1153,13 +1209,10 @@ def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
         raise ValueError("Occupancy sources must be unique")
     if result["enabled"] and not entities:
         raise ValueError("An occupancy source is required")
-    mode_keys = (
-        {mode["key"] for mode in modes if isinstance(mode, dict) and isinstance(mode.get("key"), str)}
-        if isinstance(modes, list) else set(modes)
-    )
-    for field in ("away_mode_id", "destination_mode_id"):
-        if not isinstance(result[field], str) or result[field] not in {"default", *mode_keys}:
-            raise ValueError("Planned return references an unknown mode")
+    for endpoint in ("away", "destination"):
+        target = validate_return_target(target_from_mapping(raw, endpoint), modes, profiles)
+        result[f"{endpoint}_target"] = target
+        result[f"{endpoint}_mode_id"] = target_mode_id(target)
     delay = result["absence_delay_minutes"]
     if isinstance(delay, bool) or not isinstance(delay, int) or not 0 <= delay <= 1440:
         raise ValueError("Absence confirmation must be between 0 and 1440 minutes")
@@ -1176,10 +1229,10 @@ def validate_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
     return result
 
 
-def normalize_planned_return(raw: Any, modes: Any) -> dict[str, Any]:
+def normalize_planned_return(raw: Any, modes: Any, profiles: Any = ()) -> dict[str, Any]:
     """Default legacy or damaged routines to a safe disabled configuration."""
     try:
-        return validate_planned_return(raw, modes)
+        return validate_planned_return(raw, modes, profiles)
     except (TypeError, ValueError):
         return default_planned_return()
 
@@ -1202,7 +1255,13 @@ def normalize_planned_return_episode(raw: Any, config: dict[str, Any]) -> dict[s
             return None
         if state == "armed" and not config.get("occupancy_entity_ids"):
             return None
-    if any(raw.get(field) != config[field] for field in ("away_mode_id", "destination_mode_id")):
+    if any(f"{endpoint}_target" not in raw and f"{endpoint}_mode_id" not in raw for endpoint in ("away", "destination")):
+        return None
+    try:
+        targets = {endpoint: target_from_mapping(raw, endpoint) for endpoint in ("away", "destination")}
+        if any(target != target_from_mapping(config, endpoint) for endpoint, target in targets.items()):
+            return None
+    except ValueError:
         return None
     for field in ("started_at", "return_at"):
         value = raw.get(field)
@@ -1225,8 +1284,11 @@ def normalize_planned_return_episode(raw: Any, config: dict[str, Any]) -> dict[s
     ):
         return None
     episode = {key: deepcopy(raw.get(key)) for key in (
-        "state", "started_at", "return_at", "away_mode_id", "destination_mode_id"
+        "state", "started_at", "return_at"
     )} | {"origin": origin, "preparing_entities": list(dict.fromkeys(preparing))}
+    for endpoint, target in targets.items():
+        episode[f"{endpoint}_target"] = target
+        episode[f"{endpoint}_mode_id"] = target_mode_id(target)
     if "awaiting_departure_confirmation" in raw:
         if not isinstance(raw["awaiting_departure_confirmation"], bool):
             return None
@@ -1288,10 +1350,9 @@ def serialize_schedule_data(data: SchedulerData) -> dict[str, Any]:
         "room_groups": deepcopy(data.get("room_groups", {})),
         "member_comfort": deepcopy(data.get("member_comfort", {})),
         "global": data["global_"],
-        "settings": data.get(
-            "settings",
-            normalize_panel_settings(None, list(data["zones"])),
-        ),
+        "settings": library_settings(data.get(
+            "settings", normalize_panel_settings(None, list(data["zones"])),
+        ), data),
         "templates": data.get("templates", []),
         "templates_seeded": data.get("templates_seeded", False),
         "templates_seeded_version": data.get("templates_seeded_version", 0),
@@ -1394,6 +1455,13 @@ def _normalize_modes(
     return normalized
 
 
+def validate_target_temp_step_alignment(value: Any) -> str:
+    """Validate an explicit absolute target alignment without coercion."""
+    if value not in ("minimum", "zero"):
+        raise ValueError("target_temp_step_alignment must be minimum or zero")
+    return value
+
+
 def normalize_target_temp_step_override(raw_value: Any) -> float | None:
     """Return one persisted positive target-step fallback, when configured."""
     try:
@@ -1494,7 +1562,7 @@ def normalize_climate_profiles(
                     zones[entity_id]["template_links"] = _stored_template_link_modes(raw_zone["template_links"])
 
         color = raw_profile.get("color")
-        if not isinstance(color, str) or not PROFILE_COLOR_PATTERN.fullmatch(color):
+        if not is_valid_hex_color(color):
             color = climate_profile_color(key.strip())
 
         profiles.append(
@@ -1504,6 +1572,7 @@ def normalize_climate_profiles(
                 "icon": str(raw_profile.get("icon", "")).strip(),
                 "color": color.lower(),
                 "description": str(raw_profile.get("description", "")).strip(),
+                "show_in_active_setup": raw_profile.get("show_in_active_setup") is not False,
                 "zones": zones,
             }
         )
@@ -1522,7 +1591,7 @@ def validate_climate_profiles(
     managed = set(climate_entities)
     seen_keys: set[str] = set()
     prepared: list[dict[str, Any]] = []
-    profile_fields = {"key", "name", "icon", "color", "description", "zones"}
+    profile_fields = {"key", "name", "icon", "color", "description", "show_in_active_setup", "zones"}
     zone_fields = {"behavior", "action", "schedule", "template_links", "day_layout_key"}
     block_fields = {
         "preset_key",
@@ -1561,8 +1630,10 @@ def validate_climate_profiles(
             if not isinstance(value, str):
                 raise ValueError(f"Profile {field} must be text for {key}")
         color = raw_profile.get("color")
-        if "color" in raw_profile and not is_valid_climate_profile_color(color):
+        if "color" in raw_profile and not is_valid_hex_color(color):
             raise ValueError("Profile color must use the #RRGGBB format")
+        if "show_in_active_setup" in raw_profile and not isinstance(raw_profile["show_in_active_setup"], bool):
+            raise ValueError(f"Profile show_in_active_setup must be a boolean for {key}")
 
         raw_zones = raw_profile.get("zones", {})
         if not isinstance(raw_zones, dict):
@@ -1730,6 +1801,7 @@ def validate_climate_profiles(
                 "icon": raw_profile.get("icon", "").strip(),
                 **({"color": color} if color is not None else {}),
                 "description": raw_profile.get("description", "").strip(),
+                "show_in_active_setup": raw_profile.get("show_in_active_setup", True),
                 "zones": prepared_zones,
             }
         )
@@ -1750,14 +1822,43 @@ def climate_profile_color(key: str) -> str:
     return PROFILE_ACCENT_COLORS[abs(hash_value) % len(PROFILE_ACCENT_COLORS)]
 
 
-def is_valid_climate_profile_color(value: Any) -> bool:
-    """Return whether a value is a supported persisted profile color."""
-    return isinstance(value, str) and PROFILE_COLOR_PATTERN.fullmatch(value) is not None
+def is_valid_hex_color(value: Any) -> bool:
+    """Return whether a value is a six-digit RGB hex color."""
+    return isinstance(value, str) and HEX_COLOR_PATTERN.fullmatch(value) is not None
+
+
+def validate_block_preset_color(value: Any) -> str | None:
+    """Validate an optional visual accent for a climate preset."""
+    if value is not None and not is_valid_hex_color(value):
+        raise ValueError("Climate preset color must be a #RRGGBB hex color")
+    return value
+
+
+_OUTDOOR_SENSOR_KEYS = ("temperature_entity_id", "humidity_entity_id")
+
+
+def normalize_outdoor_sensors(raw, *, loading=False) -> dict[str, str | None]:
+    """Validate optional sensor IDs without requiring a current HA reading."""
+    if not isinstance(raw, dict) or raw.keys() - set(_OUTDOOR_SENSOR_KEYS):
+        if not loading:
+            raise ValueError("Invalid outdoor sensor settings")
+        raw = raw if isinstance(raw, dict) else {}
+    sensors = {}
+    for key in _OUTDOOR_SENSOR_KEYS:
+        value = raw.get(key)
+        sensor = normalize_sensor_entity_id(value)
+        if value is not None and sensor is None and not loading:
+            raise ValueError(f"{key} must be a sensor entity or null")
+        sensors[key] = sensor
+    return sensors
 
 
 def normalize_panel_settings(
     raw_settings: Any,
     climate_entities: list[str],
+    *,
+    physical_entities: list[str] | None = None,
+    loading: bool = False,
 ) -> PanelSettingsData:
     """Normalize stored panel preferences."""
     settings = raw_settings if isinstance(raw_settings, dict) else {}
@@ -1766,12 +1867,21 @@ def normalize_panel_settings(
         first_weekday = "monday"
 
     known_entities = set(climate_entities)
+    physical = known_entities if physical_entities is None else set(physical_entities)
+    outdoor = {}
+    if "outdoor_sensors" in settings:
+        outdoor = normalize_outdoor_sensors(settings["outdoor_sensors"], loading=loading)
+    compatibility = []
+    if "hvac_compatibility_groups" in settings:
+        compatibility = normalize_hvac_compatibility_groups(
+            settings["hvac_compatibility_groups"], physical, loading=loading
+        )
     raw_zone_order = settings.get("zone_order", [])
     zone_order = (
         [
             entity_id
             for entity_id in raw_zone_order
-            if isinstance(entity_id, str) and entity_id in known_entities
+            if isinstance(entity_id, str) and entity_id in physical
         ]
         if isinstance(raw_zone_order, list)
         else []
@@ -1800,8 +1910,12 @@ def normalize_panel_settings(
         **({"unit_order": list(dict.fromkeys(entity for entity in settings["unit_order"]
                                         if isinstance(entity, str) and entity in known_entities))}
            if isinstance(settings.get("unit_order"), list) else {}),
+        **({"library_order": normalize_library_order(settings["library_order"])}
+           if "library_order" in settings else {}),
         "min_temperature": min_temperature,
         "max_temperature": max_temperature,
+        **({"hvac_compatibility_groups": compatibility} if compatibility else {}),
+        **({"outdoor_sensors": outdoor} if any(outdoor.values()) else {}),
         **({"shared_demand_groups": deepcopy(settings["shared_demand_groups"])}
            if "shared_demand_groups" in settings else {}),
         **({"shared_demand_cleanup": deepcopy(settings["shared_demand_cleanup"])}
@@ -1858,7 +1972,7 @@ def _normalize_preconditioning_anchors(raw: Any, zone_count: int) -> dict[str, d
     if not isinstance(raw, dict):
         return {}
     result: dict[str, dict[str, Any]] = {}
-    for key, value in list(raw.items())[-max(32, zone_count * 16):]:
+    for key, value in raw.items():
         if not isinstance(key, str) or not isinstance(value, dict):
             continue
         try:
@@ -1868,8 +1982,81 @@ def _normalize_preconditioning_anchors(raw: Any, zone_count: int) -> dict[str, d
             continue
         if any(instant.tzinfo is None for instant in instants):
             continue
-        result[key] = deepcopy(value)
-    return result
+        anchor = deepcopy(value)
+        if any(field in anchor for field in ("completed_at", "weekday", "start", "completion_context")):
+            try:
+                completed = datetime.fromisoformat(anchor["completed_at"].replace("Z", "+00:00"))
+                weekday = anchor["weekday"]
+                start = normalize_start_time(anchor["start"])
+                entity = anchor["entity_id"]
+                expected = f"{entity}|{weekday}|{start}|{instants[1].astimezone(timezone.utc).isoformat()}"
+                valid = (completed.tzinfo is not None and weekday in WEEKDAYS
+                         and anchor.get("direction") in ("heat", "cool")
+                         and isinstance(anchor.get("completion_context"), str)
+                         and re.fullmatch(r"[0-9a-f]{64}", anchor["completion_context"]) is not None
+                         and instants[0].astimezone(timezone.utc) <= completed.astimezone(timezone.utc)
+                         < instants[1].astimezone(timezone.utc) and key == expected)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                valid = False
+            if not valid:
+                # Corrupt completion opt-in must not erase legacy source-start
+                # evidence or manufacture a completed preparation.
+                for field in ("completed_at", "weekday", "start", "completion_context"):
+                    anchor.pop(field, None)
+        result[key] = anchor
+    limit = max(32, zone_count * 16)
+    # Give live own continuity priority without allowing old completed records
+    # to displace still-live dependency evidence at the load boundary.
+    now = datetime.now(timezone.utc)
+    completed, sources, expired = [], [], []
+    for key, anchor in result.items():
+        target = datetime.fromisoformat(anchor["target_when"].replace("Z", "+00:00"))
+        expiry = datetime.fromisoformat(anchor["expires_at"].replace("Z", "+00:00"))
+        completed_at = datetime.fromisoformat(anchor["completed_at"].replace("Z", "+00:00")) if "completed_at" in anchor else None
+        if completed_at is not None and completed_at <= now < target:
+            completed.append(key)
+        elif expiry > now:
+            sources.append(key)
+        else:
+            expired.append(key)
+    selected = completed[-limit:]
+    for entries in (sources, expired):
+        capacity = limit - len(selected)
+        if capacity:
+            selected.extend(entries[-capacity:])
+    retained = set(selected)
+    return {key: value for key, value in result.items() if key in retained}
+
+
+def validate_equipment_shutdown_seconds(value: Any) -> int:
+    """Accept only whole seconds, without truncating or coercing public values."""
+    if type(value) is not int or not 0 <= value <= 86400:
+        raise ValueError("Equipment shutdown times must be integer seconds between 0 and 86400")
+    return value
+
+
+def validate_equipment_shutdown_settings(settings: dict[str, Any]) -> None:
+    """Validate the final merged Room Assist settings before any mutation."""
+    enabled = settings.get("room_sensor_assist_shutdown_enabled", False)
+    if type(enabled) is not bool:
+        raise ValueError("Equipment shutdown enabled must be a boolean")
+    for key in ("room_sensor_assist_minimum_on_seconds", "room_sensor_assist_minimum_off_seconds"):
+        validate_equipment_shutdown_seconds(settings.get(key, 0))
+    if enabled:
+        try:
+            deadband = float(settings.get("room_sensor_assist_deadband", DEFAULT_ROOM_SENSOR_ASSIST_DEADBAND))
+        except (TypeError, ValueError, OverflowError) as err:
+            raise ValueError("Equipment shutdown requires a positive Room Assist deadband") from err
+        if not isfinite(deadband) or deadband <= 0:
+            raise ValueError("Equipment shutdown requires a positive Room Assist deadband")
+
+
+def _normalize_equipment_shutdown_seconds(value: Any) -> int:
+    """Leave malformed storage on the disabled-timing default."""
+    try:
+        return validate_equipment_shutdown_seconds(value)
+    except ValueError:
+        return 0
 
 
 def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
@@ -1887,6 +2074,14 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
         "max_lead_minutes": max_lead_minutes,
         "minimum_delta_temperature": _normalize_preconditioning_delta(
             data.get("minimum_delta_temperature")
+        ),
+        # Storage can contain either runtime unit. Unit-specific bounds and the
+        # current device step are enforced at explicit configuration writes.
+        "heating_setpoint_offset": _normalize_preconditioning_offset(
+            data.get("heating_setpoint_offset")
+        ),
+        "cooling_setpoint_offset": _normalize_preconditioning_offset(
+            data.get("cooling_setpoint_offset")
         ),
         "learning_history_size": _normalize_int(
             data.get("learning_history_size"),
@@ -1935,6 +2130,8 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
             maximum=120,
         ),
         "use_outdoor_temperature": bool(data.get("use_outdoor_temperature", True)),
+        **({"use_global_outdoor_temperature": True}
+           if data.get("use_global_outdoor_temperature") is True else {}),
         "outdoor_temperature_entity_id": _normalize_optional_entity_id(
             data.get("outdoor_temperature_entity_id")
         ),
@@ -1942,8 +2139,30 @@ def normalize_preconditioning_data(raw_data: Any) -> PreconditioningData:
             data.get("room_temperature_entity_id")
         ),
         "room_sensor_assist_enabled": bool(data.get("room_sensor_assist_enabled", False)),
+        "room_sensor_assist_braking_level": (
+            data.get("room_sensor_assist_braking_level", "default")
+            if data.get("room_sensor_assist_braking_level", "default") in ("default", "moderate", "high")
+            else "default"
+        ),
         "room_sensor_assist_deadband": _normalize_room_sensor_assist_deadband(
             data.get("room_sensor_assist_deadband")
+        ),
+        "room_sensor_assist_high_braking_steps": normalize_high_braking_steps(
+            data.get("room_sensor_assist_high_braking_steps", 2)
+        ),
+        "room_sensor_assist_minimum_margin": _normalize_float(
+            data.get("room_sensor_assist_minimum_margin"), 0.0, minimum=0.0, maximum=18.0,
+        ),
+        "room_sensor_assist_withdrawal_margin": _normalize_withdrawal_margin(
+            data.get("room_sensor_assist_withdrawal_margin")
+        ),
+        "room_sensor_assist_target_limit_enabled": data.get("room_sensor_assist_target_limit_enabled") is True,
+        "room_sensor_assist_shutdown_enabled": data.get("room_sensor_assist_shutdown_enabled") is True,
+        "room_sensor_assist_minimum_on_seconds": _normalize_equipment_shutdown_seconds(
+            data.get("room_sensor_assist_minimum_on_seconds", 0)
+        ),
+        "room_sensor_assist_minimum_off_seconds": _normalize_equipment_shutdown_seconds(
+            data.get("room_sensor_assist_minimum_off_seconds", 0)
         ),
         "room_sensor_assist_max_delta": _normalize_float(
             data.get("room_sensor_assist_max_delta"),
@@ -2110,6 +2329,10 @@ def normalize_comfort_data(
         "outdoor_comparison_enabled": bool(
             data.get("outdoor_comparison_enabled", False)
         ),
+        **({"use_global_outdoor_temperature": True}
+           if data.get("use_global_outdoor_temperature") is True else {}),
+        **({"use_global_outdoor_humidity": True}
+           if data.get("use_global_outdoor_humidity") is True else {}),
         "outdoor_temperature_entity_id": normalize_sensor_entity_id(
             data.get("outdoor_temperature_entity_id")
         ),
@@ -2151,7 +2374,7 @@ def predict_preconditioning_lead(
 ) -> PreconditioningPrediction:
     """Predict adaptive lead minutes using similar local learning samples."""
     prediction_now = now or datetime.now().astimezone()
-    delta_t = _preconditioning_delta_for_mode(mode, target_temp, current_temp)
+    delta_t = preconditioning_delta_for_mode(mode, target_temp, current_temp)
     observations = raw_observations if isinstance(raw_observations, list) else []
     comfort_percentile = preconditioning_comfort_percentile(
         observations,
@@ -2188,23 +2411,19 @@ def predict_preconditioning_lead(
         and observation.get("quality") == "invalid"
     )
     current_context = {
-        "delta_t": delta_t,
+        "delta_t": round(delta_t, 3),
         "target_temp": target_temp,
         "outdoor_temp_target": outdoor_temp_target,
     }
-    similar_samples, used_outdoor = _similar_preconditioning_samples(
+    similar_samples, rate_samples, used_outdoor = _similar_preconditioning_samples(
         valid_samples,
         current_context,
         config,
+        prediction_now,
+        comfort_percentile,
         temperature_delta_scale,
     )
-    complete_samples = [
-        sample
-        for sample in similar_samples
-        if sample.get("quality") == "complete"
-        and sample.get("reached") is True
-        and isinstance(sample.get("minutes_to_reach"), int)
-    ]
+    complete_samples = [sample for sample in similar_samples if sample["quality"] == "complete"]
     partial_samples = [
         sample
         for sample in similar_samples
@@ -2215,34 +2434,10 @@ def predict_preconditioning_lead(
         delta_t,
         config,
     )
-    if len(complete_samples) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
-        # Past samples share the same exponential decay factor as time passes.
-        # Remove that common factor so an unchanged history cannot drift across
-        # the percentile's absolute tolerance or eventually underflow. Keep the
-        # actual clock while future-dated samples are still age-clamped to zero.
-        recency_reference = min(prediction_now, max(
-            (created for sample in complete_samples
-             if (created := _parse_datetime(str(sample["created_at"]))) is not None),
-            default=prediction_now,
-        ))
-        complete_rate = _weighted_percentile(
-            [
-                _preconditioning_minutes_per_degree(sample)
-                for sample in complete_samples
-            ],
-            [
-                _preconditioning_recency_weight(
-                    str(sample["created_at"]),
-                    recency_reference,
-                    config["recency_decay_days"],
-                )
-                * _preconditioning_similarity_weight(
-                    _preconditioning_distance(current_context, sample)
-                    * temperature_delta_scale
-                )
-                for sample in complete_samples
-            ],
-            empty_prediction["comfort_percentile"],
+    if len(rate_samples) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        complete_rate = _complete_preconditioning_rate(
+            rate_samples, current_context, config, prediction_now,
+            comfort_percentile, temperature_delta_scale,
         )
         complete_estimate = complete_rate * delta_t
         source = "history"
@@ -2254,10 +2449,20 @@ def predict_preconditioning_lead(
     partial_floor = _partial_preconditioning_floor(
         partial_samples,
         valid_samples,
+        complete_samples,
+        complete_estimate,
+        delta_t,
         config,
         prediction_now,
         temperature_delta_scale,
     )
+    if (complete_rate is not None and config["adaptive_percentile_enabled"]
+            and partial_floor < round(complete_estimate, 9) and len(valid_samples) >= 10
+            and _round_up_to_next_5(complete_estimate) >= config["min_start_minutes"]):
+        partial_floor = max(partial_floor, _recent_preconditioning_margin(
+            valid_samples[-10:], current_context, complete_estimate,
+            config, prediction_now, temperature_delta_scale, used_outdoor,
+        ))
     combined_estimate = max(complete_estimate, partial_floor)
     rounded_estimate = _round_up_to_next_5(combined_estimate)
     limited_by_min_start = rounded_estimate < config["min_start_minutes"]
@@ -2311,16 +2516,17 @@ def predict_preconditioning_lead(
     }
 
 
-def _preconditioning_delta_for_mode(
+def preconditioning_delta_for_mode(
     mode: str,
     target_temp: float,
     current_temp: float,
 ) -> float:
     """Return positive useful delta for heating or cooling."""
+    # Subtracting decimal readings can put an exact deadband edge just above it.
     if mode == "heat":
-        return target_temp - current_temp
+        return round(target_temp - current_temp, 9)
     if mode == "cool":
-        return current_temp - target_temp
+        return round(current_temp - target_temp, 9)
     return 0.0
 
 
@@ -2360,13 +2566,46 @@ def _preconditioning_minutes_per_degree(
     return int(sample["minutes_to_reach"]) / float(sample["delta_t"])
 
 
+def _complete_preconditioning_rate(
+    samples: list[PreconditioningObservation],
+    current_context: dict[str, float | None],
+    config: PreconditioningData,
+    now: datetime,
+    percentile: int,
+    temperature_delta_scale: float,
+) -> float:
+    """Estimate minutes per degree, including the reference for an exact tie."""
+    # Remove the common exponential decay factor to avoid drift and underflow
+    # as a fixed history ages. Future samples still need the actual clock.
+    recency_reference = min(now, max(
+        (created for sample in samples
+         if (created := _parse_datetime(str(sample["created_at"]))) is not None),
+        default=now,
+    ))
+    return _weighted_percentile(
+        [_preconditioning_minutes_per_degree(sample) for sample in samples],
+        [
+            _preconditioning_recency_weight(
+                str(sample["created_at"]), recency_reference, config["recency_decay_days"]
+            )
+            * _preconditioning_similarity_weight(
+                _preconditioning_distance(current_context, sample) * temperature_delta_scale
+            )
+            for sample in samples
+        ],
+        percentile,
+    )
+
+
 def _similar_preconditioning_samples(
     samples: list[PreconditioningObservation],
     current_context: dict[str, float | None],
     config: PreconditioningData,
+    now: datetime,
+    percentile: int,
     temperature_delta_scale: float = 1.0,
-) -> tuple[list[PreconditioningObservation], bool]:
-    """Return the most similar samples for the current prediction context."""
+) -> tuple[list[PreconditioningObservation], list[PreconditioningObservation], bool]:
+    """Return the selected window, completed rate evidence and outdoor usage."""
     candidate_samples = samples
     used_outdoor = False
     current_outdoor = current_context.get("outdoor_temp_target")
@@ -2390,7 +2629,90 @@ def _similar_preconditioning_samples(
             * temperature_delta_scale
         ),
     )
-    return ordered[: config["similar_sample_count"]], used_outdoor
+    limit = config["similar_sample_count"]
+    selected = ordered[:limit]
+    complete = [sample for sample in selected if sample["quality"] == "complete"]
+    # A stable distance sort can permanently exclude new evidence when every
+    # slot is an exact match. Leave all other selections (including near ties)
+    # alone. Compare at the precision stored by the scheduler.
+    if (
+        len(ordered) <= limit
+        or _preconditioning_distance(current_context, ordered[limit]) > 1e-9
+    ):
+        return selected, complete, used_outdoor
+    tied = [
+        sample for sample in ordered
+        if _preconditioning_distance(current_context, sample) <= 1e-9
+    ]
+    if len(complete) < MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        # Expired failures must not keep an otherwise trained zone in fallback.
+        tied_count = sum(sample["quality"] == "complete" for sample in tied)
+        if tied_count < MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+            return selected, complete, used_outdoor
+        recoveries = _completed_preconditioning_by_gap(samples)
+        tied = [
+            sample for sample in tied
+            if sample["quality"] == "complete"
+            or _partial_preconditioning_support(
+                sample, recoveries, config, now, temperature_delta_scale
+            ) is None
+        ]
+        selected = tied[:limit]
+        complete = [sample for sample in selected if sample["quality"] == "complete"]
+    if len(tied) > limit and len(complete) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        reference = _complete_preconditioning_rate(
+            complete, current_context, config, now, percentile, temperature_delta_scale
+        )
+        recent = _recent_preconditioning_shift(tied, reference, config, now)
+        if recent:
+            selected = recent[:limit]
+            complete = [sample for sample in selected if sample["quality"] == "complete"]
+
+    if len(complete) < MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+        # A constrained attempt can displace the fifth completion in a small
+        # window. Keep every selected partial for its floor and diagnostics,
+        # but retain a trained rate using only the latest identical recoveries.
+        completed_ties = [
+            (created, sample) for sample in tied
+            if sample["quality"] == "complete"
+            and (created := _parse_datetime(str(sample.get("created_at", "")))) is not None
+            and created <= now
+        ]
+        completed_ties.sort(key=lambda item: item[0], reverse=True)
+        complete = [sample for _, sample in completed_ties[:MIN_PRECONDITIONING_COMPLETE_SAMPLES]]
+    return selected, complete, used_outdoor
+
+
+def _recent_preconditioning_shift(
+    tied: list[PreconditioningObservation],
+    reference: float,
+    config: PreconditioningData,
+    now: datetime,
+) -> list[PreconditioningObservation]:
+    """Prefer recent ties only if five of the last seven agree on a change."""
+    timed = []
+    for sample in tied:
+        created = _parse_datetime(str(sample.get("created_at", "")))
+        if created is None or created > now:
+            return []
+        timed.append((created, sample))
+    timed.sort(key=lambda item: item[0], reverse=True)
+
+    # Once completions corroborate the new regime, ageing alone should not
+    # undo it. These partials are evidence only, never reactivated floors.
+    confirmed = sum(sample["quality"] == "complete" for _, sample in timed[:5]) >= 3
+    anchor = timed[0][0] if confirmed else now
+    slower = faster = 0
+    for created, sample in timed[:7]:
+        if sample["quality"] == "partial":
+            if (anchor - created).total_seconds() <= config["partial_expiry_days"] * 86400:
+                # Failing despite at least the usual time is one-sided evidence.
+                slower += sample["startup_minutes"] / sample["delta_t"] >= reference - 1e-9
+        else:
+            rate = _preconditioning_minutes_per_degree(sample)
+            slower += rate >= reference * 1.2 - 1e-9
+            faster += rate <= reference * 0.8 + 1e-9
+    return [sample for _, sample in timed] if max(slower, faster) >= 5 else []
 
 
 def _preconditioning_distance(
@@ -2428,60 +2750,121 @@ def _sample_to_sample_preconditioning_distance(
     return _preconditioning_distance(context, other)
 
 
+def _recent_preconditioning_margin(
+    recent: list[PreconditioningObservation],
+    context: dict[str, float | None],
+    estimate: float,
+    config: PreconditioningData,
+    now: datetime,
+    scale: float,
+    used_outdoor: bool,
+) -> int:
+    """Reserve one measured minute only when a close miss has corroboration."""
+    # A complete time is measured to the minute. Do not rely on an exact
+    # rounding boundary if a comparable attempt missed with nearly this lead
+    # and a recent completion also needed a slower rate.
+    gap = float(context["delta_t"] or 0)
+    longer = near_miss = False
+    for sample in recent:
+        if used_outdoor and sample.get("outdoor_temp_target") is None:
+            continue
+        created = _parse_datetime(str(sample.get("created_at", "")))
+        if not created or not 0 <= (now - created).total_seconds() <= config["partial_expiry_days"] * 86400:
+            continue
+        distance = round(_preconditioning_distance(context, sample) * scale, 9)
+        if sample["quality"] == "complete":
+            if distance < 2 and _preconditioning_minutes_per_degree(sample) * gap >= estimate + 1 - 1e-9:
+                longer = True
+        elif distance < 0.5 and sample["startup_minutes"] >= estimate - 5 - 1e-9:
+            near_miss = True
+        if longer and near_miss:
+            return ceil(round(estimate, 9)) + 1
+    return 0
+
+
 def _partial_preconditioning_floor(
     partial_samples: list[PreconditioningObservation],
     valid_samples: list[PreconditioningObservation],
+    complete_samples: list[PreconditioningObservation],
+    complete_estimate: float,
+    delta_t: float,
     config: PreconditioningData,
     now: datetime,
     temperature_delta_scale: float = 1.0,
 ) -> int:
-    """Return the lower bound implied by active censored partial samples."""
-    floor_values: list[int] = []
+    """Keep the strongest relevant lower bound from unfinished recoveries."""
+    if not partial_samples:
+        return 0
+    gap = round(delta_t, 3)
+    durations = sorted(int(sample["minutes_to_reach"]) for sample in complete_samples)
+    recoveries = _completed_preconditioning_by_gap(valid_samples)
+    floor = 0.0
     for sample in partial_samples:
-        if _partial_preconditioning_sample_expired(
-            sample,
-            valid_samples,
-            config,
-            now,
-            temperature_delta_scale,
-        ):
+        supported = _partial_preconditioning_support(
+            sample, recoveries, config, now, temperature_delta_scale
+        )
+        original = sample["delta_t"]
+        if supported is not None and supported >= min(original, gap):
             continue
         startup_minutes = int(sample["startup_minutes"])
         increment = max(
             1,
             ceil(startup_minutes * PARTIAL_PRECONDITIONING_FLOOR_INCREMENT_RATIO),
         )
-        floor_values.append(startup_minutes + increment)
-    return max(floor_values, default=0)
+        bound: float = startup_minutes + increment
+        if gap < original and len(durations) >= MIN_PRECONDITIONING_COMPLETE_SAMPLES:
+            # Scale only the variable effort. A slow system needs warm-up time
+            # even for a small gap. One exceptionally fast recovery is not proof.
+            scaled = 20 + (bound - 20) * gap / original
+            bound = min(bound, max(durations[1], scaled))
+        if supported is not None:
+            # Above the proven range retain protection for long failures,
+            # ramping it from 60 to 90 minutes over at least half a degree C.
+            if bound <= complete_estimate or startup_minutes <= 60:
+                continue
+            uncovered = min(original, gap) - supported
+            span = max(0.5 / temperature_delta_scale, original - supported)
+            weight = (uncovered / span) * min(1.0, (startup_minutes - 60) / 30)
+            bound = complete_estimate + (bound - complete_estimate) * weight
+        floor = max(floor, bound)
+    return ceil(round(floor, 9))
 
 
-def _partial_preconditioning_sample_expired(
+def _completed_preconditioning_by_gap(
+    samples: list[PreconditioningObservation],
+) -> list[tuple[datetime, PreconditioningObservation]]:
+    """Parse each recovery once and check the largest gaps first."""
+    completed = [
+        (created, sample)
+        for sample in samples
+        if sample["quality"] == "complete"
+        and (created := _parse_datetime(str(sample.get("created_at", "")))) is not None
+    ]
+    return sorted(completed, key=lambda item: item[1]["delta_t"], reverse=True)
+
+
+def _partial_preconditioning_support(
     sample: PreconditioningObservation,
-    valid_samples: list[PreconditioningObservation],
+    recoveries: list[tuple[datetime, PreconditioningObservation]],
     config: PreconditioningData,
     now: datetime,
-    temperature_delta_scale: float = 1.0,
-) -> bool:
-    """Return whether a partial sample should no longer influence prediction."""
-    sample_created = _parse_datetime(str(sample["created_at"]))
-    if sample_created is None:
-        return True
-    if (now - sample_created).total_seconds() > config["partial_expiry_days"] * 86400:
-        return True
-
-    later_similar_complete = [
-        other
-        for other in valid_samples
-        if other.get("quality") == "complete"
-        and other.get("reached") is True
-        and (other_created := _parse_datetime(str(other.get("created_at", "")))) is not None
-        and other_created > sample_created
-        and (
-            _sample_to_sample_preconditioning_distance(sample, other)
-            * temperature_delta_scale
-        ) < 2.0
-    ]
-    return len(later_similar_complete) >= 3
+    temperature_delta_scale: float,
+) -> float | None:
+    """Return the gap covered by three later successes, or None without proof."""
+    created = _parse_datetime(str(sample.get("created_at", "")))
+    if created is None or (now - created).total_seconds() > config["partial_expiry_days"] * 86400:
+        # Age retires the entire floor, even for an equally difficult day.
+        return sample["delta_t"]
+    count = 0
+    for other_created, other in recoveries:
+        if other_created <= created:
+            continue
+        distance = _sample_to_sample_preconditioning_distance(sample, other)
+        if round(distance * temperature_delta_scale, 9) < 2.0:
+            count += 1
+            if count == 3:
+                return other["delta_t"]
+    return None
 
 
 def _initial_preconditioning_model_lead(
@@ -2556,8 +2939,8 @@ def _weighted_percentile(
 
 
 def _round_up_to_next_5(value: float) -> int:
-    """Round a minute value up to the next 5-minute boundary."""
-    return int(ceil(value / 5) * 5)
+    """Ceil to five minutes without promoting floating-point residue."""
+    return ceil(round(value, 9) / 5) * 5
 
 
 def _parse_datetime(value: str) -> datetime | None:
@@ -2654,26 +3037,31 @@ def preconditioning_prediction_time_input(
 
     Relative complete-sample weights are stable after their creation dates.
     Partial samples retain the predictor's strict expiry boundary, including
-    after a clock rollback. Future complete samples conservatively keep the
-    exact clock until their age clamp no longer affects relative weights.
+    after a clock rollback. Future samples conservatively keep the exact clock
+    until their age clamp and eligibility for recent ties have stabilized.
     """
     if not config.get("enabled"):
         return None
-    expired_partials = []
-    future_complete = False
+    expiry_flags = []
+    future_sample = False
     for direction in PRECONDITIONING_OBSERVATION_DIRECTIONS:
+        recent = []
         for sample in preconditioning_observations_for_direction(learning, direction):
             if not _preconditioning_observation_is_valid(sample, direction, config):
                 continue
             created = _parse_datetime(str(sample.get("created_at", "")))
+            expired = created is None or (now - created).total_seconds() > config["partial_expiry_days"] * 86400
             if sample["quality"] == "partial":
-                expired_partials.append(
-                    created is None
-                    or (now - created).total_seconds() > config["partial_expiry_days"] * 86400
-                )
-            elif created is not None and created > now:
-                future_complete = True
-    return tuple(expired_partials), now if future_complete else None
+                expiry_flags.append(expired)
+            if config["adaptive_percentile_enabled"]:
+                recent.append((sample["quality"], expired))
+            if created is not None and created > now:
+                future_sample = True
+        # A completion ages out of the one-minute margin only. Its relative
+        # weight in the thermal estimate remains independent of the clock.
+        if len(recent) >= 10 and ("partial", False) in recent[-10:]:
+            expiry_flags.extend(expired for quality, expired in recent[-10:] if quality == "complete")
+    return tuple(expiry_flags), now if future_sample else None
 
 
 def trim_preconditioning_observations(
@@ -2787,6 +3175,7 @@ def _normalize_preconditioning_observation(
         observed_temp = None
     if observed_temp is not None:
         observation["observed_temp"] = observed_temp
+    observation.update(evaluation_fields({**raw_observation, "startup_minutes": startup_minutes}))
 
     invalid_reason = raw_observation.get("invalid_reason")
     if isinstance(invalid_reason, str) and invalid_reason:
@@ -2861,6 +3250,24 @@ def _normalize_float(
     except (TypeError, ValueError):
         return fallback
     return max(minimum, min(number, maximum))
+
+
+def _normalize_withdrawal_margin(value: Any) -> float | None:
+    """Keep inheritance explicit; an invalid stored override safely inherits."""
+    try:
+        margin = float(value)
+    except (TypeError, ValueError):
+        return None
+    return margin if isfinite(margin) and 0 <= margin <= 18.0 else None
+
+
+def _normalize_preconditioning_offset(value: Any) -> float:
+    """Preserve stored delta precision, repairing invalid offsets to disabled."""
+    try:
+        offset = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return offset if isfinite(offset) and 0 <= offset <= 9.0 else 0.0
 
 
 def _normalize_room_sensor_assist_deadband(value: Any) -> float:
@@ -3061,6 +3468,34 @@ def _normalize_zone_override(raw_override: Any) -> ZoneOverride | None:
     return override
 
 
+def _normalize_pending_boost_return(raw: Any) -> PendingBoostReturn | None:
+    """Read bounded, valid local checkpoints without reviving a Boost."""
+    if not isinstance(raw, dict):
+        return None
+    token, ended_at, reason = raw.get("id"), raw.get("ended_at"), raw.get("reason")
+    if not isinstance(token, str) or not token or len(token) > 128:
+        return None
+    if not isinstance(ended_at, str) or reason not in ("manual", "expired"):
+        return None
+    try:
+        ended = datetime.fromisoformat(ended_at.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if ended.tzinfo is None:
+        return None
+    raw_boost = raw.get("boost")
+    boost = _normalize_zone_override(raw_boost)
+    if not boost or boost.get("type") != "boost" or not boost.get("previous_state"):
+        return None
+    _copy_climate_options(raw_boost, boost)
+    pending: PendingBoostReturn = {"id": token, "ended_at": ended_at, "reason": reason, "boost": boost}
+    if raw.get("announced") is True:
+        pending["announced"] = True
+    if raw.get("mode_retired") is True:
+        pending["mode_retired"] = True
+    return pending
+
+
 def _normalize_zone_pause_override(raw_override: dict[str, Any]) -> ZoneOverride | None:
     """Normalize a stored zone pause override."""
     override: ZoneOverride = {"type": "pause"}
@@ -3137,6 +3572,8 @@ def _normalize_zone_pauses(raw_zone: dict[str, Any]) -> list[ZonePauseReason]:
                     manual_source = candidate.get("manual_source")
                     if manual_source in ("external_change", "explicit"):
                         reason["manual_source"] = str(manual_source)
+                    if manual_source == "explicit" and candidate.get("targeted_manual") is True:
+                        reason["targeted_manual"] = True
                     duration_minutes = candidate.get("duration_minutes")
                     if isinstance(duration_minutes, int) and 1 <= duration_minutes <= 10080:
                         reason["duration_minutes"] = duration_minutes
@@ -3168,14 +3605,14 @@ def zone_pause_override_from_reasons(
         value for reason in reasons
         if isinstance((value := reason.get("until")), str) and value
     ]
-    override: ZoneOverride = {
-        "type": "pause",
-        "action": (
-            ZONE_PAUSE_ACTION_TURN_OFF
-            if any(reason.get("action") == ZONE_PAUSE_ACTION_TURN_OFF for reason in reasons)
-            else ZONE_PAUSE_ACTION_NONE
-        ),
-    }
+    action = ZONE_PAUSE_ACTION_NONE
+    for reason in reasons:
+        if reason.get("action") == ZONE_PAUSE_ACTION_TURN_OFF:
+            action = ZONE_PAUSE_ACTION_TURN_OFF
+            break
+        if reason.get("action") == ZONE_PAUSE_ACTION_TURN_OFF_ONCE:
+            action = ZONE_PAUSE_ACTION_TURN_OFF_ONCE
+    override: ZoneOverride = {"type": "pause", "action": action}
     if started_values:
         override["started_at"] = _pause_timestamp_extreme(started_values, latest=False)
     if len(until_values) == len(reasons):

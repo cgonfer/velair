@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](automation-events.md) · [Español](automation-e
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.0-beta.2 |
-| Laatst gesynchroniseerd | 2026-10-17 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -281,7 +281,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -297,7 +297,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -354,7 +354,7 @@ model_source: history
 complete_sample_count: 12
 partial_sample_count: 3
 invalid_sample_count: 1
-similar_sample_count: 8
+similar_sample_count: 15
 comfort_percentile: 90
 used_outdoor_temperature: true
 outdoor_temperature: -1.5
@@ -370,7 +370,7 @@ preconditioning_diagnostics:
   complete_sample_count: 12
   partial_sample_count: 3
   invalid_sample_count: 1
-  similar_sample_count: 8
+  similar_sample_count: 15
   comfort_percentile: 90
   complete_rate_minutes_per_degree: 23.4
   complete_estimate_minutes: 74.88
@@ -413,8 +413,17 @@ startup_minutes: 85
 reached: true
 minutes_to_reach: 77
 quality: complete
+status: complete
+reason: target_reached
+minimum_delta_temperature: 0.3
+max_lead_minutes: 1440
+minutes_observed: 77
+crossing_minutes: -8
+comfort_status: unknown
 stored_sample_count: 16
 ```
+
+Hier bereikte de kamer de drempel acht minuten te vroeg. Het comfort om 07:00 is nog onbekend. Een latere passieve controle kan de opgeslagen waarneming bijwerken zonder deze gebeurtenis opnieuw te versturen.
 
 Een ongeldige waarneming bevat ook `invalid_reason`.
 
@@ -694,7 +703,22 @@ deadband_high: 21.3
 reason: scheduled_event
 ```
 
-Bij een vaste enkele doeltemperatuur voor `heat` of `cool` met een dode band groter dan nul beschrijven de vier hysteresevelden de vastgelegde uitvoeringsfase, de actieve grens en de volledige schakelband. Ze ontbreken bij een dode band van nul, automatische modi met één doeltemperatuur en oorspronkelijke bereiken. De fase verandert niet wanneer de kamertemperatuur het geplande midden passeert; ze keert pas om wanneer de externe sensor de tegenovergestelde grens bereikt.
+Bij een vaste enkele doeltemperatuur voor `heat` of `cool` met een dode band groter dan nul beschrijven de vier hysteresevelden de vastgelegde uitvoeringsfase, de actieve grens en de nominale band. Ze ontbreken bij een dode band van nul, automatische modi met één doeltemperatuur en oorspronkelijke bereiken. Bij de afremniveaus Standaard of Gemiddeld verandert de fase niet wanneer de kamertemperatuur het geplande midden passeert; ze keert pas om wanneer de externe sensor de tegenovergestelde grens bereikt. Hoog begint de fase zonder warmtevraag of koelvraag bij de geplande doeltemperatuur en behoudt de bestaande herinschakelgrens.
+
+Een updategebeurtenis kan ook aanvullende `braking`-metadata over het vastgelegde beleid bevatten, ook wanneer een bereik in een vaste modus een ingestelde referentie gebruikt:
+
+```yaml
+braking:
+  configured_level: high
+  effective_level: high
+  active: true
+  stop_temperature: 20.5
+  resume_temperature: 20
+  setpoint_bound: 19.5
+  reason: null
+```
+
+Dit voorbeeld beschrijft verwarming met een doel van `20.5 °C`, een dode band van `0.5 °C` en een apparaatstap van `0.5 °C`. Het effectieve niveau is `default` wanneer extra afremming niet kan worden toegepast; het ingestelde niveau blijft behouden en `reason` verklaart waarom. Drempels of de grens voor de ingestelde temperatuur kunnen `null` zijn wanneer ze niet beschikbaar zijn. De metadata beschrijft het terugnemen van de vraag, niet een bevestigde fysieke stop van het apparaat. Bestaande gebeurtenisverwerkers kunnen het object negeren. Zie [Optionele afremming](room-assist.nl.md#optional-braking) voor de schakelregels.
 
 Wanneer de geplande doeltemperatuur een vast verwarmings- of koelresultaat beschermt, voegt een update met één doeltemperatuur twee optionele velden toe:
 
@@ -808,7 +832,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Zone gepauzeerd
 
-`zone_paused` wordt gepubliceerd wanneer een beheerde zone van nul naar één pauzereden gaat. Bij `action: turn_off` wordt eerst `climate_target_applied` voor die uitschakeling gepubliceerd.
+Velair publiceert `zone_paused` wanneer een beheerde zone van nul naar één pauzereden gaat. Als de eerste opdracht `turn_off` of `turn_off_once` slaagt, publiceert Velair eerst `climate_target_applied` voor die uitschakeling. Een pauzereden met `turn_off_once` staat latere externe wijzigingen toe terwijl het schema gepauzeerd blijft.
 
 ```yaml
 domain: velair

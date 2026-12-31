@@ -73,6 +73,92 @@ a boundary does not establish the device's heating or cooling behavior. Native
 `heat_cool` behavior is unchanged. Changing the reference invalidates learning
 observations started with the previous interpretation.
 
+## Temporary Setpoint Offset
+
+**Heating offset** and **Cooling offset** add optional actuator effort during
+advance preparation. Both start at `0`, which keeps the existing behavior. Choose
+each value in the climate's effective temperature step, up to `5 °C` (`9 °F`).
+The largest selectable value is the highest compatible step within that limit.
+These are temperature differences: a heating offset of `2 °C` adds two degrees;
+a cooling offset of `2 °C` subtracts two degrees.
+
+The scheduled room target and learning objective stay unchanged. For example,
+preparing a `21 °C` heating block with offset `2 °C` sends `23 °C` temporarily.
+Preparing a `24 °C` cooling block with offset `1.5 °C` sends `22.5 °C` temporarily.
+With Minimum temperature delta `0.1 °C`, those preparations finish at `20.9 °C`
+and `24.1 °C`, respectively. The offset is also removed when the block starts.
+Velair then reconciles the current schedule, Room Assist and other active
+controls through its existing delivery and recovery behavior.
+
+For a two-setpoint target, both boundaries move by the same amount. A heating
+band `20–24 °C` with requested offset `3 °C` and physical maximum `25 °C` becomes
+`21–25 °C`: the band remains four degrees wide and the effective offset is
+reduced to `1 °C`. Cooling mirrors this at the physical minimum. The effective
+extra is rounded down to a compatible delta step and never exceeds the request.
+If no room remains, a configured positive offset can apply `0 °C`; preparation
+still retains its direction until the original room threshold is reached.
+
+Changing one direction's configured offset resets only that direction's learning.
+The predictor, sample selection and observation validity rules stay the same.
+Sessions whose effective offset varies with device limits or Room Assist remain
+eligible under those existing rules. Restoring preconditioning defaults sets
+both offsets to zero, resetting only directions whose offset changed, and
+preserves the separate Room Assist settings, including braking.
+
+If the device later reports a different step, Velair keeps your saved request and
+reduces only the applied extra to a compatible step. Temperature-unit conversion
+preserves the physical delta and does not reset learning. Portable model `28`
+tags exported learning with its direction's configured offset; importing learning
+requires a matching resulting configuration. Older learning is treated as offset
+zero. A configuration-only import that changes an offset resets that direction's
+retained local learning.
+
+The panel keeps **Scheduled target** and the value attributed to Velair at the
+original target. The existing **Applied target** marker shows the final command.
+An active offset badge shows its signed effective extra, including limited zero;
+its details explain the original target, Room Assist base, requested extra,
+effective extra, final command and any device limitation.
+
+## After Reaching The Target
+
+When an accepted early preparation reaches its arrival threshold before the
+block starts, Velair keeps that block's original target until its scheduled time.
+The temporary offset ends at arrival. This also works with offset zero, without
+Room Assist, and when the observation is too short to become a learning sample.
+
+For example, the current block is `20 °C` and preparation for a future `21 °C`
+block finishes at `20.9 °C`. Overview keeps **Target** at `21 °C`, rather than
+returning to `20 °C` when observation ends. With a `2 °C` heating offset, the
+temporary `23 °C` command returns to the nominal `21 °C`. If **Applied** is also
+`21 °C`, the duplicate value is hidden as usual. Cooling mirrors this: a future
+`24 °C` target reached at `24.1 °C` keeps nominal `24 °C` after a temporary
+`22 °C` command ends. Room Assist may apply its ordinary correction or braking
+against that nominal target.
+
+Velair saves this completed preparation locally and validates the matching
+schedule and control context after a restart. **Apply active schedule after
+startup** still decides whether it sends a command:
+
+| Startup option | Valid completed preparation before the block |
+| --- | --- |
+| Enabled | Apply the recovered nominal target, such as `21 °C`, through normal delivery. Do not restore its preparation offset. |
+| Disabled | Recover nominal `21 °C` for the panel and current intent without sending a target, mode or other block options because of this recovery. Show the actual applied target separately if it differs. |
+
+Recovery does not reopen learning or re-enable the extra if the room drifts while
+Home Assistant is offline. It needs a successfully saved completion; a reported
+setpoint alone cannot prove preparation finished. A failed save cannot guarantee
+continuity through a subsequent restart. Pauses, Manual adjustment, overrides,
+disabled preparation and replaced schedules or ownership still take precedence.
+Changing the reference setpoint, room group membership or active Mode also
+invalidates a saved completion when its prepared context no longer matches.
+At the nominal block time, ordinary scheduling takes over.
+
+Without a confirmed completed early preparation, the existing target distinction
+remains valid: **Target** `20 °C` and **Applied** `21 °C` can describe different
+scheduled and device values. Enabling preconditioning alone does not change it.
+
+## Live Predictions
+
 When a climate is expanded, each supported mode shows a live prediction card. It uses the same backend next-event data as the Overview tab, so pauses, boosts, unsupported modes, and blocks that cannot be preconditioned are handled consistently. When a matching future block exists, the card shows the calculated start time, the target time, the lead time, the scheduled temperature and mode, and whether Velair is using the initial model or similar local history.
 
 Planned Return preparation is identified separately from weekly schedule
@@ -184,7 +270,7 @@ For cooling:
 delta = current temperature - target temperature
 ```
 
-If the gap is smaller than Minimum temperature delta, Velair keeps the normal block time and does not start early.
+If the gap is at or below Minimum temperature delta, Velair keeps the normal block time and does not start early.
 
 ## Schedule Boundaries And Other Climates
 
@@ -194,10 +280,10 @@ A climate already preconditioning does not delay scheduled blocks or early start
 
 ## Initial Model Example
 
-When there is not enough local history, Velair uses the initial model:
+The initial model includes a fixed 30 minutes. Minimum start filters out short predictions.
 
 ```text
-lead = Minimum start + Initial model min/degree * temperature delta
+lead = 30 + fallback_minutes_per_degree * delta_t
 ```
 
 Scenario:
@@ -212,11 +298,11 @@ Calculation:
 
 ```text
 delta = 21 - 18 = 3 °C
-lead = 10 + 25 * 3 = 85 min
-start = 07:00 - 85 min = 05:35
+lead = 30 + 25 * 3 = 105 min
+start = 07:00 - 105 min = 05:15
 ```
 
-Velair applies the scheduled target at `05:35` and keeps `07:00` as the visible comfort target time.
+Velair applies the scheduled target at `05:15` and keeps `07:00` as the visible comfort target time.
 
 ## Heating With Learned History
 
@@ -237,13 +323,13 @@ D: 2.1 °C in 63 min -> 30.0 min/°C
 E: 2.6 °C in 91 min -> 35.0 min/°C
 ```
 
-With Comfort percentile set to `80`, Velair chooses a conservative value from the similar completed samples. In this example that is `35.0 min/°C`.
+Assume all five samples are equally recent, without outdoor readings. With Comfort percentile set to `80`, Velair chooses a conservative value from the similar completed samples. In this example that is `35.0 min/°C`.
 
 ```text
 lead = 2.5 * 35 = 87.5 min
 ```
 
-Velair rounds the final lead up to the next supported scheduler minute instead of rounding below the calculated value.
+Velair rounds up in five-minute steps. Exact multiples stay unchanged.
 
 ```text
 87.5 min -> 90 min
@@ -264,8 +350,8 @@ Calculation:
 
 ```text
 delta = 27 - 23 = 4 °C
-lead = 10 + 25 * 4 = 110 min
-start = 22:00 - 110 min = 20:10
+lead = 30 + 25 * 4 = 130 min
+start = 22:00 - 130 min = 19:50
 ```
 
 If the climate later has enough cooling observations, Velair uses cooling history only. Heating history is not mixed with cooling history because the same room and device may heat and cool at different rates.
@@ -278,13 +364,27 @@ Completed observations are useful examples where the room reached the target thr
 
 Partial observations mean Velair started early but the room did not reach the target threshold by the scheduled comfort time. They act as lower bounds: Velair knows more time was needed, but it does not invent a fake completion time.
 
-Invalid observations are kept only as diagnostics and do not drive the model. Examples include tiny deltas, impossible durations, interrupted sessions, missing temperatures, boosts, pauses, or scheduler state changes.
+Invalid observations are kept only as diagnostics and do not drive the model. A gap that is too small or a time to reach the target outside the allowed limits can make an observation invalid. If the session is interrupted or a required temperature is missing, Velair normally skips or discards the attempt without saving a sample.
 
-If older partial observations are followed by enough completed observations that prove the room now reaches target reliably, those older partial observations stop forcing the prediction upward.
+When identical conditions fill the selection, five consistent changes in the last seven attempts can bring newer samples into the calculation. One unusual day alone cannot break that tie.
+
+With at least five similar completions, Velair can reduce the extra time from a partial when today's gap is smaller. Three later similar completions remove that margin for the gaps they cover. A long attempt can still protect harder days until it expires.
+
+With **Dynamic comfort percentile** enabled and ten valid attempts, a recent miss close to the estimate and a slower completion can still add up to five minutes to an existing early start.
+
+For example, 150 minutes fell short when heating from 16 to 18.5 °C. With a target of 18.5 °C at 06:45 and a room already at 17.65 °C, the same history can give an 80-minute lead (05:25) instead of 180 minutes (03:45). The result depends on the room's history. If the room cools further while waiting, Velair can recalculate the start.
+
+Velair checks comfort separately at the scheduled time. A room can reach the target early and cool down again by 06:45. A partial can reach the threshold up to 15 minutes late and still count as partial. Missing or stale readings leave comfort unknown. This check neither sends commands nor trains the model.
 
 ## Outdoor Temperature Sensor
 
 The outdoor temperature sensor is optional.
+
+Choose **Use global sensor** to follow the temperature source in
+[Settings → Outdoor sensors](usage.md#outdoor-sensors). You can keep a separate
+sensor for this zone or turn outdoor context off. A change to the shared source
+can affect upcoming start times, including preparation for Planned Return.
+Existing observations keep the readings recorded at the time.
 
 If configured, Velair stores its value as local context for observations and later compares current conditions with similar past observations. It does not call weather services, does not require internet, and does not apply a fixed offset to the initial model.
 
@@ -295,6 +395,16 @@ If the outdoor sensor is unavailable when a sample is saved, Velair simply store
 By default, Adaptive Preconditioning uses the climate entity's `current_temperature`.
 
 If Room Sensor Assist is enabled for that climate and a room sensor is selected, Adaptive Preconditioning uses that room sensor as the effective room temperature for decisions and learning.
+
+During preparation, Room Assist first calculates its normal valid base target;
+the temporary offset is added afterwards. For example, a nominal heating target
+of `21 °C`, Room Assist base `22 °C` and heating offset `2 °C` send `24 °C` if the
+device permits it. Room Assist never uses that temporary command as the room's
+learning objective. A positive configured offset temporarily keeps preparation's
+direction active even if Room Assist inherited a non-driving hysteresis phase.
+Once the original preparation threshold is reached, normal hysteresis and the
+selected braking level apply again. This priority also holds when physical limits
+reduce the effective extra to zero; configuring zero keeps existing behavior.
 
 This is useful for TRVs or thermostats whose built-in sensor is too close to a radiator, air outlet, or other local heat source. See [Room Assist](room-assist.md) for the actuator-side behavior.
 
@@ -329,7 +439,7 @@ Adaptive Preconditioning does not start early when:
 - the zone is paused or boosted;
 - the next block is `Off`;
 - the climate does not support the needed heat or cool direction;
-- the temperature gap is smaller than Minimum temperature delta;
+- the temperature gap is at or below Minimum temperature delta;
 - the required temperature is unavailable or non-numeric.
 
 ## Lovelace

@@ -74,3 +74,4 @@ Thumbs.db
 .idea/
 .vscode/
 node_modules
+.codex-attachments

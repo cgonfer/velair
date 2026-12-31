@@ -1,9 +1,13 @@
+import { renderScheduleIssues } from "./schedule-issues";
+import { renderPresetReference } from "./preset-reference";
+import { renderPreconditioningOffset } from "./preconditioning-offset";
 import { html, nothing } from "lit";
 import { renderCommandSettlingMismatch } from "./diagnostics-command-settling";
 import { learningReasonLabel, learningTransitionLabel, renderLearningDiagnostics } from "./preconditioning-learning-activity";
 import { renderPreconditioningDependency } from "./preconditioning-dependency";
 import { renderDocumentationHelp } from "./documentation-links";
-import { renderPlannedReturnDiagnostics, renderPlannedReturnUnitDiagnostics, plannedReturnOrigin, plannedReturnModeName } from "./planned-return-visibility";
+import { renderPlannedReturnDiagnostics, renderPlannedReturnUnitDiagnostics, plannedReturnOrigin, plannedReturnSetupName } from "./planned-return-visibility";
+import { plannedReturnTargetValue } from "../domain/planned-return";
 import { VelairApiClient } from "../api/client";
 import { orderedZoneIdsForHost } from "../controllers/card-context";
 import {
@@ -44,7 +48,7 @@ const HISTORY_CATEGORIES: DiagnosticHistoryCategory[] = [
 type DetailRow = {
   label: TranslationKey;
   value: unknown;
-  presentation?: "mode" | "modes" | "delivery-status" | "confirmation-status";
+  presentation?: "mode" | "modes" | "delivery-status" | "confirmation-status" | "preset";
 };
 
 export function renderDiagnosticsView(host: VelairViewHost) {
@@ -55,6 +59,7 @@ export function renderDiagnosticsView(host: VelairViewHost) {
       <span><strong>${host._t("diagnostics")}</strong><small>${host._t("diagnosticsDescription")}</small></span>
       ${renderDocumentationHelp(host, "diagnostics")}
     </header>
+    ${renderScheduleIssues(host)}
     <p class="empty">${host._t("diagnosticsUnavailable")}</p>
 
   </section>`;
@@ -109,6 +114,7 @@ export function renderDiagnosticsView(host: VelairViewHost) {
       </div>
     </section>
     ${diagnostics.overall.issues.length ? html`<div class="diagnostics-issues">${diagnosticIssues(host, diagnostics.overall.issues).map(({ issue, text }) => renderIssue(host, issue, text))}</div>` : nothing}
+    ${renderScheduleIssues(host)}
     ${renderPlannedReturnDiagnostics(host)}
     <div class="diagnostics-master-detail">
       <nav class="diagnostics-unit-list" aria-label=${host._t("diagnosticsUnits")}>
@@ -174,6 +180,7 @@ function renderUnitDetail(host: VelairViewHost, entityId: string, unit: UnitDiag
     );
   }
   const setupRows: DetailRow[] = [
+    { label: "velairPreset", value: unit.intent ?? {}, presentation: "preset" },
     { label: "diagnosticsScheduleSource", value: scheduleSourceLabel(host, unit.effective_setup.schedule_source) },
     { label: "diagnosticsMode", value: unit.effective_setup.mode_name ?? unit.effective_setup.mode_id },
     { label: "diagnosticsProfile", value: unit.effective_setup.profile_owner_name ?? unit.effective_setup.profile_owner_id },
@@ -209,6 +216,7 @@ function renderUnitDetail(host: VelairViewHost, entityId: string, unit: UnitDiag
         ? renderCommandSettlingMismatch(host, entityId, unit.command_settling) : nothing;
       return comparison === nothing ? renderIssue(host, issue, text) : comparison;
     })}</div>` : nothing}
+    ${renderPreconditioningOffset(host, entityId, host._data?.zone_runtime?.[entityId], "diagnostics")}
     <div class="diagnostics-groups">
       ${renderPlannedReturnUnitDiagnostics(host, entityId)}
       ${renderGroup(host, "diagnosticsStatusDelivery", "mdi:send-check-outline", statusRows)}
@@ -287,6 +295,10 @@ function renderRows(host: VelairViewHost, rows: DetailRow[]) {
 }
 
 function renderDetailValue(host: VelairViewHost, row: DetailRow) {
+  if (row.presentation === "preset") {
+    const reference = renderPresetReference(host._t.bind(host), row.value, { variant: "detail" });
+    return reference === nothing ? host._t("noVelairPreset") : reference;
+  }
   if (row.presentation === "mode") {
     if (["missing", "unknown", "unavailable"].includes(String(row.value))) {
       const severity = row.value === "missing" ? "error" : "warning";
@@ -374,7 +386,7 @@ function renderIssue(host: VelairViewHost, issue: DiagnosticIssue, text = issueT
   return html`<p class=${`diagnostics-issue ${issue.severity}`}><ha-icon icon=${issue.severity === "error" ? "mdi:alert-circle" : "mdi:alert"}></ha-icon><span>${text}</span></p>`;
 }
 
-function issueText(host: VelairViewHost, code: string): string {
+export function issueText(host: VelairViewHost, code: string): string {
   const keys: Record<string, TranslationKey> = {
     invalid_target_range_modes: "targetRangeInvalidModes",
     command_settling_mismatch: "diagnosticsMismatchTitle",
@@ -683,9 +695,12 @@ function historyDescription(host: VelairViewHost, item: DiagnosticHistoryItem): 
     ].filter(Boolean).join(" · ");
   }
   if (item.category === "planned_return") {
-    return [plannedReturnOrigin(host, data.origin), plannedReturnModeName(host, typeof data.mode_id === "string" ? data.mode_id : undefined),
-      typeof data.away_mode_id === "string" ? `${host._t("plannedReturnAway")}: ${plannedReturnModeName(host, data.away_mode_id)}` : undefined,
-      typeof data.destination_mode_id === "string" ? `${host._t("plannedReturnDestination")}: ${plannedReturnModeName(host, data.destination_mode_id)}` : undefined,
+    const setup = (target: unknown, mode: unknown) => plannedReturnSetupName(host, plannedReturnTargetValue(target), typeof mode === "string" ? mode : undefined);
+    const away = setup(data.away_target, data.away_mode_id);
+    const destination = setup(data.destination_target, data.destination_mode_id);
+    return [plannedReturnOrigin(host, data.origin), setup(data.target, data.mode_id),
+      away ? `${host._t("plannedReturnAway")}: ${away}` : undefined,
+      destination ? `${host._t("plannedReturnDestination")}: ${destination}` : undefined,
       typeof data.return_at === "string" ? host._formatDateTime(data.return_at) : undefined,
       typeof data.absence_confirm_at === "string" ? host._formatDateTime(data.absence_confirm_at) : undefined,
       data.error ? host._t("plannedReturnEventError") : undefined].filter(Boolean).join(" · ");
@@ -889,7 +904,8 @@ function zoneControlDescription(host: VelairViewHost, item: DiagnosticHistoryIte
 function overrideSummary(host: VelairViewHost, value: unknown): string | undefined {
   const item = record(value);
   const state = item.action ?? item.status;
-  const stateLabel = state === "turn_off" ? host._t("diagnosticsOverrideTurnOff")
+  const stateLabel = state === "turn_off_once" ? host._t("zonePauseTurnOffOnce")
+    : state === "turn_off" ? host._t("diagnosticsOverrideTurnOff")
     : state === "none" ? host._t("diagnosticsNone")
       : state ? humanizeIdentifier(state) : undefined;
   return stateLabel ?? (item.expires_at ? host._formatDateTime(String(item.expires_at)) : undefined)
@@ -1019,6 +1035,7 @@ function diagnosticReasonLabel(host: VelairViewHost, value: unknown): string | u
     stopped: "diagnosticsReasonStopped",
     temperature_migration: "diagnosticsReasonTemperatureMigration",
     turn_off: "diagnosticsOverrideTurnOff",
+    turn_off_once: "zonePauseTurnOffOnce",
     unsupported_mode: "diagnosticsReasonUnsupportedMode",
     unsupported_range_mode: "unsupportedRangeThermalMode",
   range_reference_not_configured: "rangeReferenceNotConfigured",
@@ -1053,6 +1070,7 @@ function diagnosticControlEventLabel(host: VelairViewHost, value: unknown): stri
     scheduler_mode_changed: "diagnosticsEventSchedulerModeChanged",
     set_temperature: "diagnosticsOperationSetTemperature",
     turn_off: "diagnosticsOverrideTurnOff",
+    turn_off_once: "zonePauseTurnOffOnce",
     updated: "diagnosticsOperationUpdated",
     zone_pause_added: "diagnosticsEventZonePauseAdded",
     zone_pause_removed: "diagnosticsEventZonePauseRemoved",

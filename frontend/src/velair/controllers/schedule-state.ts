@@ -39,6 +39,7 @@ type ScheduleStateHost = {
   _selectedTemplateKey: string;
   _selectedWeekday: string;
   _subscribing: boolean;
+  _newTemplateDraft?: ScheduleTemplate;
   _scheduleSubscriptionGeneration?: number;
   _templateDirty: boolean;
   _templateDraftBlocks: DraftScheduleBlock[];
@@ -167,14 +168,12 @@ export function applyScheduleData(
   if (visibleZoneIds.length && host._selectedEntity && !visibleZoneIds.includes(host._selectedEntity)) {
     host._selectedEntity = visibleZoneIds[0];
   }
-  if (host._selectedTemplateKey && !host._scheduleTemplates().some((template: { key: string }) => template.key === host._selectedTemplateKey)) {
-    host._selectedTemplateKey = "";
-  }
-  const selectedTemplate = host._scheduleTemplates().find((template: { key: string }) => template.key === host._selectedTemplateKey);
-  if (!selectedTemplate) {
-    host._resetTemplateDraft();
-  } else if (options.forceDraft || !host._templateDirty || host._templateDraftKey !== selectedTemplate.key) {
-    host._resetTemplateDraft(selectedTemplate);
+  if (!host._newTemplateDraft || options.forceDraft) {
+    const selectedTemplate = host._scheduleTemplates().find(template => template.key === host._selectedTemplateKey);
+    if (!selectedTemplate) host._selectedTemplateKey = "";
+    if (!selectedTemplate || options.forceDraft || !host._templateDirty || host._templateDraftKey !== selectedTemplate.key) {
+      host._resetTemplateDraft(selectedTemplate);
+    }
   }
 
   host._syncPauseTick();
@@ -261,13 +260,4 @@ export function setBlocksForSource(
   }
 
   host._draftBlocks = blocks;
-}
-
-export function markBlocksDirty(host: ScheduleStateHost, source: BlockDraftSource): void {
-  if (source === "template") {
-    host._templateDirty = true;
-    return;
-  }
-
-  host._markDirty();
 }

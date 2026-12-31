@@ -125,7 +125,9 @@ class VelairModeModelTest(unittest.TestCase):
         self.assertEqual(normalize_modes([], {"away"}), [])
         for reserved_name in (
             "Default",
+            "default",
             "predeterminado",
+            "Manual",
             "manual",
             "unknown",
             "UNAVAILABLE",
@@ -226,6 +228,62 @@ class VelairModeSchedulerTest(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_set_velair_mode(
             {"key": "away-mode", "name": "Away", "profile_ids": ["away"]}
         )
+
+    async def test_selector_does_not_publish_uncommitted_selection(self) -> None:
+        await self._add_away()
+        await self.scheduler.async_select_velair_mode("away-mode")
+        entry = SimpleNamespace(entry_id="entry", runtime_data=SimpleNamespace(scheduler=self.scheduler))
+        entity = select_module.VelairModeSelect(entry)
+        expected = {
+            "base_mode_id": "away-mode", "base_mode_name": "Away",
+            "base_profile_ids": ["away"], "effective_profile_ids": ["away"],
+        }
+
+        async def fail_save():
+            self.assertEqual(entity.current_option, "Away")
+            self.assertEqual(entity.extra_state_attributes, expected)
+            raise OSError("offline")
+
+        self.scheduler._async_save_data = fail_save
+        with self.assertRaisesRegex(OSError, "offline"):
+            await entity.async_select_option("manual")
+        self.assertEqual(entity.current_option, "Away")
+        self.assertEqual(entity.extra_state_attributes, expected)
+
+    async def test_selector_keeps_base_identity_through_zone_exceptions(self) -> None:
+        await self._add_away()
+        entry = SimpleNamespace(
+            entry_id="entry", runtime_data=SimpleNamespace(scheduler=self.scheduler)
+        )
+        entity = select_module.VelairModeSelect(entry)
+        self.assertIsNone(entity.extra_state_attributes)
+        await self.scheduler.async_activate_profile("away")
+        self.assertEqual(entity.current_option, "manual")
+        profiles = {"base_profile_ids": ["away"], "effective_profile_ids": ["away"]}
+        self.assertEqual(entity.extra_state_attributes, profiles)
+
+        await entity.async_select_option("Away")
+        identity = {"base_mode_id": "away-mode", "base_mode_name": "Away"}
+        self.assertEqual(entity.extra_state_attributes, {**profiles, **identity})
+        await self.scheduler.async_set_zone_profile("climate.salon", None)
+        exceptions = {"base_profile_ids": ["away"], "zone_profile_overrides": {"climate.salon": None}}
+        expected = {**identity, **exceptions}
+        self.assertEqual(entity.current_option, "manual")
+        self.assertEqual(entity.extra_state_attributes, expected)
+        self.assertIsNone(self.scheduler.get_zone_control_status("climate.salon")["mode_id"])
+
+        await self.scheduler.async_set_velair_mode(
+            {"key": "away-mode", "name": "Holiday", "profile_ids": ["away"]}
+        )
+        self.assertEqual(entity.current_option, "manual")
+        self.assertEqual(
+            entity.extra_state_attributes, {**expected, "base_mode_name": "Holiday"}
+        )
+        await entity.async_select_option("manual")
+        self.assertEqual(entity.current_option, "manual")
+        self.assertEqual(entity.extra_state_attributes, exceptions)
+        await self.scheduler.async_clear_profile_overrides("climate.salon")
+        self.assertEqual(entity.extra_state_attributes, profiles)
 
     async def test_mode_activates_disjoint_profiles_as_one_atomic_set(self) -> None:
         data = normalize_schedule_data(
@@ -734,11 +792,27 @@ select_module = _load_select_module()
 class VelairModeSelectEntityTest(unittest.IsolatedAsyncioTestCase):
     """Verify native select options, state derivation, and forwarding."""
 
+    def test_missing_or_remapped_base_mode_preserves_only_profile_context(self) -> None:
+        profiles = {"base_profile_ids": ["away"], "effective_profile_ids": ["away"]}
+        scheduler = SimpleNamespace(
+            published_profile_selection={**profiles, "base_mode_id": "winter", "zone_profile_overrides": {}},
+            get_modes=lambda: [
+                {"key": "winter", "name": "Winter", "profile_ids": ["home"]},
+                {"key": "other", "name": "Other", "profile_ids": ["away"]},
+            ],
+        )
+        entry = SimpleNamespace(
+            entry_id="entry", runtime_data=SimpleNamespace(scheduler=scheduler)
+        )
+        entity = select_module.VelairModeSelect(entry)
+        self.assertEqual(entity.extra_state_attributes, profiles)
+        scheduler.published_profile_selection["base_mode_id"] = "deleted"
+        self.assertEqual(entity.extra_state_attributes, profiles)
+
     async def test_builtins_and_custom_selection(self) -> None:
         scheduler = SimpleNamespace(
             temperature_migration_blocked=False,
-            active_profile_ids=[],
-            active_mode_id=None,
+            published_profile_selection={"base_profile_ids": [], "base_mode_id": None},
             get_modes=lambda: [
                 {"key": "away-mode", "name": "Away", "profile_ids": ["away"]}
             ],
@@ -753,19 +827,70 @@ class VelairModeSelectEntityTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(entity._attr_unique_id, "entry_mode")
         self.assertEqual(entity._attr_translation_key, "mode")
-        self.assertEqual(entity.options, ["Default", "Manual", "Away"])
-        self.assertEqual(entity.current_option, "Default")
-        scheduler.active_profile_ids = ["away"]
-        self.assertEqual(entity.current_option, "Manual")
-        scheduler.active_mode_id = "away-mode"
+        self.assertEqual(entity.options, ["default", "manual", "Away"])
+        self.assertEqual(entity.current_option, "default")
+        scheduler.published_profile_selection["base_profile_ids"] = ["away"]
+        self.assertEqual(entity.current_option, "manual")
+        scheduler.published_profile_selection["base_mode_id"] = "away-mode"
         self.assertEqual(entity.current_option, "Away")
 
         await entity.async_select_option("Away")
         scheduler.async_select_velair_mode.assert_awaited_once_with("away-mode")
-        await entity.async_select_option("Manual")
+        await entity.async_select_option("manual")
         scheduler.async_clear_velair_mode.assert_awaited_once_with()
-        await entity.async_select_option("Default")
+        await entity.async_select_option("default")
         scheduler.async_deactivate_profile.assert_awaited_once_with(source="select")
+
+    async def test_legacy_and_localized_labels_are_not_option_values(self) -> None:
+        scheduler = SimpleNamespace(
+            temperature_migration_blocked=False,
+            active_profile_ids=[],
+            active_mode_id=None,
+            get_modes=lambda: [],
+            async_deactivate_profile=AsyncMock(),
+            async_clear_velair_mode=AsyncMock(),
+            async_select_velair_mode=AsyncMock(),
+        )
+        entry = SimpleNamespace(
+            entry_id="entry", runtime_data=SimpleNamespace(scheduler=scheduler)
+        )
+        entity = select_module.VelairModeSelect(entry)
+
+        for label in ("Default", "Manual", "Predeterminado", "Standard", "Manuell"):
+            with self.subTest(label=label):
+                self.assertNotIn(label, entity.options)
+                with self.assertRaisesRegex(ValueError, "Unknown mode option"):
+                    await entity.async_select_option(label)
+
+        scheduler.async_deactivate_profile.assert_not_awaited()
+        scheduler.async_clear_velair_mode.assert_not_awaited()
+        scheduler.async_select_velair_mode.assert_not_awaited()
+
+    async def test_custom_name_and_profile_selection_survive_builtin_key_change(self) -> None:
+        scheduler = SimpleNamespace(
+            temperature_migration_blocked=False,
+            published_profile_selection={
+                "base_profile_ids": ["away"], "base_mode_id": "away-mode",
+                "zone_profile_overrides": {"climate.salon": None},
+            },
+            get_modes=lambda: [
+                {"key": "away-mode", "name": "Día festivo", "profile_ids": ["away"]}
+            ],
+            async_select_velair_mode=AsyncMock(),
+        )
+        entry = SimpleNamespace(
+            entry_id="entry", runtime_data=SimpleNamespace(scheduler=scheduler)
+        )
+        entity = select_module.VelairModeSelect(entry)
+
+        self.assertEqual(entity.options, ["default", "manual", "Día festivo"])
+        self.assertEqual(entity.current_option, "manual")
+        self.assertEqual(scheduler.published_profile_selection["base_mode_id"], "away-mode")
+        self.assertEqual(scheduler.published_profile_selection["base_profile_ids"], ["away"])
+        scheduler.published_profile_selection["zone_profile_overrides"].clear()
+        self.assertEqual(entity.current_option, "Día festivo")
+        await entity.async_select_option("Día festivo")
+        scheduler.async_select_velair_mode.assert_awaited_once_with("away-mode")
 
 
 class VelairModePortableApiTest(unittest.TestCase):
@@ -794,7 +919,7 @@ class VelairModePortableApiTest(unittest.TestCase):
             "entry": SimpleNamespace(options={}),
         }
         payload = api_module._build_export_payload(runtime, ["modes"])
-        self.assertEqual(payload["model_version"], api_module.EXPORT_MODEL_VERSION)
+        self.assertEqual(payload["model_version"], api_module.DEFAULT_EXPORT_MODEL_VERSION)
         self.assertEqual(payload["sections"]["modes"], data["modes"])
 
         self.assertEqual(
