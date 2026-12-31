@@ -66,6 +66,11 @@ tasks and confirmation timers without waiting for offline devices.
 Manual temperature actions are one-shot. Velair does not make an old manual
 target appear later after the device reconnects.
 
+**Turn off and allow external adjustments** (`turn_off_once`) also makes
+only one attempt, even with retries enabled. The zone or Profile pause
+remains active if the equipment was offline. Velair skips the Off request
+on reconnect so it cannot override a later external change.
+
 An applied Velair event means Home Assistant accepted the complete climate call
 sequence, including requested mode and supported options. It does not confirm
 that the physical equipment has reached the temperature. Use the climate

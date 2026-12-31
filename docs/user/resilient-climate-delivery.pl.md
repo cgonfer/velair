@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](resilient-climate-delivery.md) ·
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.20 |
-| Ostatnia synchronizacja | 2026-12-25 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -44,6 +44,8 @@ Gdy ponawianie jest włączone i Velair nadal czeka na potwierdzenie lub kolejn�
 Podczas zatrzymywania lub ponownego uruchamiania Home Assistant Velair anuluje oczekujące zadania odzyskiwania i zegary potwierdzeń, nie czekając na niedostępne urządzenia.
 
 Ręczne ustawienie temperatury jest jednorazowe. Velair nie zastosuje dawnej ręcznej temperatury dopiero po odzyskaniu połączenia z urządzeniem.
+
+W przypadku opcji **Wyłącz i zezwól na korekty zewnętrzne** (`turn_off_once`) Velair również podejmuje tylko jedną próbę, nawet przy włączonym ponawianiu. Pauza strefy lub Profilu pozostaje aktywna, jeśli urządzenie było niedostępne. Po odzyskaniu połączenia Velair pomija polecenie wyłączenia, aby nie cofnąć późniejszej zmiany zewnętrznej.
 
 Zdarzenie Velair oznaczające zastosowanie ustawień informuje, że Home Assistant zaakceptował całą sekwencję wywołań, w tym żądany tryb i obsługiwane opcje. Nie potwierdza, że fizyczne urządzenie osiągnęło temperaturę. Działanie urządzenia sprawdzaj w stanie encji klimatu i diagnostyce jego integracji.
 

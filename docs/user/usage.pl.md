@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](usage.md) · [Español](usage.es.
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.22 |
-| Ostatnia synchronizacja | 2026-12-27 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -387,6 +387,8 @@ Sterowanie ręczne, wzmocnienie i pauza otwierają okno nad pulpitem, także gdy
 
 Dla wzmocnienia i pauzy na określony czas podaj czas trwania w godzinach lub minutach. Wybierz **Stała wartość zadana**, aby podać temperaturę docelową, albo **Zmiana względna**, aby podnieść lub obniżyć bieżącą temperaturę docelową urządzenia. W termostacie z zakresem temperatur wzmocnienie względne przesuwa obie granice jednocześnie.
 
+W oknie **Pauza** wybierz w polu **Podczas pauzy**, co ma się stać z urządzeniem. Opcja **Wyłącz i zezwól na korekty zewnętrzne** wyłącza je tylko raz. Możesz potem włączyć je ponownie bez kończenia pauzy. Obie opcje wyłączania są dostępne tylko przy ustawieniu **Pełne sterowanie**, gdy karta zezwala na tryb **Wyłączony**.
+
 W sekcji **Sterowanie i zachowanie** w ustawieniu **Przyciski temperatury (+ i −)** wybierz zachowanie przycisków na tej karcie. Mogą otwierać Wzmocnienie lub Szybkie wzmocnienie, nawet jeśli akcja Wzmocnienie jest ukryta w **Menu sterowania**. Domyślna opcja to **Zgodnie z ustawieniami termostatu**. W trybie automatycznym przyciski stosują zasady [regulacji zewnętrznych](#external-adjustments-and-manual-adjustment). Gdy reguła dopuszcza regulację, uruchamia się sterowanie ręczne. W przypadku **Zachowaj sterowanie automatyczne** przyciemnione przyciski podpowiadają, gdzie zmienić regułę.
 
 Jeśli można rozpocząć nowe wzmocnienie, **Otwórz Wzmocnienie** otwiera okno z proponowaną wartością zadaną przy dowolnej regule regulacji zewnętrznych. Wybierz czas trwania i kliknij **Zastosuj**.
@@ -578,7 +580,7 @@ Oś czasu i Room Assist używają tych samych grafik co panel Velair. Na wąskic
 
 Ustawienie `climate_preconditioning_display` działa analogicznie. Przyjęte przygotowanie na powrót jest odróżnione od wyprzedzenia tygodniowego: stan pomieszczenia, szacowany początek, cel przyjazdu i powód. Opisuje zapisany powrót oraz zamiar sterowania, nie fizyczną pracę. Osadzony jednorazowy powrót pokazuje tylko kwalifikujący się punkt wybranego termostatu z nazwą i szacowanym początkiem w legendzie, bez znaczników przygotowania. Gdy brak bieżącego punktu, krótkie wyjaśnienie stanu/powodu zastępuje oś. Przyjazd pozostaje edytowalny, anulowanie dostępne, a działania obejmują cały dom. Oś mierzy czas do przyjazdu, nie postęp cieplny. Nagłówek zachowuje stan zaplanowanego lub aktywnego przygotowania, a drugi wiersz może pokazywać temperaturę docelową i godzinę rozpoczęcia. Widok samego wykresu pokazuje tylko stan nad rozwijanym podglądem. Obie grafiki są domyślnie zwinięte; opcja początkowego rozwinięcia jest dostępna tylko po wybraniu widoku z wykresem. Tytuł osi czasu oraz znaczniki aktywnego Profilu i Trybu mają niezależne ustawienia widoczności. Znaczniki Trybu i Profilu mają mniejszą wysokość, dostosowaną do karty. Ręczna zmiana rozwinięcia jest zachowywana w bieżącej sesji.
 
-Wzmocnienie otwiera formularz w karcie dla bezwzględnej temperatury docelowej lub zakresu oraz opcji obsługiwanych przez encję klimatu: czasu trwania, trybu HVAC, wentylatora, presetu, oscylacji, oscylacji poziomej i wilgotności. Pauza pozwala wybrać czas trwania albo wstrzymanie bezterminowe oraz pozostawienie urządzenia w obecnym stanie albo jego wyłączenie. Karta nie udostępnia `pause_id`, ponieważ to pole służy powodom Pauzy tworzonym przez automatyzacje. Jeśli Pauza może należeć do innego właściciela lub obejmować inny powód, karta otwiera Velair zamiast usuwać ją bez wyraźnej decyzji. Z karty można też wznowić automatykę po Regulacji ręcznej. Lokalne działania Velair nie są dostępne dla stref wykonywanych zewnętrznie. Wzmocnienie oraz Pauzę i Wznowienie można niezależnie ukrywać i przesuwać na liście razem z własnymi skrótami skryptowymi. Ich działanie, etykiety, ikony i formularze dostarcza Velair i nie można ich konfigurować.
+Wzmocnienie otwiera formularz w karcie dla bezwzględnej temperatury docelowej lub zakresu oraz opcji obsługiwanych przez encję klimatu: czasu trwania, trybu HVAC, wentylatora, presetu, oscylacji, oscylacji poziomej i wilgotności. W oknie **Pauza** możesz wybrać czas określony lub pauzę bezterminową oraz [akcję podczas pauzy strefy](#velairpause_zone). Możesz pozostawić urządzenie bez zmian, utrzymywać je w stanie wyłączonym lub wyłączyć je tylko raz i zezwolić na korekty zewnętrzne. Karta nie udostępnia pola `pause_id`, które identyfikuje powody pauzy dodane przez automatyzacje. Jeśli Pauza może należeć do innego właściciela lub obejmować inny powód, karta otwiera Velair zamiast usuwać ją bez wyraźnej decyzji. Z karty można też wznowić automatykę po Regulacji ręcznej. Lokalne działania Velair nie są dostępne dla stref wykonywanych zewnętrznie. Wzmocnienie oraz Pauzę i Wznowienie można niezależnie ukrywać i przesuwać na liście razem z własnymi skrótami skryptowymi. Ich działanie, etykiety, ikony i formularze dostarcza Velair i nie można ich konfigurować.
 
 Lista działań może także zawierać wybrane przez użytkownika encje `script.*` Home Assistant. Każdy skrót ma nazwę lokalną dla karty, ikonę MDI, kolor i opcjonalne potwierdzenie. Velair zapisuje w karcie Lovelace tylko te ustawienia prezentacji i uruchamia wybraną encję przez `script.turn_on`; sam skrypt, jego uprawnienia i działania nadal należą do Home Assistant. Karta nie przyjmuje dowolnego JavaScript, szablonów, danych usług ani osadzonych sekwencji działań. Skróty skryptowe muszą więc działać bez wymaganych pól wejściowych. Wymagane wartości zdefiniuj wewnątrz skryptu Home Assistant albo zapewnij tam wartości domyślne.
 
@@ -869,7 +871,7 @@ Szablon może zawierać opcje wszystkich zarządzanych encji dla mieszanych inst
 <a id="climate-profiles"></a>
 ## Profile klimatyczne
 
-Profile klimatyczne przełączają kilka stref między skoordynowanymi planami tygodniowymi bez nadpisywania ich harmonogramów domyślnych. Dla każdej strefy Profil może wskazać alternatywny tydzień, wstrzymać ją, wstrzymać i wyłączyć urządzenie albo pozostawić harmonogram domyślny. Strefy pominięte w Profilu nadal korzystają ze swoich harmonogramów domyślnych.
+Profile klimatyczne przełączają kilka stref między skoordynowanymi planami tygodniowymi bez nadpisywania ich harmonogramów domyślnych. Dla każdej strefy Profil może określić alternatywny harmonogram tygodniowy, wstrzymać harmonogram lub pozostawić harmonogram domyślny. Strefy pominięte w Profilu nadal korzystają z harmonogramów domyślnych. Po wybraniu opcji **Pauza** wybierz **Wyłącz i zezwól na korekty zewnętrzne**, aby urządzenie wyłączyło się tylko w chwili przejścia strefy w ten stan. Możesz potem sterować urządzeniem bez wyłączania Profilu. Wszystkie opcje pauzy opisano w poradniku [Profile klimatyczne](climate-profiles.pl.md).
 
 Tryb może wspólnie aktywować kilka Profili, jeśli ich skonfigurowane strefy nie nakładają się. Bezpośrednia aktywacja zastępuje cały aktywny zestaw jednym Profilem i wybiera Tryb Ręczny. Strefy objęte poprzednim zestawem, ale pominięte w nowym Profilu, wracają do harmonogramów domyślnych. Aktywacja stosuje bloki obowiązujące w danej chwili, również te rozpoczęte we wcześniejszym dniu, oraz anuluje Wzmocnienia w objętych zmianą strefach. Pauzy globalne i strefowe zachowują pierwszeństwo.
 
@@ -909,7 +911,17 @@ Sterowanie globalne:
 
 Podczas pauzy Przegląd pokazuje pozostały czas i postęp. Po jej zakończeniu Velair stosuje aktualnie obowiązujący blok dla każdej strefy sterowanej automatycznie. Niezależne pauzy stref pozostają aktywne. Czasy pauzy/Wzmocnienia są w minutach; formularz HA pozwala do 10 080 minut, siedmiu dni.
 
-Pauza strefy przez usługi dotyczy jednej encji; reszta działa. Wznowienie stosuje aktywny teraz blok, jeśli istnieje; inaczej nie zmienia encji.
+Pauza strefy dotyczy jednej zarządzanej encji klimatu lub jej [grupy pomieszczenia](room-groups.pl.md). Pozostałe strefy nadal działają według swoich harmonogramów. Na karcie **Przegląd** spójrz pod przełącznik **Automatyczny / Ręczny** lub wybierz pasiasty blok pauzy na dzisiejszej osi czasu.
+
+**Przegląd**, karta **Termostat: widok techniczny** i karta **Termostat: obsługa na co dzień** pokazują wpływ pauzy na urządzenie. Jeśli nakłada się kilka powodów pauzy, stan **Pozostaje wyłączone** ma pierwszeństwo przed **Dozwolone korekty zewnętrzne**, a ten z kolei przed **Urządzenie bez zmian**. Szczegóły na osi czasu pokazują to samo działanie.
+
+- Przy jednej pauzie przycisk **Wznów** pod przełącznikiem **Automatyczny / Ręczny** od razu rozpoczyna odliczanie. Pauza grupy dotyczy wszystkich jej członków.
+- Wybranie pauzy strefy na osi czasu zawsze otwiera okno. Przy jednym powodzie wybierz **Anuluj**, by zachować pauzę, lub **Wznów**, by rozpocząć odliczanie w oknie. Jeśli inne ustawienie blokuje harmonogram, przycisk **Usuń** usuwa tylko pauzę strefy i pozostawia to ustawienie bez zmian.
+- Gdy aktywnych jest kilka powodów, wybierz **Zarządzaj**. Wybierz powód do usunięcia i potwierdź. Odliczanie pojawi się obok tego powodu, a pozostałe będą nadal widoczne. Okno zamknie się, gdy pozostanie tylko jeden powód. Przy kolejnym wyzwoleniu automatyzacja może ponownie dodać swój powód.
+
+Na karcie **Przegląd** i jej osi czasu masz pięć sekund, by wybrać **Cofnij**. Velair wysyła żądanie usunięcia dopiero po zakończeniu odliczania. Zamknięcie okna pauzy lub karty, z której rozpoczęto odliczanie, również anuluje żądanie w trakcie odliczania. Opcja **Cofnij** nie przywraca pauzy, która już wygasła. Wznowienie bezpośrednio na karcie technicznej lub karcie do codziennej obsługi działa natychmiast.
+
+Usunięcie jednego powodu pozostawia pozostałe bez zmian. Gdy ostatni powód przestaje obowiązywać, Velair stosuje bieżący blok, jeśli jest aktywny i harmonogram może działać. W przeciwnym razie pozostawia urządzenie bez zmian. Przełącznik **Automatyczny / Ręczny** oddzielnie steruje [regulacją ręczną](manual-control.pl.md).
 
 <a id="boost"></a>
 ## Wzmocnienie
@@ -973,7 +985,9 @@ Ustawienia eksportują/importują wersjonowany JSON zawierający:
 
 Eksport zachowuje oba powiązania szablonów, odwołania presetów, zależności nadrzędnego przygotowania, polityki formatów i odniesień, własność grup pomieszczeń i wspólną konfigurację. Ustawienia stref zachowują również opcjonalne harmonogramy czujników Room Assist, wybrany poziom hamowania, liczbę kroków silnego hamowania dla każdej strefy oraz osobne minimalne marginesy żądania/wycofania i opcjonalne ograniczenie celu harmonogramu, niezależnie od harmonogramów temperatury i profili. Przyjęte kotwice wykonania nadrzędnego pozostają lokalne. Eksport harmonogramów lub profili automatycznie dołącza wymagane szablony i presety jako dodatkowe sekcje. Przy danych grup dołączane są wymagane grupy, harmonogramy i profile, także przy eksporcie uczenia. Import sprawdza łączną konfigurację, w tym istniejących użytkowników zastępowanych zasobów. Presety są scalane po stałym kluczu: zgodne zastępowane, nieobecne lokalne zachowane. Ustawienia strefy zachowują też Wyłączanie urządzenia i minimalne czasy pracy/postoju niezależnie od harmonogramów termicznych i Profili.
 
-Aby przenieść identyfikatory globalnych czujników zewnętrznych oraz ustawienia, które z nich korzystają, uwzględnij sekcje **Ustawienia** i **Harmonogramy termostatów**. Jeśli przeniesiesz tylko strefy, odczyty globalne będą pochodzić z czujników w instalacji docelowej. Eksport zawierający globalne czujniki zewnętrzne lub odwołania do nich wymaga modelu 39.
+Eksport zawierający Profil z opcją **Wyłącz i zezwól na korekty zewnętrzne** wymaga modelu 40. Pozostałe eksporty zachowują model wymagany przez wybraną zawartość.
+
+Aby przenieść identyfikatory globalnych czujników zewnętrznych oraz ustawienia, które z nich korzystają, uwzględnij sekcje **Ustawienia** i **Harmonogramy termostatów**. Jeśli przeniesiesz tylko strefy, odczyty globalne będą pochodzić z czujników w instalacji docelowej. Eksport zawierający globalne czujniki zewnętrzne lub odwołania do nich wymaga co najmniej modelu 39.
 
 Wyeksportuj sekcję **Ustawienia**, aby uwzględnić grupy zgodności trybów HVAC i ich ustawienia powiadomień. Pliki zawierające te grupy wymagają modelu 38. Instalacja docelowa musi zarządzać wszystkimi wybranymi urządzeniami klimatycznymi. Kopie zapasowe nie zawierają szczegółów konfliktów.
 
@@ -1235,12 +1249,21 @@ data:
   until_next_block: true
 ```
 
-Opcjonalne pole `action` przyjmuje:
+Opcjonalne pole `action` określa reakcję urządzenia.
 
-- `none`: pozostawia encję klimatu dokładnie w obecnym stanie i tylko zatrzymuje jej automatyczne zmiany przez Velair;
-- `turn_off`: od razu wyłącza urządzenie i utrzymuje Pauzę.
+| Akcja | Na początku pauzy | Gdy ktoś włączy urządzenie podczas pauzy |
+| --- | --- | --- |
+| `none` (domyślnie w usłudze) | Pozostaw bez zmian. | Pozostaw włączone. |
+| `turn_off` | Wyłącz. | Wyłącz ponownie. |
+| `turn_off_once` | Wyłącz tylko raz. | Pozostaw włączone. |
 
-Automatyzacja może też wysłać opcjonalne `pause_id` o długości od 1 do 128 znaków: liter, cyfr, kropek, podkreśleń, dwukropków lub myślników, zaczynające się od litery albo cyfry. Pauza z identyfikatorem dodaje powód bez zastępowania powodów o innych identyfikatorach. Ponowne użycie tego samego identyfikatora aktualizuje tylko ten powód, a dokładne powtórzenie nie ma skutku. Wywołania bez `pause_id` zachowują pierwszeństwo ręczne i zastępują wszystkie powody jedną ręczną Pauzą.
+Wybierz **Wyłącz i zezwól na korekty zewnętrzne** (`turn_off_once`), aby można było ponownie włączyć ogrzewanie lub chłodzenie w Home Assistant lub na termostacie bez wznawiania harmonogramu. Zmiana nie rozpoczyna regulacji ręcznej ani nie zmienia terminu zakończenia pauzy. Jeśli inny aktywny powód wymaga `turn_off`, urządzenie pozostaje wyłączone.
+
+Przy `turn_off_once` Velair wysyła tylko jedno żądanie wyłączenia. Jeśli urządzenie jest niedostępne, harmonogram i tak zostaje wstrzymany. Velair nie ponawia żądania po odzyskaniu połączenia ani po restarcie, aby nie cofnąć późniejszej zmiany zewnętrznej. Odnowienie pauzy `turn_off_once` z tym samym identyfikatorem również pozostawia urządzenie bez zmian.
+
+Automatyzacja może też wysłać opcjonalne `pause_id` o długości od 1 do 128 znaków: liter, cyfr, kropek, podkreśleń, dwukropków lub myślników, zaczynające się od litery albo cyfry. Pauza z identyfikatorem dodaje powód bez zastępowania powodów o innych identyfikatorach. Ponowne użycie tego samego identyfikatora aktualizuje tylko ten powód, a dokładne powtórzenie nie ma skutku. Wywołania bez `pause_id` zastępują niezależne pauzy strefy jedną pauzą ręczną. Powód [Regulacja ręczna](manual-control.pl.md) jest obsługiwany osobno.
+
+Ustaw `expected_unpaused: true`, aby odrzucić żądanie, jeśli aktywny jest już jakikolwiek powód pauzy strefy, w tym regulacja ręczna. Karta techniczna i karta do codziennej obsługi stosują tę kontrolę, aby zachować pauzę rozpoczętą, gdy formularz był otwarty. Kontrola działa z polem `pause_id` i bez niego i sprawdza tylko powody pauzy danej strefy. Pomiń tę opcję lub użyj `false`, aby zachować opisane wyżej domyślne działanie.
 
 ```yaml
 action: velair.pause_zone
@@ -1256,7 +1279,7 @@ data:
 
 Wznawia automatyczne wykonywanie harmonogramu jednej zarządzanej encji klimatu. Domyślnie Velair stosuje aktualnie aktywny blok tej encji, jeśli taki istnieje. Jeśli w danej chwili żaden blok nie obowiązuje, pozostawia urządzenie bez zmian.
 
-Po podaniu `pause_id` Velair usuwa tylko wskazany powód. Inne powody nadal utrzymują Pauzę, a harmonogram zostaje zastosowany dopiero po zakończeniu ostatniego z nich. Użyj `resume_all: true`, aby jawnie usunąć każdy powód. Pominięcie obu pól zachowuje wcześniejsze działanie wznawiające wszystkie powody. Pól nie można łączyć, a `resume_all: false` bez identyfikatora jest odrzucane. Powody wygasają niezależnie. Jeśli choć jeden pozostały powód używa `turn_off`, efektywne działanie Pauzy nadal oznacza wyłączenie. Wzmocnienia są odrzucane, gdy strefa jest wstrzymana.
+Po podaniu `pause_id` Velair usuwa tylko wskazany powód. Inne powody nadal utrzymują Pauzę, a harmonogram zostaje zastosowany dopiero po zakończeniu ostatniego z nich. Użyj `resume_all: true`, aby usunąć wszystkie niezależne pauzy strefy. Regulacja ręczna pozostanie aktywna. Pominięcie obu pól zachowuje dotychczasowe działanie zbiorczego wznawiania. Pól nie można łączyć, a `resume_all: false` bez identyfikatora jest odrzucane. Powody wygasają niezależnie. Jeśli choć jeden pozostały powód używa `turn_off`, efektywne działanie Pauzy nadal oznacza wyłączenie. Wzmocnienia są odrzucane, gdy strefa jest wstrzymana.
 
 ```yaml
 action: velair.resume_zone

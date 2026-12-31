@@ -904,7 +904,8 @@ function zoneControlDescription(host: VelairViewHost, item: DiagnosticHistoryIte
 function overrideSummary(host: VelairViewHost, value: unknown): string | undefined {
   const item = record(value);
   const state = item.action ?? item.status;
-  const stateLabel = state === "turn_off" ? host._t("diagnosticsOverrideTurnOff")
+  const stateLabel = state === "turn_off_once" ? host._t("zonePauseTurnOffOnce")
+    : state === "turn_off" ? host._t("diagnosticsOverrideTurnOff")
     : state === "none" ? host._t("diagnosticsNone")
       : state ? humanizeIdentifier(state) : undefined;
   return stateLabel ?? (item.expires_at ? host._formatDateTime(String(item.expires_at)) : undefined)
@@ -1034,6 +1035,7 @@ function diagnosticReasonLabel(host: VelairViewHost, value: unknown): string | u
     stopped: "diagnosticsReasonStopped",
     temperature_migration: "diagnosticsReasonTemperatureMigration",
     turn_off: "diagnosticsOverrideTurnOff",
+    turn_off_once: "zonePauseTurnOffOnce",
     unsupported_mode: "diagnosticsReasonUnsupportedMode",
     unsupported_range_mode: "unsupportedRangeThermalMode",
   range_reference_not_configured: "rangeReferenceNotConfigured",
@@ -1068,6 +1070,7 @@ function diagnosticControlEventLabel(host: VelairViewHost, value: unknown): stri
     scheduler_mode_changed: "diagnosticsEventSchedulerModeChanged",
     set_temperature: "diagnosticsOperationSetTemperature",
     turn_off: "diagnosticsOverrideTurnOff",
+    turn_off_once: "zonePauseTurnOffOnce",
     updated: "diagnosticsOperationUpdated",
     zone_pause_added: "diagnosticsEventZonePauseAdded",
     zone_pause_removed: "diagnosticsEventZonePauseRemoved",

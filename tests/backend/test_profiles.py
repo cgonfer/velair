@@ -157,6 +157,7 @@ class ProfileNormalizationTest(unittest.TestCase):
             ([null_temperature], "finite number"),
             ([malformed_block], "Invalid block"),
             ([unsupported_field], "unsupported fields"),
+            ([_profile(behavior="pause", action="unknown")], "Invalid profile pause action"),
             ([invalid_color], "#RRGGBB"),
         )
         for profiles, message in cases:
@@ -957,6 +958,59 @@ class ProfileSchedulerTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "storage unavailable"):
             await scheduler.async_delete_profile("away")
         self.assertEqual(data, before)
+
+    async def test_profile_turn_off_once_only_on_effective_transition(self) -> None:
+        scheduler, data, manager, _saves = self._scheduler()
+        self.addAsyncCleanup(scheduler.async_stop)
+        entity = "climate.salon"
+        away = _profile(behavior="pause", action="turn_off_once")
+        await scheduler.async_set_profile(away)
+        await scheduler.async_set_profile(_profile(key="holiday", behavior="pause", action="turn_off_once"))
+        await scheduler.async_activate_profile("away")
+        self.assertEqual(manager.calls, [("turn_off", entity)])
+        self.assertFalse(scheduler.is_maintaining_off(entity))
+        self.assertFalse(scheduler._climate_delivery.is_deferred(entity))
+        manager.calls.clear()
+        for policy in ("keep_automatic", "for_duration", "until_next_block"):
+            await scheduler.async_update_external_change_policy(entity, {"action": policy})
+            await scheduler.async_handle_external_climate_change(
+                entity, changed_fields=["hvac_mode"],
+                previous={"hvac_mode": "off"}, current={"hvac_mode": "heat"},
+            )
+        self.assertEqual(data["zones"][entity]["pauses"], [])
+        await scheduler.async_apply_current_schedule(entity)
+        await scheduler.async_activate_profile("away")
+        await scheduler.async_set_profile({**away, "name": "Away updated"})
+        await scheduler.async_activate_profile("holiday")
+        self.assertEqual(manager.calls, [])
+        reloaded = normalize_schedule_data(deepcopy(data), list(data["zones"]))
+        self.assertEqual(reloaded["profiles"][0]["zones"][entity]["action"], "turn_off_once")
+        restored = VelairScheduler(_available_hass(*data["zones"]), reloaded, manager, AsyncMock())
+        self.addAsyncCleanup(restored.async_stop)
+        await restored.async_start(apply_current_schedule=True)
+        self.assertFalse(any(call[1] == entity for call in manager.calls))
+        await restored.async_activate_profile(None)
+        manager.calls.clear()
+        await restored.async_activate_profile("away")
+        self.assertEqual(manager.calls, [("turn_off", entity)])
+
+    async def test_profile_turn_off_once_yields_to_existing_pause_without_replay(self) -> None:
+        for pause in ("global", "zone"):
+            with self.subTest(pause=pause):
+                scheduler, data, manager, _saves = self._scheduler()
+                self.addAsyncCleanup(scheduler.async_stop)
+                entity = "climate.salon"
+                await scheduler.async_set_profile(_profile(behavior="pause", action="turn_off_once"))
+                if pause == "zone":
+                    await scheduler.async_pause_zone(entity, pause_id="window")
+                else:
+                    data["global_"]["mode"] = MODE_PAUSED
+                await scheduler.async_activate_profile("away")
+                if pause == "zone":
+                    await scheduler.async_resume_zone(entity, pause_id="window")
+                else:
+                    await scheduler.async_set_mode("auto")
+                self.assertFalse(any(call[1] == entity for call in manager.calls))
 
     async def test_startup_applies_persisted_profile_pause_off_when_enabled(self) -> None:
         scheduler, data, manager, _saves = self._scheduler()

@@ -2,6 +2,7 @@ import { presetActionLabel, renderPresetReference, type PresetIdentity } from ".
 import { renderPreconditioningOffset } from "./preconditioning-offset";
 import { controlUnitId, controlUnitZone, controlUnitNameContext, controlUnitState } from "../domain/control-units";
 import { overviewEquipmentIndicator } from "../domain/overview-equipment";
+import { activePauseBehaviorKey, pauseBehaviorKey } from "../domain/overrides";
 import { renderEntityNameContext } from "./entity-name";
 import { climateRequiresRangeTarget } from "../domain/climate";
 import { dateLocale } from "../domain/formatters";
@@ -50,6 +51,8 @@ import {
   scheduledAssistRange,
 } from "../domain/room-assist";
 import { renderInlineHelp } from "./inline-help";
+import { zonePauses } from "../controllers/overview-pause-removal";
+import { pauseAction, renderPauseAction, renderPauseDialog } from "./overview-pauses";
 import { renderPlannedReturnOverview, renderPlannedReturnZoneSignal } from "./planned-return-visibility";
 import { plannedReturnSetupName } from "./planned-return-visibility";
 import { plannedReturnPreparationReasons } from "./planned-return-preparation-view";
@@ -452,7 +455,9 @@ function renderManualControlSelector(
   manualUnavailable: string,
 ) {
   const mode = status.control_mode === "manual" ? "manual" : "automatic";
-  const busy = Boolean(host._manualControlActions?.[entityId]);
+  const busy = Boolean(host._manualControlActions?.[entityId]
+    || host._manualControlActions?.[controlUnitId(host._data, entityId)]);
+  const pauses = zonePauses(host, entityId);
   const migrationBlocked = status.manual_adjustment_unavailable_reason === "temperature_migration";
   const manualDisabled = mode === "automatic" && !manualAllowed;
   const automaticDisabled = mode === "manual" && migrationBlocked;
@@ -498,8 +503,12 @@ function renderManualControlSelector(
         ? html`<small class="manual-control-detail">${manualDetail}</small>`
         : nothing}
       ${(manualDisabled || automaticDisabled) && manualUnavailable
+          && (!pauses.length || status.manual_adjustment_unavailable_reason !== "zone_paused")
         ? html`<small class="manual-control-reason" id=${reasonId}>${manualUnavailable}</small>`
         : nothing}
+      ${pauses.length ? renderPauseAction(host, entityId,
+        status.manual_adjustment_unavailable_reason === "zone_paused" ? reasonId : `${reasonId}-pause`, pauses) : nothing}
+      ${renderPauseDialog(host, entityId, "zone")}
     </div>
   `;
 }
@@ -565,7 +574,11 @@ function renderOverviewZoneProfile(host: OverviewViewHost, entityId: string) {
 function renderOverviewStateBadge(host: OverviewViewHost, entityId: string, status: ZoneRuntimeStatus, presentation: { icon: string; key: string }) {
   const manual = status.control_mode === "manual" || status.manual_control?.active === true;
   let detail = "";
-  if (status.state === "paused") detail = status.until ? host._t("overviewZoneResumes", { time: host._formatDateTime(status.until) }) : host._t("overviewZoneUntilResumed");
+  const pauseBehavior = status.state === "paused" ? activePauseBehaviorKey(host._data, entityId) : undefined;
+  const pauseEnd = status.pause_ends_at === undefined ? status.until : status.pause_ends_at;
+  if (status.state === "paused") {
+    detail = pauseEnd ? host._t("overviewZoneResumes", { time: host._formatDateTime(pauseEnd) }) : host._t("overviewZoneUntilResumed");
+  }
   if (status.state === "boost" && status.until) detail = host._t("overviewZoneUntil", { time: host._formatDateTime(status.until) });
   if (status.state === "preconditioning" && status.target_when) detail = host._t("overviewZoneReadyAt", { time: host._formatDateTime(status.target_when) });
   if (status.state === "scheduled") {
@@ -604,7 +617,7 @@ function renderOverviewStateBadge(host: OverviewViewHost, entityId: string, stat
   ];
   const context = contextParts.join(" · ");
   let timing = "";
-  if (equipment?.detailKey) {
+  if (equipment?.detailKey && !pauseBehavior) {
     detail = equipment.key === "overviewEquipmentOffManual"
       ? manualControlSessionDetail(host, status)
       : [host._t(equipment.detailKey), equipment.key === "overviewEquipmentOff" ? detail : ""].filter(Boolean).join(" · ");
@@ -615,7 +628,9 @@ function renderOverviewStateBadge(host: OverviewViewHost, entityId: string, stat
   if (equipment?.resumeTemperature !== undefined) timing = host._t("overviewEquipmentResumeAt", {
     temperature: host._formatTemperature(equipment.resumeTemperature, entityId),
   });
-  const accessibleParts = [primaryLabel, context, detail, timing].filter(Boolean);
+  const behavior = pauseBehavior && host._t(pauseBehavior);
+  const accessibleParts = [primaryLabel, context, behavior, detail, timing].filter(Boolean);
+  if (behavior) detail = pauseEnd ? `${behavior} · ${detail}` : behavior;
   const actionClasses = action
     ? ` action-${action}${actionPresentation?.styleAction ? ` action-${actionPresentation.styleAction}` : ""}`
     : "";
@@ -1304,11 +1319,14 @@ export function renderOverviewTimelinePause(
   everyday?: EverydayTimelinePresentation,
 ) {
   const manual = everyday && manualZonePause;
+  const reasons = !everyday && host._effectiveView?.() !== "climate" ? zonePauses(host, entityId) : [];
+  const action = reasons.length ? pauseAction(host, entityId, "timeline", reasons) : undefined;
   const label = manual ? host._t("overviewControlManual") + (pauseBlock.indefinite ? " ∞" : "") : host._t("pauseActive");
   const detail = everyday ? everydayPauseDetail(host, pauseBlock, override, everyday, manualZonePause) : [
     host._t("pauseActive"),
     manualZonePause ? host._t("manualAdjustment") : "",
     pauseDetailText(asOverviewDataHost(host), override),
+    action?.disabled ? undefined : action?.description,
   ].filter(Boolean).join(" - ");
 
   return html`
@@ -1319,17 +1337,21 @@ export function renderOverviewTimelinePause(
       style=${overviewTimelineBlockStyle(pauseBlock, undefined, undefined, everyday, true)}
       title=${detail}
       aria-label=${detail}
-      @click=${(event: Event) =>
-        showTimelineBlockDetail(host, entityId, detail, pauseBlock.left + pauseBlock.width / 2, event, Boolean(everyday))}
+      aria-haspopup=${action ? "dialog" : nothing}
+      ?disabled=${action?.disabled}
+      @click=${(event: Event) => action
+        ? action.activate(event)
+        : showTimelineBlockDetail(host, entityId, detail, pauseBlock.left + pauseBlock.width / 2, event, Boolean(everyday))}
     >
       <span class="overview-timeline-block-main">
         <ha-icon
           icon=${manualZonePause ? "mdi:hand-back-right-outline" : "mdi:pause"}
           aria-hidden="true"
         ></ha-icon>
-        <span>${label}</span>
+        <span>${action?.multiple && !action.disabled ? action.text : label}</span>
       </span>
     </button>
+    ${everyday ? nothing : renderPauseDialog(host, entityId, "timeline")}
   `;
 }
 
@@ -1351,8 +1373,10 @@ function everydayPauseDetail(
   everyday: EverydayTimelinePresentation, manual: boolean,
 ) {
   const count = Number(override.pause_count);
+  const behavior = !manual && pauseBehaviorKey(override);
   const heading = [
     host._t(manual ? "manualAdjustment" : "pauseActive"),
+    behavior && host._t(behavior),
     manual && everyday.manualTarget,
     count > 1 && `${host._t("pauseReasons")}: ${count}`,
   ].filter(Boolean).join(" · ");

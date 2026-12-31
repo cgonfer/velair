@@ -628,6 +628,54 @@ async def test_backend_notification_language_overrides_legacy_selector_with_fail
     assert "configuration" in next(iter(runtime.notices))
 
 
+@pytest.mark.parametrize("pause_action", [None, "none", "turn_off", "turn_off_once"])
+@pytest.mark.parametrize("startup", [False, True])
+async def test_window_pause_forwards_action_and_resumes_only_its_reason(runtime, pause_action, startup):
+    """Exercise both open triggers and the closing transition with the real blueprint."""
+    hass = runtime.hass
+    window = "binary_sensor.test_window"
+    climate = "climate.test_room"
+    calls = []
+
+    @callback
+    def record(call):
+        calls.append((call.service, dict(call.data)))
+
+    for service in ("pause_zone", "resume_zone"):
+        hass.services.async_register("velair", service, record)
+    hass.states.async_set(window, "on" if startup else "off")
+    hass.states.async_set(climate, "heat")
+    inputs = {
+        "opening_entities": [window],
+        "climate_entity": [climate],
+        "pause_id": "test_window",
+        "open_delay": {"seconds": 0.02},
+        "close_delay": {"seconds": 0.02},
+    }
+    if pause_action is not None:
+        inputs["pause_action"] = pause_action
+    source = BLUEPRINT.with_name("window_pause.yaml")
+    instance = BlueprintInputs(_blueprint(source), {
+        "id": "window_test", "alias": "Window test",
+        "use_blueprint": {"path": "velair/" + source.name, "input": inputs},
+    })
+    instance.validate()
+    if startup:
+        hass.state = CoreState.not_running
+    assert await async_setup_component(hass, "automation", {"automation": [instance.async_substitute()]})
+    if startup:
+        await hass.async_start()
+    else:
+        await hass.async_block_till_done()
+        hass.states.async_set(window, "on")
+    await runtime.due()
+    target = {"entity_id": climate, "pause_id": "test_window"}
+    assert calls == [("pause_zone", {**target, "action": pause_action or "turn_off"})]
+    hass.states.async_set(window, "off")
+    await runtime.due()
+    assert calls[1:] == [("resume_zone", {**target, "apply_current_schedule": True})]
+
+
 async def _load_availability_blueprint(runtime, kind, startup):
     """Instantiate the shipped window/occupancy YAML with fast native delays."""
     hass = runtime.hass

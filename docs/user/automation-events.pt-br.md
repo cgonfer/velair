@@ -8,8 +8,8 @@ Traduções: [Original em inglês](automation-events.md) · [Español](automatio
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-dev.20261226212756 |
-| Última sincronização | 2026-12-26 |
+| Versão de referência | 1.9.3-beta.23 |
+| Última sincronização | 2026-12-31 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -830,7 +830,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Zona pausada
 
-`zone_paused` é emitido quando uma zona gerenciada passa de nenhum motivo de pausa para um. Se `action` for `turn_off`, `climate_target_applied` é emitido primeiro para esse desligamento.
+`zone_paused` é emitido quando uma zona gerenciada passa de nenhum motivo de pausa para um. Se o comando inicial `turn_off` ou `turn_off_once` for executado com sucesso, o Velair emite primeiro `climate_target_applied` para esse desligamento. Um motivo com `turn_off_once` permite alterações externas posteriores enquanto a programação continua em pausa.
 
 ```yaml
 domain: velair

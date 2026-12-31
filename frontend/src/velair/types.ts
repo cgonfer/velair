@@ -314,10 +314,12 @@ export type ScheduleBlock = {
   swing_mode?: string;
 };
 
+export type ZonePauseAction = "none" | "turn_off" | "turn_off_once";
+
 export type ClimateProfileZone =
   | { behavior: "normal" }
   | { behavior: "schedule"; day_layout_key?: string; schedule: Record<string, ScheduleBlock[]>; template_links?: Record<string, TemplateLink> }
-  | { behavior: "pause"; action: "none" | "turn_off" };
+  | { behavior: "pause"; action: ZonePauseAction };
 
 export type ClimateProfile = {
   key: string;
@@ -903,6 +905,8 @@ export type RoomSensorAssistStatus = {
   active_from?: string | null;
   target_when?: string | null;
 };
+
+export type ZonePauseReason = NonNullable<ScheduleZone["pauses"]>[number];
 
 export type ScheduleZone = {
   target_range_modes?: string[];

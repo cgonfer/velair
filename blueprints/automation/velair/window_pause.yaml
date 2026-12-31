@@ -1,4 +1,4 @@
-# Velair blueprint version: 1.1.0
+# Velair blueprint version: 1.2.0
 # Minimum Velair version: 1.6.0
 # Minimum Home Assistant version: 2024.6.0
 blueprint:
@@ -7,7 +7,7 @@ blueprint:
     Pause one or more Velair-managed climates after any selected window or door
     remains open, then resume them only after every selected contact is closed.
     Unavailable contacts block resumption and produce one delayed diagnostic
-    notification for the selected thermostats. Blueprint version 1.1.0.
+    notification for the selected thermostats. Blueprint version 1.2.0.
     Requires Velair 1.6.0 or newer and Home Assistant 2024.6.0 or newer.
   domain: automation
   author: Cristian Gonzalez Fernandez
@@ -42,15 +42,21 @@ blueprint:
       input:
         pause_action:
           name: Climate action while paused
-          description: Keep the current climate state or turn it off when pausing.
+          description: >-
+            The default keeps the climate off. To allow someone to turn it
+            back on while a window is still open, choose Turn off and allow
+            external adjustments. This option requires Velair 1.9.3-beta.23
+            or newer.
           default: turn_off
           selector:
             select:
               options:
                 - label: Keep current state
                   value: none
-                - label: Turn off
+                - label: Turn off and keep off
                   value: turn_off
+                - label: Turn off and allow external adjustments
+                  value: turn_off_once
               mode: dropdown
         pause_id:
           name: Pause ID

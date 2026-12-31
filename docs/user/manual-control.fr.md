@@ -8,8 +8,8 @@ Traductions: [Original en anglais](manual-control.md) · [Español](manual-contr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.14 |
-| Dernière synchronisation | 2026-12-21 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -114,7 +114,7 @@ Valeur interne : `keep_automatic`.
 
 C’est le choix par défaut, y compris pour les configurations antérieures aux réglages externes. Velair signale la modification, conserve la programmation automatique et recalcule immédiatement la consigne actuelle faisant autorité. Si une consigne contrôle l’appareil, il la réapplique par le processus normal de transmission séquentielle : programmation Par défaut ou de profil, forçage, préconditionnement actif, Room Assist, `off`, température unique ou plage native.
 
-Les pauses et conditions du planificateur ne sont pas contournées. Une pause `none`, une pause globale, une zone désactivée, un planificateur arrêté ou l’absence de consigne actuelle n’envoie rien. Une pause de zone ou de profil `turn_off` réaffirme `off`.
+Velair respecte les pauses et les conditions du planificateur. Il n’envoie rien en cas de pause de zone ou de profil avec l’action `none` ou `turn_off_once`, de pause globale, de zone désactivée, d’arrêt du planificateur ou d’absence de consigne actuelle. Avec une pause de zone ou de profil `turn_off`, il réapplique `off`.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Manuel jusqu’au prochain bloc programmé
@@ -161,8 +161,11 @@ Voici le résultat exact d’un changement de contrôle extérieur à Velair obs
 | --- | --- | --- | --- |
 | Aucune pause ni aucun forçage | Émis | Oui | Conserver le mode et la consigne externes complets. |
 | Pause indépendante, action `none` | Émis | Non | Ne rien envoyer ; la pause existante continue de céder le contrôle. |
+| Pause indépendante, action `turn_off_once` | Émis | Non | Conserver le réglage externe. Velair ne demande l’arrêt qu’au début de la pause. |
 | Pause indépendante, action `turn_off` | Émis | Non | Réaffirmer `off` ; l’allumage externe ne contourne pas la pause. |
 | Pause du profil actif, y compris son `turn_off` | Émis | Non | Ne rien envoyer dans ce processus ; ne pas rejouer l’action du profil uniquement à cause de l’observation. |
+
+Si plusieurs pauses de zone se chevauchent, tout motif `turn_off` maintient l’équipement à l’arrêt. Pour supprimer un seul motif, utilisez les [commandes de pause de zone dans Vue d’ensemble](usage.fr.md#pause-stop-and-resume). Modifier la politique **Réglages externes** ne supprime aucune pause.
 
 Un planificateur globalement en pause ou une zone désactivée suit la même règle : émettre l’événement externe, ne pas créer de réglage manuel et ne pas envoyer de nouvelle consigne programmée par ce processus de détection.
 
@@ -328,10 +331,13 @@ Supposons un état externe `heat`, `22 °C`. Pendant le maintien manuel, l’uti
 
 Si un profil mettant la zone en pause est activé pendant un réglage manuel, l’état externe reste en place jusqu’à sa fin. À la reprise :
 
-- une pause de profil sans arrêt n’envoie aucune nouvelle consigne ; la zone revient en automatique sous l’effet de la pause du profil ;
-- une pause de profil `turn_off` éteint l’appareil.
+- Une pause de profil sans arrêt n’envoie aucune nouvelle consigne. La zone revient au contrôle automatique mais reste soumise à la pause du profil.
+- Une pause de profil avec `turn_off_once` n’envoie pas non plus de consigne à la reprise. Le réglage manuel en cours a empêché la demande d’arrêt initiale.
+- Une pause de profil avec `turn_off` éteint l’appareil.
 
 Si la pause de profil précède le changement externe, Velair émet toujours `external_climate_change_detected` sans activer le réglage manuel. La détection ne rejoue pas immédiatement la pause ni son appel `turn_off` ; elle signale seulement l’observation. Un changement de profil ultérieur, une application explicite de programmation ou une autre transition du planificateur réévalue le comportement du profil.
+
+Avec **Éteindre et autoriser les réglages externes** (`turn_off_once`), Velair ne demande l’arrêt que lorsque la zone adopte ce comportement de profil. Les réglages externes ultérieurs laissent la pause du profil en place. Réappliquer la programmation ou sélectionner un autre profil avec la même action de pause ne déclenche aucune nouvelle demande d’arrêt.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Modification externe pendant un forçage

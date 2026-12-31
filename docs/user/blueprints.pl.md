@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](blueprints.md) · [Español](blue
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.7 |
-| Ostatnia synchronizacja | 2026-12-03 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -54,7 +54,9 @@ Uruchamia wybrane działania Home Assistant, gdy jedna zbiorcza encja obecności
 
 Wstrzymuje co najmniej jedną zarządzaną encję Velair, gdy którekolwiek wybrane okno lub drzwi pozostają otwarte. Następnie wznawia harmonogramy tylko tam, gdzie automatyzacja nadal odpowiada za aktywną pauzę. Opóźnione powiadomienie Home Assistant wskazuje niedostępne kontaktrony i powiązane termostaty.
 
-**Wersja:** 1.1.0 · **Wymagania:** Home Assistant 2024.6.0+ i Velair 1.6.0+
+**Wersja:** 1.2.0 · **Wymagania:** Home Assistant 2024.6.0+ i Velair 1.6.0+
+
+Opcjonalna akcja **Turn off and allow external adjustments** wymaga wersji Velair 1.9.3-beta.23 lub nowszej.
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.pl.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Otwórz dokumentację wstrzymywania strefy przy otwartych oknach"></a>

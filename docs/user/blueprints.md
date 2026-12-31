@@ -38,7 +38,10 @@ Run your chosen Home Assistant actions when one consolidated occupancy entity be
 
 Pause one or more Velair-managed climates while any selected window or door remains open, then resume their schedules only where the automation still owns the active pause. A delayed Home Assistant notification identifies unavailable contacts and the affected thermostats.
 
-**Version:** 1.1.0 · **Requires:** Home Assistant 2024.6.0+ and Velair 1.6.0+
+**Version:** 1.2.0 · **Requires:** Home Assistant 2024.6.0+ and Velair 1.6.0+
+
+The optional **Turn off and allow external adjustments** action requires
+Velair 1.9.3-beta.23 or newer.
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="View the Pause a zone while windows are open documentation"></a>

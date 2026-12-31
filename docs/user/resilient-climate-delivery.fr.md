@@ -8,8 +8,8 @@ Traductions: [Original en anglais](resilient-climate-delivery.md) · [Español](
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.20 |
-| Dernière synchronisation | 2026-12-25 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -45,6 +45,8 @@ Lorsque les nouvelles tentatives sont activées, une reconnexion conserve le dé
 À l’arrêt ou au redémarrage de Home Assistant, Velair annule les tâches de rétablissement et les minuteries de confirmation en attente sans attendre les équipements hors ligne.
 
 Les actions manuelles de température sont exécutées une seule fois. Velair ne réapplique pas une ancienne consigne manuelle après la reconnexion de l’appareil.
+
+Avec **Éteindre et autoriser les réglages externes** (`turn_off_once`), Velair ne fait qu’une seule tentative, même si les nouvelles tentatives automatiques sont activées. La pause de zone ou de Profil reste active si l’équipement était hors ligne. À la reconnexion, Velair n’envoie pas la commande d’arrêt pour éviter d’annuler un réglage externe effectué entre-temps.
 
 Un événement Velair indiquant une application signifie que Home Assistant a accepté toute la séquence d’appels climatiques, y compris le mode demandé et les options prises en charge. Cela ne confirme pas que l’appareil physique a atteint la température. Consultez l’état de l’entité climatique et le diagnostic de son intégration pour observer son fonctionnement réel.
 

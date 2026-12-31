@@ -878,6 +878,11 @@ Boost and timed Pause accept a duration in hours or minutes. Choose
 the current equipment target. On a range thermostat, a relative Boost shifts
 both limits together.
 
+In **Pause**, use **While paused** to choose what happens to the equipment.
+**Turn off and allow external adjustments** switches it off once. You can
+then turn it back on without ending the pause. The two turn-off options
+are available only with **Full control** when the card allows **Off**.
+
 Under **Controls and behavior**, use **Temperature buttons (+ and −)** to choose what these buttons do on this
 card. You can use them to open Boost or Quick Boost even when the Boost action
 is hidden from **Controls menu**. **Follow thermostat policy**
@@ -1354,9 +1359,10 @@ state remains local to the live card session.
 
 Boost opens an in-card form for an absolute target or range and the options
 supported by the climate: duration, HVAC mode, fan, preset, swing, horizontal
-swing, and humidity. Pause lets the user choose a finite or indefinite duration
-and whether to leave the climate unchanged or turn it off. The card does not
-expose `pause_id`, which is reserved for identifying automation-owned reasons.
+swing, and humidity. Pause lets you choose a finite or indefinite duration
+and a [zone pause action](#velairpause_zone). You can leave the climate
+unchanged, keep it off, or turn it off once and allow external adjustments.
+The card does not expose `pause_id` for identifying automation-owned reasons.
 When a pause may have another owner or reason, the card opens Velair instead of
 clearing reasons implicitly. Manual control can be returned to automatic
 control from the card. These local actions are never shown for externally
@@ -2058,8 +2064,11 @@ Templates can include every optional climate setting available across the manage
 
 Climate profiles switch several zones between coordinated weekly plans without
 overwriting their default schedules. Each profile can give a zone an alternate
-weekly schedule, pause it, pause and turn it off, or leave it on its Default
-schedule. Zones omitted from a profile continue using their default schedules.
+weekly schedule, pause it, or leave it on its Default schedule. Zones omitted
+from a profile continue using their default schedules. With **Pause**, choose
+**Turn off and allow external adjustments** to switch off only when the zone
+enters that behavior. You can then operate the equipment without leaving the
+Profile. See [Climate Profiles](climate-profiles.md) for all pause choices.
 
 A Mode can activate several Profiles together when their configured zones do
 not overlap. Direct activation replaces the active set with one Profile and
@@ -2154,7 +2163,37 @@ under automatic control. Independent zone pauses remain in effect.
 
 Pause and boost durations are entered in minutes. The Home Assistant service UI allows values up to 10080 minutes, which is seven days.
 
-Velair also supports per-zone pause through services and automations. A zone pause only affects one managed climate entity. Other climates continue following their schedules. When a zone is resumed, Velair applies the current schedule only if a block is active for that climate at that moment; otherwise it leaves the climate untouched.
+Zone pauses apply to one managed climate or its [room group](room-groups.md).
+Other zones continue following their schedules. In **Overview**, look below
+**Automatic / Manual** or select the striped pause block in today's timeline.
+
+**Overview**, the **Climate Card** and the **Everyday Card** show how the
+pause affects the climate. If several reasons overlap, **Keep off** takes
+priority over **External adjustments allowed**, which in turn takes priority
+over **Climate unchanged**. The timeline details show the same behavior.
+
+- Below **Automatic / Manual**, **Resume** starts the countdown directly for
+  a single pause. A group pause applies to all its members.
+- In the timeline, selecting a zone pause always opens a dialog. For a single
+  reason, choose **Cancel** to keep it or **Resume** to start the countdown
+  inside the dialog. If another control prevents scheduling, **Remove**
+  clears only the zone pause and leaves that control in place.
+- Use **Manage** when several reasons are active. Choose the reason to remove
+  and confirm. The countdown appears beside that reason, with the others
+  still visible. The dialog closes when only one reason remains. An automation
+  can add its reason again on a later trigger.
+
+In Overview and its timeline, a five-second countdown gives you time to
+select **Undo**. Velair sends the removal request only when the countdown
+ends. Closing the pause dialog or the originating card during the countdown
+also cancels the request. Undo cannot bring back a pause that has already
+expired. The Climate and Everyday
+cards' own resume actions take effect immediately.
+
+Removing one reason leaves every other reason in place. When the last one
+ends, Velair applies the current block if one is active and scheduling is
+allowed. Otherwise it leaves the climate untouched. The Automatic/Manual
+selector controls [Manual adjustment](manual-control.md) separately.
 
 ## Boost
 
@@ -2246,10 +2285,14 @@ even when starting from a learning export. Imports validate the combined configu
 consumers of replaced shared resources. Presets merge by stable key: matching keys
 are replaced, while local presets absent from the file remain.
 
+Exports that include a Profile using **Turn off and allow external adjustments**
+require portable model 40. Other exports keep the model required by their
+selected content.
+
 Include **Settings** and **Thermostat schedules** to transfer both global outdoor sensor IDs
 and the choices that use them. With zones alone, global choices follow the
 destination's sensors. Exports with global outdoor sensors or references
-require portable model 39.
+require at least portable model 39.
 
 Export **Settings** to include HVAC compatibility groups and their notification
 preferences. Files containing these groups require portable model 38. The
@@ -2598,17 +2641,37 @@ data:
   until_next_block: true
 ```
 
-The optional `action` field can be:
+The optional `action` field controls how the equipment responds.
 
-- `none`: leave the climate exactly as it is and only stop Velair from changing it automatically;
-- `turn_off`: turn the climate off immediately and keep it paused.
+| Action | When the pause starts | If someone switches the equipment on during the pause |
+| --- | --- | --- |
+| `none` (service default) | Leave it unchanged. | Leave it on. |
+| `turn_off` | Switch it off. | Switch it off again. |
+| `turn_off_once` | Switch it off once. | Leave it on. |
+
+Use **Turn off and allow external adjustments** (`turn_off_once`) to let
+someone restart heating or cooling from Home Assistant or the thermostat
+without restarting the schedule. The change does not start a Manual
+adjustment or change the pause expiry. If another active reason requires
+`turn_off`, the equipment stays off.
+
+Velair makes a single Off request for `turn_off_once`. If the equipment
+is unavailable, the schedule still pauses. Velair skips retries on reconnect
+and after a restart so it cannot undo a later external change. Renewing
+the same identified `turn_off_once` pause also leaves the equipment alone.
 
 Automations may also send an optional `pause_id` containing 1 to 128 letters,
 numbers, dots, underscores, colons, or hyphens, beginning with a letter or
 number. An identified pause adds a reason without replacing reasons with other
 IDs. Reusing the ID updates only that reason; an exact replay has no effect.
-Calls without `pause_id` retain manual authority and replace every reason with
-one manual pause.
+Calls without `pause_id` replace the independent zone pauses with one manual
+pause. The [Manual adjustment](manual-control.md) reason is managed separately.
+
+Set `expected_unpaused: true` to reject the request if any zone pause reason
+is already active, including Manual adjustment. The Climate and Everyday cards
+use this check so a pause that started while the form was open stays intact.
+It applies with or without a `pause_id` and only checks this zone's reasons.
+Omit it or use `false` for the default behavior described above.
 
 ```yaml
 action: velair.pause_zone
@@ -2625,7 +2688,8 @@ Resume automatic schedule execution for one managed climate entity. By default, 
 
 When `pause_id` is provided, Velair removes only that reason. Other reasons keep
 the zone paused, and the schedule is applied only after the last reason ends.
-Use `resume_all: true` to explicitly clear every reason. Omitting both fields
+Use `resume_all: true` to explicitly clear every independent zone pause.
+This preserves Manual adjustment. Omitting both fields
 retains legacy resume-all behavior. The fields cannot be combined, and
 `resume_all: false` without an ID is rejected.
 

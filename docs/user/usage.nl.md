@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](usage.md) · [Español](usage.es.md) · [França
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.22 |
-| Laatst gesynchroniseerd | 2026-12-27 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -390,6 +390,8 @@ Handmatige bediening, tijdelijke aanpassing en pauze openen een dialoogvenster b
 
 Bij een tijdelijke aanpassing of een pauze met tijdslimiet geef je de duur op in uren of minuten. Kies **Vaste doeltemperatuur** om een doel in te voeren of **Relatieve aanpassing** om de huidige doeltemperatuur van het apparaat te verhogen of verlagen. Bij een thermostaat met een temperatuurbereik verschuift een relatieve aanpassing beide grenzen samen.
 
+Bij **Pauzeren** kies je onder **Tijdens pauze** wat er met het apparaat gebeurt. **Uitschakelen en externe aanpassingen toestaan** schakelt het één keer uit. Je kunt het daarna weer inschakelen zonder de pauze te beëindigen. Beide uitschakelopties zijn alleen beschikbaar bij **Volledige bediening** als de kaart **Uit** toestaat.
+
 Gebruik onder **Bediening en gedrag** de **Temperatuurknoppen (+ en −)** om in te stellen wat deze knoppen op de kaart doen. Je kunt Tijdelijke aanpassing of Snelle aanpassing ook openen als de actie Tijdelijke aanpassing in het **Bedieningsmenu** verborgen is. **Thermostaatbeleid volgen** is de standaard. In Automatisch volgen de knoppen het beleid voor [Externe aanpassingen](#external-adjustments-and-manual-adjustment). Bij beleid dat aanpassingen toestaat, start handmatige bediening. Met **Automatisch behouden** leggen de gedimde knoppen uit waar je het beleid kunt wijzigen.
 
 Als een nieuwe tijdelijke aanpassing mogelijk is, opent **Tijdelijke aanpassing openen** het venster met de voorgestelde doeltemperatuur, ongeacht het beleid voor externe aanpassingen. Kies een duur en selecteer **Toepassen**.
@@ -591,7 +593,7 @@ Geaccepteerde terugkeervoorbereiding wordt apart van weekvoorbereiding getoond m
 
 `climate_preconditioning_display` volgt hetzelfde model. De kop houdt geplande of actieve toestand zichtbaar; de optionele tweede regel toont doel en berekende start. Alleen een grafiek houdt uitsluitend de toestand boven de uitklapbare vooruitblik. Beide grafische onderdelen beginnen ingeklapt tenzij anders ingesteld; de editor toont die beginoptie alleen bij een grafiek. Tijdlijntitel, actief profiel en actieve modus hebben elk zichtbaarheid; modus- en profielchips gebruiken een lagere kaarthoogte. Handmatig uitklappen blijft lokaal voor de sessie.
 
-Tijdelijke aanpassing opent een kaartformulier voor een absolute doeltemperatuur of een bereik en de opties die het apparaat ondersteunt: duur, HVAC-modus, ventilator, preset, oscillatie, horizontale oscillatie en vochtigheid. Pauze biedt beperkte of onbeperkte duur en de keuze apparaat ongewijzigd te laten of uit te schakelen. De kaart toont `pause_id` niet; dat identificeert redenen van automatiseringen. Als een pauze een andere eigenaar of reden kan hebben, opent de kaart Velair in plaats van redenen stilzwijgend te wissen. Handmatige regeling kan vanuit de kaart worden hervat. Deze lokale acties verschijnen niet voor extern uitgevoerde zones. Tijdelijke aanpassing en Pauze/Hervatten kunnen onafhankelijk verborgen of verplaatst worden in dezelfde geordende lijst als scripts. Hun gedrag, labels, iconen en formulieren komen van Velair en zijn niet aanpasbaar.
+Tijdelijke aanpassing opent een kaartformulier voor een absolute doeltemperatuur of een bereik en de opties die het apparaat ondersteunt: duur, HVAC-modus, ventilator, preset, oscillatie, horizontale oscillatie en vochtigheid. Bij **Pauzeren** kies je een bepaalde of onbepaalde duur en een [actie voor de zonepauze](#velairpause_zone). Je kunt het apparaat ongewijzigd laten, uitgeschakeld houden of één keer uitschakelen en externe aanpassingen toestaan. De kaart toont geen `pause_id` voor het identificeren van pauzeredenen van automatiseringen. Als een pauze een andere eigenaar of reden kan hebben, opent de kaart Velair in plaats van redenen stilzwijgend te wissen. Via de kaart kun je na handmatige bediening terugkeren naar automatische bediening. Deze lokale acties verschijnen niet voor extern uitgevoerde zones. Tijdelijke aanpassing en Pauze/Hervatten kunnen onafhankelijk verborgen of verplaatst worden in dezelfde geordende lijst als scripts. Hun gedrag, labels, iconen en formulieren komen van Velair en zijn niet aanpasbaar.
 
 De actielijst kan ook gekozen Home Assistant-`script.*`-entiteiten bevatten. Elke snelkoppeling heeft een lokale kaartnaam, MDI-icoon, kleur en optionele bevestiging. Velair bewaart alleen deze presentatie in Lovelace en voert het script uit via `script.turn_on`; scriptinhoud, rechten en acties blijven bij Home Assistant. De kaart accepteert geen vrije JavaScript, sjablonen, servicegegevens of ingebedde actiereeksen. Scripts moeten zonder verplichte invoervelden kunnen starten: definieer benodigde waarden in het script of geef daar standaardwaarden.
 
@@ -867,7 +869,7 @@ Sjablonen kunnen alle opties bevatten die in de beheerde apparaten beschikbaar z
 <a id="climate-profiles"></a>
 ## Klimaatprofielen
 
-Profielen schakelen meerdere zones tussen gecoördineerde weekschema's zonder standaardplanningen te overschrijven. Een profiel kan een zone een alternatieve week geven, pauzeren, pauzeren en uitschakelen of op het standaardschema laten. Weggelaten zones volgen hun standaardplanningen.
+Met klimaatprofielen schakel je meerdere zones tussen op elkaar afgestemde weekschema’s zonder hun standaardschema’s te overschrijven. Een profiel kan een zone een alternatief weekschema geven, de zone pauzeren of het standaardschema behouden. Zones die niet in het profiel staan, volgen hun standaardschema. Kies bij **Pauzeren** de actie **Uitschakelen en externe aanpassingen toestaan** om het apparaat alleen uit te schakelen wanneer de zone op dit gedrag overgaat. Daarna kun je het apparaat bedienen zonder het profiel te verlaten. Zie [Klimaatprofielen](climate-profiles.nl.md) voor alle pauzeopties.
 
 Een modus kan meerdere profielen tegelijk activeren als hun zones niet overlappen. Rechtstreekse activering vervangt de actieve combinatie door één profiel en selecteert Handmatig. Zones die het nieuwe profiel niet meer dekt, keren terug naar standaard. Activering past huidige blokken toe, ook van een eerdere dag, en annuleert tijdelijke aanpassingen in betrokken zones. Algemene en zonepauzes houden voorrang.
 
@@ -904,7 +906,17 @@ Algemene bediening:
 
 Bij tijdelijke pauze toont Overzicht resterende tijd en voortgang. Zodra de pauze afloopt, past Velair voor elke automatisch geregelde zone het blok toe dat op dat moment geldt. Afzonderlijke zonepauzes blijven van kracht. Pauze- en aanpassingsduur zijn in minuten. De Home Assistant-service-interface accepteert maximaal 10 080 minuten, oftewel zeven dagen.
 
-Zonepauzes via services en automatiseringen betreffen één beheerde entiteit; overige zones volgen hun schema's. Bij hervatten past Velair alleen een momenteel actief blok toe; zonder actief blok blijft het apparaat ongewijzigd.
+Een zonepauze geldt voor één beheerd klimaatapparaat of de bijbehorende [kamergroep](room-groups.nl.md). Andere zones blijven hun schema volgen. Kijk in **Overzicht** onder **Automatisch / Handmatig** of selecteer het gestreepte pauzeblok in de tijdlijn van vandaag.
+
+**Overzicht**, de **Thermostaatkaart** en de **Thermostaatkaart voor dagelijks gebruik** laten zien wat de pauze voor het apparaat betekent. Als meerdere redenen overlappen, heeft **Uitgeschakeld houden** voorrang op **Externe aanpassingen toegestaan**. Die optie heeft weer voorrang op **Klimaatentiteit ongewijzigd**. De details in de tijdlijn tonen hetzelfde gedrag.
+
+- Bij één pauze start je met **Hervatten** onder **Automatisch / Handmatig** direct het aftellen. Een groepspauze geldt voor alle leden.
+- Als je in de tijdlijn een zonepauze selecteert, opent er altijd een dialoogvenster. Bij één reden kies je **Annuleren** om de pauze te behouden of **Hervatten** om in het venster te beginnen met aftellen. Als een andere regeling de uitvoering van het schema tegenhoudt, wist **Verwijderen** alleen de zonepauze. De andere regeling blijft van kracht.
+- Kies **Beheren** als er meerdere redenen actief zijn. Selecteer de reden die je wilt verwijderen en bevestig je keuze. De teller verschijnt naast die reden. De andere redenen blijven zichtbaar. Zodra er nog maar één reden over is, sluit het venster. Een automatisering kan haar reden opnieuw toevoegen bij een volgende trigger.
+
+In Overzicht en de bijbehorende tijdlijn heb je tijdens het aftellen vijf seconden om **Ongedaan maken** te kiezen. Velair stuurt het verzoek om de pauze te verwijderen pas na het aftellen. Sluit je intussen het pauzevenster of de kaart waarop je de actie hebt gestart, dan annuleer je het verzoek ook. Met **Ongedaan maken** kun je een al verlopen pauze niet herstellen. Op de thermostaatkaart en de thermostaatkaart voor dagelijks gebruik werkt **Hervatten** direct.
+
+Verwijder je één reden, dan blijven alle andere redenen van kracht. Zodra de laatste reden vervalt, past Velair het huidige blok toe als er een blok actief is en de planning mag worden uitgevoerd. Anders blijft het apparaat ongewijzigd. Met **Automatisch / Handmatig** regel je de [handmatige aanpassing](manual-control.nl.md) afzonderlijk.
 
 <a id="boost"></a>
 ## Tijdelijke aanpassing
@@ -953,7 +965,9 @@ Instellingen kan een JSON-bestand met versie exporteren en importeren. Het kan t
 
 Exports behouden beide sjabloonkoppelingen, presetverwijzingen, voorconditioneringsmasterrelaties, doel- en referentiebeleid, kamergroepeigenaarschap en gedeelde configuratie. Zone-instellingen behouden ook optionele Room Assist-sensorschema’s en het gekozen afremniveau, het aantal afremstappen voor Hoog per zone en afzonderlijke minimale aanvraag-/terugnamemarges en de optionele schemadoelbegrenzing, onafhankelijk van temperatuurschema’s en profielen. Geaccepteerde masteruitvoeringsankers blijven lokaal. Schema- en profielexports nemen benodigde sjablonen en presets automatisch op als extra geselecteerde onderdelen. Bij groepsgegevens worden vereiste kamergroepen, schema's en profielen ook opgenomen, zelfs vanuit een leerexport. Imports valideren de gecombineerde configuratie inclusief bestaande gebruikers van vervangen gedeelde bronnen. Presets worden op stabiele sleutel samengevoegd: overeenkomsten vervangen, ontbrekende lokale behouden. Zone-instellingen bewaren ook Apparaat uitschakelen en de minimale aan-/uitduur, onafhankelijk van temperatuurschema’s en profielen.
 
-Selecteer **Instellingen** en **Thermostaatschema's** om zowel de ID’s van de globale buitensensoren als de koppelingen naar die sensoren over te zetten. Als je alleen de zones overzet, verwijzen de koppelingen naar de globale sensoren van het doelsysteem. Exports met globale buitensensoren of verwijzingen ernaar vereisen model 39.
+Exports met een profiel dat **Uitschakelen en externe aanpassingen toestaan** gebruikt, vereisen overdraagbaar model 40. Bij andere exports blijft de vereiste modelversie afhankelijk van de geselecteerde inhoud.
+
+Selecteer **Instellingen** en **Thermostaatschema's** om zowel de ID’s van de globale buitensensoren als de koppelingen naar die sensoren over te zetten. Als je alleen de zones overzet, verwijzen de koppelingen naar de globale sensoren van het doelsysteem. Exports met globale buitensensoren of verwijzingen ernaar vereisen minimaal model 39.
 
 Exporteer **Instellingen** om HVAC-compatibiliteitsgroepen en hun meldingsvoorkeuren mee te nemen. Bestanden met deze groepen vereisen minstens model 38. Het doelsysteem moet alle geselecteerde klimaatapparaten beheren. Back-ups bevatten geen details over conflicten.
 
@@ -1208,12 +1222,21 @@ data:
   until_next_block: true
 ```
 
-Optioneel `action`:
+Het optionele veld `action` bepaalt hoe het apparaat reageert.
 
-- `none`: laat het apparaat exact intact en stop alleen automatische Velair-wijzigingen;
-- `turn_off`: schakel onmiddellijk uit en houd gepauzeerd.
+| Actie | Bij het begin van de pauze | Als iemand het apparaat tijdens de pauze inschakelt |
+| --- | --- | --- |
+| `none` (standaard voor de service) | Ongewijzigd laten. | Ingeschakeld laten. |
+| `turn_off` | Uitschakelen. | Opnieuw uitschakelen. |
+| `turn_off_once` | Eén keer uitschakelen. | Ingeschakeld laten. |
 
-Automatiseringen kunnen `pause_id` sturen met 1 tot 128 letters, cijfers, punten, underscores, dubbele punten of koppeltekens, beginnend met letter of cijfer. Een geïdentificeerde pauze voegt een reden toe zonder andere ID's te vervangen. Hetzelfde ID werkt alleen die reden bij; identieke herhaling doet niets. Zonder ID blijft handmatige voorrang gelden en worden alle redenen vervangen door één handmatige pauze.
+Met **Uitschakelen en externe aanpassingen toestaan** (`turn_off_once`) kun je de verwarming of koeling via Home Assistant of de thermostaat weer aanzetten zonder het schema te hervatten. De wijziging start geen handmatige aanpassing en verandert de eindtijd van de pauze niet. Als een andere actieve reden `turn_off` vereist, blijft het apparaat uitgeschakeld.
+
+Bij `turn_off_once` vraagt Velair maar één keer om uitschakeling. Is het apparaat niet beschikbaar, dan wordt het schema toch gepauzeerd. Velair herhaalt het verzoek niet na verbindingsherstel of een herstart, zodat een latere externe wijziging behouden blijft. Ook bij het verlengen van dezelfde `turn_off_once`-pauze met dezelfde ID laat Velair het apparaat ongemoeid.
+
+Automatiseringen kunnen `pause_id` sturen met 1 tot 128 letters, cijfers, punten, underscores, dubbele punten of koppeltekens, beginnend met letter of cijfer. Een geïdentificeerde pauze voegt een reden toe zonder andere ID's te vervangen. Hetzelfde ID werkt alleen die reden bij; identieke herhaling doet niets. Aanroepen zonder `pause_id` vervangen de onafhankelijke zonepauzes door één handmatige pauze. De reden [Handmatige aanpassing](manual-control.nl.md) wordt afzonderlijk beheerd.
+
+Gebruik `expected_unpaused: true` om het verzoek te weigeren als er al een pauzereden voor deze zone actief is, inclusief een handmatige aanpassing. De thermostaatkaart en de thermostaatkaart voor dagelijks gebruik voeren deze controle uit zodat een pauze die begon terwijl het formulier openstond, behouden blijft. De controle werkt met en zonder `pause_id` en geldt alleen voor de redenen van deze zone. Laat het veld weg of gebruik `false` voor het hierboven beschreven standaardgedrag.
 
 ```yaml
 action: velair.pause_zone
@@ -1227,7 +1250,7 @@ data:
 <a id="velairresume_zone"></a>
 ### `velair.resume_zone`
 
-Hervat één zone. Standaard wordt het huidige actieve blok toegepast indien aanwezig; zonder blok blijft het apparaat intact. Met `pause_id` verdwijnt alleen die reden. Andere redenen houden de pauze actief; pas na de laatste wordt het schema toegepast. `resume_all: true` wist expliciet alle redenen. Zonder beide velden blijft het oudere wis-alles-gedrag. De velden kunnen niet samen; `resume_all: false` zonder ID wordt geweigerd.
+Hervat één zone. Standaard wordt het huidige actieve blok toegepast indien aanwezig; zonder blok blijft het apparaat intact. Met `pause_id` verdwijnt alleen die reden. Andere redenen houden de pauze actief; pas na de laatste wordt het schema toegepast. Met `resume_all: true` verwijder je expliciet alle onafhankelijke zonepauzes. De handmatige aanpassing blijft behouden. Laat je beide velden weg, dan blijft het bestaande gedrag voor het hervatten van alle pauzes gelden. De velden kunnen niet samen; `resume_all: false` zonder ID wordt geweigerd.
 
 Redenen verlopen onafhankelijk. Zolang één reden `turn_off` gebruikt, blijft de effectieve actie uit. Tijdelijke aanpassingen worden bij zonepauze geweigerd.
 

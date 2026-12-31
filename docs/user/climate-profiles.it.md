@@ -9,8 +9,8 @@ Traduzioni: [Originale in inglese](climate-profiles.md) · [Español](climate-pr
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.19 |
-| Ultima sincronizzazione | 2026-12-24 |
+| Versione di riferimento | 1.9.3-beta.23 |
+| Ultima sincronizzazione | 2026-12-31 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -79,8 +79,11 @@ Per ogni dispositivo gestito, scegli un comportamento:
 - **Non partecipa**: questo Profilo non include la zona.
 - **Programmazione predefinita**: continuare a usare la normale programmazione settimanale della zona.
 - **Programmazione del profilo**: usare una programmazione settimanale completa salvata nel profilo.
-- **Pausa** con **Lascia il termostato invariato**: interrompere le modifiche programmate lasciando il dispositivo com’è.
-- **Pausa** con **Spegni il dispositivo climatico**: interrompere le modifiche programmate e spegnere il dispositivo.
+- **Pausa** con **Lascia invariata l'entità climatica** interrompe le modifiche programmate e lascia il dispositivo nello stato attuale.
+- **Pausa** con **Spegni l'entità climatica** interrompe le modifiche programmate e spegne il dispositivo.
+- **Pausa** con **Spegni e consenti modifiche esterne** spegne il dispositivo una sola volta, quando la zona passa a questo comportamento. Si può poi riavviare il riscaldamento o il raffrescamento da Home Assistant o dal termostato mentre la programmazione resta in pausa.
+
+Velair confronta il comportamento effettivo di ciascuna zona. Per esempio, il passaggio da una programmazione settimanale a questa pausa con spegnimento singolo invia un comando di spegnimento. Il passaggio tra due profili con la stessa azione di pausa lascia il dispositivo invariato. Lo stesso vale se riapplichi la programmazione, modifichi un’altra zona o riavvii Home Assistant. Per terminare una pausa di profilo, cambia la configurazione attiva o modifica il profilo. I comandi di pausa in **Panoramica** rimuovono solo le pause di zona indipendenti.
 
 Ogni zona con **Programmazione del profilo** conserva la propria **Suddivisione dei giorni**. Scegli Giorni singoli, Feriali / Fine settimana o Tutti i giorni prima di scegliere un giorno. Le sette celle mantengono le posizioni; la suddivisione seleziona un giorno, feriali/fine settimana o l’intera settimana insieme. Modificare il gruppo aggiorna quei giorni nella bozza; **Salva profilo** salva il Profilo completo. Se i giorni differiscono, esaminali e scegli esplicitamente una base prima di sostituirne le configurazioni. Gli altri giorni restano invariati. La suddivisione viene ricordata con la bozza quando cambi temporaneamente il comportamento di una zona. Le celle selezionate contigue sono unite visivamente e la sequenza mostra i blocchi comuni. Le differenze compaiono come alternative visive compatte: configurazioni identiche sono raggruppate con le barre temporali compatte in sola lettura della Panoramica e le etichette obiettivo/modalità. Non c’è un elenco permanente dei blocchi sotto; l’icona informativa apre tutti gli orari e le impostazioni al passaggio del mouse, al focus da tastiera o al tocco, senza scegliere la base. Fai clic o tocca un’alternativa per scegliere una sola base, identificata da sfondo e bordo. Le alternative restano disponibili per cambiare base prima di salvare. Con **Tutti i giorni** o **Feriali / Fine settimana**, scegli l’orario e usa **Salva profilo** prima che l’editor comune diventi disponibile, senza un’ulteriore conferma di sostituzione. Il gruppo contiene sette giorni, cinque feriali o due del fine settimana; gli altri mantengono i loro orari. Un errore conserva l’alternativa selezionata. I blocchi comuni possono poi essere modificati e salvati con il Profilo. Frecce, Spazio e Invio consentono la selezione da tastiera. Un gruppo misto richiede una base prima che **Salva profilo** sia disponibile. I riepiloghi accanto a Salva identificano fonte, zona e giorni di destinazione. Il salvataggio include anche le altre modifiche al Profilo in sospeso. Alternative visivamente uguali identificano dipendenze diverse da modelli/preset con etichette compatte. Le alternative vuote mostrano **Nessun blocco proprio**; la relativa guida spiega che applicarle rimuove i blocchi propri e che un giorno vuoto non è un comando di spegnimento. Consulta [Suddivisione e modifica di più giorni](usage.it.md#create-a-daily-schedule) per gruppi, giorni misti e portabilità.
 
@@ -102,7 +105,7 @@ Più Profili possono formare una base quando una Modalità li coordina. Le loro 
 Supponiamo che soggiorno e camere richiedano comportamenti differenti quando nessuno è in casa:
 
 1. Crea un profilo **Assenza · Zona giorno**. Assegna a soggiorno e cucina programmazioni alternative con obiettivi adatti all’installazione, sia che riscaldi, raffreschi o supporti entrambi.
-2. Crea un profilo **Assenza · Camere**. Configura le camere con un’altra programmazione alternativa, **Pausa** o **Pausa e spegni**.
+2. Crea un profilo **Assenza · Camere**. Per ogni camera, imposta una programmazione alternativa oppure scegli **Pausa** e seleziona l’azione in **Durante la pausa**.
 3. Escludi da entrambi i profili le zone non interessate. Continueranno a usare le programmazioni predefinite.
 4. Apri **Modalità**, scegli **Nuova modalità**, chiamala **Assenza**, seleziona entrambi i profili e salva.
 5. In **Configurazione attiva**, scegli **Cambia**, poi **Assenza**. Velair applica i due profili come selezione atomica.
@@ -150,7 +153,7 @@ Usa il pulsante di riproduzione di un Profilo in **Programmazioni > Programmazio
 
 L’attivazione diretta non aggiunge mai un profilo all’insieme esistente, anche senza sovrapposizioni. Le zone controllate dalla modalità o dall’insieme precedente ma escluse dal nuovo profilo tornano immediatamente alla programmazione predefinita; non mantengono la configurazione precedente. Crea una modalità che associ tutti i profili necessari senza sovrapposizioni quando devono essere attivati insieme.
 
-L’attivazione annulla gli incrementi attivi nelle zone il cui comportamento effettivo cambia. Una pausa globale o di zona esistente resta prioritaria; Velair registra il nuovo profilo e lo applica quando il pianificatore o la zona riprende.
+L’attivazione annulla gli incrementi attivi nelle zone il cui comportamento effettivo cambia. Una pausa globale o di zona esistente resta prioritaria. Velair registra il nuovo profilo e determina il comportamento da applicare alla ripresa della programmazione. Se la pausa ha impedito una richiesta di spegnimento singola, Velair non la invia alla ripresa.
 
 La panoramica usa la programmazione effettiva di ogni zona nella sequenza di oggi e nei prossimi eventi. Le zone modificate dal profilo attivo mostrano un’etichetta compatta colorata con icona e nome del profilo, mentre lo stato temporaneo di incremento o pausa resta visivamente prioritario fino alla fine. Le conferme di salvataggio, attivazione ed eliminazione usano la notifica temporanea standard di Velair con pulsante di chiusura e barra di durata.
 
@@ -315,9 +318,11 @@ Solo il selettore di rientro offre [Ripristina la configurazione precedente](pla
 <a id="restart-and-portability"></a>
 ## Riavvio e portabilità
 
-L’insieme dei profili attivi, le modalità personalizzate e l’identificatore della modalità selezionata sono salvati nel backend Velair. Dopo un riavvio Home Assistant, l’entità select nativa viene ricostruita da quello stato; non attiva autonomamente un profilo. L’impostazione esistente **Applica la programmazione attiva dopo l’avvio** controlla solo se Velair invia immediatamente l’obiettivo effettivo ai dispositivi. Se disabilitata, conserva il profilo e calcola gli eventi futuri senza cambiare lo stato dei dispositivi all’avvio. Se abilitata, una programmazione di profilo applica il blocco attuale, `Pause and turn off` spegne la zona e `Pause` semplice la lascia invariata. Incrementi, pause e pausa globale del pianificatore mantengono la priorità normale.
+L’insieme dei profili attivi, le modalità personalizzate e l’identificatore della modalità selezionata sono salvati nel backend Velair. Dopo un riavvio di Home Assistant, l’entità select nativa viene ricostruita da quello stato e non attiva autonomamente un profilo. L’impostazione esistente **Applica la programmazione attiva dopo l’avvio** controlla solo se Velair invia immediatamente l’obiettivo effettivo ai dispositivi. Se disabilitata, conserva il profilo e calcola gli eventi futuri senza cambiare lo stato dei dispositivi all’avvio. Se abilitata, una programmazione di profilo applica il blocco attuale e **Spegni l'entità climatica** spegne la zona. **Lascia invariata l'entità climatica** e **Spegni e consenti modifiche esterne** lasciano il dispositivo invariato all’avvio. Incrementi, pause e pausa globale del pianificatore mantengono la priorità normale.
 
 Le esportazioni portabili V5 possono includere definizioni di profili e modalità come sezioni separate. Non includono mai il profilo attivo o l’intento della modalità selezionata, quindi l’importazione non può attivare implicitamente un altro profilo. Importare solo profili rimuove le modalità i cui profili associati non esistono più. Importare modalità verifica ogni associazione e rifiuta zone configurate sovrapposte.
+
+Un’esportazione che include un profilo con **Spegni e consenti modifiche esterne** richiede il modello portatile 40 anche se il profilo non è attivo. Per importare il file, usa una versione di Velair che supporti questo modello.
 
 In **Impostazioni > Portabilità**, seleziona **Profili climatici** e **Modalità** per esportare. All’importazione, controlla e seleziona entrambe le sezioni prima di confermare. Le definizioni selezionate vengono sovrascritte, ma l’insieme dei profili attivi e la modalità selezionata non vengono mai importati.
 

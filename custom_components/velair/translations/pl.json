@@ -420,8 +420,12 @@
     },
     "pause_zone": {
       "name": "Wstrzymaj strefę",
-      "description": "Dodaj lub zmień powód wstrzymania automatycznego wykonywania harmonogramu jednej zarządzanej encji klimatycznej. Urządzenie można opcjonalnie wyłączyć, dopóki pozostaje dowolny powód.",
+      "description": "Dodaj lub zaktualizuj powód wstrzymania automatycznego harmonogramu jednej zarządzanej encji klimatu.",
       "fields": {
+        "expected_unpaused": {
+          "name": "Tylko bez aktywnej pauzy",
+          "description": "Odrzuć żądanie, jeśli w tej strefie istnieje już powód pauzy lub jest aktywna regulacja ręczna."
+        },
         "until_next_block": {
           "name": "Do następnego bloku",
           "description": "Zakończ tę pauzę na początku następnego bloku harmonogramu. Termin jest ustalany przy wywołaniu i nie zmienia się po późniejszych edycjach harmonogramu. Nie można łączyć z duration_minutes. Wywołanie nie powiedzie się bez przyszłego bloku; inne powody pauzy pozostaną aktywne."
@@ -436,11 +440,11 @@
         },
         "action": {
           "name": "Akcja podczas pauzy",
-          "description": "Opcjonalna akcja wykonywana natychmiast po wstrzymaniu strefy."
+          "description": "Pozostaw urządzenie bez zmian, utrzymuj je w stanie wyłączonym lub wyłącz je raz i zezwól na korekty zewnętrzne. Inna pauza wymagająca utrzymania urządzenia w stanie wyłączonym zawsze ma pierwszeństwo."
         },
         "pause_id": {
           "name": "Identyfikator pauzy",
-          "description": "Opcjonalny stały identyfikator powodu dla automatyzacji. Ponowne użycie aktualizuje tylko ten powód; pominięcie zastępuje wszystkie powody jedną ręczną pauzą."
+          "description": "Opcjonalny stały identyfikator automatyzacji. Użyj go ponownie, aby zmienić tylko ten powód. Jeśli go pominiesz, jedna pauza ręczna zastąpi niezależne pauzy strefy. Regulacja ręczna pozostanie aktywna."
         }
       }
     },
@@ -554,7 +558,7 @@
     },
     "resume_zone": {
       "name": "Wznów strefę",
-      "description": "Usuń jeden wskazany powód pauzy lub wszystkie powody, gdy pominięto pause_id, dla zgodności ze starszymi wywołaniami.",
+      "description": "Usuń jeden powód pauzy według identyfikatora lub pomiń pause_id, aby usunąć wszystkie niezależne pauzy strefy. Regulacja ręczna pozostanie aktywna.",
       "fields": {
         "entity_id": {
           "name": "Encja klimatyczna",
@@ -570,7 +574,7 @@
         },
         "resume_all": {
           "name": "Wznów wszystkie",
-          "description": "Jawnie usuń wszystkie powody pauzy. Nie można łączyć z identyfikatorem pauzy; pominięcie obu zachowuje dotychczasowe zachowanie wznawiania wszystkich powodów."
+          "description": "Usuwa wszystkie niezależne pauzy strefy i zachowuje regulację ręczną. Nie można łączyć z pause_id. Pominięcie obu pól daje ten sam efekt."
         }
       }
     },
@@ -702,6 +706,13 @@
     }
   },
   "selector": {
+    "zone_pause_action": {
+      "options": {
+        "none": "Pozostaw bez zmian",
+        "turn_off": "Wyłącz i pozostaw wyłączone",
+        "turn_off_once": "Wyłącz i zezwól na korekty zewnętrzne"
+      }
+    },
     "preset_update_operation": {
       "options": {
         "update": "Aktualizuj pola",

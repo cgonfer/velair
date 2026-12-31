@@ -8,8 +8,8 @@ Traductions: [Original en anglais](sensors.md) · [Español](sensors.es.md) · [
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.22 |
-| Dernière synchronisation | 2026-12-27 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -187,7 +187,7 @@ Pour les cibles sous forme de plage native, l’état du capteur est indisponibl
 
 `sensor.velair_living_room_schedule` permet de suivre le programme hebdomadaire même si un autre contrôleur pilote l’appareil. Chaque membre d’un groupe affiche le programme du groupe. Le capteur tient compte du Profil effectif, des exceptions, des préréglages et des modèles liés. Les horaires restent inchangés pendant une pause locale ou globale, le Forçage, un réglage manuel, Room Assist ou une préparation anticipée. La lecture n’envoie aucune commande.
 
-L’état indique l’action en cours, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Une zone désactivée, une semaine vide ou un Profil qui suspend la programmation sans modifier l’appareil donne `no_schedule`. Si le Profil éteint aussi l’appareil, `turn_off` apparaît sans heure de début. Si le programme ne peut pas être déterminé, le capteur est indisponible.
+L’état indique l’action en cours, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off` ou `no_schedule`. Le capteur indique `no_schedule` si la zone est désactivée, si la semaine est vide ou si un Profil suspend la programmation sans modifier le thermostat. Avec `turn_off_once`, il indique également `no_schedule` car le Profil ne demande l’arrêt qu’au début de la pause. Avec `turn_off`, il indique `turn_off` sans horaire de bloc. Si la programmation ne peut pas être déterminée, le capteur est indisponible.
 
 | Attributs en direct | Signification |
 | --- | --- |
@@ -336,7 +336,7 @@ Attributs principaux :
 | --- | --- |
 | `started_at` | Début de la dérogation active. |
 | `until` | Expiration prévue de la dérogation, le cas échéant. |
-| `action` | Action de dérogation, le cas échéant. |
+| `action` | Action de dérogation, le cas échéant. Pour une pause de zone, `turn_off_once` autorise les réglages externes ultérieurs et `turn_off` maintient l’équipement à l’arrêt. |
 | `pause_id` | Identifiant de la pause active lorsqu’il n’y en a qu’une. |
 | `pause_count` / `pause_ids` | Contexte compact des pauses multiples. |
 | `manual` | Indique si la pause est un réglage manuel. |

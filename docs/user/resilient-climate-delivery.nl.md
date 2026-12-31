@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](resilient-climate-delivery.md) · [Español](res
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.20 |
-| Laatst gesynchroniseerd | 2026-12-25 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -44,6 +44,8 @@ Als automatisch opnieuw verzenden aanstaat, blijven bij het herstellen van de ve
 Als Home Assistant stopt of opnieuw opstart, annuleert Velair openstaande hersteltaken en bevestigingstimers zonder te wachten op apparaten die offline zijn.
 
 Handmatige temperatuuracties worden eenmalig uitgevoerd. Velair past een oude handmatige doeltemperatuur niet alsnog toe nadat het apparaat opnieuw verbinding heeft gemaakt.
+
+Ook bij **Uitschakelen en externe aanpassingen toestaan** (`turn_off_once`) doet Velair maar één poging, zelfs als automatisch opnieuw verzenden aanstaat. Was het apparaat offline, dan blijft de zone- of profielpauze actief. Bij het herstellen van de verbinding slaat Velair de uitschakelopdracht over om een latere externe wijziging niet ongedaan te maken.
 
 Een Velair-gebeurtenis die aangeeft dat een opdracht is toegepast, betekent dat Home Assistant de volledige reeks klimaataanroepen heeft geaccepteerd, inclusief de gevraagde modus en ondersteunde opties. Dit bevestigt niet dat het fysieke apparaat de temperatuur heeft bereikt. Bekijk de status van de klimaatentiteit en de diagnosegegevens van de apparaatintegratie om de fysieke werking te volgen.
 

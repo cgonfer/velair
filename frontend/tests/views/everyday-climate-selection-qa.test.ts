@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../src/velair-card";
+import { translate } from "../../src/velair/i18n";
 import type { VelairCard } from "../../src/velair/components/velair-card-element";
 import type { HomeAssistant, ScheduleResponse, ZoneRuntimeStatus } from "../../src/velair/types";
 
@@ -413,7 +414,8 @@ describe("Everyday Use selection and draft acceptance", () => {
     const { dialog } = await command(ui, "pause");
     const action = picker(dialog, "pause-action");
     expect(row(action, "none").textContent).toContain("Mantener el clima sin cambios");
-    expect(row(action, "turn_off").textContent).toContain("Apagar el clima");
+    expect(row(action, "turn_off").textContent).toContain(translate("es", "zonePauseKeepOff"));
+    expect(row(action, "turn_off_once").textContent).toContain(translate("es", "zonePauseTurnOffOnce"));
     choose(dialog, "pause-action", "turn_off");
     await ui.settle();
     choose(dialog, "duration-unit", "minutes");
@@ -425,14 +427,14 @@ describe("Everyday Use selection and draft acceptance", () => {
     await ui.settle();
     checkChoice(dialog, "pause-action", "turn_off");
     checkChoice(dialog, "duration-unit", "minutes");
-    expect(trigger(action).getAttribute("aria-label")).toContain("Apagar el clima");
+    expect(trigger(action).getAttribute("aria-label")).toContain(translate("es", "zonePauseKeepOff"));
     expect(input(dialog, amount)).toBe("61");
     expect(mock.callService).not.toHaveBeenCalled();
 
     find<HTMLButtonElement>(dialog, 'button[type="submit"]').click();
     await ui.settle();
     expect(mock.callService.mock.calls).toEqual([["velair", "pause_zone", {
-      entity_id: entityId, action: "turn_off", duration_minutes: 61, pause_id: "velair.card.everyday",
+      entity_id: entityId, action: "turn_off", duration_minutes: 61, pause_id: "velair.card.everyday", expected_unpaused: true,
     }]]);
     await vi.waitFor(() => expect(ui.view.querySelector('[role="dialog"]')).toBeNull());
   });

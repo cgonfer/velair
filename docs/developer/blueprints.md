@@ -14,12 +14,14 @@ snapshotted in `tests/docs/snapshots/blueprint-inputs-v1.json`.
 ## Version and compatibility policy
 
 Blueprints use semantic versions independently of the Velair integration.
-The occupancy and window blueprints are version 1.1.0. Their initial versions
+The occupancy blueprint is version 1.1.0 and the window blueprint is version
+1.2.0. Their initial versions
 were released with Velair 1.6.0.
 The occupancy blueprint has no intrinsic minimum Velair version because it runs
 arbitrary Home Assistant actions; the actions a user chooses may still depend
 on Velair. The window blueprint requires Velair 1.6.0 for owned simultaneous
-pause reasons. Both require Home Assistant 2024.6.0 or newer.
+pause reasons. Only its optional `turn_off_once` action requires Velair
+1.9.3-beta.23 or newer. Both require Home Assistant 2024.6.0 or newer.
 
 Seasonal climate selection is version 1.2.0. Its initial version was included
 with Velair 1.9.0-beta.1.

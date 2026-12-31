@@ -146,6 +146,30 @@ afterEach(() => {
 });
 
 describe("Everyday climate dashboard acceptance", () => {
+  it.each([
+    ["turn_off", "Keep off"],
+    ["turn_off_once", "External adjustments allowed"],
+    ["none", "Climate unchanged"],
+  ])("identifies %s on a passive pause and its timeline without granting control", async (action, label) => {
+    vi.setSystemTime(new Date(now));
+    const mock = backend();
+    const reason = { pause_id: "window", action, started_at: "2026-12-07T12:00:00Z", until: expires };
+    mock.schedule.zones[bedroom].override = { type: "pause", ...reason };
+    mock.schedule.zones[bedroom].pauses = [reason];
+    mock.schedule.zone_runtime![bedroom] = {
+      state: "paused", pause_ids: [reason.pause_id], pause_count: 1, pause_ends_at: expires,
+    };
+    const { card, view } = await mount(mock, { selected_entity: bedroom });
+    const indicator = query(view, 'span.override[data-kind="pause"]');
+    expect(text(indicator)).toContain(label);
+    expect(text(indicator)).toContain("16:00");
+    expect(view.querySelector(".override-action")).toBeNull();
+    click(view, ".overview-timeline-pause");
+    await settle(card);
+    expect(text(query(view, ".overview-timeline-tap-detail"))).toContain(label);
+    expect(mock.callService).not.toHaveBeenCalled();
+  });
+
   it("uses localized targets and opens the complete time interval for scheduled and carry-over blocks", async () => {
     vi.setSystemTime(new Date(now));
     const mock = backend();
@@ -450,7 +474,7 @@ describe("Everyday climate dashboard acceptance", () => {
     }]]);
   });
 
-  it.each([[false, "none", 120], [true, "turn_off", undefined]] as const)(
+  it.each([[false, "none", 120], [true, "turn_off", undefined], [false, "turn_off_once", 120], [true, "turn_off_once", undefined]] as const)(
     "applies Pause with the requested duration or indefinitely and the chosen action (%s, %s)", async (indefinite, action, minutes) => {
       const mock = backend();
       const { card, view } = await mount(mock, { selected_entity: studio });
@@ -463,7 +487,7 @@ describe("Everyday climate dashboard acceptance", () => {
       click(view, apply);
       await settle(card);
       expect(mock.callService.mock.calls).toEqual([["velair", "pause_zone", {
-        entity_id: studio, action, pause_id: "velair.card.everyday",
+        entity_id: studio, action, pause_id: "velair.card.everyday", expected_unpaused: true,
         ...(minutes === undefined ? {} : { duration_minutes: minutes }),
       }]]);
     },
@@ -593,6 +617,47 @@ describe("Everyday climate dashboard acceptance", () => {
     } });
     await settle(card);
     expect(view.querySelector('.indicators .indicator-button[data-tone="bad"]')).toBeNull();
+  });
+
+  it.each(["window", "velair.card.everyday"])("closes a pending pause when %s takes ownership", async pause_id => {
+    const mock = backend();
+    const { card, view } = await mount(mock, { selected_entity: bedroom });
+    const dialog = await openAction(card, view, "pause");
+    choose(dialog, "pause-action", "turn_off_once");
+    await settle(card);
+    mock.push({ zone_runtime: {
+      [bedroom]: { state: "paused", control_mode: "automatic", pause_count: 1, pause_ids: [pause_id] },
+    } });
+    await settle(card);
+    expect(view.querySelector("dialog[open]")).toBeNull();
+    expect(mock.callService).not.toHaveBeenCalled();
+    expect(mock.connection.sendMessagePromise).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "velair/resume_zone_pause" }),
+    );
+  });
+
+  it.each(["chip", "dialog"])("guards the Everyday pause by its exact snapshot from the %s", async source => {
+    const mock = backend();
+    const reason = { pause_id: "velair.card.everyday", started_at: now, until: expires, action: "turn_off_once" };
+    mock.schedule.zones[bedroom].pauses = [{ pause_id: "window", action: "turn_off", started_at: now }, reason];
+    mock.schedule.zones[bedroom].override = { type: "pause", action: "turn_off", started_at: now };
+    mock.schedule.zone_runtime![bedroom] = {
+      state: "paused", control_mode: "automatic", pause_count: 2, pause_ids: ["window", reason.pause_id],
+    };
+    const { card, view } = await mount(mock, { selected_entity: bedroom });
+    expect(text(query(view, '.override-chip[data-kind="pause"]'))).toContain("Keep off");
+    expect(text(view)).not.toContain("External adjustments allowed");
+    if (source === "chip") click(view, '.override-chip[data-kind="pause"] .override-action');
+    else {
+      const dialog = await openAction(card, view, "pause");
+      expect(text(dialog)).toContain("Other pauses will still apply");
+      click(view, apply);
+    }
+    await settle(card);
+    expect(mock.connection.sendMessagePromise).toHaveBeenCalledWith({
+      type: "velair/resume_zone_pause", entity_id: bedroom, expected_pause: reason,
+    });
+    expect(mock.callService).not.toHaveBeenCalled();
   });
 
   it("resumes only the Everyday card's pause reason while an independent pause remains", async () => {

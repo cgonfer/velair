@@ -1052,6 +1052,22 @@ describe("diagnostics view", () => {
     expect(text).not.toMatch(/profile_pause|turn_off|service_call_failed|raw backend|replaced/);
   });
 
+  it("distinguishes a one-time shutoff in the override and control event history", () => {
+    const snapshot = diagnostics();
+    snapshot.units["climate.warning"].override = { action: "turn_off_once" };
+    snapshot.history = [{
+      at: "2026-08-18T10:00:00Z", kind: "control", category: "control",
+      severity: "info", entity_id: "climate.warning",
+      data: { event: "zone_pause_added", action: "turn_off_once" },
+    }];
+    const viewHost = host(snapshot);
+    viewHost._selectedDiagnosticEntity = "climate.warning";
+    const container = document.createElement("div");
+    render(renderDiagnosticsView(viewHost), container);
+    expect(container.textContent?.match(/zonePauseTurnOffOnce/g)).toHaveLength(2);
+    expect(container.textContent).not.toContain("turn_off_once");
+  });
+
   it("localizes empty overrides and stopped deliveries in German", () => {
     const snapshot = diagnostics();
     snapshot.units["climate.warning"].override = { status: "none" };

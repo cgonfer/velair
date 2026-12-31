@@ -189,8 +189,12 @@
     },
     "pause_zone": {
       "name": "Pausar zona",
-      "description": "Añade o actualiza un motivo que pausa la ejecución automática del horario de una entidad de climatización gestionada. Opcionalmente, el equipo puede apagarse mientras quede algún motivo activo.",
+      "description": "Añade o actualiza un motivo de pausa de la programación automática de un equipo gestionado.",
       "fields": {
+        "expected_unpaused": {
+          "name": "Solo si no hay ninguna pausa",
+          "description": "Rechaza la solicitud si ya hay algún motivo de pausa o un ajuste manual activo en esta zona."
+        },
         "until_next_block": {
           "name": "Hasta el siguiente bloque",
           "description": "Finaliza esta pausa al inicio del siguiente bloque programado. El vencimiento se fija al solicitarla y no sigue los cambios posteriores del horario. No se puede combinar con duration_minutes. Falla si no existe ningún bloque futuro; los demás motivos de pausa siguen activos."
@@ -205,11 +209,11 @@
         },
         "action": {
           "name": "Acción durante la pausa",
-          "description": "Acción opcional que se aplica de inmediato al pausar la zona."
+          "description": "Deja el equipo sin cambios, mantenlo apagado o apágalo una vez y permite ajustes externos. Si otra pausa exige mantenerlo apagado, esa pausa tiene prioridad."
         },
         "pause_id": {
           "name": "ID de pausa",
-          "description": "Identificador estable opcional del motivo para una automatización. Reutilizarlo actualiza solo ese motivo; omitirlo sustituye todos los motivos por una única pausa manual."
+          "description": "ID estable opcional para una automatización. Reutilízalo para actualizar solo ese motivo. Si lo omites, una pausa manual sustituye las pausas independientes de zona y se conserva el ajuste manual."
         }
       }
     },
@@ -568,11 +572,11 @@
         },
         "resume_all": {
           "name": "Reanudar todo",
-          "description": "Elimina explícitamente todos los motivos de pausa. No se puede combinar con ID de pausa; si se omiten ambos campos, se mantiene el comportamiento anterior de reanudar todo."
+          "description": "Elimina todas las pausas independientes de la zona y conserva el ajuste manual. No se puede combinar con pause_id. Omitir ambos campos tiene el mismo efecto."
         }
       },
       "name": "Reanudar zona",
-      "description": "Elimina un motivo de pausa identificado o todos los motivos si se omite pause_id para mantener la compatibilidad con el comportamiento anterior."
+      "description": "Elimina un motivo de pausa por su ID u omite pause_id para eliminar todas las pausas independientes de la zona. Se conserva el ajuste manual."
     },
     "set_daily_schedule": {
       "fields": {
@@ -702,6 +706,13 @@
     }
   },
   "selector": {
+    "zone_pause_action": {
+      "options": {
+        "none": "Dejar sin cambios",
+        "turn_off": "Apagar y mantener apagado",
+        "turn_off_once": "Apagar y permitir ajustes externos"
+      }
+    },
     "preset_update_operation": {
       "options": {
         "update": "Actualizar campos",

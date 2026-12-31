@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-dev.20261226212756 |
-| Letzte Synchronisierung | 2026-12-26 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -828,7 +828,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Zone pausiert
 
-`zone_paused` wird beim Wechsel einer Zone von null zu einem Pausengrund gesendet. Bei `action: turn_off` wird davor für das Ausschalten `climate_target_applied` gesendet.
+`zone_paused` wird gesendet, wenn eine verwaltete Zone von null zu einem Pausengrund wechselt. Ist der erste Befehl `turn_off` oder `turn_off_once` erfolgreich, sendet Velair zuvor `climate_target_applied` für das Ausschalten. Ein Pausengrund mit `turn_off_once` lässt spätere externe Änderungen zu, während der Zeitplan pausiert bleibt.
 
 ```yaml
 domain: velair

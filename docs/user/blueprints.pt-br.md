@@ -8,8 +8,8 @@ Traduções: [Original em inglês](blueprints.md) · [Español](blueprints.es.md
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.7 |
-| Última sincronização | 2026-12-03 |
+| Versão de referência | 1.9.3-beta.23 |
+| Última sincronização | 2026-12-31 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -54,7 +54,9 @@ Execute as ações escolhidas no Home Assistant quando uma entidade consolidada 
 
 Pause um ou mais dispositivos de climatização gerenciados pelo Velair enquanto qualquer janela ou porta selecionada permanecer aberta. Depois, retome suas programações apenas quando a automação ainda for responsável pela pausa ativa. Uma notificação do Home Assistant após um atraso identifica os sensores de contato indisponíveis e os termostatos afetados.
 
-**Versão:** 1.1.0 · **Requer:** Home Assistant 2024.6.0+ e Velair 1.6.0+
+**Versão:** 1.2.0 · **Requer:** Home Assistant 2024.6.0+ e Velair 1.6.0+
+
+A ação opcional **Turn off and allow external adjustments** requer o Velair 1.9.3-beta.23 ou posterior.
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.pt-br.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Consultar a documentação de Pausar uma zona enquanto as janelas estão abertas"></a>

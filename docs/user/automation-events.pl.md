@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](automation-events.md) · [Españo
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-dev.20261226212756 |
-| Ostatnia synchronizacja | 2026-12-26 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -832,7 +832,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Wstrzymanie strefy
 
-`zone_paused` pojawia się, gdy liczba powodów pauzy zmienia się z zera na jeden. Przy `action: turn_off` najpierw emitowane jest `climate_target_applied` dla wyłączenia.
+`zone_paused` pojawia się, gdy liczba powodów pauzy w zarządzanej strefie zmienia się z zera na jeden. Jeśli początkowe polecenie `turn_off` lub `turn_off_once` powiedzie się, Velair najpierw emituje `climate_target_applied` dla tego wyłączenia. Powód z akcją `turn_off_once` pozwala na późniejsze zmiany zewnętrzne, a harmonogram pozostaje wstrzymany.
 
 ```yaml
 domain: velair

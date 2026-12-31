@@ -65,6 +65,23 @@ class RoomGroupManualControlTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.scheduler.get_zone_runtime_statuses()["group.room"]["control_mode"], "automatic")
         self.assertCountEqual(self._temperature_calls(), [(member, 21.0) for member in self.members])
 
+    async def test_turned_off_group_allows_external_control_and_requires_current_owner(self):
+        await self.scheduler.async_pause_zone("climate.a", pause_id="away", action="turn_off_once")
+        self.assertCountEqual(
+            [data["entity_id"] for domain, service, data, _ in self.hass.services.calls
+             if domain == "climate" and service == "set_hvac_mode" and data["hvac_mode"] == "off"],
+            self.members,
+        )
+        selected = dict(self.zone["pauses"][0])
+        self.hass.services.calls.clear()
+        await self._change_one_member("climate.b")
+        with self.assertRaisesRegex(ValueError, "ownership changed"):
+            await self.scheduler.async_resume_zone("climate.a", expected_pause=selected)
+        self.assertEqual(self.zone["pauses"], [selected])
+        self.assertFalse(any(domain == "climate" for domain, *_ in self.hass.services.calls))
+        await self.scheduler.async_resume_zone("group.room", expected_pause=selected)
+        self.assertCountEqual(self._temperature_calls(), [(member, 21.0) for member in self.members])
+
     async def test_manual_resume_retains_another_members_independent_pause_reason(self):
         await self._change_one_member()
         await self.scheduler.async_pause_zone("climate.b", pause_id="window", action="none")

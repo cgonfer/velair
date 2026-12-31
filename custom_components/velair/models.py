@@ -35,6 +35,7 @@ from .const import (
     PAUSE_ID_PATTERN,
     ZONE_PAUSE_ACTION_NONE,
     ZONE_PAUSE_ACTION_TURN_OFF,
+    ZONE_PAUSE_ACTION_TURN_OFF_ONCE,
     ZONE_PAUSE_ACTION_OPTIONS,
     DEFAULT_EXTERNAL_CHANGE_DURATION_MINUTES,
     EXTERNAL_CHANGE_KEEP_AUTOMATIC,
@@ -3604,14 +3605,14 @@ def zone_pause_override_from_reasons(
         value for reason in reasons
         if isinstance((value := reason.get("until")), str) and value
     ]
-    override: ZoneOverride = {
-        "type": "pause",
-        "action": (
-            ZONE_PAUSE_ACTION_TURN_OFF
-            if any(reason.get("action") == ZONE_PAUSE_ACTION_TURN_OFF for reason in reasons)
-            else ZONE_PAUSE_ACTION_NONE
-        ),
-    }
+    action = ZONE_PAUSE_ACTION_NONE
+    for reason in reasons:
+        if reason.get("action") == ZONE_PAUSE_ACTION_TURN_OFF:
+            action = ZONE_PAUSE_ACTION_TURN_OFF
+            break
+        if reason.get("action") == ZONE_PAUSE_ACTION_TURN_OFF_ONCE:
+            action = ZONE_PAUSE_ACTION_TURN_OFF_ONCE
+    override: ZoneOverride = {"type": "pause", "action": action}
     if started_values:
         override["started_at"] = _pause_timestamp_extreme(started_values, latest=False)
     if len(until_values) == len(reasons):

@@ -18,6 +18,31 @@ from custom_components.velair.external_execution.models import ExternalScheduleR
 api_module = importlib.import_module("custom_components.velair.api")
 
 
+class ZonePauseApiTest(unittest.IsolatedAsyncioTestCase):
+    async def test_targeted_release_forwards_the_snapshot_and_reports_conflict(self):
+        scheduler = SimpleNamespace(async_resume_zone=AsyncMock())
+        runtime = {
+            "scheduler": scheduler,
+            "storage": SimpleNamespace(temperature_migration_required=False),
+        }
+        connection = SimpleNamespace(send_result=Mock(), send_error=Mock())
+        pause = {"started_at": "2026-10-10T11:00:00Z", "action": "turn_off_once"}
+        message = {"id": 4, "entity_id": "group.office", "expected_pause": pause}
+        with patch.object(api_module, "_get_runtime", return_value=runtime), \
+                patch.object(api_module, "_build_schedule_response", return_value={"zones": {}}) as build:
+            await api_module.ws_resume_zone_pause(helpers.FakeHass(), connection, message)
+            scheduler.async_resume_zone.assert_awaited_once_with("group.office", expected_pause=pause)
+            connection.send_result.assert_called_once_with(4, {"zones": {}})
+            scheduler.async_resume_zone.side_effect = ValueError("pause changed")
+            await api_module.ws_resume_zone_pause(helpers.FakeHass(), connection, message)
+            connection.send_error.assert_called_once_with(4, "invalid_pause", "pause changed")
+            build.assert_called_once_with(runtime)
+            runtime["operation_active"] = True
+            await api_module.ws_resume_zone_pause(helpers.FakeHass(), connection, message)
+            self.assertEqual(2, scheduler.async_resume_zone.await_count)
+            self.assertEqual("operation_in_progress", connection.send_error.call_args.args[1])
+
+
 class ManualAdjustmentApiSchemaTest(unittest.TestCase):
     def test_enter_manual_adjustment_ws_rejects_legacy_session_fields(self) -> None:
         schema = vol.Schema(
@@ -639,6 +664,25 @@ class DiagnosticsApiTest(unittest.IsolatedAsyncioTestCase):
 
 class ClimateProfileImportValidationTest(unittest.TestCase):
     """Reject malformed profiles before portable temperature conversion."""
+
+    def test_only_profiles_with_initial_shutdown_need_model_40(self):
+        data = helpers.normalize_schedule_data(None, ["climate.salon"])
+        runtime = {
+            "storage": SimpleNamespace(data=data, effective_temperature_unit=api_module.CELSIUS),
+            "entry": SimpleNamespace(options={}, data={"climate_entities": ["climate.salon"]}),
+        }
+        zone = {"behavior": "pause", "action": "turn_off"}
+        data["profiles"] = [{"key": "away", "name": "Away", "zones": {"climate.salon": zone}}]
+        self.assertLess(api_module._build_export_payload(runtime, ["profiles"])["model_version"], 40)
+        zone["action"] = "turn_off_once"
+        self.assertLess(api_module._build_export_payload(runtime, ["zones"])["model_version"], 40)
+        payload = api_module._build_export_payload(runtime, ["profiles"])
+        self.assertEqual(payload["model_version"], 40)
+        restored = api_module._build_import_data(runtime, payload, ["profiles"])
+        self.assertEqual(restored["profiles"][0]["zones"]["climate.salon"], zone)
+        payload["model_version"] = 39
+        with self.assertRaisesRegex(ValueError, "model 40"):
+            api_module._build_import_data(runtime, payload, ["profiles"])
 
     def test_import_rejects_duplicate_keys_and_null_temperatures(self) -> None:
         data = helpers.normalize_schedule_data(None, ["climate.salon"])

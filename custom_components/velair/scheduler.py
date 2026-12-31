@@ -98,7 +98,9 @@ from .const import (
     SIGNAL_SCHEDULER_UPDATED,
     SIGNAL_OPERATION_UPDATED,
     ZONE_PAUSE_ACTION_NONE,
+    ZONE_PAUSE_ACTION_OPTIONS,
     ZONE_PAUSE_ACTION_TURN_OFF,
+    ZONE_PAUSE_ACTION_TURN_OFF_ONCE,
     EXTERNAL_CHANGE_FOR_DURATION,
     EXTERNAL_CHANGE_POLICY_OPTIONS,
     EXTERNAL_CHANGE_KEEP_AUTOMATIC,
@@ -207,6 +209,7 @@ from .room_sensor_schedule import (
 _LOGGER = logging.getLogger(__name__)
 _MISSING = object()
 _RoomSensorAssistRefreshResult = Literal["handled", "not_applicable", "superseded"]
+_InitialPause = ZonePauseReason | Literal["profile"]
 _MAX_OBSERVATION_WEEKS = 128
 LOGBOOK_DOMAIN = "logbook"
 LOGBOOK_SERVICE_LOG = "log"
@@ -504,6 +507,7 @@ class VelairScheduler:
         self._room_sensor_assist_listener_scheduled = False
         self._room_sensor_assist_locks: dict[str, asyncio.Lock] = {}
         self._zone_override_locks: dict[str, _ReentrantAsyncLock] = {}
+        self._zone_control_save_lock = asyncio.Lock()
         self._boost_limit_notifications = BoostLimitNotifications(
             self._hass,
             lambda entity_id: self._data["zones"].get(entity_id, {}).get("override"),
@@ -1185,12 +1189,18 @@ class VelairScheduler:
             self._dependency_episode(), (self._planned_return.episode or {}).get("state"),
         )
 
-    def _delivery_projection_is_current(self, entity_id, event, *, requested_at=None, target_accepted=False):
+    def _delivery_projection_is_current(
+        self, entity_id, event, *, requested_at=None, target_accepted=False, initial_pause=None,
+    ):
         """Check current authority while preserving an accepted final service."""
         if self._pending_external_change_blocks_delivery(entity_id, event):
             return False
         if self._projection_authority_entities(entity_id) & self._projection_pending_entities.keys():
             return False
+        if initial_pause is not None:
+            return self._resolve_authoritative_delivery_event(
+                entity_id, initial_pause=initial_pause,
+            ) is not None
         sources = set(self.physical_members(entity_id))
         sources.add(self._temperature_source_entity_id(entity_id))
         unavailable = any(getattr(self._hass.states.get(source), "state", None) in (None, "unknown", "unavailable")
@@ -4346,6 +4356,31 @@ class VelairScheduler:
             )
             self.async_schedule_next_event()
 
+    async def _async_save_zone_pauses(
+        self, entity_id: str, reasons: list[ZonePauseReason], override: ZoneOverride | None,
+    ) -> None:
+        """Commit a pause change while the caller owns the zone override lock."""
+        # Storage writes the whole configuration. Don't expose a second zone's
+        # proposed pause to the first write, even if the second write fails.
+        # Device commands run outside this lock so unrelated rooms can proceed.
+        async with self._zone_control_save_lock:
+            zone = self._data["zones"][entity_id]
+            previous_reasons = zone.get("pauses")
+            previous_override = zone.get("override")
+            zone["pauses"] = reasons
+            zone["override"] = override
+            try:
+                with self._projection_save_scope(entities={entity_id}):
+                    await self._async_save_data()
+                self._prepare_runtime_projection(configuration=True)
+            except (asyncio.CancelledError, Exception):
+                if previous_reasons is None:
+                    zone.pop("pauses", None)
+                else:
+                    zone["pauses"] = previous_reasons
+                zone["override"] = previous_override
+                raise
+
     async def async_pause_zone(
         self,
         entity_id: str,
@@ -4354,6 +4389,7 @@ class VelairScheduler:
         until_next_block: bool = False,
         action: str = ZONE_PAUSE_ACTION_NONE,
         pause_id: str | None = None,
+        expected_unpaused: bool = False,
         preserve_current_climate_state: bool = False,
         internal: bool = False,
         manual_policy: str | None = None,
@@ -4368,7 +4404,7 @@ class VelairScheduler:
         self._ensure_local_execution(entity_id)
         if until_next_block and (until is not None or duration_minutes is not None):
             raise ValueError("until_next_block cannot be combined with an explicit expiry or duration")
-        if action not in (ZONE_PAUSE_ACTION_NONE, ZONE_PAUSE_ACTION_TURN_OFF):
+        if action not in ZONE_PAUSE_ACTION_OPTIONS:
             raise ValueError(f"Invalid zone pause action: {action}")
         if pause_id is not None:
             pause_id = validate_pause_id(pause_id)
@@ -4378,21 +4414,22 @@ class VelairScheduler:
         async with self._zone_override_lock(entity_id):
             self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
             now = dt_util.now()
+            current_reasons = self._active_zone_pause_reasons(entity_id, now)
+            if expected_unpaused and current_reasons:
+                raise ConfigurationResourceError("revision_conflict", "This zone already has an active pause")
             if until_next_block:
                 until = self._next_schedule_block_until(entity_id, now)
                 if until is None:
                     raise ValueError("No future schedule block is available for this zone")
-            current_reasons = self._active_zone_pause_reasons(entity_id, now)
             previous_override = deepcopy(
                 self._data["zones"][entity_id].get("override")
             )
-            previous_reasons = deepcopy(self._data["zones"][entity_id].get("pauses", []))
-            had_pauses_key = "pauses" in self._data["zones"][entity_id]
             was_paused = bool(current_reasons)
             previous_effective_action = (
                 zone_pause_override_from_reasons(current_reasons) or {}
             ).get("action")
             operation = "added"
+            turn_off_once = action == ZONE_PAUSE_ACTION_TURN_OFF_ONCE
             replaced_reasons: list[ZonePauseReason] = []
             # Only targeted holds use started_at as a revision. Ordinary
             # Manual sessions keep their original start on external changes.
@@ -4429,6 +4466,8 @@ class VelairScheduler:
                 )
                 if existing_index is not None:
                     existing = current_reasons[existing_index]
+                    # Renewing the same hold must not undo an external turn-on.
+                    turn_off_once = turn_off_once and existing.get("action") != action
                     unchanged = (
                         existing.get("action") == action
                         and existing.get("until") == until
@@ -4468,8 +4507,10 @@ class VelairScheduler:
 
             override = zone_pause_override_from_reasons(current_reasons)
             next_effective_action = (override or {}).get("action")
+            turn_off_once = turn_off_once and next_effective_action == ZONE_PAUSE_ACTION_TURN_OFF_ONCE
             delivery_changed = (
                 not was_paused
+                or turn_off_once
                 or previous_effective_action != next_effective_action
             )
 
@@ -4484,30 +4525,21 @@ class VelairScheduler:
                     await self._async_retire_preconditioning_offset(
                         entity_id, now, force=True,
                         restore=(entity_id not in self._room_sensor_assist_states
-                                 and action != ZONE_PAUSE_ACTION_TURN_OFF
+                                 and action == ZONE_PAUSE_ACTION_NONE
                                  and not preserve_current_climate_state),
                     )
                     await self._async_clear_room_sensor_assist(
                         entity_id,
                         restore=(
-                            action != ZONE_PAUSE_ACTION_TURN_OFF
+                            action == ZONE_PAUSE_ACTION_NONE
                             and not preserve_current_climate_state
                         ),
                         reason="zone_paused",
                     )
                 if adjustment_guard is not None:
                     self._check_quick_adjustment(entity_id, *adjustment_guard)
-                self._data["zones"][entity_id]["pauses"] = current_reasons
-                self._data["zones"][entity_id]["override"] = override
-                with self._projection_save_scope():
-                    await self._async_save_data()
-                self._prepare_runtime_projection(configuration=True)
+                await self._async_save_zone_pauses(entity_id, current_reasons, override)
             except (asyncio.CancelledError, Exception):
-                if had_pauses_key:
-                    self._data["zones"][entity_id]["pauses"] = previous_reasons
-                else:
-                    self._data["zones"][entity_id].pop("pauses", None)
-                self._data["zones"][entity_id]["override"] = previous_override
                 if previous_session is not None:
                     if offset_session_candidate and self._preconditioning_session_offset_is_retired(previous_session):
                         self._report_learning_interruption(previous_session)
@@ -4533,23 +4565,31 @@ class VelairScheduler:
                     reason="zone_paused",
                     restoration={"type": "none"},
                 )
-            if (
+            if turn_off_once or (
                 next_effective_action == ZONE_PAUSE_ACTION_TURN_OFF
                 and previous_effective_action != ZONE_PAUSE_ACTION_TURN_OFF
             ):
                 if self._temperature_migration_blocked:
                     return
-                await self._async_apply_event(
-                    ClimateEvent(
-                        entity_id=entity_id,
-                        when=dt_util.now(),
-                        temperature=None,
-                        weekday=None,
-                        start=None,
-                        action=ACTION_TURN_OFF,
-                    ),
-                    source="zone_paused",
-                )
+                try:
+                    await self._async_apply_event(
+                        ClimateEvent(
+                            entity_id=entity_id,
+                            when=dt_util.now(),
+                            temperature=None,
+                            weekday=None,
+                            start=None,
+                            action=ACTION_TURN_OFF,
+                        ),
+                        source="zone_paused",
+                        initial_pause=next_reason if turn_off_once else None,
+                    )
+                except HomeAssistantError:
+                    # The pause was saved. Its expiry and notifications still
+                    # apply even when the single physical attempt failed.
+                    if not turn_off_once:
+                        raise
+                    _LOGGER.warning("Initial pause turn-off failed for %s", entity_id, exc_info=True)
 
             self.async_schedule_next_event()
             for replaced_reason in replaced_reasons:
@@ -4592,14 +4632,16 @@ class VelairScheduler:
                 **policy,
             }
         )
-        zone["external_change_policy"] = normalized
-        try:
-            with self._projection_save_scope():
-                await self._async_save_data()
-            self._prepare_runtime_projection(configuration=True)
-        except Exception:
-            zone["external_change_policy"] = previous_policy
-            raise
+        # A concurrent policy write must not capture an uncommitted pause.
+        async with self._zone_control_save_lock:
+            zone["external_change_policy"] = normalized
+            try:
+                with self._projection_save_scope(entities={entity_id}):
+                    await self._async_save_data()
+                self._prepare_runtime_projection(configuration=True)
+            except (asyncio.CancelledError, Exception):
+                zone["external_change_policy"] = previous_policy
+                raise
         self._async_write_state()
         return normalized
 
@@ -5101,14 +5143,23 @@ class VelairScheduler:
         resume_all: bool | None = None,
         reason: str = "manual",
         internal: bool = False,
+        expected_pause: dict | None = None,
     ) -> None:
         """Resume automatic schedule execution for one zone."""
         requested_entity_id = entity_id
         entity_id = self.owner_for_entity(entity_id)
         self._ensure_local_execution(entity_id)
+        if expected_pause is not None:
+            if entity_id != requested_entity_id:
+                raise ConfigurationResourceError("revision_conflict", "Zone ownership changed")
+            if not isinstance(expected_pause, dict) or resume_all is not None:
+                raise ValueError("A targeted resume requires a single pause")
+            if pause_id is not None and pause_id != expected_pause.get("pause_id"):
+                raise ValueError("pause_id must match the selected pause")
+            pause_id = expected_pause.get("pause_id")
         if pause_id is not None:
             pause_id = validate_pause_id(pause_id)
-            if pause_id == MANUAL_CONTROL_PAUSE_ID and not internal:
+            if pause_id == MANUAL_CONTROL_PAUSE_ID and (not internal or expected_pause is not None):
                 raise ValueError("pause_id is reserved for Velair Manual adjustment")
         if pause_id is not None and resume_all is not None:
             raise ValueError("pause_id and resume_all cannot be used together")
@@ -5118,14 +5169,18 @@ class VelairScheduler:
         async with self._zone_override_lock(entity_id):
             self._ensure_current_control_unit(entity_id, requested_entity_id=requested_entity_id)
             reasons = self._zone_pause_reasons(entity_id)
-            if not reasons:
-                return
-            previous_override = deepcopy(self._data["zones"][entity_id].get("override"))
-            previous_reasons = deepcopy(self._data["zones"][entity_id].get("pauses", []))
-            had_pauses_key = "pauses" in self._data["zones"][entity_id]
-            if pause_id is not None:
+            if pause_id is not None or expected_pause is not None:
+                # The UI can select an unnamed pause without clearing owners
+                # added after it opened. Check the selection under the same lock.
                 removed = [item for item in reasons if item.get("pause_id") == pause_id]
                 remaining = [item for item in reasons if item.get("pause_id") != pause_id]
+                if expected_pause is not None and (
+                    len(removed) != 1
+                    or self._pause_reason_expired(removed[0], dt_util.now())
+                    or any(removed[0].get(key) != expected_pause.get(key)
+                           for key in ("pause_id", "started_at", "action", "until"))
+                ):
+                    raise ConfigurationResourceError("revision_conflict", "The selected pause changed or ended")
             else:
                 removed = [
                     item for item in reasons
@@ -5138,19 +5193,14 @@ class VelairScheduler:
             if not removed:
                 return
 
-            self._invalidate_climate_delivery(entity_id)
-            self._data["zones"][entity_id]["pauses"] = remaining
-            self._data["zones"][entity_id]["override"] = zone_pause_override_from_reasons(remaining)
+            previous_override = deepcopy(self._data["zones"][entity_id].get("override"))
+            remaining_override = zone_pause_override_from_reasons(remaining)
+            # Another owner may still need a pending Off on reconnect.
+            if not remaining_override or remaining_override["action"] != ZONE_PAUSE_ACTION_TURN_OFF:
+                self._invalidate_climate_delivery(entity_id)
             try:
-                with self._projection_save_scope():
-                    await self._async_save_data()
-                self._prepare_runtime_projection(configuration=True)
+                await self._async_save_zone_pauses(entity_id, remaining, remaining_override)
             except (asyncio.CancelledError, Exception):
-                if had_pauses_key:
-                    self._data["zones"][entity_id]["pauses"] = previous_reasons
-                else:
-                    self._data["zones"][entity_id].pop("pauses", None)
-                self._data["zones"][entity_id]["override"] = previous_override
                 await self._async_restore_delivery_after_failed_mutation(entity_id)
                 raise
             for removed_reason in removed:
@@ -7919,7 +7969,7 @@ class VelairScheduler:
                 behavior = self._profile_zone_behavior(entity_id)
                 replacement_follows = (
                     behavior["behavior"] == "pause"
-                    and behavior.get("action") == ZONE_PAUSE_ACTION_TURN_OFF
+                    and behavior.get("action") in (ZONE_PAUSE_ACTION_TURN_OFF, ZONE_PAUSE_ACTION_TURN_OFF_ONCE)
                 ) or bool(self._iter_current_events(now, entity_id))
                 try:
                     await self._async_clear_room_sensor_assist(
@@ -7949,8 +7999,9 @@ class VelairScheduler:
                         behavior = self._profile_zone_behavior(entity_id)
                         if (
                             behavior["behavior"] == "pause"
-                            and behavior.get("action") == ZONE_PAUSE_ACTION_TURN_OFF
+                            and behavior.get("action") in (ZONE_PAUSE_ACTION_TURN_OFF, ZONE_PAUSE_ACTION_TURN_OFF_ONCE)
                         ):
+                            once = behavior["action"] == ZONE_PAUSE_ACTION_TURN_OFF_ONCE
                             applied = await self._async_apply_event(
                                 ClimateEvent(
                                     entity_id=entity_id,
@@ -7961,7 +8012,10 @@ class VelairScheduler:
                                     action=ACTION_TURN_OFF,
                                 ),
                                 source=source,
+                                initial_pause="profile" if once else None,
                             )
+                            if once and not applied and track_operation:
+                                self._mark_operation_entity_failed(entity_id)
                         elif behavior["behavior"] != "pause":
                             applied = await self.async_apply_current_schedule(
                                 entity_id, source=source
@@ -10680,6 +10734,7 @@ class VelairScheduler:
         applied_at: datetime | None = None,
         on_success: Callable[[CurrentGuard], Awaitable[None]] | None = None,
         on_handoff: Callable[[CurrentGuard], None] | None = None,
+        initial_pause: _InitialPause | None = None,
     ) -> bool:
         """Deliver the current authoritative scheduler event."""
         def resume_allowed() -> bool:
@@ -10784,6 +10839,7 @@ class VelairScheduler:
                     and authority_context == self._delivery_authority_context(resolved.entity_id)
                     and self._delivery_projection_is_current(
                         resolved.entity_id, resolved, requested_at=applied_at,
+                        initial_pause=initial_pause,
                         target_accepted=(receipt is not None and receipt is not previous_receipt
                                          and receipt[0] is effective),
                     )
@@ -10819,6 +10875,7 @@ class VelairScheduler:
                 return None
             resolved = self._resolve_authoritative_delivery_event(
                 event.entity_id, requested_event=event, requested_at=applied_at,
+                initial_pause=initial_pause,
             )
             if resolved is None:
                 return None
@@ -10832,6 +10889,8 @@ class VelairScheduler:
         return await self._climate_delivery.async_deliver(
             event.entity_id,
             lambda: resolve_delivery(initial=True),
+            # A delayed retry or reconnect could undo the user's next adjustment.
+            resilient=initial_pause is None,
             recovery_resolver=lambda: resolve_delivery(initial=False),
             on_handoff=handed_off if (
                 preparation is not None or on_handoff is not None
@@ -10848,6 +10907,7 @@ class VelairScheduler:
         requested_at: datetime | None = None,
         fallback_target=_MISSING,
         target_accepted: bool = False,
+        initial_pause: _InitialPause | None = None,
     ) -> ClimateEvent | None:
         """Resolve the physical intent that currently owns one climate."""
         if self._projection_authority_entities(entity_id) & self._projection_pending_entities.keys():
@@ -10870,8 +10930,27 @@ class VelairScheduler:
             return None
         now = dt_util.now()
         override = self._get_active_zone_override(entity_id, now)
-        if _is_pause_override(override):
-            if override.get("action") != ZONE_PAUSE_ACTION_TURN_OFF:
+        # Only the creating call holds this authority. Never project it
+        # from stored data or fall through to a schedule after expiry.
+        if initial_pause == "profile":
+            behavior = self._profile_zone_behavior(entity_id)
+            if (
+                override is not None
+                or not self._data["zones"][entity_id]["enabled"]
+                or behavior["behavior"] != "pause"
+                or behavior.get("action") != ZONE_PAUSE_ACTION_TURN_OFF_ONCE
+                or self._completed_preconditioning_event(entity_id, now) is not None
+                or self._planned_return.target(entity_id, now) is not None
+            ):
+                return None
+        elif initial_pause is not None and (
+            not _is_pause_override(override)
+            or override.get("action") != ZONE_PAUSE_ACTION_TURN_OFF_ONCE
+            or initial_pause not in self._active_zone_pause_reasons(entity_id, now)
+        ):
+            return None
+        if initial_pause is not None or _is_pause_override(override):
+            if initial_pause is None and override.get("action") != ZONE_PAUSE_ACTION_TURN_OFF:
                 return None
             return ClimateEvent(
                 entity_id=entity_id,
@@ -17439,7 +17518,9 @@ class VelairScheduler:
                         continue
                     expired_reasons = []
                     remaining = []
-                self._invalidate_climate_delivery(entity_id)
+                remaining_override = zone_pause_override_from_reasons(remaining)
+                if not remaining_override or remaining_override["action"] != ZONE_PAUSE_ACTION_TURN_OFF:
+                    self._invalidate_climate_delivery(entity_id)
                 previous_reasons = deepcopy(self._data["zones"][entity_id].get("pauses", []))
                 had_pauses_key = "pauses" in self._data["zones"][entity_id]
                 previous_return = self._data["zones"][entity_id].get("pending_boost_return")
@@ -17447,10 +17528,7 @@ class VelairScheduler:
                     self._data["zones"][entity_id]["pending_boost_return"] = pending_boost_return(
                         override, now, "expired")
                 self._data["zones"][entity_id]["pauses"] = remaining
-                self._data["zones"][entity_id]["override"] = (
-                    zone_pause_override_from_reasons(remaining)
-                    if _is_pause_override(override) else None
-                )
+                self._data["zones"][entity_id]["override"] = remaining_override
                 manual_expired = any(
                     item.get("pause_id") == MANUAL_CONTROL_PAUSE_ID
                     for item in expired_reasons

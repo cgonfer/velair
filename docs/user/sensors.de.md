@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.22 |
-| Letzte Synchronisierung | 2026-12-27 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -187,7 +187,7 @@ Bei nativen Bereichszielen ist der Sensorzustand nicht verfügbar, da es keinen 
 
 Mit `sensor.velair_living_room_schedule` kannst du dem Wochenplan folgen, auch wenn eine andere Steuerung das Gerät bedient. Jedes Gruppenmitglied zeigt den Gruppenplan. Der Sensor berücksichtigt das wirksame Profil, Zonenausnahmen, Voreinstellungen und verknüpfte Vorlagen. Bei lokalen und globalen Pausen, temporären und manuellen Anpassungen, Room Assist und vorzeitiger Vorbereitung bleiben die ursprünglichen Zeiten erhalten. Das Auslesen sendet keine Gerätebefehle.
 
-Der Zustand zeigt die aktuelle Aktion an, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Eine deaktivierte Zone, eine leere Woche oder eine Profilpause ohne Geräteeingriff ergibt `no_schedule`. Schaltet das Profil das Gerät dabei aus, erscheint `turn_off` ohne Blockzeit. Lässt sich der Plan nicht ermitteln, ist der Sensor nicht verfügbar.
+Der Zustand zeigt die aktuelle Aktion an, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Eine deaktivierte Zone, eine leere Woche oder eine Profilpause ohne Geräteeingriff ergibt `no_schedule`. Ein Profil mit `turn_off_once` ergibt ebenfalls `no_schedule`, weil der einmalige Ausschaltbefehl nur beim Wechsel zu diesem Verhalten gilt. Bei einem Profil mit `turn_off` erscheint `turn_off` ohne Blockzeit. Lässt sich der Plan nicht ermitteln, ist der Sensor nicht verfügbar.
 
 | Live-Attribute | Bedeutung |
 | --- | --- |
@@ -336,7 +336,7 @@ Wichtigste Attribute:
 | --- | --- |
 | `started_at` | Beginn der aktiven Übersteuerung. |
 | `until` | Geplanter Ablauf der Übersteuerung, sofern vorhanden. |
-| `action` | Übersteuerungsaktion, sofern vorhanden. |
+| `action` | Übersteuerungsaktion, sofern vorhanden. Bei einer Zonenpause lässt `turn_off_once` spätere externe Änderungen zu und `turn_off` hält das Gerät ausgeschaltet. |
 | `pause_id` | Kennung der aktiven Pause bei einer einzelnen Pause. |
 | `pause_count` / `pause_ids` | Kompakter Kontext mehrerer Pausen. |
 | `manual` | Ob die Pause eine manuelle Anpassung ist. |

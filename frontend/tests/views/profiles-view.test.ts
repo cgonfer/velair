@@ -178,6 +178,15 @@ describe("profiles view", () => {
     expect((element.shadowRoot?.querySelector(".profile-zone-actions select") as HTMLSelectElement).value).toBe("pause");
     expect(element.shadowRoot?.querySelector(".profile-pause-action")).not.toBeNull();
     expect(element.shadowRoot?.querySelector(".profile-workspace-zone-picker .zone.dirty")).toBeNull();
+    const action = element.shadowRoot!.querySelector<HTMLSelectElement>(".profile-pause-action select")!;
+    expect(action.value).toBe("turn_off");
+    action.value = "turn_off_once";
+    action.dispatchEvent(new Event("change"));
+    await element.updateComplete;
+    expect(element.shadowRoot?.querySelectorAll(".profile-workspace-zone-copy small")[1]?.textContent)
+      .toBe("Pause: Turn off and allow external adjustments");
+    expect(element.shadowRoot?.querySelector(".profile-pause-action small")?.textContent).toContain("turns off once");
+    expect(element.shadowRoot?.querySelector(".profile-workspace-zone-picker .zone.dirty")).not.toBeNull();
     element.remove();
   });
 
@@ -1845,9 +1854,13 @@ describe("profiles view", () => {
     const pauseAction = element.shadowRoot?.querySelector(
       ".profile-pause-action select",
     ) as HTMLSelectElement;
-    pauseAction.value = "turn_off";
+    expect(pauseAction.value).toBe("none");
+    expect(Array.from(pauseAction.options, option => option.value)).toEqual(["none", "turn_off", "turn_off_once"]);
+    pauseAction.value = "turn_off_once";
     pauseAction.dispatchEvent(new Event("change"));
     await element.updateComplete;
+    expect((element as unknown as { _draft: ClimateProfileDraft })._draft.zones["climate.office"])
+      .toEqual({ behavior: "pause", action: "turn_off_once" });
 
     const pausedBehaviorSelect = element.shadowRoot?.querySelector(
       ".profile-zone-actions select",
@@ -3102,7 +3115,8 @@ it("shows base provenance coverage, keeps Mode components, and distinguishes emp
   } as unknown as ScheduleResponse;
   element.data = selected; document.body.append(element); await element.updateComplete;
   expect(element.shadowRoot!.querySelector(".active-setup-base-coverage")?.textContent).toBe("Applies in 1 of 2 zones");
-  expect(element.shadowRoot!.querySelector(".base-coverage-visual")?.parentElement?.classList.contains("active-setup-summary-copy")).toBe(true);
+  expect(element.shadowRoot!.querySelector(".active-setup-mode > .active-setup-summary-copy + .base-coverage-visual")).not.toBeNull();
+  expect(profileStyles.cssText).toMatch(/\.base-coverage-visual\s*\{[^}]*grid-column:\s*1 \/ -1/);
   expect(element.shadowRoot!.querySelector(".active-setup-mode .base-coverage-bar")).not.toBeNull();
   expect(element.shadowRoot!.querySelector(".distribution-toggle")?.textContent).toContain("Household distribution · 3 zones");
   expect(element.shadowRoot!.querySelector(".active-setup-summary-label ha-icon")?.getAttribute("icon")).toBe("mdi:layers-outline");

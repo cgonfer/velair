@@ -358,8 +358,12 @@
     },
     "pause_zone": {
       "name": "Pausa zona",
-      "description": "Aggiunge o aggiorna un motivo che sospende la programmazione automatica di un dispositivo climatico gestito. Il dispositivo può essere spento facoltativamente finché rimane almeno un motivo.",
+      "description": "Aggiunge o aggiorna un motivo che sospende la programmazione automatica di un dispositivo climatico gestito.",
       "fields": {
+        "expected_unpaused": {
+          "name": "Solo se la zona non è in pausa",
+          "description": "Rifiuta la richiesta se nella zona è già attivo un motivo di pausa o una regolazione manuale."
+        },
         "until_next_block": {
           "name": "Fino al prossimo blocco",
           "description": "Termina questa pausa all’inizio del prossimo blocco programmato. La scadenza viene fissata alla richiesta e non segue successive modifiche alla programmazione. Non può essere combinato con duration_minutes. Fallisce se non esistono blocchi futuri; gli altri motivi di pausa restano attivi."
@@ -374,11 +378,11 @@
         },
         "action": {
           "name": "Azione durante la pausa",
-          "description": "Azione facoltativa da applicare immediatamente quando la zona viene messa in pausa."
+          "description": "Lascia il termostato invariato, mantienilo spento oppure spegnilo una sola volta e consenti modifiche esterne. Un’altra pausa che impone di mantenerlo spento ha sempre la precedenza."
         },
         "pause_id": {
           "name": "ID pausa",
-          "description": "Identificatore stabile facoltativo del motivo per un’automazione. Riutilizzandolo si aggiorna solo quel motivo; omettendolo si sostituiscono tutti i motivi con un’unica pausa manuale."
+          "description": "ID stabile facoltativo per un’automazione. Riutilizzalo per aggiornare solo quel motivo. Se lo ometti, una pausa manuale sostituisce le pause indipendenti della zona e la regolazione manuale viene mantenuta."
         }
       }
     },
@@ -568,11 +572,11 @@
         },
         "resume_all": {
           "name": "Riprendi tutto",
-          "description": "Rimuove esplicitamente tutti i motivi di pausa. Non può essere combinato con ID pausa; omettendo entrambi i campi si mantiene il comportamento precedente di ripresa completa."
+          "description": "Rimuove tutte le pause indipendenti della zona e mantiene la regolazione manuale. Non può essere combinato con pause_id. Omettere entrambi i campi ha lo stesso effetto."
         }
       },
       "name": "Riprendi zona",
-      "description": "Rimuove un motivo di pausa identificato, oppure tutti i motivi quando pause_id è omesso per compatibilità con il comportamento precedente."
+      "description": "Rimuovi un motivo di pausa tramite il suo ID oppure ometti pause_id per rimuovere tutte le pause indipendenti della zona. La regolazione manuale viene mantenuta."
     },
     "set_daily_schedule": {
       "fields": {
@@ -702,6 +706,13 @@
     }
   },
   "selector": {
+    "zone_pause_action": {
+      "options": {
+        "none": "Lascia invariato",
+        "turn_off": "Spegni e mantieni spento",
+        "turn_off_once": "Spegni e consenti modifiche esterne"
+      }
+    },
     "preset_update_operation": {
       "options": {
         "update": "Aggiorna campi",

@@ -1411,25 +1411,38 @@ export const profileStyles = css`
   .active-setup-option { min-height: 44px; }
   .active-setup-base-coverage { color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .active-setup-exception-list { overflow-anchor: none; }
-  .base-coverage-visual { min-width: 0; display: grid; margin-top: 2px; overflow-anchor: none; }
+  .base-coverage-visual {
+    grid-column: 1 / -1; min-width: 0; display: grid; overflow-anchor: none;
+    background: color-mix(in srgb, var(--primary-color) 5%, var(--card-background-color));
+    border: 1px solid var(--divider-color); border-radius: 9px;
+  }
   .base-coverage-bar { display: flex; gap: 1px; background: var(--divider-color); width: 100%; height: 6px; border-radius: 3px; overflow: hidden; }
   .base-coverage-segment { min-width: 0; }
   .base-coverage-legend { display: grid; gap: 4px; color: var(--secondary-text-color); font-size: ${fontSize.secondary}; }
   .base-coverage-legend-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px; align-items: center; min-width: 0; }
   .distribution-legend-name { overflow-wrap: anywhere; }
-  .distribution-legend-count { justify-self: end; font-variant-numeric: tabular-nums; }
+  .distribution-legend-count {
+    justify-self: end; font-variant-numeric: tabular-nums; background: var(--secondary-background-color);
+    color: var(--primary-text-color); border-radius: 10px; min-width: 20px; line-height: 20px; text-align: center;
+  }
   .base-coverage-legend-item ha-icon { --mdc-icon-size: 14px; }
   .active-setup-summary-label { display: inline-flex; align-items: center; gap: 6px; color: var(--secondary-text-color); }
   .active-setup-summary-label ha-icon { --mdc-icon-size: 18px; }
-  .distribution-toggle { display: grid; grid-template-columns: minmax(0, 1fr) 14px; gap: 6px; align-items: center; width: 100%; min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: var(--primary-color); font: inherit; font-size: ${fontSize.secondary}; text-align: left; cursor: pointer; }
+  .distribution-toggle {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr) 16px; gap: 6px; align-items: center;
+    width: 100%; min-height: 34px; padding: 5px 10px; border: 0; border-radius: inherit;
+    background: transparent; color: var(--primary-text-color); font: inherit; font-size: ${fontSize.secondary};
+    text-align: start; cursor: pointer;
+  }
+  .distribution-toggle:hover { background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
   .distribution-toggle > span { overflow-wrap: anywhere; }
-  .distribution-toggle ha-icon { --mdc-icon-size: 14px; transition: transform 160ms ease; }
-  .distribution-toggle[aria-expanded="true"] ha-icon { transform: rotate(180deg); }
+  .distribution-toggle ha-icon { --mdc-icon-size: 16px; color: var(--primary-color); transition: transform 160ms ease; }
+  .distribution-toggle[aria-expanded="true"] .distribution-chevron { transform: rotate(180deg); }
   .distribution-toggle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
   .distribution-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 160ms ease, opacity 160ms ease; }
   .distribution-panel.expanded { grid-template-rows: 1fr; opacity: 1; }
   .distribution-panel > div { min-height: 0; overflow: hidden; }
-  .distribution-panel-inner { display: grid; gap: 8px; }
+  .distribution-panel-inner { display: grid; gap: 8px; padding: 2px 10px 10px; }
   @media (any-pointer: coarse) { .distribution-toggle { min-height: 44px; } }
   @media (prefers-reduced-motion: reduce) { .distribution-panel, .distribution-toggle ha-icon { transition: none; } }
 `;

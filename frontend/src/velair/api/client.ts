@@ -17,6 +17,7 @@ import type {
   RoomSensorScheduleDetail,
   ScheduleBlock,
   ScheduleResponse,
+  ZonePauseReason,
   ScheduleUpdateMessage,
   ExternalChangePolicy,
   VelairPortablePayload,
@@ -364,6 +365,15 @@ export class VelairApiClient {
       type: "velair/set_zone_execution",
       entity_id: entityId,
       provider: provider ?? null,
+    });
+  }
+
+  public resumeZonePause(entityId: string, reason: ZonePauseReason): Promise<ScheduleResponse> {
+    const { started_at, action, until, pause_id } = reason;
+    return this.hass.connection.sendMessagePromise<ScheduleResponse>({
+      type: "velair/resume_zone_pause",
+      entity_id: entityId,
+      expected_pause: { started_at, action, ...(until && { until }), ...(pause_id && { pause_id }) },
     });
   }
 

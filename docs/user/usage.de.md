@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.22 |
-| Letzte Synchronisierung | 2026-12-27 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -383,6 +383,8 @@ Manuelle Steuerung, temporäre Anpassung und Pause öffnen sich in einem Dialog 
 
 Für eine temporäre Anpassung oder eine befristete Pause kannst du die Dauer in Stunden oder Minuten angeben. Wähle **Fester Sollwert**, um einen Zielwert einzugeben, oder **Relative Anpassung**, um den aktuellen Sollwert des Geräts zu erhöhen oder zu senken. Bei einem Thermostat mit Sollwertbereich verschiebt eine relative Anpassung beide Grenzen gemeinsam.
 
+Unter **Pausieren** legst du mit **Während der Pause** fest, was mit dem Gerät geschieht. **Ausschalten und externe Anpassungen zulassen** schaltet es einmal aus. Du kannst es danach wieder einschalten, ohne die Pause zu beenden. Beide Ausschaltoptionen sind nur bei **Volle Steuerung** verfügbar, wenn die Karte **Aus** zulässt.
+
 Verwende unter **Steuerung und Verhalten** die **Temperaturtasten (+ und −)**, um das Verhalten auf dieser Karte einzustellen. Die temporäre Anpassung und die Schnellanpassung lassen sich auch öffnen, wenn die Aktion im **Menü „Steuerung“** ausgeblendet ist. Standard ist **Thermostatregeln folgen**. Im Automatikmodus gelten die [Regeln für externe Änderungen](#external-adjustments-and-manual-adjustment). Regeln, die Anpassungen zulassen, starten die manuelle Steuerung. Bei **Automatisch beibehalten** zeigen die abgeblendeten Tasten, wo du die Regel ändern kannst.
 
 Wenn eine neue temporäre Anpassung möglich ist, öffnet **Temporäre Anpassung öffnen** den Dialog mit dem vorgeschlagenen Sollwert, unabhängig von der Regel für externe Änderungen. Wähle eine Dauer und dann **Anwenden**.
@@ -577,7 +579,7 @@ Angenommene Rückkehrvorbereitung wird getrennt von Wochenvorbereitung mit Raums
 
 `climate_preconditioning_display` folgt demselben Modell `text`, `chart` oder `both`. Die Überschrift zeigt weiter den geplanten oder aktiven Zustand; die optionale zweite Zeile nennt Sollwert und berechneten Start. Reine Grafikansicht behält nur den Zustand über der aufklappbaren Vorschau. Beide Grafikbereiche beginnen eingeklappt, sofern nichts anderes konfiguriert ist. Die Option für den Anfangszustand erscheint im visuellen Editor nur bei gewählter Grafik. Zeitleistentitel, aktives Profil und aktiver Modus behalten eigene Sichtbarkeitsoptionen; Modus- und Profilchips verwenden eine geringere kartenspezifische Höhe. Manuelles Aufklappen bleibt lokal in der laufenden Kartensitzung.
 
-Die temporäre Anpassung öffnet ein Kartenformular für einen absoluten Sollwert oder Bereich und die von der Klimaentität unterstützten Optionen: Dauer, HVAC-Modus, Lüfter, Preset, Schwenken, horizontales Schwenken und Luftfeuchtigkeit. Pause erlaubt eine befristete oder unbefristete Dauer und die Wahl zwischen unveränderter Klimaentität und Ausschalten. `pause_id` wird in der Karte nicht angeboten; es identifiziert Pausengründe von Automatisierungen. Könnte eine Pause einen anderen Verantwortlichen oder Grund besitzen, öffnet die Karte Velair, statt Gründe stillschweigend zu löschen. Manuelle Steuerung kann aus der Karte zur automatischen Steuerung zurückkehren.
+Die temporäre Anpassung öffnet ein Kartenformular für einen absoluten Sollwert oder Bereich und die von der Klimaentität unterstützten Optionen: Dauer, HVAC-Modus, Lüfter, Preset, Schwenken, horizontales Schwenken und Luftfeuchtigkeit. Unter **Pausieren** wählst du eine befristete oder unbefristete Dauer und eine [Aktion für die Zonenpause](#velairpause_zone). Du kannst das Klimagerät unverändert lassen, ausgeschaltet halten oder einmal ausschalten und externe Anpassungen zulassen. Die Karte bietet kein Feld für `pause_id`, die Kennung für Pausengründe von Automationen. Könnte eine Pause einen anderen Verantwortlichen oder Grund besitzen, öffnet die Karte Velair, statt Gründe stillschweigend zu löschen. Manuelle Steuerung kann aus der Karte zur automatischen Steuerung zurückkehren.
 Diese lokalen Aktionen werden für extern ausgeführte Zonen nie gezeigt. Temporäre Anpassung und Pause/Fortsetzen lassen sich unabhängig ausblenden und in derselben geordneten Aktionsliste wie Skriptlinks verschieben. Verhalten, Beschriftungen, Symbole und Formulare liefert Velair; sie sind nicht anpassbar.
 
 Die Aktionsliste kann auch selbst ausgewählte Home-Assistant-Entitäten `script.*` enthalten. Jeder Link besitzt einen kartenspezifischen Namen, ein MDI-Symbol, eine Farbe und optional eine Bestätigung. Velair speichert nur diese Darstellungseinstellungen in der Lovelace-Karte und startet die gewählte Entität über `script.turn_on`. Skript, Berechtigungen und Aktionen verbleiben bei Home Assistant. Die Karte akzeptiert kein beliebiges JavaScript, Templates, Dienstdaten oder eingebettete Aktionsfolgen. Skriptlinks müssen daher ohne erforderliche Eingabefelder ausführbar sein. Definiere nötige Werte im Home-Assistant-Skript oder hinterlege dort Standardwerte.
@@ -902,7 +904,7 @@ Vorlagen können jede optionale Klimaeinstellung enthalten, die in den verwaltet
 <a id="climate-profiles"></a>
 ## Klimaprofile
 
-Klimaprofile wechseln mehrere Zonen zwischen abgestimmten Wochenplänen, ohne Standardzeitpläne zu überschreiben. Jedes Profil kann einer Zone einen alternativen Wochenzeitplan geben, sie pausieren, pausieren und ausschalten oder beim Standardzeitplan belassen. Nicht enthaltene Zonen verwenden weiter ihre Standardzeitpläne.
+Mit Klimaprofilen wechselst du für mehrere Zonen zwischen abgestimmten Wochenzeitplänen, ohne die Standardzeitpläne zu überschreiben. Ein Profil kann einer Zone einen alternativen Wochenzeitplan zuweisen, sie pausieren oder ihren Standardzeitplan beibehalten. Nicht enthaltene Zonen verwenden weiter ihre Standardzeitpläne. Wähle unter **Pausieren** die Aktion **Ausschalten und externe Anpassungen zulassen**, um das Gerät nur beim Wechsel zu diesem Verhalten auszuschalten. Danach kannst du es bedienen, ohne das Profil zu verlassen. Alle Pausenoptionen findest du unter [Klimaprofile](climate-profiles.de.md).
 
 Ein Modus kann mehrere Profile gemeinsam aktivieren, wenn deren konfigurierte Zonen nicht überlappen. Direkte Aktivierung ersetzt die aktive Auswahl durch ein einzelnes Profil und wählt Manuell. Zonen, die zuvor abgedeckt waren, vom neuen Profil aber nicht, kehren zum Standardzeitplan zurück. Aktivierung wendet die zum aktuellen Zeitpunkt gültigen Blöcke an, einschließlich an früheren Tagen gestarteter Blöcke, und beendet temporäre Anpassungen betroffener Zonen. Globale und zonenbezogene Pausen behalten Vorrang.
 
@@ -946,7 +948,17 @@ Bei aktiver befristeter Pause zeigt die Übersicht Restzeit und Fortschritt. Nac
 
 Pausen- und Anpassungsdauern werden in Minuten angegeben. Die Home-Assistant-Dienstoberfläche erlaubt bis zu 10 080 Minuten, also sieben Tage.
 
-Velair unterstützt zonenbezogene Pausen über Dienste und Automatisierungen. Sie betreffen nur eine verwaltete Klimaentität; andere folgen weiter ihren Zeitplänen. Bei Fortsetzen wendet Velair den aktuellen Zeitplan nur an, wenn zu diesem Zeitpunkt ein Block für die Klimaentität aktiv ist. Andernfalls bleibt sie unverändert.
+Eine Zonenpause gilt für ein verwaltetes Klimagerät oder dessen [Raumgruppe](room-groups.de.md). Andere Zonen folgen weiter ihren Zeitplänen. In der **Übersicht** findest du die Pause unter **Automatisch / Manuell** oder über den gestreiften Pausenblock im heutigen Zeitverlauf.
+
+Die **Übersicht**, die **Klimakarte** und die **Klimakarte für den Alltag** zeigen, wie sich die Pause auf das Klimagerät auswirkt. Überschneiden sich mehrere Gründe, hat **Ausgeschaltet lassen** Vorrang vor **Externe Anpassungen zulässig** und diese Einstellung wiederum vor **Klimagerät unverändert**. Die Details im Zeitverlauf zeigen dasselbe Verhalten.
+
+- Bei einer einzelnen Pause startet **Fortsetzen** unter **Automatisch / Manuell** direkt den Countdown. Eine Gruppenpause gilt für alle Mitglieder.
+- Wählst du eine Zonenpause im Zeitverlauf aus, öffnet sich immer ein Dialog. Bei einem einzelnen Grund behältst du mit **Abbrechen** die Pause bei oder startest mit **Fortsetzen** den Countdown im Dialog. Verhindert eine andere Steuerung die Ausführung des Zeitplans, hebt **Entfernen** nur die Zonenpause auf. Die andere Steuerung bleibt wirksam.
+- Wähle bei mehreren aktiven Gründen **Verwalten**. Wähle den zu entfernenden Grund und bestätige. Der Countdown erscheint neben diesem Grund, die übrigen bleiben sichtbar. Sobald nur ein Grund übrig ist, schließt sich der Dialog. Eine Automation kann ihren Grund bei einer späteren Auslösung erneut hinzufügen.
+
+In der Übersicht und im Zeitverlauf hast du während des Countdowns fünf Sekunden Zeit, **Rückgängig** zu wählen. Velair sendet die Anfrage zum Entfernen erst nach Ablauf des Countdowns. Schließt du währenddessen den Pausendialog oder die Karte, von der aus du den Vorgang gestartet hast, wird die Anfrage ebenfalls abgebrochen. Eine bereits abgelaufene Pause lässt sich mit **Rückgängig** nicht wiederherstellen. Auf der Klimakarte und der Klimakarte für den Alltag wird **Fortsetzen** sofort wirksam.
+
+Entfernst du einen Grund, bleiben alle anderen bestehen. Endet der letzte Grund, wendet Velair den aktuellen Block an, sofern ein Block aktiv und die Ausführung des Zeitplans erlaubt ist. Andernfalls bleibt das Klimagerät unverändert. Mit **Automatisch / Manuell** steuerst du die [manuelle Anpassung](manual-control.de.md) separat.
 
 <a id="boost"></a>
 ## Temporäre Anpassung
@@ -1013,7 +1025,9 @@ Die Einstellungen können eine versionierte JSON-Datei exportieren und importier
 
 Exporte erhalten beide Vorlagenverknüpfungen, Presetreferenzen, Vorkonditionierungs-Masterbeziehungen, Zielformat- und Referenzrichtlinien sowie Raumgruppenzuständigkeit und gemeinsame Konfiguration. Zoneneinstellungen erhalten auch optionale Room-Assist-Sensorzeitpläne, die gewählte Bremsstufe, die zonenspezifische Schrittzahl für Stark sowie separate Mindestanforderungs- und Mindestrücknahmeabstände und die optionale Zeitplanzielbegrenzung, unabhängig von Temperaturzeitplänen und Profilen. Akzeptierte Master-Ausführungsanker bleiben lokal. Zeitplan- oder Profilexporte enthalten benötigte Vorlagen und Presets als zusätzliche Auswahl. Sind Gruppen beteiligt, werden erforderliche Raumgruppen, Zeitpläne und Profile ebenfalls eingeschlossen, auch bei einem Lernexport. Importe prüfen die Gesamtkonfiguration einschließlich bestehender Nutzer ersetzter gemeinsamer Ressourcen. Presets werden nach stabilem Schlüssel zusammengeführt: passende ersetzt, nicht enthaltene lokale erhalten. Zoneneinstellungen erhalten auch Geräteabschaltung samt Mindestlauf-/Mindeststillstandszeit unabhängig von Temperaturzeitplänen und Profilen.
 
-Wähle **Einstellungen** und **Thermostatzeitpläne**, um sowohl die IDs der globalen Außensensoren als auch die Verknüpfungen mit diesen Sensoren zu übertragen. Überträgst du nur die Zonen, verwenden die Verknüpfungen die globalen Sensoren des Zielsystems. Exporte mit globalen Außensensoren oder Verweisen darauf erfordern Modell 39.
+Exporte mit einem Profil, das **Ausschalten und externe Anpassungen zulassen** verwendet, erfordern das portable Modell 40. Für andere Exporte hängt das erforderliche Modell weiterhin von den ausgewählten Inhalten ab.
+
+Wähle **Einstellungen** und **Thermostatzeitpläne**, um sowohl die IDs der globalen Außensensoren als auch die Verknüpfungen mit diesen Sensoren zu übertragen. Überträgst du nur die Zonen, verwenden die Verknüpfungen die globalen Sensoren des Zielsystems. Exporte mit globalen Außensensoren oder Verweisen darauf erfordern mindestens Modell 39.
 
 Exportiere die **Einstellungen**, um HVAC-Kompatibilitätsgruppen und ihre Benachrichtigungseinstellungen zu übernehmen. Dateien mit diesen Gruppen erfordern mindestens Modell 38. Das Zielsystem muss alle ausgewählten Klimageräte verwalten. Einzelheiten zu Konflikten sind in Sicherungen nicht enthalten.
 
@@ -1283,12 +1297,21 @@ data:
   until_next_block: true
 ```
 
-Das optionale Feld `action` kann sein:
+Das optionale Feld `action` legt fest, wie das Gerät reagiert.
 
-- `none`: Klimaentität unverändert lassen und nur automatische Änderungen durch Velair verhindern;
-- `turn_off`: sofort ausschalten und pausiert halten.
+| Aktion | Zu Beginn der Pause | Wenn jemand das Gerät während der Pause einschaltet |
+| --- | --- | --- |
+| `none` (Standard des Dienstes) | Zustand unverändert lassen. | Eingeschaltet lassen. |
+| `turn_off` | Ausschalten. | Erneut ausschalten. |
+| `turn_off_once` | Einmal ausschalten. | Eingeschaltet lassen. |
 
-Automatisierungen können ein optionales `pause_id` mit 1 bis 128 Buchstaben, Zahlen, Punkten, Unterstrichen, Doppelpunkten oder Bindestrichen senden. Es muss mit Buchstabe oder Zahl beginnen. Eine gekennzeichnete Pause ergänzt einen Grund, ohne Gründe anderer IDs zu ersetzen. Wiederverwenden der ID aktualisiert nur diesen Grund; identische Wiederholung hat keine Wirkung. Aufrufe ohne `pause_id` behalten manuelle Priorität und ersetzen sämtliche Gründe durch eine manuelle Pause.
+Mit **Ausschalten und externe Anpassungen zulassen** (`turn_off_once`) lässt sich die Heizung oder Kühlung über Home Assistant oder am Thermostat wieder einschalten, ohne den Zeitplan fortzusetzen. Die Änderung startet keine manuelle Anpassung und ändert den Ablaufzeitpunkt der Pause nicht. Erfordert ein anderer aktiver Grund `turn_off`, bleibt das Gerät ausgeschaltet.
+
+Bei `turn_off_once` fordert Velair das Ausschalten nur einmal an. Ist das Gerät nicht verfügbar, wird der Zeitplan trotzdem pausiert. Velair wiederholt die Anforderung weder nach einer Wiederverbindung noch nach einem Neustart, damit spätere externe Änderungen erhalten bleiben. Auch wenn du dieselbe `turn_off_once`-Pause mit derselben ID verlängerst, bleibt das Gerät unverändert.
+
+Automatisierungen können ein optionales `pause_id` mit 1 bis 128 Buchstaben, Zahlen, Punkten, Unterstrichen, Doppelpunkten oder Bindestrichen senden. Es muss mit Buchstabe oder Zahl beginnen. Eine gekennzeichnete Pause ergänzt einen Grund, ohne Gründe anderer IDs zu ersetzen. Wiederverwenden der ID aktualisiert nur diesen Grund; identische Wiederholung hat keine Wirkung. Aufrufe ohne `pause_id` ersetzen die unabhängigen Zonenpausen durch eine einzige manuelle Pause. Der Grund [Manuelle Anpassung](manual-control.de.md) wird separat verwaltet.
+
+Mit `expected_unpaused: true` wird die Anfrage abgelehnt, wenn in der Zone bereits ein Pausengrund aktiv ist, einschließlich einer manuellen Anpassung. Die Klimakarte und die Klimakarte für den Alltag prüfen dies, damit eine Pause erhalten bleibt, die bei geöffnetem Formular begonnen hat. Die Prüfung gilt mit und ohne `pause_id` und berücksichtigt nur die Gründe dieser Zone. Lasse das Feld weg oder setze es auf `false`, um das oben beschriebene Standardverhalten zu verwenden.
 
 ```yaml
 action: velair.pause_zone
@@ -1304,7 +1327,7 @@ data:
 
 Setzt die automatische Zeitplanausführung einer verwalteten Klimaentität fort. Standardmäßig wendet Velair deren aktuell aktiven Block an, sofern vorhanden. Gilt gerade kein Block, bleibt die Klimaentität unverändert.
 
-Mit `pause_id` entfernt Velair ausschließlich diesen Grund. Andere Gründe halten die Zone pausiert; der Zeitplan wird erst nach Ende des letzten Grunds angewendet. `resume_all: true` löscht ausdrücklich alle Gründe. Weglassen beider Felder behält das bisherige Verhalten bei, alle Gründe zu entfernen. Die Felder sind nicht kombinierbar; `resume_all: false` ohne ID wird abgewiesen.
+Mit `pause_id` entfernt Velair ausschließlich diesen Grund. Andere Gründe halten die Zone pausiert; der Zeitplan wird erst nach Ende des letzten Grunds angewendet. Mit `resume_all: true` entfernst du ausdrücklich alle unabhängigen Zonenpausen. Die manuelle Anpassung bleibt erhalten. Lässt du beide Felder weg, gilt das bisherige Verhalten zum gemeinsamen Fortsetzen. Die Felder sind nicht kombinierbar; `resume_all: false` ohne ID wird abgewiesen.
 
 Gründe laufen unabhängig ab. Verwendet ein verbleibender Grund `turn_off`, bleibt die wirksame Pausenaktion Ausschalten. Temporäre Anpassungen werden bei pausierter Zone abgewiesen.
 

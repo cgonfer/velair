@@ -19,13 +19,16 @@ Questions, testing notes, and constructive feedback are welcome in the
 
 ## When to use it
 
-Use this blueprint when opening a window or door should temporarily stop Velair from changing one or more climates that share the same openings. It is useful for heating and cooling systems and can either leave every climate in its current state or turn them off while paused.
+Use this blueprint to suspend heating or cooling schedules while a window or
+door is open. You can keep the equipment off, turn it off once, or leave its
+current state unchanged.
 
 ## Requirements
 
-- Blueprint version 1.1.0, Velair 1.6.0 or newer, and Home Assistant 2024.6.0
+- Blueprint version 1.2.0, Velair 1.6.0 or newer, and Home Assistant 2024.6.0
   or newer. Velair 1.6.0 supplies the owned simultaneous pause reasons used by
-  this blueprint.
+  this blueprint. The optional **Turn off and allow external adjustments**
+  action requires Velair 1.9.3-beta.23 or newer.
 - One or more climate entities already managed by Velair.
 - One or more `binary_sensor` entities with the `window`, `door`, or `opening` device class.
 - `on` must mean open and `off` must mean closed for every selected contact.
@@ -34,7 +37,14 @@ Use this blueprint when opening a window or door should temporarily stop Velair 
 
 - **Managed thermostats:** all Velair-managed climates to pause and resume together.
 - **Windows and doors:** every opening that affects this zone.
-- **Climate action while paused:** keep the current state or turn the climate off.
+- **Climate action while paused**
+  - **Turn off and keep off** (default) turns the equipment off and turns it
+    off again if someone tries to switch it on during the pause.
+  - **Turn off and allow external adjustments** turns it off when the pause
+    starts. You can switch it on again from Home Assistant or the device while
+    a window is open. The schedule remains paused. If the equipment is
+    unavailable, Velair skips the Off request on reconnect.
+  - **Keep current state** suspends scheduling without switching the equipment off.
 - **Pause ID:** a stable ownership identifier. Keep the default for one automation, or use a different ID for each separate automation that targets the same thermostat.
 - **Open delay:** how long at least one opening must remain open before pausing.
 - **Close delay:** how long all openings must remain closed before resuming.
@@ -51,7 +61,7 @@ Managed thermostats:
 Windows and doors:
   - binary_sensor.living_room_left_window
   - binary_sensor.living_room_right_window
-Climate action while paused: Turn off
+Climate action while paused: Turn off and keep off
 Open delay: 2 minutes
 Close delay: 30 seconds
 Availability warning delay: 5 minutes
@@ -90,6 +100,11 @@ The blueprint creates each pause with the configured **Pause ID**. Its default i
 - Existing scripts and automations without `pause_id` keep their previous behavior.
 - `unknown` and `unavailable` contacts are never treated as safely closed.
 - Availability warnings do not bypass or change pause ownership. They only explain why a safe resume cannot occur.
+
+If another active reason requires the equipment to stay off, that reason still
+takes priority. Removing the window pause in **Overview** can resume scheduling
+while a window is open. The automation can add its reason again when it next
+detects an open window or checks the contacts at startup.
 
 Each climate receives an individual service call and the relevant aggregate contact state is checked again immediately before every call. A Home Assistant service error is recorded in the automation trace, but `continue_on_error` lets the blueprint continue with the remaining climates. Boost, pause, resume, and expiry changes remain serialized independently per climate zone.
 

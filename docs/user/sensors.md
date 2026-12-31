@@ -206,8 +206,10 @@ preparation. Reading it never sends a climate command.
 The state is the current action, one of `set_temperature`, `set_hvac_mode`,
 `set_climate_options`, `turn_off` or `no_schedule`. A disabled zone, an empty
 week or a Profile that pauses without changing the thermostat gives
-`no_schedule`. A Profile that pauses and turns the equipment off gives
-`turn_off` without a block time. An unresolved schedule is unavailable.
+`no_schedule`. A Profile with `turn_off_once` also gives `no_schedule`
+because its single Off request applies only on entry. A Profile with
+`turn_off` gives `turn_off` without a block time. An unresolved schedule
+is unavailable.
 
 | Live attributes | Meaning |
 | --- | --- |
@@ -366,7 +368,7 @@ Main attributes:
 | --- | --- |
 | `started_at` | When the active override started. |
 | `until` | Planned override expiry, when applicable. |
-| `action` | Override action, when applicable. |
+| `action` | Override action, when applicable. For a zone pause, `turn_off_once` allows later external changes and `turn_off` keeps the equipment off. |
 | `pause_id` | Active pause identifier for a single pause. |
 | `pause_count` / `pause_ids` | Compact multi-pause context. |
 | `manual` | Whether the pause is a Manual adjustment. |

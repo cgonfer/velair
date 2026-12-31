@@ -1492,6 +1492,55 @@ describe("climate card view", () => {
     expect(container.querySelector("ha-icon.unavailable")).not.toBeNull();
   });
 
+  it("distinguishes keeping off from switching off once in the Pause form", () => {
+    const card = host();
+    const container = document.createElement("div");
+    card._climateCardPause = { entityId: "climate.office", durationMinutes: 60, indefinite: false, action: "none" };
+    card._updateClimateCardPause = vi.fn();
+    render(renderClimateCard(card, "climate.office"), container);
+    const action = container.querySelector<HTMLSelectElement>(".climate-card-pause-form select")!;
+    expect(Array.from(action.options, option => [option.value, option.textContent])).toEqual([
+      ["none", "profilePauseKeep"], ["turn_off", "zonePauseKeepOff"], ["turn_off_once", "zonePauseTurnOffOnce"],
+    ]);
+    expect(action.value).toBe("none");
+    action.value = "turn_off_once";
+    action.dispatchEvent(new Event("change"));
+    expect(card._updateClimateCardPause).toHaveBeenCalledWith("action", "turn_off_once");
+    expect(card._runClimateCardService).not.toHaveBeenCalled();
+  });
+
+  it("resumes the exact anonymous group reason shown and never clears named or missing reasons", () => {
+    const card = host();
+    const container = document.createElement("div");
+    const member = "climate.office", unit = "group.shared";
+    const reason = { action: "turn_off_once", started_at: "2026-09-07T09:00:00Z" };
+    card._data!.member_to_unit = { [member]: unit };
+    const zone = card._data!.zones[unit] = {
+      ...card._data!.zones[member], pauses: [reason], override: { ...reason, type: "pause" },
+    };
+    card._data!.zone_runtime![unit] = {
+      state: "paused", control_mode: "automatic", pause_count: 1, manual_pause: true,
+      pause_ends_at: null, until: "2026-09-07T12:00:00Z",
+    };
+    card._resumeZonePause = vi.fn();
+    render(renderClimateCard(card, member), container);
+    const status = container.querySelector(".climate-card-runtime")!.textContent;
+    expect(status).toContain("zonePauseExternalAllowed");
+    expect(status).toContain("overviewZoneUntilResumed");
+    const button = () => container.querySelector<HTMLButtonElement>(".climate-card-actions .pause")!;
+    button().click();
+    expect(card._resumeZonePause).toHaveBeenCalledExactlyOnceWith(unit, reason);
+    card._data!.zones[unit] = { ...zone, pauses: [{ ...reason, pause_id: "window" }] };
+    render(renderClimateCard(card, member), container);
+    button().click();
+    card._data!.zones[unit] = { ...zone, pauses: undefined };
+    render(renderClimateCard(card, member), container);
+    button().click();
+    expect(card._navigateToVelair).toHaveBeenCalledTimes(2);
+    expect(card._resumeZonePause).toHaveBeenCalledTimes(1);
+    expect(card._runClimateCardService).not.toHaveBeenCalled();
+  });
+
   it("accepts the default 60-minute duration in Pause and Boost forms", () => {
     const pauseContainer = document.createElement("div");
     const pauseHost = host();

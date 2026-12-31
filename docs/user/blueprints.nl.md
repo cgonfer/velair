@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](blueprints.md) · [Español](blueprints.es.md) �
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.7 |
-| Laatst gesynchroniseerd | 2026-12-03 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -54,7 +54,9 @@ Voer gekozen Home Assistant-acties uit wanneer één gecombineerde bezettingsent
 
 Pauzeer een of meer door Velair beheerde klimaatapparaten zolang een geselecteerd raam of een geselecteerde deur open blijft. Hervat daarna hun schema's alleen waar de automatisering nog verantwoordelijk is voor de actieve pauze. Een vertraagde Home Assistant-melding noemt onbeschikbare contacten en de betrokken thermostaten.
 
-**Versie:** 1.1.0 · **Vereist:** Home Assistant 2024.6.0+ en Velair 1.6.0+
+**Versie:** 1.2.0 · **Vereist:** Home Assistant 2024.6.0+ en Velair 1.6.0+
+
+Voor de optionele actie **Turn off and allow external adjustments** is Velair 1.9.3-beta.23 of nieuwer vereist.
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.nl.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Documentatie van Een zone pauzeren zolang ramen open zijn bekijken"></a>

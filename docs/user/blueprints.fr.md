@@ -8,8 +8,8 @@ Traductions: [Original en anglais](blueprints.md) · [Español](blueprints.es.md
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.7 |
-| Dernière synchronisation | 2026-12-03 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -54,7 +54,9 @@ Exécutez les actions Home Assistant de votre choix lorsqu’une entité d’occ
 
 Mettez en pause un ou plusieurs appareils gérés par Velair tant qu’une fenêtre ou une porte sélectionnée reste ouverte, puis reprenez leurs programmations uniquement lorsque l’automatisation contrôle encore la pause active. Une notification Home Assistant différée identifie les contacts indisponibles et les thermostats concernés.
 
-**Version :** 1.1.0 · **Nécessite :** Home Assistant 2024.6.0+ et Velair 1.6.0+
+**Version :** 1.2.0 · **Nécessite :** Home Assistant 2024.6.0+ et Velair 1.6.0+
+
+L’action facultative **Turn off and allow external adjustments** nécessite Velair 1.9.3-beta.23 ou une version ultérieure.
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.fr.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Consulter la documentation Mettre une zone en pause tant que les fenêtres sont ouvertes"></a>

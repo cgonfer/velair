@@ -738,6 +738,46 @@ test("the icon preview reveals help and editing actions only when requested", as
   await expect(tools).toHaveCount(0);
 });
 
+test("Spanish Everyday modes fit on one line beside Pause without increasing the bar height", async ({ page }) => {
+  await mountEveryday(page);
+  const card = page.locator("velair-card");
+  const bar = card.locator(".thermostat-controls");
+  const label = bar.locator(".mode .choice-trigger-label");
+  const showMode = mode => card.evaluate((card, mode) => {
+    const id = "climate.lounge";
+    const hass = card.hass;
+    const attributes = { ...hass.states[id].attributes, hvac_modes: ["heat_cool", "dry", "off"] };
+    card.hass = { ...hass, language: "es", locale: { ...hass.locale, language: "es" },
+      states: { ...hass.states, [id]: { state: mode, attributes } } };
+  }, mode);
+  await card.evaluate(card => {
+    card.style.width = "300px";
+    // Make the longest label require extra room even with narrower fallback fonts.
+    card.style.letterSpacing = "0.5px";
+    card.setConfig({ type: "custom:velair-card", view: "climate-everyday",
+      selected_entity: "climate.lounge", everyday_actions: [{ type: "pause" }] });
+  });
+  await showMode("off");
+  await expect(label).toHaveText("Apagado");
+  await expect(bar.locator(".direct-command")).toHaveText("Pausar");
+  const { width, height } = await bar.boundingBox();
+  expect(width).toBe(246);
+  for (const [mode, text] of [["heat_cool", "Calor/frío"], ["dry", "Deshumidificación"], ["off", "Apagado"]]) {
+    await showMode(mode);
+    await expect(label).toHaveText(text);
+    expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const box = await bar.boundingBox();
+    expect(box.height).toBe(height);
+    if (mode === "dry") expect(box.width).toBeGreaterThan(width);
+    else expect(box.width).toBe(width);
+    expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await card.evaluate(card => { card.style.width = "240px"; });
+  expect((await bar.boundingBox()).width).toBeLessThan(240);
+  await bar.locator(".mode summary").click();
+  await expect(bar.locator('.selection-row[data-value="heat_cool"]')).toBeVisible();
+});
+
 test("mode display leaves standalone commands centered and removes the last empty row", async ({ page }, testInfo) => {
   await mountEveryday(page);
   const panel = page.locator('[data-everyday-section="controls"]');

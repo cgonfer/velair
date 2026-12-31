@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](climate-profiles.md) · [Español
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.19 |
-| Ostatnia synchronizacja | 2026-12-24 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -81,8 +81,11 @@ Dla każdej encji wybierz zachowanie:
 
 - harmonogram domyślny: encja korzysta ze swojego zwykłego planu tygodniowego;
 - harmonogram Profilu: encja korzysta z pełnego alternatywnego planu tygodniowego;
-- **Pauza** z pozostawieniem termostatu: Velair nie wykonuje zaplanowanych zmian i pozostawia urządzenie w obecnym stanie;
-- **Pauza** z wyłączeniem: Velair wyłącza urządzenie i nie wykonuje zaplanowanych zmian.
+- **Pauza** z opcją **Pozostaw encję klimatu bez zmian** wstrzymuje zaplanowane zmiany i pozostawia urządzenie w obecnym stanie.
+- **Pauza** z opcją **Wyłącz encję klimatu** wstrzymuje zaplanowane zmiany i wyłącza urządzenie.
+- **Pauza** z opcją **Wyłącz i zezwól na korekty zewnętrzne** wyłącza urządzenie tylko raz, gdy strefa przechodzi w ten stan. Można wtedy ponownie włączyć ogrzewanie lub chłodzenie w Home Assistant lub na termostacie, a harmonogram pozostaje wstrzymany.
+
+Velair porównuje rzeczywiste zachowanie każdej strefy. Na przykład przejście z harmonogramu tygodniowego na pauzę z jednorazowym wyłączeniem powoduje wysłanie polecenia wyłączenia. Przełączenie między dwoma Profilami z taką samą akcją pauzy pozostawia urządzenie bez zmian. Ponowne zastosowanie harmonogramu, edycja innej strefy lub restart Home Assistant również nie zmieniają jego stanu. Aby zakończyć pauzę Profilu, zmień aktywną konfigurację lub edytuj Profil. Na karcie **Przegląd** można usunąć tylko niezależne pauzy strefy.
 
 Każda strefa z harmonogramem Profilu zapisuje własny **Układ dni**: **Poszczególne dni**, **Dni robocze / Weekend** lub **Wszystkie dni**. Siedem komórek zachowuje pozycje; wybór obejmuje dzień, grupę lub tydzień. Edycja grupy zmienia te dni w szkicu, a **Zapisz profil** utrwala cały Profil wraz z innymi oczekującymi zmianami. Różne dni wymagają jawnego wyboru podstawy przed zastąpieniem. Są pokazane jako zwarte alternatywy z osią czasu Przeglądu, temperaturą i trybem. Identyczne konfiguracje są grupowane; nie ma stałej listy bloków. Ikona informacji pokazuje godziny i ustawienia po najechaniu, fokusie lub dotknięciu, bez wyboru podstawy. Naciśnij alternatywę, aby wybrać ją jako jedyną podstawę; tło i obramowanie wskazują wybór. Alternatywy pozostają dostępne, także po błędzie zapisu. Strzałki, Spacja i Enter umożliwiają wybór klawiaturą. Dla grup pięciu, dwóch lub siedmiu dni najpierw wybierz i zapisz podstawę bez dodatkowego potwierdzenia; wspólny edytor bloków otwiera się po udanym zapisie. Pozostałe dni zachowują harmonogramy. Bez wyboru podstawy zapis mieszanej grupy jest niedostępny. Podsumowania obok zapisu wskazują źródło, strefę i dni docelowe. Wizualnie podobne alternatywy mają etykiety zależności szablonów lub presetów. Puste pokazują **Brak własnych bloków**: zastosowanie usuwa własne bloki, a pusty dzień nie wyłącza urządzenia. Układ zostaje w szkicu przy tymczasowej zmianie zachowania. Szczegóły: [edycja grup dni](usage.pl.md#create-a-daily-schedule).
 
@@ -104,7 +107,7 @@ Kilka Profili może tworzyć bazę Trybu, jeśli ich strefy się nie nakładają
 Strefy dzienne i sypialnie wymagają innego zachowania przy pustym domu:
 
 1. Utwórz Profil **Away · Living areas**. Przypisz salonowi i kuchni alternatywne harmonogramy z temperaturami odpowiednimi dla instalacji, niezależnie od tego, czy ogrzewa, chłodzi, czy obsługuje oba kierunki.
-2. Utwórz Profil **Away · Bedrooms**. Dla sypialni wybierz inny alternatywny harmonogram, Pauzę albo Pauzę z wyłączeniem.
+2. Utwórz Profil **Away · Bedrooms**. Dla każdej sypialni ustaw alternatywny harmonogram albo wybierz **Pauza** i określ akcję w polu **Podczas pauzy**.
 3. Pomiń w obu Profilach strefy, które mają zachować harmonogramy domyślne.
 4. Otwórz Tryby, utwórz nowy Tryb o nazwie **Away**, wybierz oba Profile i zapisz.
 5. W aktywnej konfiguracji wybierz zmianę, a następnie **Away**. Velair stosuje oba Profile jako jeden niepodzielny wybór.
@@ -154,7 +157,7 @@ Przycisk odtwarzania w wierszu harmonogramów Profili pozwala bezpośrednio akty
 
 Bezpośrednia aktywacja nigdy nie dodaje Profilu do istniejącego zestawu, nawet gdy jego strefy nie nakładają się na pozostałe. Strefy objęte wcześniej aktywnym zestawem, a teraz pominięte, natychmiast wracają do harmonogramów domyślnych. Aby wspólnie aktywować kilka Profili, utwórz Tryb zawierający cały zestaw bez nakładających się stref.
 
-Aktywacja anuluje Wzmocnienia w strefach, których zachowanie się zmieniło. Pauza globalna lub Pauza strefy nadal ma pierwszeństwo; zapisany Profil zostanie zastosowany po wznowieniu.
+Aktywacja anuluje Wzmocnienia w strefach, w których zmienia się rzeczywiste działanie Profilu. Pauza globalna lub pauza strefy nadal ma pierwszeństwo. Velair zapisuje nowy Profil i ustala jego bieżące działanie po wznowieniu harmonogramu. Jeśli pauza uniemożliwiła jednorazowe wyłączenie, Velair pomija to polecenie.
 
 Przegląd używa efektywnego harmonogramu każdej strefy w dzisiejszej osi czasu i następnych zdarzeniach. Strefy zmienione przez aktywny Profil pokazują kompaktową kolorową etykietę z jego ikoną i nazwą. Tymczasowe Wzmocnienie lub Pauza zachowują pierwszeństwo także wizualnie, dopóki się nie zakończą. Potwierdzenia zapisu, aktywacji i usunięcia Profilu korzystają ze standardowego tymczasowego powiadomienia Velair z przyciskiem zamknięcia i paskiem odliczania.
 
@@ -317,9 +320,11 @@ Tylko w polu powrotu dostępna jest też opcja [Przywróć poprzednią konfigura
 <a id="restart-and-portability"></a>
 ## Restart i przenoszenie
 
-Backend zapisuje aktywny zestaw Profili, Tryby niestandardowe i identyfikator wybranego Trybu. Po restarcie odtwarza selektor; samo odtworzenie nie aktywuje ponownie Profilu. Ustawienie stosowania harmonogramu po starcie decyduje wyłącznie o natychmiastowym wysłaniu nastawy do urządzeń. Gdy jest wyłączone, Profil i przyszłe zdarzenia pozostają aktywne bez zmiany urządzenia. Gdy jest włączone, Velair stosuje bieżący blok; Pauza z wyłączeniem wyłącza urządzenie, a zwykła Pauza pozostawia je bez zmian. Wzmocnienia i Pauzy zachowują pierwszeństwo.
+Backend zapisuje aktywny zestaw Profili, Tryby niestandardowe i identyfikator wybranego Trybu. Po restarcie odtwarza selektor; samo odtworzenie nie aktywuje ponownie Profilu. Ustawienie stosowania harmonogramu po starcie decyduje wyłącznie o natychmiastowym wysłaniu nastawy do urządzeń. Gdy jest wyłączone, Profil i przyszłe zdarzenia pozostają aktywne bez zmiany urządzenia. Gdy jest włączone, Velair stosuje bieżący blok harmonogramu Profilu, a opcja **Wyłącz encję klimatu** wyłącza urządzenie. Opcje **Pozostaw encję klimatu bez zmian** i **Wyłącz i zezwól na korekty zewnętrzne** pozostawiają urządzenie bez zmian przy uruchomieniu. Aktywne Wzmocnienia, pauzy stref i globalna pauza mechanizmu harmonogramów zachowują zwykłe pierwszeństwo.
 
 Eksport V5 może osobno zawierać definicje Profili i Trybów, ale nigdy nie przenosi aktywnego wyboru. Import nie aktywuje ich automatycznie. Import samych Profili usuwa Tryby z przypisaniami do nieistniejących Profili. Import Trybów sprawdza poprawność przypisań i nakładanie się stref.
+
+Eksport zawierający Profil z opcją **Wyłącz i zezwól na korekty zewnętrzne** wymaga modelu 40, nawet jeśli ten Profil jest nieaktywny. Aby zaimportować plik, użyj wersji Velair obsługującej ten model.
 
 W sekcji przenoszenia konfiguracji w Ustawieniach wybierz Profile klimatyczne i Tryby podczas eksportu, a następnie obie sekcje przed importem. Definicje są nadpisywane, lecz aktywny zestaw Profili i wybrany Tryb nigdy nie są importowane.
 

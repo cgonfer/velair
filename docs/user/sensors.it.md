@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](sensors.md) · [Español](sensors.es.md) · [
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.22 |
-| Ultima sincronizzazione | 2026-12-27 |
+| Versione di riferimento | 1.9.3-beta.23 |
+| Ultima sincronizzazione | 2026-12-31 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -187,7 +187,7 @@ Per gli obiettivi a intervallo nativo, lo stato del sensore non è disponibile p
 
 `sensor.velair_living_room_schedule` permette di seguire il programma settimanale anche quando un altro controller gestisce il dispositivo. Ogni membro di un gruppo mostra il programma del gruppo. Il sensore segue il profilo effettivo, le eccezioni di zona, le preimpostazioni e i modelli collegati. Mantiene gli orari originali durante le pause di zona e globali, l’Incremento, la regolazione manuale, Room Assist e la preparazione anticipata. La lettura non invia comandi.
 
-Lo stato indica l’azione corrente, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Una zona disabilitata, una settimana vuota o un profilo che mette in pausa senza modificare il dispositivo danno `no_schedule`. Se il profilo spegne anche il dispositivo, appare `turn_off` senza orario del blocco. Se il programma non è determinabile, il sensore non è disponibile.
+Lo stato indica l’azione corrente, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off` o `no_schedule`. Una zona disabilitata, una settimana vuota o un profilo che mette in pausa senza modificare il termostato danno `no_schedule`. Anche un profilo con `turn_off_once` dà `no_schedule` perché richiede lo spegnimento solo all’inizio della pausa. Con `turn_off` appare `turn_off` senza orario del blocco. Se non è possibile determinare la programmazione, il sensore non è disponibile.
 
 | Attributi in tempo reale | Significato |
 | --- | --- |
@@ -336,7 +336,7 @@ Attributi principali:
 | --- | --- |
 | `started_at` | Inizio della sostituzione attiva. |
 | `until` | Scadenza prevista della sostituzione, quando applicabile. |
-| `action` | Azione della sostituzione, quando applicabile. |
+| `action` | Azione della sostituzione, quando applicabile. Per una pausa di zona, `turn_off_once` consente successive modifiche esterne e `turn_off` mantiene spento il dispositivo. |
 | `pause_id` | Identificatore della pausa attiva per una sola pausa. |
 | `pause_count` / `pause_ids` | Contesto compatto di più pause. |
 | `manual` | Se la pausa è una regolazione manuale. |

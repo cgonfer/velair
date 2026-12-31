@@ -49,6 +49,8 @@ from .const import (
     SIGNAL_OPERATION_UPDATED,
     SIGNAL_DIAGNOSTICS_UPDATED,
     EXTERNAL_CHANGE_POLICY_OPTIONS,
+    ZONE_PAUSE_ACTION_OPTIONS,
+    ZONE_PAUSE_ACTION_TURN_OFF_ONCE,
 )
 from .config_helpers import (
     get_configured_climate_entities,
@@ -116,7 +118,7 @@ from .temperature_migration import (
 API_REGISTERED = f"{DOMAIN}_websocket_api_registered"
 _LOGGER = logging.getLogger(__name__)
 EXPORT_FORMAT = "velair_portable_data"
-EXPORT_MODEL_VERSION = 39
+EXPORT_MODEL_VERSION = 40
 DEFAULT_EXPORT_MODEL_VERSION = 33
 EXPORT_SECTIONS = (
     "member_comfort",
@@ -462,6 +464,7 @@ def async_setup_api(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_update_zone_target_temp_step)
     websocket_api.async_register_command(hass, ws_enter_manual_adjustment)
     websocket_api.async_register_command(hass, ws_resume_automatic_control)
+    websocket_api.async_register_command(hass, ws_resume_zone_pause)
     websocket_api.async_register_command(hass, ws_update_zone_preconditioning)
     websocket_api.async_register_command(hass, ws_preview_room_sensor_assist)
     websocket_api.async_register_command(hass, ws_get_room_sensor_schedule)
@@ -1856,6 +1859,41 @@ async def ws_resume_automatic_control(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): f"{DOMAIN}/resume_zone_pause",
+        vol.Required(ATTR_ENTITY_ID): cv.entity_id,
+        vol.Required("expected_pause"): {
+            vol.Required("started_at"): str,
+            vol.Required(ATTR_ACTION): vol.In(ZONE_PAUSE_ACTION_OPTIONS),
+            vol.Optional("until"): str,
+            vol.Optional("pause_id"): str,
+        },
+    }
+)
+@websocket_api.async_response
+async def ws_resume_zone_pause(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Release exactly the pause displayed by the panel or card."""
+    runtime = _get_runtime(hass)
+    if runtime is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    if _reject_temperature_migration_mutation(runtime, connection, msg):
+        return
+    try:
+        await runtime["scheduler"].async_resume_zone(
+            msg[ATTR_ENTITY_ID], expected_pause=msg["expected_pause"]
+        )
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_pause", str(err))
+        return
+    connection.send_result(msg["id"], _build_schedule_response(runtime))
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): f"{DOMAIN}/get_room_sensor_schedule",
         vol.Required(ATTR_ENTITY_ID): cv.entity_id,
     }
@@ -3044,6 +3082,8 @@ def _build_export_payload(
         model_version = 38
     if _exports_outdoor_sensors(exported_sections):
         model_version = 39
+    if _has_initial_profile_shutdown(exported_sections.get("profiles", [])):
+        model_version = 40
     return {
         "format": EXPORT_FORMAT,
         "model_version": model_version,
@@ -3051,6 +3091,13 @@ def _build_export_payload(
         "exported_at": datetime.now(UTC).isoformat(),
         "sections": exported_sections,
     }
+
+
+def _has_initial_profile_shutdown(profiles: list[dict[str, Any]]) -> bool:
+    return any(
+        zone.get("behavior") == "pause" and zone.get("action") == ZONE_PAUSE_ACTION_TURN_OFF_ONCE
+        for profile in profiles for zone in profile["zones"].values()
+    )
 
 
 def _exports_outdoor_sensors(sections: dict[str, Any]) -> bool:
@@ -3156,6 +3203,8 @@ def _build_import_data(
             selected_payload["profiles"],
             list(current_zones),
         )
+        if payload["model_version"] < 40 and _has_initial_profile_shutdown(validated_selected_profiles):
+            raise ValueError("Turning off once on Profile pause requires portable model 40")
     target_profiles = (
         validated_selected_profiles
         if validated_selected_profiles is not None

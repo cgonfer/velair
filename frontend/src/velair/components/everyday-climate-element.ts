@@ -15,7 +15,7 @@ import { horizontalDragClickGuard, moveHorizontalDrag } from "../controllers/hor
 import { asOverviewDataHost, overviewEffectiveNextEvents, todayWeekday } from "../controllers/overview-data";
 import { climateCardAction, climateCardModeIcon, climateCardOwner, climateCardWindows, comfortAccent } from "../domain/climate-card";
 import { climateCardBoostTemperatureError } from "../domain/climate-card-boost";
-import { everydayClimateConfiguredActions } from "../domain/climate-card-actions";
+import { CLIMATE_CARD_PAUSE_ACTIONS, everydayClimateConfiguredActions } from "../domain/climate-card-actions";
 import { validClimateCardActionColor, validClimateCardActionIcon } from "../domain/climate-card-menu";
 import { climateIsRangeOnly } from "../domain/climate";
 import {
@@ -24,6 +24,7 @@ import {
   type ClimateCardTargetField,
 } from "../domain/climate-card-controls";
 import { effectiveClimateSchedule } from "../domain/climate-profiles";
+import { activePauseBehaviorKey } from "../domain/overrides";
 import { controlUnitId, controlUnitState, controlUnitZone } from "../domain/control-units";
 import {
   everydayDurationMinutes, everydayDurationValue, everydayExcludedHvacModes, everydayHasModeRestrictions,
@@ -192,7 +193,9 @@ export class VelairEverydayClimate extends LitElement {
       || climateCardAction(states?.[this.dialogEntityId]) === "unavailable")) this.closeDialog();
     if (this.dialog && this.dialogEntityId && this.host) {
       const c = this.context(this.host, this.dialogEntityId, "validate");
-      if (c.readOnly || (c.level === "temperature" && (this.dialog === "pause"
+      const stalePause = this.dialog === "pause" && !this.busy
+        && (this.host._climateCardPause ? !c.canPause || c.localPause : !c.localPause);
+      if (c.readOnly || stalePause || (c.level === "temperature" && (this.dialog === "pause"
         || this.dialog === "manual" && (!c.canResumeManual || this.turnOff)
         || this.dialog === "boost" && this.host._climateCardBoost?.hvacMode !== c.mode))) this.closeDialog();
     }
@@ -326,7 +329,8 @@ export class VelairEverydayClimate extends LitElement {
       : runtime?.state === "paused" && blocked ? { kind: "pause", until: runtime.pause_ends_at === undefined ? runtime.until : runtime.pause_ends_at }
         : owner === "manual" ? { kind: "manual", until: runtime?.manual_control?.until } : undefined;
     const busy = this.busy || Boolean(this.boostSessions.get(entityId)?.sending
-      || host._climateCardServiceAction || host._climateCardThermostatAction || host._manualControlActions[entityId]);
+      || host._climateCardServiceAction || host._climateCardThermostatAction || host._manualControlActions[entityId]
+      || host._manualControlActions[unit]);
     // An in-flight command temporarily disables controls but does not revoke a pending edit.
     const editable = !readOnly && owner !== "external" && available && (!busy || purpose === "validate");
     const grid = climateCardPublishedTemperatureGrid(device, host._temperatureUnit(entityId), host._entityTemperatureStep(entityId));
@@ -1266,8 +1270,9 @@ export class VelairEverydayClimate extends LitElement {
       && this.canStartBoostFromStep(c, target.kind === "range" ? "target_temp_low" : "temperature");
     const passive = c.readOnly || (c.level === "temperature" && kind === "pause");
     const enabled = !passive && (kind === "manual" ? c.canResumeManual : kind === "pause" ? c.localPause && !c.busy : !c.busy);
+    const behavior = kind === "pause" && activePauseBehaviorKey(c.data, c.entityId);
     const content = html`<ha-icon icon=${ACTION_ICONS[kind]} aria-hidden="true"></ha-icon>
-      <strong>${host._t(kind === "pause" ? "plannedReturnEffectPause" : ACTION_LABELS[kind])}</strong>
+      <strong>${host._t(kind === "pause" ? "plannedReturnEffectPause" : ACTION_LABELS[kind])}${behavior ? ` · ${host._t(behavior)}` : ""}</strong>
       ${until ? html`<span>${this.eventTime(host, until)}</span>`
         : kind !== "boost" ? html`<span aria-label=${host._t("overviewZoneUntilResumed")}>∞</span>` : nothing}`;
     const indicator = enabled ? html`<button class="override" type="button" data-kind=${kind} aria-haspopup=${quickEdit ? nothing : "dialog"}
@@ -1282,7 +1287,7 @@ export class VelairEverydayClimate extends LitElement {
     const actionLabel = host._t(isManual ? "resumeAutomaticControl" : isBoost ? "cancelBoost" : "resume");
     const runAction = () => isManual ? host._resumeAutomaticControl(c.entityId) : isBoost
       ? host._runClimateCardService("cancel-boost", c.entityId)
-      : host._runClimateCardService("resume", c.entityId, { pauseId: EVERYDAY_CLIMATE_PAUSE_ID });
+      : this.resumeEverydayPause(host, c);
     return html`<span class="override-chip" data-kind=${kind}>
       ${indicator}
       <button class="override-action" type="button" aria-label=${actionLabel} title=${actionLabel} ?disabled=${!enabled}
@@ -1890,7 +1895,7 @@ export class VelairEverydayClimate extends LitElement {
       : page === "pause" && c.localPause ? "resume" : "apply";
     const summary = page === "manual"
       ? host._t(c.owner === "manual" ? "everydayResumeDescription" : this.turnOff ? "everydayTurnOffManualDescription" : "everydayEnterManualDescription")
-      : page === "pause" && c.localPause ? host._t("everydayResumeDescription")
+      : page === "pause" && c.localPause ? host._t((c.runtime?.pause_count ?? 1) > 1 ? "everydayResumeOtherPause" : "everydayResumeDescription")
         : page === "boost" && (boostAlreadyActive || !boost && c.override?.kind === "boost") ? host._t("boostActive") : undefined;
     const end = minutes === undefined || indefinite ? undefined
       : new Date((this.now ?? host._currentTimelineNow()).getTime() + minutes * 60000).toISOString();
@@ -1958,10 +1963,7 @@ export class VelairEverydayClimate extends LitElement {
       ${pause ? html`<div class="field"><span class="field-label">${host._t("profilePauseAction")}</span>
         ${c.pauseCanTurnOff ? this.renderChoicePicker({
           id: "pause-action", label: host._t("profilePauseAction"), value: pause.action, disabled: c.busy,
-          choices: [
-            { value: "none", label: host._t("profilePauseKeep") },
-            { value: "turn_off", label: host._t("profilePauseTurnOff") },
-          ],
+          choices: CLIMATE_CARD_PAUSE_ACTIONS.map(({ value, label }) => ({ value, label: host._t(label) })),
           choose: action => {
             host._updateClimateCardPause("action", action);
             this.requestUpdate();
@@ -2054,6 +2056,16 @@ export class VelairEverydayClimate extends LitElement {
     return c.canBoost && (mode ? c.boostModes.includes(mode) : !c.restrictedModes);
   }
 
+  private async resumeEverydayPause(host: VelairViewHost, c: EverydayContext): Promise<void> {
+    const reason = c.zone?.pauses?.find(pause => pause.pause_id === EVERYDAY_CLIMATE_PAUSE_ID);
+    if (reason) {
+      await host._resumeZonePause(c.unit, reason);
+    } else {
+      // Older snapshots expose the owner in runtime only. Never remove another owner's reason.
+      await host._runClimateCardService("resume", c.entityId, { pauseId: EVERYDAY_CLIMATE_PAUSE_ID });
+    }
+  }
+
   private applyAction(host: VelairViewHost, c: EverydayContext, page: Action, minutes?: number, offset?: number) {
     const id = c.entityId;
     if (page === "boost" && minutes !== undefined) {
@@ -2063,9 +2075,10 @@ export class VelairEverydayClimate extends LitElement {
       return this.runAction(host, () => host._runClimateCardService("boost", id, { temperatureOffset: offset }));
     }
     if (page === "pause") {
-      if (!c.localPause && !this.context(host, id).pauseCanTurnOff) host._updateClimateCardPause("action", "none");
-      if (minutes !== undefined && !c.localPause) host._updateClimateCardPause("durationMinutes", String(minutes));
-      return this.runAction(host, () => host._runClimateCardService(c.localPause ? "resume" : "pause", id,
+      if (c.localPause) return this.runAction(host, () => this.resumeEverydayPause(host, c));
+      if (!this.context(host, id).pauseCanTurnOff) host._updateClimateCardPause("action", "none");
+      if (minutes !== undefined) host._updateClimateCardPause("durationMinutes", String(minutes));
+      return this.runAction(host, () => host._runClimateCardService("pause", id,
         { pauseId: EVERYDAY_CLIMATE_PAUSE_ID }));
     }
     if (page === "manual") {

@@ -9,8 +9,8 @@ Traductions: [Original en anglais](automation-events.md) · [Español](automatio
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-dev.20261226212756 |
-| Dernière synchronisation | 2026-12-26 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -831,7 +831,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Zone mise en pause
 
-`zone_paused` est émis lorsqu’une zone gérée passe de zéro raison à une raison. Si `action` vaut `turn_off`, `climate_target_applied` est émis d’abord pour cet arrêt.
+`zone_paused` est émis lorsqu’une zone gérée passe de zéro à un motif de pause. Si la commande initiale `turn_off` ou `turn_off_once` réussit, Velair émet d’abord `climate_target_applied` pour cet arrêt. Un motif `turn_off_once` autorise ensuite les réglages externes tout en laissant la programmation en pause.
 
 ```yaml
 domain: velair

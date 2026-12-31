@@ -8,8 +8,8 @@ Traduções: [Original em inglês](climate-profiles.md) · [Español](climate-pr
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.19 |
-| Última sincronização | 2026-12-24 |
+| Versão de referência | 1.9.3-beta.23 |
+| Última sincronização | 2026-12-31 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -79,8 +79,11 @@ Para cada equipamento gerenciado, escolha um comportamento:
 - **Não participa**: este Perfil não inclui a zona.
 - **Programação padrão**: continuar usando a programação semanal habitual da zona.
 - **Cronograma de perfil**: usar uma programação semanal completa armazenada no Perfil.
-- **Pausa** com **Deixar termostato inalterado**: interromper alterações programadas e manter o dispositivo como está.
+- **Pausa** com **Manter a climatização sem alterações**: interromper alterações programadas e manter o dispositivo como está.
 - **Pausa** com **Desligar a climatização**: interromper alterações programadas e desligar o dispositivo.
+- **Pausa** com **Desligar e permitir ajustes externos** desliga o equipamento uma única vez quando a zona passa a seguir esse comportamento. Você pode então ligar novamente o aquecimento ou o resfriamento pelo Home Assistant ou pelo termostato enquanto a programação continua em pausa.
+
+O Velair compara o comportamento efetivo de cada zona. Por exemplo, ao passar de uma programação semanal para esta pausa com desligamento único, o Velair envia o comando para desligar. Mudar entre dois Perfis com a mesma ação de pausa deixa o equipamento como está. Reaplicar a programação, editar outra zona ou reiniciar o Home Assistant também não altera o estado do equipamento. Para terminar uma pausa de Perfil, altere a configuração ativa ou edite o Perfil. Os controles de pausa da Visão geral removem apenas pausas de zona independentes.
 
 Cada zona com **Cronograma de perfil** também armazena sua própria **Organização dos dias**. Selecione Dias individuais, Dias úteis / Fim de semana ou Todos os dias antes de escolher um dia. As sete células mantêm as posições; a organização seleciona um dia, dias úteis/fim de semana ou a semana inteira em conjunto. Editar o grupo selecionado atualiza esses dias no rascunho do Perfil; **Salvar perfil** persiste o Perfil completo. Quando os dias diferem, examine-os e escolha explicitamente uma base antes de substituir suas configurações. Os demais dias permanecem inalterados. A organização é lembrada junto ao rascunho da programação ao mudar temporariamente o comportamento da zona. Células selecionadas contíguas se conectam visualmente e a linha do tempo mostra os blocos comuns. Diferenças aparecem como alternativas visuais compactas: configurações de dias idênticas são agrupadas, com barras de linha do tempo somente de leitura iguais às da Visão geral e rótulos de alvo/modo. Não há uma lista permanente de blocos abaixo; o ícone de informações abre todos os horários e ajustes ao passar o mouse, receber foco ou tocar, sem selecionar a base. Clique ou toque em uma alternativa para selecionar uma única base, identificada por fundo e borda. As alternativas continuam visíveis para permitir mudar a base antes de salvar. Em **Todos os dias** e **Dias úteis / Fim de semana**, selecione a programação e use **Salvar perfil** antes de abrir o editor de blocos comuns, sem confirmação adicional de substituição. O grupo contém sete dias, cinco dias úteis ou dois dias de fim de semana; os outros mantêm suas programações. Uma falha ao salvar preserva a alternativa selecionada. Depois, alterações dos blocos comuns podem ser salvas normalmente com o Perfil. Setas, Espaço e Enter permitem seleção pelo teclado. Um grupo misto precisa de uma base selecionada antes de habilitar **Salvar perfil**. Veja os resumos ao lado de Salvar para cada origem, zona e dias de destino. Salvar perfil também inclui outras alterações pendentes do Perfil. Alternativas visualmente iguais identificam dependências diferentes de modelos ou predefinições com rótulos compactos. Alternativas vazias mostram **Sem blocos próprios**; suas informações explicam que aplicá-las remove blocos próprios; um dia vazio não é um comando de desligamento. Consulte [Organização dos dias e edição de vários dias](usage.pt-br.md#create-a-daily-schedule) para edição agrupada, dias mistos e portabilidade.
 
@@ -102,7 +105,7 @@ Vários Perfis podem formar uma base quando coordenados por um Modo. Suas zonas 
 Suponha que a casa tenha dispositivos nas áreas de convivência e nos quartos que precisam se comportar de forma diferente quando ninguém está em casa:
 
 1. Crie um Perfil chamado **Ausente · Áreas de convivência**. Dê à sala e cozinha programações alternativas com alvos apropriados à instalação, seja de aquecimento, resfriamento ou ambos.
-2. Crie um Perfil chamado **Ausente · Quartos**. Configure os quartos com outra programação alternativa, **Pausa** ou **Pausar e desligar**.
+2. Crie um Perfil chamado **Ausente · Quartos**. Atribua uma programação alternativa a cada quarto ou escolha **Pausa** e selecione a ação em **Enquanto pausado**.
 3. Deixe zonas não afetadas fora dos dois Perfis. Elas continuarão usando suas programações Padrão.
 4. Abra **Modos**, escolha **Novo modo**, dê o nome **Away**, selecione os dois Perfis e salve.
 5. Em **Configuração ativa**, escolha **Mudar** e depois **Away**. O Velair aplica os dois Perfis como uma única seleção atômica.
@@ -150,7 +153,7 @@ Use o botão de reprodução na linha de um Perfil em **Programações > Program
 
 Ativar diretamente nunca adiciona um Perfil ao conjunto existente, mesmo sem sobreposição de zonas. Zonas controladas pelo Modo ou conjunto anterior, mas ausentes do novo Perfil, voltam imediatamente a suas programações Padrão; não mantêm a configuração anterior. Crie um Modo que associe todos os Perfis necessários sem sobreposição para ativá-los juntos.
 
-A ativação cancela Reforços ativos nas zonas cujo comportamento efetivo do perfil muda. Uma pausa global ou por zona existente mantém o controle; o Velair registra o novo perfil e o aplica quando o agendador ou zona retoma.
+A ativação cancela Reforços ativos nas zonas cujo comportamento efetivo do perfil muda. Uma pausa global ou de zona já ativa mantém a prioridade. O Velair registra o novo perfil e determina o comportamento atual quando a programação é retomada. Se a pausa impediu o envio de um comando único para desligar, o Velair não o envia mais tarde.
 
 Visão geral usa a programação efetiva de cada zona na linha do tempo de hoje e nos próximos eventos. Zonas alteradas pelo perfil ativo mostram uma etiqueta compacta colorida, com ícone e nome do Perfil, enquanto Reforço ou Pausa temporários mantêm a prioridade visual até terminar. Confirmações de salvar, ativar e excluir Perfis usam a notificação temporária padrão do Velair, com botão de fechar e barra de contagem regressiva.
 
@@ -325,9 +328,11 @@ Só o seletor de retorno oferece também a opção [Restaurar configuração ant
 <a id="restart-and-portability"></a>
 ## Reinicialização e portabilidade
 
-O conjunto ativo de Perfis, Modos personalizados e identificador do Modo selecionado são armazenados no backend do Velair. Após reiniciar o Home Assistant, a entidade nativa de seleção é reconstruída desse estado; não ativa um perfil por conta própria. A configuração existente **Aplicar programação ativo após inicialização** controla apenas se o Velair envia imediatamente o alvo efetivo atual aos dispositivos. Desabilitada, mantém o perfil e calcula eventos futuros sem mudar o dispositivo na inicialização. Habilitada, a programação do perfil aplica o bloco atual, `Pause and turn off` desliga a zona e `Pause` a mantém inalterada. Reforços ativos, pausas e pausa global mantêm sua prioridade habitual.
+O conjunto ativo de Perfis, Modos personalizados e identificador do Modo selecionado são armazenados no backend do Velair. Após reiniciar o Home Assistant, a entidade nativa de seleção é reconstruída desse estado; não ativa um perfil por conta própria. A configuração existente **Aplicar programação ativo após inicialização** controla apenas se o Velair envia imediatamente o alvo efetivo atual aos dispositivos. Desabilitada, mantém o perfil e calcula eventos futuros sem mudar o dispositivo na inicialização. Habilitada, a programação do perfil aplica o bloco atual e **Desligar a climatização** desliga a zona. Tanto **Manter a climatização sem alterações** como **Desligar e permitir ajustes externos** mantêm o estado do equipamento na inicialização. Reforços ativos, pausas e pausa global mantêm sua prioridade habitual.
 
 Exportações portáteis V5 podem incluir definições de Perfis e Modos em seções separadas. Nunca incluem o perfil ativo nem a intenção do Modo selecionado, portanto importar não ativa implicitamente outro perfil. Importar apenas Perfis remove Modos cujos Perfis associados deixaram de existir. Importar Modos valida todas as associações e rejeita sobreposição de zonas configuradas.
+
+Uma exportação que inclua um Perfil com **Desligar e permitir ajustes externos** requer o modelo portátil 40, mesmo que o Perfil esteja inativo. Para importar o arquivo, use uma versão do Velair compatível com esse modelo.
 
 Em **Configurações > Portabilidade**, selecione **Perfis climáticos** e **Modos** ao exportar. Ao importar, revise e selecione ambas as seções antes de confirmar. As definições selecionadas são sobrescritas, mas o conjunto atualmente ativo de Perfis e a seleção de Modo nunca são importados.
 

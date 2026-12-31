@@ -2118,6 +2118,18 @@ export const translationTemplate = {
 
   "climateCardManagePause": "",
 
+  "zonePauseKeepOff": "",
+
+  "zonePauseTurnOffOnce": "",
+
+  "zonePauseKeepOffStatus": "",
+
+  "zonePauseExternalAllowed": "",
+
+  "zonePauseUnchanged": "",
+
+  "everydayResumeOtherPause": "",
+
   "climateCardConfigureBoost": "",
 
   "climateCardBoostStarted": "",
@@ -2743,6 +2755,8 @@ export const translationTemplate = {
 
   "profilePauseTurnOff": "",
 
+  "profilePauseTurnOffOnceHint": "",
+
   "profileRemovedElsewhere": "",
 
   "scheduleIssuesTitle": "",
@@ -2915,6 +2929,34 @@ export const translationTemplate = {
   "overviewZonePreconditioning": "",
 
   "overviewZoneResumes": "",
+
+  "zonePauseRemoved": "",
+
+  "zonePauseCountdown": "",
+  "zonePauseCloseCancels": "",
+
+  "zonePauseChanged": "",
+
+  "zonePauseManual": "",
+
+  "zonePauseManualRemains": "",
+
+  "zonePauseCount": "",
+
+  "zonePauseManage": "",
+
+  "zonePauseManageLabel": "",
+
+  "zonePauseResumeLabel": "",
+
+  "zonePauseRemoveLabel": "",
+
+  "zonePauseRemaining": "",
+
+  "zonePauseGroup": "",
+
+  "zonePauseEveryday": "",
+
 
   "overviewZoneRoom": "",
 

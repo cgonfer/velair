@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](pause-zone-for-open-windows.md) �
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.7 |
-| Ostatnia synchronizacja | 2026-12-03 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -32,12 +32,12 @@ Pytania, uwagi z testów i konstruktywne opinie są mile widziane w [oficjalnym 
 <a id="when-to-use-it"></a>
 ## Kiedy go używać
 
-Użyj tego blueprintu, gdy otwarcie okna lub drzwi ma chwilowo powstrzymać Velair przed zmianami ustawień co najmniej jednej encji związanej z tymi samymi otworami. Nadaje się do ogrzewania i chłodzenia; może pozostawić urządzenia w bieżącym stanie lub wyłączyć je podczas pauzy.
+Ten blueprint wstrzymuje harmonogramy ogrzewania lub chłodzenia, gdy okno lub drzwi są otwarte. Możesz utrzymywać urządzenie w stanie wyłączonym, wyłączyć je tylko raz lub pozostawić jego stan bez zmian.
 
 <a id="requirements"></a>
 ## Wymagania
 
-- Blueprint 1.1.0, Velair 1.6.0 lub nowszy i Home Assistant 2024.6.0 lub nowszy. Velair 1.6.0 udostępnia używane tu jednoczesne powody pauzy z identyfikatorem właściciela.
+- Blueprint 1.2.0, Velair 1.6.0 lub nowszy i Home Assistant 2024.6.0 lub nowszy. Velair 1.6.0 udostępnia używane tu jednoczesne powody pauzy z identyfikatorem właściciela. Opcjonalna akcja **Turn off and allow external adjustments** wymaga wersji Velair 1.9.3-beta.23 lub nowszej.
 - Co najmniej jedna encja klimatu już zarządzana przez Velair.
 - Co najmniej jeden `binary_sensor` z klasą urządzenia `window`, `door` lub `opening`.
 - Dla każdego wybranego kontaktronu `on` musi oznaczać otwarcie, a `off` zamknięcie.
@@ -47,7 +47,10 @@ Użyj tego blueprintu, gdy otwarcie okna lub drzwi ma chwilowo powstrzymać Vela
 
 - **Managed thermostats:** wszystkie zarządzane encje, które mają być razem wstrzymywane i wznawiane.
 - **Windows and doors:** wszystkie okna i drzwi wpływające na strefę.
-- **Climate action while paused:** zachowanie bieżącego stanu lub wyłączenie encji.
+- **Climate action while paused**
+  - **Turn off and keep off** (domyślnie) wyłącza urządzenie i wyłącza je ponownie, jeśli ktoś spróbuje je włączyć podczas pauzy.
+  - **Turn off and allow external adjustments** wyłącza urządzenie na początku pauzy. Gdy okno jest otwarte, możesz je ponownie włączyć w Home Assistant lub bezpośrednio na urządzeniu. Harmonogram pozostaje wstrzymany. Jeśli urządzenie było niedostępne, po odzyskaniu połączenia Velair pomija polecenie wyłączenia.
+  - **Keep current state** wstrzymuje harmonogram bez wyłączania urządzenia.
 - **Pause ID:** stały identyfikator właściciela. Zachowaj domyślny dla jednej automatyzacji lub użyj innego dla każdej osobnej automatyzacji sterującej tym samym termostatem.
 - **Open delay:** czas, przez który co najmniej jedno okno lub drzwi musi pozostać otwarte przed pauzą.
 - **Close delay:** czas zamknięcia wszystkich otworów przed wznowieniem.
@@ -65,7 +68,7 @@ Managed thermostats:
 Windows and doors:
   - binary_sensor.living_room_left_window
   - binary_sensor.living_room_right_window
-Climate action while paused: Turn off
+Climate action while paused: Turn off and keep off
 Open delay: 2 minutes
 Close delay: 30 seconds
 Availability warning delay: 5 minutes
@@ -101,6 +104,8 @@ Blueprint tworzy każdą pauzę ze skonfigurowanym **Pause ID**. Domyślnie to `
 - Istniejące skrypty i automatyzacje bez `pause_id` zachowują dotychczasowe działanie.
 - Kontaktrony `unknown` i `unavailable` nigdy nie są uznawane za bezpiecznie zamknięte.
 - Ostrzeżenia dostępności nie omijają ani nie zmieniają właściciela pauzy. Tylko wyjaśniają brak możliwości bezpiecznego wznowienia.
+
+Jeśli inny aktywny powód wymaga utrzymania urządzenia w stanie wyłączonym, nadal ma pierwszeństwo. Usunięcie pauzy związanej z oknem na karcie **Przegląd** może wznowić harmonogram przy otwartym oknie. Automatyzacja może ponownie dodać swój powód, gdy następnym razem wykryje otwarte okno lub sprawdzi kontaktrony przy uruchomieniu.
 
 Każda encja otrzymuje osobne wywołanie usługi, bezpośrednio przed którym ponownie sprawdza się odpowiedni zbiorczy stan kontaktronów. Błąd usługi Home Assistant zapisuje się w śladzie automatyzacji, ale `continue_on_error` pozwala kontynuować pozostałe encje. Zmiany Wzmocnienia, pauzy, wznowienia i wygaśnięcia nadal są szeregowane osobno dla każdej strefy.
 

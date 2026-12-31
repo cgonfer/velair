@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](manual-control.md) · [Español](manual-control.
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.14 |
-| Laatst gesynchroniseerd | 2026-12-21 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -112,7 +112,7 @@ Interne waarde: `keep_automatic`.
 
 Dit is de standaard, ook voor oudere configuraties. Velair meldt de externe wijziging, behoudt automatische planning en bepaalt meteen opnieuw de actuele leidende opdracht. Als een opdracht de besturing heeft, past Velair die via normale opeenvolgende overdracht opnieuw toe: Standaard, profiel, tijdelijke aanpassing, actieve voorconditionering, Room Assist, `off`, één doel of oorspronkelijk bereik.
 
-Bestaande pauzes en plannervoorwaarden worden niet omzeild. Pauze `none`, globale pauze, uitgeschakelde zone, gestopte planner of ontbrekend actueel doel versturen niets. Een zone- of profielpauze met `turn_off` bevestigt opnieuw `off`.
+Bestaande pauzes en voorwaarden van de planner blijven gelden. Velair verstuurt niets bij een zone- of profielpauze met `none` of `turn_off_once`, een globale pauze, een uitgeschakelde zone, een gestopte planner of als een actueel doel ontbreekt. Bij een zone- of profielpauze met `turn_off` past Velair `off` opnieuw toe.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Handmatig tot het volgende schemablok
@@ -159,8 +159,11 @@ Deze matrix geeft het exacte resultaat bij een externe besturingswijziging onder
 | --- | --- | --- | --- |
 | Geen pauze of tijdelijke aanpassing | Verstuurd | Ja | Volledige externe modus en doel behouden. |
 | Onafhankelijke zonepauze `none` | Verstuurd | Nee | Niets versturen; de bestaande pauze geeft besturing nog vrij. |
+| Onafhankelijke zonepauze `turn_off_once` | Verstuurd | Nee | Laat de externe wijziging van kracht. Velair vraagt alleen aan het begin van de pauze om uitschakeling. |
 | Onafhankelijke zonepauze `turn_off` | Verstuurd | Nee | `off` opnieuw toepassen; extern aanzetten omzeilt de pauze niet. |
 | Actieve profielpauze, ook `turn_off` | Verstuurd | Nee | In deze detectieroute niets versturen; de waarneming alleen herhaalt geen profielactie. |
+
+Als meerdere zonepauzes overlappen, houdt elke reden met `turn_off` het apparaat uitgeschakeld. Via de [bediening voor zonepauzes in Overzicht](usage.nl.md#pause-stop-and-resume) kun je een afzonderlijke reden verwijderen. Een wijziging van het beleid voor **Externe aanpassingen** heft geen pauze op.
 
 Globale pauze of uitgeschakelde zone volgt hetzelfde informatieve patroon: gebeurtenis versturen, geen handmatige aanpassing maken, geen nieuw schemadoel via deze detectieroute sturen.
 
@@ -324,10 +327,13 @@ Stel extern `heat`, `22 °C`. Kies handmatig achtereenvolgens Home (`21 °C`), A
 
 Een pauzerend profiel dat tijdens actieve handmatige aanpassing wordt geactiveerd, laat de externe status tot het einde behouden. Bij hervatten:
 
-- zonder uitschakelen volgt geen nieuw doel; de zone is weer automatisch maar onder profielpauze;
+- Bij een profielpauze zonder uitschakeling verstuurt Velair geen nieuw doel. De zone wordt weer automatisch geregeld, maar de profielpauze blijft van kracht.
+- Ook bij een profielpauze met `turn_off_once` verstuurt Velair bij het hervatten geen doel. De bestaande handmatige aanpassing verhinderde de oorspronkelijke uitschakelopdracht.
 - met `turn_off` schakelt het apparaat uit.
 
 Was profielpauze al actief vóór de externe wijziging, dan wordt `external_climate_change_detected` wel verstuurd maar geen handmatige aanpassing gestart. De detectieroute herhaalt pauze of uitschakelen niet en meldt alleen de waarneming. Een latere profielwijziging, expliciete schematoepassing of andere plannerovergang bepaalt het profielgedrag opnieuw.
+
+Bij **Uitschakelen en externe aanpassingen toestaan** (`turn_off_once`) vraagt Velair alleen om uitschakeling zodra de zone op dit profielgedrag overgaat. Bij latere externe wijzigingen blijft de profielpauze van kracht. Velair stuurt geen nieuwe uitschakelopdracht als je het schema opnieuw toepast of een ander profiel met dezelfde pauzeactie kiest.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Externe wijziging tijdens een tijdelijke aanpassing

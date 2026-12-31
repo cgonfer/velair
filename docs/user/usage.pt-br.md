@@ -8,8 +8,8 @@ Traduções: [Original em inglês](usage.md) · [Español](usage.es.md) · [Fran
 
 | Informação | Status |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.22 |
-| Última sincronização | 2026-12-27 |
+| Versão de referência | 1.9.3-beta.23 |
+| Última sincronização | 2026-12-31 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -475,6 +475,8 @@ Reforço e Pausa temporizada aceitam uma duração em horas ou minutos. Escolha
 ou reduzir a temperatura-alvo atual do equipamento. Em um termostato com faixa
 de temperaturas-alvo, o Reforço relativo desloca os dois limites juntos.
 
+Em **Pausa**, use **Enquanto pausado** para escolher o que acontece com o equipamento. **Desligar e permitir ajustes externos** desliga o equipamento uma única vez. Você pode ligá-lo novamente sem terminar a pausa. As duas opções de desligamento só estão disponíveis com **Controle total** quando o cartão permite o modo **Desligado**.
+
 Em **Controles e comportamento**, use **Botões de temperatura (+ e −)** para definir o que os botões fazem neste cartão. Você pode abrir o Reforço ou Reforço rápido mesmo com a ação Reforço oculta no **Menu de controles**. **Seguir a política do termostato** é o padrão. No modo Automático, os botões seguem a política de [Ajustes externos](#external-adjustments-and-manual-adjustment). Políticas que permitem ajustes iniciam o controle Manual. Com **Manter automático**, os botões atenuados indicam onde alterar a política.
 
 Quando um novo reforço estiver disponível, **Abrir Reforço** abre o diálogo com a temperatura-alvo sugerida, independentemente da política de ajustes externos. Escolha a duração e selecione **Aplicar**.
@@ -690,7 +692,7 @@ As seções de linha do tempo e Room Assist reutilizam os gráficos corresponden
 
 `climate_preconditioning_display` segue o mesmo modelo `text`, `chart` ou `both`. A preparação de retorno aceita é identificada separadamente da antecipação semanal, com estado do ambiente, início estimado, alvo de chegada e motivo relevante. Esses detalhes descrevem o retorno salvo e a intenção atual de controle; não confirmam a operação física. Controles embutidos de Retorno pontual mostram apenas o ponto de preparação elegível do equipamento selecionado, sem etiquetas de preparação; sua legenda mostra nome e início estimado. Sem ponto atual disponível, uma explicação breve de estado/motivo substitui a linha do tempo. A chegada salva continua editável e o cancelamento disponível; essas ações ainda afetam o retorno da casa inteira. A linha do tempo mede tempo até a chegada, não progresso térmico. Seu título mantém visível o estado programado ou ativo, e a segunda linha opcional identifica a temperatura-alvo e o início calculado. O modo somente gráfico mantém apenas esse estado acima da prévia expansível. Ambas as seções gráficas começam recolhidas, salvo configuração diferente, e a opção de estado inicial aparece no editor visual apenas quando um gráfico é selecionado. O título da linha do tempo, o perfil ativo e o modo ativo mantêm suas próprias opções de visibilidade; os marcadores de modo e perfil usam uma altura reduzida específica do cartão. O estado de expansão manual permanece local à sessão ativa do cartão.
 
-Reforço abre um formulário no cartão para uma temperatura-alvo absoluta ou faixa e as opções suportadas pelo termostato: duração, modo HVAC, ventilação, preset, oscilação, oscilação horizontal e umidade. Pausa permite escolher uma duração finita ou indefinida e se o termostato deve permanecer como está ou ser desligado. O cartão não expõe `pause_id`, reservado para identificar motivos de pausa pertencentes a automações. Quando uma pausa pode ter outro responsável ou motivo, o cartão abre o Velair em vez de limpar motivos implicitamente. O controle manual pode voltar ao automático pelo cartão. Essas ações locais nunca aparecem em zonas com execução externa. Reforço e Pausa/Retomar podem ser ocultados separadamente e movidos na mesma lista ordenada de ações que os atalhos de scripts. Seu comportamento, rótulos, ícones e formulários são fornecidos pelo Velair e não podem ser personalizados.
+Reforço abre um formulário no cartão para uma temperatura-alvo absoluta ou faixa e as opções suportadas pelo termostato: duração, modo HVAC, ventilação, preset, oscilação, oscilação horizontal e umidade. Em **Pausa**, escolha uma duração definida ou indefinida e uma [ação de pausa de zona](#velairpause_zone). Você pode manter o equipamento como está, mantê-lo desligado ou desligá-lo uma única vez e permitir ajustes externos. O cartão não expõe `pause_id`, reservado para identificar motivos de pausa pertencentes a automações. Quando uma pausa pode ter outro responsável ou motivo, o cartão abre o Velair em vez de limpar motivos implicitamente. O controle manual pode voltar ao automático pelo cartão. Essas ações locais nunca aparecem em zonas com execução externa. Reforço e Pausa/Retomar podem ser ocultados separadamente e movidos na mesma lista ordenada de ações que os atalhos de scripts. Seu comportamento, rótulos, ícones e formulários são fornecidos pelo Velair e não podem ser personalizados.
 
 A lista de ações também pode conter entidades `script.*` do Home Assistant selecionadas pelo usuário. Cada atalho tem um nome local ao cartão, ícone MDI, cor e confirmação opcional. O Velair armazena apenas essas configurações de apresentação no cartão Lovelace e executa a entidade selecionada por `script.turn_on`; o script, suas permissões e suas ações continuam sob responsabilidade do Home Assistant. O cartão não aceita JavaScript arbitrário, templates, dados de serviços nem sequências de ações incorporadas. Por isso, atalhos de scripts precisam funcionar sem campos de entrada obrigatórios; defina os valores necessários no script do Home Assistant ou forneça valores padrão nele. Cada ação pode usar `placement: auto` ou `placement: more`. Ações automáticas usam as três primeiras posições diretas disponíveis e passam para **Mais** quando essas posições estão ocupadas. Ações atribuídas a `more` sempre ficam nesse menu, independentemente de sua posição na lista ordenada. O limite de três posições é fixo, não uma configuração extra de exibição. **Mais** é omitido quando não contém ações; **Abrir Velair** permanece como item final fixo e não faz o menu aparecer sozinho. Atalhos de scripts continuam disponíveis em zonas com execução externa, pois são ações independentes do Home Assistant, enquanto ações exclusivas do Velair mantêm suas restrições normais de controle e disponibilidade.
 
@@ -1009,7 +1011,7 @@ Modelos podem incluir todas as configurações opcionais disponíveis nos termos
 <a id="climate-profiles"></a>
 ## Perfis de climatização
 
-Perfis de climatização alternam várias zonas entre planos semanais coordenados sem sobrescrever suas programações padrão. Cada perfil pode fornecer a uma zona uma programação semanal alternativa, pausá-la, pausá-la e desligá-la ou mantê-la na programação Padrão. Zonas omitidas de um perfil continuam usando suas programações padrão.
+Os perfis climáticos alternam várias zonas entre planos semanais coordenados sem sobrescrever suas programações padrão. Cada perfil pode atribuir uma programação semanal alternativa a uma zona, colocá-la em pausa ou manter a programação padrão. Zonas omitidas de um perfil continuam usando suas programações padrão. Em **Pausa**, escolha **Desligar e permitir ajustes externos** para desligar o equipamento apenas quando a zona passar a seguir esse comportamento. Você pode então usar o equipamento sem sair do Perfil. Consulte [Perfis climáticos](climate-profiles.pt-br.md) para conhecer todas as opções de pausa.
 
 Um modo pode ativar vários perfis juntos quando suas zonas configuradas não se sobrepõem. A ativação direta substitui o conjunto ativo por um único perfil e seleciona Manual. Zonas cobertas pelo conjunto ativo anterior, mas não por esse perfil, voltam às programações Padrão. A ativação aplica os blocos ativos no horário atual, incluindo blocos iniciados em dias anteriores, e cancela reforços nas zonas afetadas. Pausas globais e por zona mantêm prioridade.
 
@@ -1053,7 +1055,17 @@ zona sob controle automático. As pausas independentes por zona continuam ativas
 
 Durações de pausa e reforço são informadas em minutos. A interface de serviços do Home Assistant aceita valores até 10 080 minutos, equivalentes a sete dias.
 
-O Velair também suporta pausas por zona via serviços e automações. Uma pausa de zona afeta apenas uma entidade de climatização gerenciada. Os outros termostatos continuam seguindo suas programações. Ao retomar uma zona, o Velair aplica a programação atual apenas se houver um bloco ativo para aquele termostato no momento; caso contrário, não altera o termostato.
+Uma pausa de zona se aplica a uma entidade de climatização gerenciada ou ao seu [grupo de cômodo](room-groups.pt-br.md). As outras zonas continuam seguindo suas programações. Em **Visão geral**, consulte a área abaixo de **Automático / Manual** ou selecione o bloco de pausa listrado na linha do tempo de hoje.
+
+A **Visão geral** e os cartões **Termostato: visão técnica** e **Termostato: uso cotidiano** mostram como a pausa afeta o termostato. Quando há vários motivos ativos, **Manter desligado** tem prioridade sobre **Ajustes externos permitidos**, que por sua vez tem prioridade sobre **Climatização sem alterações**. Os detalhes da linha do tempo mostram o mesmo comportamento.
+
+- Abaixo de **Automático / Manual**, **Retomar** inicia diretamente a contagem regressiva se houver apenas uma pausa. Uma pausa de grupo afeta todos os membros.
+- Na linha do tempo, selecionar uma pausa de zona abre sempre uma caixa de diálogo. Se houver apenas um motivo, escolha **Cancelar** para manter a pausa ou **Retomar** para iniciar a contagem regressiva na própria caixa de diálogo. Se outro controle impedir a execução da programação, **Remover** elimina apenas a pausa de zona e mantém esse controle.
+- Use **Gerenciar** quando houver vários motivos ativos. Escolha o motivo a remover e confirme. A contagem regressiva aparece ao lado desse motivo e os outros continuam visíveis. A caixa de diálogo se fecha quando resta apenas um motivo. Uma automação pode voltar a adicionar o seu motivo quando for acionada novamente.
+
+Na Visão geral e na linha do tempo, você tem cinco segundos para selecionar **Desfazer**. O Velair só envia a solicitação de remoção no fim da contagem regressiva. Fechar a caixa de diálogo da pausa ou o cartão de origem durante a contagem também cancela a solicitação. **Desfazer** não restaura uma pausa que já expirou. As ações de retomada dos próprios cartões **Termostato: visão técnica** e **Termostato: uso cotidiano** têm efeito imediato.
+
+Remover um motivo mantém todos os outros ativos. Quando o último termina, o Velair aplica o bloco atual se houver um bloco ativo e a execução da programação for permitida. Caso contrário, o equipamento permanece como está. O seletor Automático/Manual controla o [Ajuste manual](manual-control.pt-br.md) separadamente.
 
 <a id="boost"></a>
 ## Reforço
@@ -1121,7 +1133,9 @@ O arquivo pode conter:
 
 As exportações portáteis preservam os dois tipos de vínculo de modelos, referências de presets, relações de Mestre do pré-condicionamento, políticas de formato e referência de alvo e a autoridade e configuração compartilhada dos grupos de cômodo. As configurações de zona também preservam programações opcionais de sensores do Room Assist, o nível de frenagem selecionado, a quantidade de passos da frenagem Alta por zona, margens mínimas separadas de solicitação/retirada e o limite opcional da temperatura-alvo programada, independentemente das programações de temperatura e dos Perfis. Âncoras aceitas de execução do mestre permanecem locais e não são exportadas. Exportar programações ou Perfis inclui os modelos e presets necessários, mostrados como seções adicionais selecionadas. Quando há dados de grupo, grupos, programações e Perfis necessários também são incluídos, mesmo começando por uma exportação de aprendizado. Importações validam a configuração combinada, incluindo consumidores existentes de recursos compartilhados substituídos. Presets são mesclados pela chave estável: os correspondentes são substituídos, enquanto os locais ausentes do arquivo permanecem. Os ajustes de zona também preservam o Desligamento do equipamento e seus tempos mínimos ligado/desligado, independentemente das programações térmicas e dos Perfis.
 
-Inclua **Configurações** e **Programações do termostato** para transferir os IDs dos sensores externos globais e as seleções que os utilizam. Se importar apenas as zonas, as seleções globais seguirão os sensores do destino. Exportações com sensores externos globais ou referências a eles exigem o modelo portátil 39.
+As exportações que incluem um Perfil com **Desligar e permitir ajustes externos** exigem o modelo portátil 40. As outras exportações mantêm o modelo exigido pelo conteúdo selecionado.
+
+Inclua **Configurações** e **Programações do termostato** para transferir os IDs dos sensores externos globais e as seleções que os utilizam. Se importar apenas as zonas, as seleções globais seguirão os sensores do destino. Exportações com sensores externos globais ou referências a eles exigem no mínimo o modelo portátil 39.
 
 Exporte **Configurações** para incluir os grupos de compatibilidade HVAC e suas preferências de notificação. Arquivos com esses grupos exigem o modelo portátil 38. O destino deve gerenciar todos os dispositivos de climatização selecionados. Os backups não incluem detalhes dos incidentes. Nos demais casos, as exportações que incluem uma zona com **Novas tentativas automáticas de envio** desativadas usam o modelo 37. Os backups anteriores das zonas mantêm essa opção ativada por padrão. Nos demais casos, as exportações que incluem o Retorno planejado com **Restaurar configuração anterior** usam o modelo 36 e exigem um importador compatível com esse destino. As demais exportações que incluem uma zona com alinhamento **Zero** usam o modelo 35 e exigem um importador compatível com o alinhamento do incremento de temperatura. As cópias de segurança antigas de zonas usam **Mínimo do dispositivo**. Nos demais casos, as exportações usam o modelo 34 quando incluem uma fonte de demanda configurada
 para um fornecimento compartilhado ou termostato. Esses arquivos exigem o Velair
@@ -1404,12 +1418,21 @@ data:
   until_next_block: true
 ```
 
-O campo opcional `action` pode ser:
+O campo opcional `action` determina como o equipamento reage.
 
-- `none`: manter o termostato exatamente como está e apenas impedir que o Velair o altere automaticamente;
-- `turn_off`: desligar o termostato imediatamente e mantê-lo pausado.
+| Ação | No início da pausa | Se alguém ligar o equipamento durante a pausa |
+| --- | --- | --- |
+| `none` (padrão do serviço) | Manter o estado atual. | Deixar ligado. |
+| `turn_off` | Desligar. | Desligar novamente. |
+| `turn_off_once` | Desligar uma única vez. | Deixar ligado. |
 
-Automações também podem enviar um `pause_id` opcional contendo de 1 a 128 letras, números, pontos, sublinhados, dois-pontos ou hífens, começando com uma letra ou número. Uma pausa identificada adiciona um motivo sem substituir motivos com outros IDs. Reutilizar o ID atualiza apenas esse motivo; repetir exatamente a chamada não tem efeito. Chamadas sem `pause_id` mantêm a autoridade manual e substituem todos os motivos por uma única pausa manual.
+Use **Desligar e permitir ajustes externos** (`turn_off_once`) para permitir que alguém volte a ligar o aquecimento ou o resfriamento pelo Home Assistant ou pelo termostato sem retomar a programação. A alteração não inicia um ajuste manual nem muda a hora de fim da pausa. Se outro motivo ativo exigir `turn_off`, o equipamento continua desligado.
+
+Com `turn_off_once`, o Velair envia um único comando para desligar. Mesmo que o equipamento esteja indisponível, a programação fica em pausa. Para evitar desfazer uma alteração externa posterior, o Velair não repete o comando quando o equipamento se reconecta nem após uma reinicialização. Renovar a mesma pausa `turn_off_once` com o mesmo identificador também mantém o equipamento como está.
+
+Automações também podem enviar um `pause_id` opcional contendo de 1 a 128 letras, números, pontos, sublinhados, dois-pontos ou hífens, começando com uma letra ou número. Uma pausa identificada adiciona um motivo sem substituir motivos com outros IDs. Reutilizar o ID atualiza apenas esse motivo; repetir exatamente a chamada não tem efeito. As chamadas sem `pause_id` substituem as pausas independentes da zona por uma única pausa manual. O motivo [Ajuste manual](manual-control.pt-br.md) é gerenciado separadamente.
+
+Defina `expected_unpaused: true` para rejeitar a solicitação se a zona já tiver algum motivo de pausa ativo, incluindo o ajuste manual. Os cartões **Termostato: visão técnica** e **Termostato: uso cotidiano** usam essa verificação para preservar uma pausa que tenha começado enquanto o formulário estava aberto. A verificação funciona com ou sem `pause_id` e considera apenas os motivos desta zona. Omita o campo ou use `false` para manter o comportamento padrão descrito acima.
 
 ```yaml
 action: velair.pause_zone
@@ -1425,7 +1448,7 @@ data:
 
 Retome a execução automática de programações para uma entidade de climatização gerenciada. Por padrão, o Velair aplica o bloco ativo no momento para esse termostato, se houver. Se nenhum bloco se aplicar naquele momento, ele não altera o termostato.
 
-Quando `pause_id` é informado, o Velair remove apenas esse motivo. Outros motivos mantêm a zona pausada, e a programação só é aplicada após o fim do último motivo. Use `resume_all: true` para limpar explicitamente todos os motivos. Omitir os dois campos mantém o comportamento antigo de retomar todos. Os campos não podem ser combinados, e `resume_all: false` sem um ID é rejeitado.
+Quando `pause_id` é informado, o Velair remove apenas esse motivo. Outros motivos mantêm a zona pausada, e a programação só é aplicada após o fim do último motivo. Use `resume_all: true` para remover explicitamente todas as pausas independentes da zona. O ajuste manual é preservado. Omitir os dois campos mantém o comportamento antigo de retomar todos. Os campos não podem ser combinados, e `resume_all: false` sem um ID é rejeitado.
 
 Motivos expiram de forma independente. Se algum motivo restante usa `turn_off`, a ação efetiva da pausa continua sendo desligado. Reforços são rejeitados enquanto a zona está pausada.
 

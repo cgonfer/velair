@@ -142,9 +142,10 @@ describe("Everyday HVAC mode display", () => {
     find(view, 'button[data-value="pause"]').click();
     const pause = await vi.waitFor(() => find(view, 'dialog[data-page="pause"]'));
     expect(pause.querySelector('button[data-value="turn_off"]')).toBeNull();
+    expect(pause.querySelector('button[data-value="turn_off_once"]')).toBeNull();
     find(pause, 'button[type="submit"]').click();
     await vi.waitFor(() => expect(hass.callService).toHaveBeenCalledExactlyOnceWith("velair", "pause_zone", {
-      entity_id: zone, duration_minutes: 60, action: "none", pause_id: "velair.card.everyday",
+      entity_id: zone, duration_minutes: 60, action: "none", pause_id: "velair.card.everyday", expected_unpaused: true,
     }));
   });
 

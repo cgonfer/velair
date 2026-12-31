@@ -963,8 +963,9 @@ restoration also emits `climate_target_applied` with `source: boost_ended`.
 ## Zone Paused
 
 `zone_paused` is emitted when a managed zone changes from zero reasons to one.
-If `action` is
-`turn_off`, `climate_target_applied` is emitted first for that turn-off.
+If the initial `turn_off` or `turn_off_once` command succeeds, Velair emits
+`climate_target_applied` first for that turn-off. A `turn_off_once` reason
+allows subsequent external changes while the schedule remains paused.
 
 ```yaml
 domain: velair

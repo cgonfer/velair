@@ -358,8 +358,12 @@
     },
     "pause_zone": {
       "name": "Zone pauzeren",
-      "description": "Voeg een reden toe of werk deze bij om de automatische uitvoering van het schema voor één beheerde thermostaat te pauzeren. De thermostaat kan optioneel worden uitgeschakeld zolang er een reden actief is.",
+      "description": "Voeg een reden toe of werk een reden bij om de automatische planning voor één beheerde thermostaat te pauzeren.",
       "fields": {
+        "expected_unpaused": {
+          "name": "Alleen als de zone niet is gepauzeerd",
+          "description": "Weiger het verzoek als er voor deze zone al een pauzereden of een handmatige aanpassing actief is."
+        },
         "until_next_block": {
           "name": "Tot volgend blok",
           "description": "Beëindig deze pauze bij de start van het volgende geplande blok. De eindtijd wordt bij de aanvraag vastgelegd en volgt latere schemawijzigingen niet. Niet te combineren met duration_minutes. Mislukt als er geen toekomstig blok is; andere pauzeredenen blijven actief."
@@ -374,11 +378,11 @@
         },
         "action": {
           "name": "Pauzeactie",
-          "description": "Optionele actie om direct toe te passen wanneer de zone wordt gepauzeerd."
+          "description": "Laat de thermostaat ongewijzigd, houd hem uitgeschakeld of schakel hem één keer uit en sta externe aanpassingen toe. Een andere pauze die de thermostaat uitgeschakeld houdt, heeft altijd voorrang."
         },
         "pause_id": {
           "name": "Pauze-ID",
-          "description": "Optionele stabiele identificatie van een reden voor een automatisering. Hergebruik werkt alleen die reden bij; bij weglaten worden alle redenen vervangen door één handmatige pauze."
+          "description": "Optionele vaste ID voor een automatisering. Gebruik dezelfde ID om alleen die reden bij te werken. Zonder ID vervangt één handmatige pauze de onafhankelijke zonepauzes. De handmatige aanpassing blijft actief."
         }
       }
     },
@@ -554,7 +558,7 @@
     },
     "resume_zone": {
       "name": "Zone hervatten",
-      "description": "Verwijder één opgegeven pauzereden, of verwijder voor compatibiliteit met oudere aanroepen alle redenen als pause_id wordt weggelaten.",
+      "description": "Verwijder één pauzereden met de ID of laat pause_id weg om alle onafhankelijke zonepauzes te verwijderen. De handmatige aanpassing blijft actief.",
       "fields": {
         "entity_id": {
           "name": "Klimaatentiteit",
@@ -570,7 +574,7 @@
         },
         "resume_all": {
           "name": "Alles hervatten",
-          "description": "Verwijder expliciet elke pauzereden. Kan niet worden gecombineerd met Pauze-ID; bij weglaten van beide blijft het bestaande gedrag behouden en worden alle redenen verwijderd."
+          "description": "Verwijdert alle onafhankelijke zonepauzes en behoudt de handmatige aanpassing. Niet te combineren met pause_id. Beide velden weglaten heeft hetzelfde effect."
         }
       }
     },
@@ -702,6 +706,13 @@
     }
   },
   "selector": {
+    "zone_pause_action": {
+      "options": {
+        "none": "Ongewijzigd laten",
+        "turn_off": "Uitschakelen en uitgeschakeld houden",
+        "turn_off_once": "Uitschakelen en externe aanpassingen toestaan"
+      }
+    },
     "preset_update_operation": {
       "options": {
         "update": "Velden bijwerken",

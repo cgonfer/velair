@@ -9,8 +9,8 @@ Traductions: [Original en anglais](climate-profiles.md) · [Español](climate-pr
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.19 |
-| Dernière synchronisation | 2026-12-24 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -88,6 +88,9 @@ Pour chaque équipement climatique géré, choisissez un comportement :
 - **Planification du Profil** : utiliser une programmation hebdomadaire complète enregistrée dans le Profil.
 - **Mettre en pause** avec **Ne pas modifier le thermostat** : arrêter les changements programmés et laisser l’équipement dans son état actuel.
 - **Mettre en pause** avec **Éteindre le thermostat** : arrêter les changements programmés et éteindre l’équipement.
+- **Mettre en pause** avec **Éteindre et autoriser les réglages externes** éteint l’équipement une seule fois, lorsque la zone adopte ce comportement. On peut ensuite relancer le chauffage ou le refroidissement depuis Home Assistant ou le thermostat sans reprendre la programmation.
+
+Velair compare le comportement effectif de chaque zone. Par exemple, passer d’une programmation hebdomadaire à cette pause avec arrêt unique envoie une commande d’arrêt. Passer d’un Profil à un autre avec la même action de pause laisse l’équipement inchangé. Il en va de même si vous réappliquez la programmation, modifiez une autre zone ou redémarrez Home Assistant. Pour mettre fin à une pause de Profil, changez la configuration active ou modifiez le Profil. Les commandes de pause de **Vue d’ensemble** ne suppriment que les pauses de zone indépendantes.
 
 Chaque zone en **Planification du Profil** garde sa **Répartition des jours**. Choisissez Jours individuels, Semaine / Week-end ou Tous les jours avant de choisir un jour. Les sept cellules gardent leurs positions ; la répartition sélectionne un jour, les jours de semaine/le week-end ou toute la semaine ensemble. Modifier le groupe met à jour ces jours dans le brouillon ; **Enregistrer le profil** enregistre le Profil complet. Si les jours diffèrent, examinez-les et choisissez explicitement une base avant de remplacer leurs configurations. Les autres jours restent inchangés. La répartition est conservée avec le brouillon lors d’un changement temporaire de comportement d’une zone. Les cellules sélectionnées contiguës sont reliées visuellement et la chronologie montre les blocs communs. Les différences apparaissent comme des alternatives visuelles compactes : les configurations identiques sont regroupées, avec les barres chronologiques en lecture seule de Vue d’ensemble et les libellés de cible/mode. Aucun inventaire permanent de blocs dessous ; l’icône d’information ouvre tous les horaires et réglages au survol, au focus clavier ou au toucher, sans sélectionner la base. Cliquez ou touchez une alternative pour choisir une seule base, identifiée par son fond et sa bordure. Les alternatives restent visibles pour changer de base avant d’enregistrer. Avec **Tous les jours** ou **Semaine / Week-end**, choisissez l’horaire et utilisez **Enregistrer le profil** avant d’accéder à l’éditeur commun, sans autre confirmation de remplacement. Le groupe contient sept jours, cinq jours de semaine ou deux jours de week-end ; les autres jours conservent leurs horaires. Un échec conserve l’alternative sélectionnée. Les blocs communs peuvent ensuite être modifiés et enregistrés avec le Profil. Les flèches, Espace et Entrée permettent la sélection au clavier. Un groupe mixte exige une base avant d’activer **Enregistrer le profil**. Les résumés près d’Enregistrer indiquent chaque source, zone et jours de destination. L’enregistrement inclut aussi les autres modifications du Profil en attente. Les alternatives visuellement identiques identifient leurs dépendances différentes aux modèles/préréglages par des libellés compacts. Les alternatives vides affichent **Aucun bloc propre** ; leur aide explique que l’application supprime les blocs propres et qu’un jour vide n’est pas une commande d’arrêt. Consultez [Répartition des jours et modification groupée](usage.fr.md#create-a-daily-schedule) pour les groupes, jours différents et portabilité.
 
@@ -109,7 +112,7 @@ Plusieurs Profils peuvent former une base lorsqu’un Mode les coordonne. Leurs 
 Supposons que les équipements des pièces de vie et des chambres nécessitent des comportements différents lorsque le logement est vide :
 
 1. Créez un Profil nommé **Absence · Pièces de vie**. Donnez au salon et à la cuisine des programmations alternatives avec des températures cibles adaptées à l’installation, qu’elle chauffe, refroidisse ou permette les deux.
-2. Créez un Profil nommé **Absence · Chambres**. Configurez les chambres avec une autre programmation, **Mettre en pause**, ou une pause avec extinction.
+2. Créez un Profil nommé **Absence · Chambres**. Pour chaque chambre, définissez une autre programmation ou choisissez **Mettre en pause** et sélectionnez l’action dans **Pendant la pause**.
 3. N’incluez pas les zones non concernées dans ces Profils. Elles continueront à utiliser leurs programmations par défaut.
 4. Ouvrez **Modes**, choisissez **Nouveau mode**, nommez-le **Away**, sélectionnez les deux Profils et enregistrez.
 5. Dans **Configuration active**, choisissez **Modifier**, puis **Away**. Velair applique les deux Profils comme une seule sélection atomique.
@@ -157,7 +160,7 @@ Utilisez le bouton de lecture d’un Profil dans **Programmes > Planifications d
 
 L’activation directe n’ajoute jamais un Profil à l’ensemble existant, même si leurs zones ne se chevaucheraient pas. Les zones contrôlées par le précédent Mode ou ensemble de Profils et absentes du Profil nouvellement activé reviennent immédiatement à leur programmation par défaut ; elles ne conservent pas la configuration précédente. Créez un Mode associant tous les Profils nécessaires sans chevauchement pour les activer ensemble.
 
-L’activation annule les Forçages actifs dans les zones dont le comportement effectif du profil change. Une pause globale ou par zone existante reste prioritaire ; Velair enregistre le nouveau profil et l’applique lorsque le planificateur ou la zone reprend.
+L’activation annule les Forçages actifs dans les zones dont le comportement effectif du profil change. Une pause globale ou par zone existante reste prioritaire. Velair enregistre le nouveau profil et détermine le comportement à appliquer lorsque la programmation reprend. Si la pause a empêché une demande d’arrêt unique, Velair ne l’envoie pas à la reprise.
 
 Vue d’ensemble utilise la programmation effective de chaque zone dans la chronologie du jour et les prochains événements. Les zones modifiées par le profil actif affichent une étiquette compacte et colorée avec l’icône et le nom du Profil ; l’état temporaire de Forçage ou de Pause reste visuellement prioritaire jusqu’à sa fin. Les confirmations d’enregistrement, d’activation et de suppression d’un Profil utilisent la notification temporaire standard de Velair avec bouton de fermeture et barre de compte à rebours.
 
@@ -322,9 +325,11 @@ Seul le sélecteur de retour propose [Rétablir la configuration précédente](p
 <a id="restart-and-portability"></a>
 ## Redémarrage et portabilité
 
-L’ensemble des profils actifs, les Modes personnalisés et l’identifiant du Mode sélectionné sont enregistrés dans le backend Velair. Après un redémarrage de Home Assistant, l’entité native de sélection est reconstruite à partir de cet état ; elle n’active pas de profil de façon indépendante. Le réglage existant **Appliquer le programme actif au démarrage** contrôle uniquement l’envoi immédiat par Velair de la cible effective actuelle aux équipements. S’il est désactivé, Velair conserve le profil et calcule les événements futurs sans changer l’état des équipements au démarrage. S’il est activé, une programmation de profil applique son bloc actuel, le comportement `Pause and turn off` (pause avec extinction) éteint la zone et une simple `Pause` la laisse inchangée. Les Forçages actifs, les pauses et une pause globale du planificateur conservent leur priorité habituelle.
+L’ensemble des profils actifs, les Modes personnalisés et l’identifiant du Mode sélectionné sont enregistrés dans le backend Velair. Après un redémarrage de Home Assistant, l’entité native de sélection est reconstruite à partir de cet état et n’active pas de profil de façon indépendante. Le réglage existant **Appliquer le programme actif au démarrage** contrôle uniquement l’envoi immédiat par Velair de la cible effective actuelle aux équipements. S’il est désactivé, Velair conserve le profil et calcule les événements futurs sans changer l’état des équipements au démarrage. S’il est activé, une programmation de profil applique son bloc actuel et **Éteindre le thermostat** éteint la zone. **Ne pas modifier le thermostat** et **Éteindre et autoriser les réglages externes** laissent tous deux l’équipement inchangé au démarrage. Les Forçages actifs, les pauses et une pause globale du planificateur conservent leur priorité habituelle.
 
 Les exports portables V5 peuvent inclure les définitions des profils et des Modes dans des sections séparées. Ils n’incluent jamais l’intention du profil actif ou du Mode sélectionné : l’import ne peut donc pas activer implicitement un autre profil. Importer uniquement les profils retire les Modes dont les profils associés n’existent plus. Importer les Modes valide chaque association et rejette les chevauchements de zones configurées.
+
+Un export contenant un Profil avec **Éteindre et autoriser les réglages externes** nécessite le modèle portable 40, même si ce Profil est inactif. Pour importer le fichier, utilisez une version de Velair qui prend en charge ce modèle.
 
 Dans **Réglages > Portabilité**, sélectionnez **Profils climatiques** et **Modes** pour l’export. À l’import, vérifiez et sélectionnez les deux sections avant de confirmer. Les définitions sélectionnées sont écrasées, mais l’ensemble des Profils actuellement actifs et la sélection du Mode ne sont jamais importés.
 

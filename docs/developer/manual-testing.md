@@ -1405,6 +1405,14 @@ external adjustment.
 10. Activate the profile while Global Pause and then Zone Pause are active;
    confirm selection persists without overriding either pause and applies after
    resume.
+   For **Turn off and allow external adjustments**, verify that no delayed
+   Off is sent on resume. Enter this Profile behavior again from a schedule
+   with no active pause. Confirm one Off, externally restart heating or cooling,
+   switch to a second Profile with the same pause action, edit another room,
+   reapply the schedule and restart. None of these should turn the unit off.
+   Export the Profile and verify portable model v40 and a round trip of
+   `turn_off_once`. Confirm that a file without this action retains the model
+   required by the other exported features.
 11. Select Default from Overview and through
    `velair.deactivate_profile`. Confirm an empty `profile_id` on
    `velair.activate_profile` remains a compatibility alias.
@@ -1602,10 +1610,21 @@ Use at least one scalar heat or cool climate and, when available, one native
    `zone_control_changed` event is emitted, and Velair reapplies the current
    authoritative target. Repeat with heat, cool, off, a native range, Room
    Assist, preconditioning, and a Boost.
-2. Still using **Keep automatic**, repeat while a zone pause uses `none` and
+2. Still using **Keep automatic**, repeat while a zone pause uses `none`, `turn_off_once` and
    `turn_off`, while a Profile pause uses each action, while globally paused,
    disabled, stopped, and with no active target. Confirm only an authoritative
    `turn_off` is physically reapplied; all yield/no-target gates send nothing.
+   For `turn_off_once`, verify the initial Off request, switch back to heat
+   or cool, and restart Home Assistant. The pause must survive without another
+   Off request. Repeat with **For a duration** and **Until next block**.
+   Check **Resume** below the Overview selector for a single unnamed pause.
+   Add an independent identified reason, open **Manage** from the zone and
+   the timeline, and verify that cancelling leaves both reasons intact.
+   Verify the five-second countdown. Undo or closing the originating card
+   before expiry cancels the request. Let a pause expire during the countdown
+   and confirm Undo cannot recreate it. Removing one reason must keep the zone
+   paused until the last reason ends. Check immediate resume from the Climate
+   and Everyday cards separately.
 3. In **Settings**, select **Until resumed** for the climate. Change HVAC mode and target externally.
    Confirm Overview shows **Manual adjustment**, the external mode and target
    remain applied, and `zone_control_changed` contains `control_mode: manual`.
@@ -2993,7 +3012,8 @@ vendor propagation must also be checked on the installation using selected deliv
    installation propagates the change. Resume through another member and check
    shared scheduling. Repeat expiry at the next block, a duration and explicit
    resume. Verify a zone pause through a member affects the same group, with the
-   chosen preserve-state/Off action and remaining pause reasons respected.
+   chosen preserve-state, keep-off or one-time Off action and remaining
+   pause reasons respected.
 5. Confirm one preconditioning start decision and one heating/cooling history
    for the group. Test native member reference and enabled Room Assist separately;
    a normal scheduled setpoint must not change device-internal sensor selection.

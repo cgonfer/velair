@@ -420,8 +420,12 @@
     },
     "pause_zone": {
       "name": "Pausar zona",
-      "description": "Adiciona ou atualiza um motivo que pausa a execução automática da programação de uma entidade de climatização gerida. Opcionalmente, o equipamento pode ser desligado enquanto existir algum motivo ativo.",
+      "description": "Adiciona ou atualiza um motivo que pausa a programação automática de uma entidade de climatização gerida.",
       "fields": {
+        "expected_unpaused": {
+          "name": "Apenas se não houver pausa",
+          "description": "Rejeita o pedido se esta zona já tiver um motivo de pausa ou um ajuste manual."
+        },
         "until_next_block": {
           "name": "Até ao próximo bloco",
           "description": "Termina esta pausa no início do próximo bloco programado. O fim é fixado no pedido e não acompanha alterações posteriores à programação. Não pode ser combinado com duration_minutes. Falha se não existir bloco futuro; os outros motivos de pausa mantêm-se ativos."
@@ -436,11 +440,11 @@
         },
         "action": {
           "name": "Ação de pausa",
-          "description": "Ação opcional a aplicar imediatamente quando a zona é colocada em pausa."
+          "description": "Deixe o equipamento como está, mantenha-o desligado ou desligue-o uma única vez e permita ajustes externos. Outra pausa que mantenha o equipamento desligado tem sempre prioridade."
         },
         "pause_id": {
           "name": "ID da pausa",
-          "description": "Identificador estável opcional do motivo para uma automatização. Reutilizá-lo atualiza apenas esse motivo; omiti-lo substitui todos os motivos por uma única pausa manual."
+          "description": "ID fixo opcional para uma automatização. Reutilize o ID para atualizar apenas esse motivo. Se omitir o ID, uma pausa manual substitui as pausas independentes da zona e o ajuste manual é mantido."
         }
       }
     },
@@ -554,7 +558,7 @@
     },
     "resume_zone": {
       "name": "Retomar zona",
-      "description": "Remove um motivo de pausa identificado ou todos os motivos quando pause_id é omitido, para manter a compatibilidade com versões anteriores.",
+      "description": "Remova um motivo de pausa pelo ID ou omita pause_id para remover todas as pausas independentes da zona. O ajuste manual mantém-se ativo.",
       "fields": {
         "entity_id": {
           "name": "Entidade de climatização",
@@ -570,7 +574,7 @@
         },
         "resume_all": {
           "name": "Retomar todos",
-          "description": "Remove explicitamente todos os motivos de pausa. Não pode ser combinado com ID da pausa; omitir ambos mantém o comportamento anterior de remover todos os motivos."
+          "description": "Remove todas as pausas independentes da zona e mantém o ajuste manual. Não pode ser combinado com pause_id. Omitir ambos os campos tem o mesmo efeito."
         }
       }
     },
@@ -702,6 +706,13 @@
     }
   },
   "selector": {
+    "zone_pause_action": {
+      "options": {
+        "none": "Manter sem alterações",
+        "turn_off": "Desligar e manter desligado",
+        "turn_off_once": "Desligar e permitir ajustes externos"
+      }
+    },
     "preset_update_operation": {
       "options": {
         "update": "Atualizar campos",

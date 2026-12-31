@@ -8,8 +8,8 @@ Traduções: [Original em inglês](manual-control.md) · [Español](manual-contr
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.14 |
-| Última sincronização | 2026-12-21 |
+| Versão de referência | 1.9.3-beta.23 |
+| Última sincronização | 2026-12-31 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -112,7 +112,7 @@ Valor interno: `keep_automatic`.
 
 É a opção predefinida, inclusive para definições anteriores aos Ajustes externos. O Velair informa a mudança, mantém a Programação automática e resolve imediatamente a intenção atual com autoridade. Quando há uma intenção responsável pelo controlo, reaplica pelo caminho normal de envio serializado. Pode ser programação Predefinição ou de Perfil, Reforço, alvo de pré-condicionamento ativo, alvo do Room Assist, `off`, alvo escalar ou intervalo nativo.
 
-Pausas existentes e condições do agendador não são ignoradas. Pausa com ação `none`, pausa global, zona desativada, agendador parado ou ausência de alvo atual não envia nada. Uma pausa de zona ou Perfil com `turn_off` reafirma `off`.
+O Velair respeita as pausas existentes e as condições do agendador. Não envia nada se houver uma pausa de zona ou de Perfil com a ação `none` ou `turn_off_once`, uma pausa global, uma zona desativada ou um agendador parado, nem se não houver um alvo atual. Uma pausa de zona ou de Perfil com `turn_off` reafirma `off`.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Manual até ao próximo bloco
@@ -159,8 +159,11 @@ A matriz define o resultado exato ao observar uma mudança fora do Velair com um
 | --- | --- | --- | --- |
 | Sem pausa ou Reforço | Emitido | Sim | Preservar modo e alvo externos completos. |
 | Pausa independente, ação `none` | Emitido | Não | Não enviar nada; a pausa continua a ceder o controlo. |
+| Pausa independente, ação `turn_off_once` | Emitido | Não | Manter a alteração externa. O Velair só envia o comando para desligar no início da pausa. |
 | Pausa independente, ação `turn_off` | Emitido | Não | Reafirmar `off`; ligar externamente não contorna a pausa. |
 | Pausa de Perfil ativa, inclusive `turn_off` | Emitido | Não | Não enviar nada neste caminho de deteção; não repetir a ação do Perfil só por essa observação. |
+
+Se várias pausas de zona se sobrepuserem, qualquer motivo com `turn_off` mantém o equipamento desligado. Para remover um motivo individual, use os [controlos de pausa de zona em Visão geral](usage.pt-pt.md#pause-stop-and-resume). Alterar a política de **Ajustes externos** não remove nenhuma pausa.
 
 Agendador globalmente pausado ou zona desativada segue o mesmo comportamento informativo: emite o evento, não cria Ajuste manual e não envia novo alvo por esse caminho de deteção.
 
@@ -326,10 +329,13 @@ Suponha um estado externo `heat`, `22 °C`. Durante controlo manual, o utilizado
 
 Se um Perfil que pausa a zona for ativado com Ajuste manual já ativo, o estado externo permanece até o ajuste terminar. Ao retomar:
 
-- Pausa de Perfil sem desligar não envia novo alvo; volta a Automático, mas continua sob a pausa do Perfil;
-- Pausa de Perfil com `turn_off` desliga.
+- Uma pausa de Perfil sem desligamento não envia um novo alvo. A zona volta ao controlo automático, mas continua sujeita à pausa do Perfil.
+- Uma pausa de Perfil com `turn_off_once` também não envia nenhum alvo ao retomar. O ajuste manual já ativo impediu o comando inicial para desligar.
+- Uma pausa de Perfil com `turn_off` desliga o equipamento.
 
 Se a pausa do Perfil já estava ativa antes da mudança externa, ainda emite `external_climate_change_detected`, mas não entra em Ajuste manual. Esse caminho não repete imediatamente a pausa nem sua chamada `turn_off`; apenas informa a observação. Uma mudança posterior de Perfil, aplicação explícita da programação ou outra transição do agendador resolve novamente o comportamento.
+
+Com **Desligar e permitir ajustes externos** (`turn_off_once`), o Velair só envia o comando para desligar quando a zona passa a seguir esse comportamento do Perfil. Alterações externas posteriores mantêm a pausa do Perfil. Reaplicar a programação ou selecionar outro Perfil com a mesma ação de pausa não envia um novo comando para desligar.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Ajuste externo durante um Reforço

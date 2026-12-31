@@ -310,6 +310,7 @@ PAUSE_ZONE_SCHEMA = vol.All(
             ),
             vol.Optional(ATTR_PAUSE_ID): vol.All(cv.string, _validate_pause_id),
             vol.Optional("until_next_block"): cv.boolean,
+            vol.Optional("expected_unpaused"): cv.boolean,
         }
     ),
     _validate_pause_zone_data,
@@ -658,15 +659,16 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             else None
         )
         try:
-            expiry_kwargs = {}
-            if "until_next_block" in call.data:
-                expiry_kwargs["until_next_block"] = call.data["until_next_block"]
+            pause_options = {
+                key: call.data[key] for key in ("until_next_block", "expected_unpaused")
+                if key in call.data
+            }
             await scheduler.async_pause_zone(
                 entity_id,
                 until=paused_until,
                 action=call.data[ATTR_ACTION],
                 pause_id=call.data.get(ATTR_PAUSE_ID),
-                **expiry_kwargs,
+                **pause_options,
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err

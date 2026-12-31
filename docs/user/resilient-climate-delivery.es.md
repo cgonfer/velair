@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](resilient-climate-delivery.md) · [Español]
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.20 |
-| Última sincronización | 2026-12-25 |
+| Versión de referencia | 1.9.3-beta.23 |
+| Última sincronización | 2026-12-31 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -46,6 +46,8 @@ Con los reintentos activados, al reconectarse se conservan el plazo de confirmac
 Cuando Home Assistant se detiene o se reinicia, Velair cancela las tareas de recuperación y los temporizadores de confirmación pendientes sin esperar a los equipos desconectados.
 
 Las acciones manuales de temperatura se ejecutan una sola vez. Velair no aplica posteriormente un objetivo manual antiguo cuando el dispositivo se reconecta.
+
+Con **Apagar y permitir ajustes externos** (`turn_off_once`), Velair también hace un único intento, incluso si los reintentos están activados. Si el equipo estaba desconectado, la pausa de zona o de Perfil sigue activa. Al reconectarse, Velair omite el apagado para respetar cualquier cambio externo posterior.
 
 Un evento de aplicación de Velair significa que Home Assistant aceptó la secuencia completa de llamadas de climatización, incluido el modo solicitado y las opciones compatibles. No confirma que el equipo físico haya alcanzado la temperatura. Utiliza el estado de la entidad de climatización y el diagnóstico de la integración del dispositivo para observar su funcionamiento físico.
 

@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.19 |
-| Letzte Synchronisierung | 2026-12-24 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -90,8 +90,11 @@ Wähle für jedes verwaltete Klimagerät ein Verhalten:
 - **Nimmt nicht teil**: dieses Profil beansprucht die Zone nicht.
 - **Standardzeitplan**: weiterhin den normalen Wochenzeitplan der Zone verwenden.
 - **Profilzeitplan**: einen vollständigen Wochenzeitplan aus dem Profil verwenden.
-- **Pausieren** mit **Thermostat unverändert lassen**: geplante Änderungen stoppen und den aktuellen Gerätezustand beibehalten.
+- **Pausieren** mit **Klimagerät unverändert lassen**: geplante Änderungen stoppen und den aktuellen Gerätezustand beibehalten.
 - **Pausieren** mit **Klimagerät ausschalten**: geplante Änderungen stoppen und das Gerät ausschalten.
+- **Pausieren** mit **Ausschalten und externe Anpassungen zulassen** schaltet das Gerät einmal aus, wenn die Zone zu diesem Verhalten wechselt. Danach kannst du Heizung oder Kühlung über Home Assistant oder am Thermostat wieder einschalten. Der Zeitplan bleibt pausiert.
+
+Velair vergleicht das tatsächlich wirksame Verhalten jeder Zone. Beim Wechsel von einem Wochenzeitplan zu dieser Pause sendet Velair einen Ausschaltbefehl. Beim Wechsel zwischen zwei Profilen mit derselben Pausenaktion bleibt das Gerät unverändert. Das gilt auch, wenn du den Zeitplan erneut anwendest, eine andere Zone bearbeitest oder Home Assistant neu startest. Um eine Profilpause zu beenden, ändere die aktive Konfiguration oder bearbeite das Profil. In der **Übersicht** kannst du mit den Pausensteuerungen nur unabhängige Zonenpausen entfernen.
 
 **Standardzeitplan** beansprucht die Zone ausdrücklich, auch bei der Überlappungsprüfung. Eine Zone mit **Nimmt nicht teil** erbt die Basis oder Standard, wenn kein Basisprofil sie umfasst. Vorlagen können weiterhin als unabhängige Blöcke kopiert, nur mit ihren Zeiten und unabhängigen Klimaeinstellungen verknüpft oder vollständig schreibgeschützt übernommen werden. Vorlagen und eigene Blöcke können gemeinsame Velair-Presets referenzieren. Siehe [Block-Presets und verknüpfte Vorlagen](linked-schedules.de.md) und das [Winter-/Sommerbeispiel](linked-schedule-examples.de.md#2-winter-and-summer-with-one-set-of-times). Tagesklonen erhält Verknüpfungstyp, Zuordnungen reiner Zeitverknüpfungen und Preset-Verweise. Kopien auf andere Thermostate werden vor Entwurfsänderung geprüft; andere Tage behalten ihre Verknüpfungen. Löse die Verknüpfung, wenn der neue Tag unabhängig sein soll.
 
@@ -113,7 +116,7 @@ Mehrere Profile können gemeinsam eine von einem Modus koordinierte Basis bilden
 Angenommen, Wohn- und Schlafzimmergeräte sollen bei leerem Zuhause unterschiedliche Einstellungen verwenden:
 
 1. Erstelle ein Profil **Abwesend · Wohnbereiche**. Gib Wohnzimmer und Küche alternative Zeitpläne mit zur Installation passenden Zielen, unabhängig davon, ob sie heizt, kühlt oder beides unterstützt.
-2. Erstelle **Abwesend · Schlafzimmer**. Konfiguriere die Schlafzimmer mit einem anderen alternativen Zeitplan, **Pausieren** oder **Pausieren und ausschalten**.
+2. Erstelle das Profil **Abwesend · Schlafzimmer**. Gib jedem Schlafzimmer einen alternativen Zeitplan oder wähle **Pausieren** und lege unter **Während der Pause** die Aktion fest.
 3. Lass unveränderte Zonen außerhalb beider Profile. Sie verwenden weiter ihre Standardzeitpläne.
 4. Öffne **Modi**, wähle **Neuer Modus**, nenne ihn **Away**, wähle beide Profile und speichere.
 5. Wähle in **Aktive Konfiguration** zuerst **Ändern** und dann **Away**. Velair wendet beide Profile in einer atomaren Auswahl an.
@@ -161,7 +164,7 @@ Verwende die Wiedergabe-Schaltfläche einer Profilzeile unter **Zeitpläne > Pro
 
 Eine direkte Aktivierung fügt niemals ein Profil zum bisherigen Satz hinzu, auch nicht bei überschneidungsfreien Zonen. Zonen des vorherigen Modus oder Profilsatzes, die im neuen Profil fehlen, kehren sofort zu ihren Standardzeitplänen zurück. Sie behalten nicht die vorherige Konfiguration. Erstelle einen Modus mit allen erforderlichen überschneidungsfreien Profilen, wenn diese gemeinsam aktiviert werden sollen.
 
-Aktivieren beendet temporäre Anpassungen in Zonen, deren wirksames Profilverhalten sich ändert. Eine bestehende globale oder zonenbezogene Pause behält Vorrang. Velair merkt das neue Profil und wendet es beim Fortsetzen des Zeitplaners oder der Zone an.
+Aktivieren beendet temporäre Anpassungen in Zonen, deren wirksames Profilverhalten sich ändert. Eine bestehende globale oder zonenbezogene Pause behält Vorrang. Velair speichert das neue Profil und ermittelt beim Fortsetzen des Zeitplans, welches Verhalten dann gilt. Hat die Pause einen einmaligen Ausschaltbefehl verhindert, holt Velair ihn nicht nach.
 
 Die Übersicht verwendet in heutigem Zeitverlauf und nächsten Ereignissen den wirksamen Zeitplan jeder Zone. Durch das aktive Profil geänderte Zonen zeigen eine kompakte farbige Profilkennzeichnung mit Symbol und Namen; temporäre Anpassung oder Pause bleibt visuell maßgeblich, bis sie endet. Bestätigungen für Speichern, Aktivieren und Löschen verwenden die normale vorübergehende Velair-Benachrichtigung mit Schließen-Schaltfläche und Zeitbalken.
 
@@ -333,9 +336,11 @@ Nur für die Rückkehr gibt es zusätzlich [Vorherige Konfiguration wiederherste
 <a id="restart-and-portability"></a>
 ## Neustart und Übertragbarkeit
 
-Aktiver Profilsatz, eigene Modi und die gewählte Moduskennung werden im Velair-Backend gespeichert. Nach einem Home-Assistant-Neustart wird die native Auswahlentität daraus wiederhergestellt; sie aktiviert kein Profil eigenständig. Die bestehende Einstellung **Aktiven Zeitplan nach dem Start anwenden** steuert nur, ob Velair das aktuelle wirksame Ziel sofort an Klimageräte sendet. Bei deaktivierter Einstellung behält Velair das Profil und berechnet zukünftige Ereignisse, ohne beim Start Gerätezustände zu ändern. Bei aktivierter Einstellung wendet ein Profilzeitplan den aktuellen Block an, `Pause and turn off` schaltet die Zone aus und reines `Pause` lässt sie unverändert. Aktive temporäre Anpassungen, Zonenpausen und eine globale Zeitplanerpause behalten ihren normalen Vorrang.
+Aktiver Profilsatz, eigene Modi und die gewählte Moduskennung werden im Velair-Backend gespeichert. Nach einem Home-Assistant-Neustart wird die native Auswahlentität daraus wiederhergestellt; sie aktiviert kein Profil eigenständig. Die bestehende Einstellung **Aktiven Zeitplan nach dem Start anwenden** steuert nur, ob Velair das aktuelle wirksame Ziel sofort an Klimageräte sendet. Bei deaktivierter Einstellung behält Velair das Profil und berechnet zukünftige Ereignisse, ohne beim Start Gerätezustände zu ändern. Bei aktivierter Einstellung wendet ein Profilzeitplan den aktuellen Block an und **Klimagerät ausschalten** schaltet die Zone aus. Bei **Klimagerät unverändert lassen** und **Ausschalten und externe Anpassungen zulassen** bleibt der Gerätezustand beim Start unverändert. Aktive temporäre Anpassungen, Zonenpausen und eine globale Zeitplanerpause behalten ihren normalen Vorrang.
 
 Portable V5-Exporte können Profil- und Modusdefinitionen als separate Bereiche enthalten. Die aktive Profil- oder Modusauswahl ist niemals enthalten; ein Import kann daher kein anderes Profil stillschweigend aktivieren. Reiner Profilimport entfernt Modi, deren zugeordnete Profile nicht mehr existieren. Modusimport prüft jede Zuordnung und lehnt überlappende konfigurierte Zonen ab.
+
+Enthält ein Export ein Profil mit **Ausschalten und externe Anpassungen zulassen**, erfordert er das portable Modell 40, auch wenn dieses Profil inaktiv ist. Verwende für den Import eine Velair-Version, die dieses Modell unterstützt.
 
 Wähle beim Export unter **Einstellungen > Übertragbarkeit** **Klimaprofile** und **Modi**. Prüfe und wähle beim Import beide Bereiche vor der Bestätigung. Die ausgewählten Definitionen werden überschrieben; aktiver Profilsatz und Modusauswahl werden jedoch niemals importiert.
 

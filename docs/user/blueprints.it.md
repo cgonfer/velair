@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](blueprints.md) · [Español](blueprints.es.md
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.7 |
-| Ultima sincronizzazione | 2026-12-03 |
+| Versione di riferimento | 1.9.3-beta.23 |
+| Ultima sincronizzazione | 2026-12-31 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -54,7 +54,9 @@ Esegui le azioni Home Assistant scelte quando un’unica entità consolidata di 
 
 Metti in pausa uno o più dispositivi climatici gestiti da Velair finché una delle finestre o porte selezionate resta aperta, poi riprendi le programmazioni solo dove l’automazione è ancora responsabile della pausa attiva. Una notifica differita di Home Assistant identifica i contatti non disponibili e i termostati interessati.
 
-**Versione:** 1.1.0 · **Richiede:** Home Assistant 2024.6.0+ e Velair 1.6.0+
+**Versione:** 1.2.0 · **Richiede:** Home Assistant 2024.6.0+ e Velair 1.6.0+
+
+L’azione facoltativa **Turn off and allow external adjustments** richiede Velair 1.9.3-beta.23 o successivo.
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.it.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Consulta la documentazione per mettere una zona in pausa con le finestre aperte"></a>

@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { PAUSE_UNDO_MS } from "../controllers/overview-pause-removal";
 import { fontSize, fontWeight } from "./typography";
 import { plannedReturnDepartureStatusStyles } from "../views/planned-return-departure-status";
 
@@ -852,6 +853,87 @@ ${plannedReturnDepartureStatusStyles}
 .manual-control-segmented button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; position: relative; z-index: 1; }
 .manual-control-segmented button[aria-pressed="true"]:focus-visible { outline-color: var(--text-primary-color, var(--card-background-color)); }
 .manual-control-detail, .manual-control-reason { color: var(--secondary-text-color); font-size: ${fontSize.compact}; line-height: 1.35; }
+.zone-pause-actions { min-width: 0; margin-top: 2px; }
+.zone-pause-link, .zone-pause-countdown {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between;
+  background: color-mix(in srgb, var(--primary-color) 7%, var(--card-background-color));
+  border: 1px solid color-mix(in srgb, var(--primary-color) 22%, var(--divider-color));
+  border-radius: 8px; max-width: 100%; min-height: 32px; padding: 4px 8px; gap: 8px;
+  font: inherit; font-size: ${fontSize.secondary}; color: var(--secondary-text-color); overflow-wrap: anywhere;
+}
+.zone-pause-link, .zone-pause-undo { cursor: pointer; }
+.zone-pause-link:hover, .zone-pause-undo:hover { background: color-mix(in srgb, var(--primary-color) 14%, var(--card-background-color)); }
+.zone-pause-status, .zone-pause-action, .zone-pause-undo {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0; --mdc-icon-size: 16px;
+}
+.zone-pause-status { color: var(--primary-text-color); }
+.zone-pause-status ha-icon, .zone-pause-info ha-icon { color: var(--warning-color, #f9a825); }
+.zone-pause-link ha-icon, .zone-pause-undo ha-icon { flex-shrink: 0; }
+.zone-pause-undo { background: transparent; padding: 3px 0; border: 0; font: inherit; }
+.zone-pause-action, .zone-pause-undo {
+  border-inline-start: 1px solid var(--divider-color); padding-inline-start: 8px;
+  color: var(--primary-color); font-weight: ${fontWeight.semibold};
+}
+.zone-pause-link:focus-visible, .zone-pause-undo:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.zone-pause-link:disabled { opacity: .55; cursor: wait; }
+.zone-pause-countdown {
+  --notice-accent: var(--primary-color); position: relative; font-variant-numeric: tabular-nums;
+  padding-block: 2px 9px;
+}
+.zone-pause-countdown .notice-progress-track { inset: auto 8px 5px; }
+.zone-pause-countdown .notice-progress-fill { display: block; animation-duration: ${PAUSE_UNDO_MS}ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .zone-pause-countdown, .zone-pause-actions, .zone-pause-confirm { animation: zone-pause-enter 150ms ease-out; }
+}
+@keyframes zone-pause-enter { from { opacity: 0; transform: translateY(3px); } }
+.documentation-dialog.zone-pause-dialog {
+  margin: auto; padding: 0 0 16px; font: inherit; font-size: ${fontSize.action}; overflow-wrap: anywhere;
+}
+.zone-pause-dialog .documentation-dialog-header {
+  gap: 10px; padding: 6px 10px 6px 16px; border-bottom: 1px solid var(--divider-color);
+}
+.zone-pause-dialog .documentation-dialog-header h2 {
+  font-size: ${fontSize.heading}; font-weight: ${fontWeight.semibold}; line-height: 1.25;
+}
+.zone-pause-dialog .documentation-close span {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--secondary-background-color);
+}
+.zone-pause-dialog .documentation-close ha-icon { --mdc-icon-size: 16px; width: 16px; height: 16px; }
+.zone-pause-dialog .documentation-close:hover { background: transparent; color: var(--primary-text-color); }
+.zone-pause-dialog .documentation-close:hover span {
+  background: color-mix(in srgb, var(--primary-text-color) 9%, var(--secondary-background-color));
+}
+.zone-pause-dialog .documentation-close:focus-visible { outline-color: var(--primary-text-color); outline-offset: -5px; }
+.zone-pause-dialog > :is(.zone-pause-item, p) { margin-inline: 16px; }
+.zone-pause-dialog .documentation-dialog-header + * { margin-top: 14px; }
+.zone-pause-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center;
+}
+.zone-pause-item + .zone-pause-item { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider-color); }
+.zone-pause-item[data-selected] .zone-pause-info, .zone-pause-confirm, .zone-pause-item .zone-pause-countdown { grid-column: 1 / -1; }
+.zone-pause-info, .zone-pause-confirm { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; }
+.zone-pause-info { row-gap: 4px; align-items: center; }
+.zone-pause-item .zone-pause-countdown {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding: 6px 12px 16px;
+  border-color: var(--divider-color); background: var(--secondary-background-color);
+}
+.zone-pause-item .notice-progress-track { inset: auto 12px 7px; }
+.zone-pause-item [role="timer"] { color: var(--primary-text-color); font-weight: ${fontWeight.semibold}; }
+.zone-pause-hint { display: flex; grid-column: 1 / -1; gap: 6px; align-items: start; }
+.zone-pause-hint ha-icon { --mdc-icon-size: 15px; flex-shrink: 0; }
+.zone-pause-info ha-icon { --mdc-icon-size: 18px; }
+.zone-pause-info small { grid-column: 2; }
+.zone-pause-dialog strong { font-weight: ${fontWeight.semibold}; }
+.zone-pause-dialog p, .zone-pause-item small { color: var(--secondary-text-color); }
+.zone-pause-item small { font-size: ${fontSize.secondary}; line-height: 1.4; }
+.zone-pause-confirm .notice { grid-column: 2; margin: 0 0 12px; gap: 8px; }
+.zone-pause-dialog-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.zone-pause-dialog-actions > .command-button { width: auto; }
+@media (any-pointer: coarse) {
+  .zone-pause-link { min-height: 40px; }
+  .zone-pause-undo { min-height: 36px; }
+}
 .overview-zone-activity-copy { display: grid; gap: 1px; min-width: 0; text-align: end; }
 .overview-zone-activity-copy strong, .overview-zone-activity-copy small { overflow-wrap: anywhere; white-space: normal; }
 .overview-zone-activity-summary { display: grid; font-size: ${fontSize.secondary}; gap: 2px; grid-template-columns: minmax(0, 1fr); line-height: 1.3; min-width: 0; }
@@ -906,7 +988,7 @@ ${plannedReturnDepartureStatusStyles}
 .overview-assist-metric strong, .overview-assist-metric .preset-goal { font-size: ${fontSize.heading}; }
 .overview-assist-offset strong { font-size: ${fontSize.heading}; }
 .overview-zone-signals { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; grid-row: 2; min-width: 0; overflow: visible; white-space: normal; }
-.overview-zone-signals:empty { display: none; }
+.overview-zone-signals:not(:has(> *)) { display: none; }
 .overview-zone-signal {
   align-items: center;
   background: var(--secondary-background-color);
@@ -1020,7 +1102,21 @@ ${plannedReturnDepartureStatusStyles}
   .overview-zone-metric, .overview-assist-group, .overview-assist-offset { padding-right: 9px; }
 }
 @container overview-zone-card (max-width: 420px) {
-  .overview-zone-card-heading { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .overview-zone-card-heading { grid-template-columns: minmax(0, 1fr) minmax(120px, 55%); gap: 10px; }
+}
+/* Keep the selector below the name independently of the activity text's height. */
+@container overview-zone-card (min-width: 320px) and (max-width: 1120px) {
+  .overview-zone-card-heading:has(> .overview-manual-control) {
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, min(46%, 220px));
+    grid-template-rows: auto 1fr;
+    row-gap: 10px;
+  }
+  .overview-manual-control { grid-column: 1; min-width: min-content; }
+  .manual-control-segmented { min-width: max-content; }
+  .overview-manual-control + .overview-zone-activity { grid-row: 1 / 3; }
+}
+@container overview-zone-card (max-width: 240px) {
+  .overview-zone-card-heading { grid-template-columns: minmax(0, 1fr); }
   .overview-zone-activity { grid-column: 1; grid-row: 2; justify-self: start; }
   .overview-zone-activity-copy { text-align: start; }
   .overview-zone-activity-summary { justify-content: flex-start; }

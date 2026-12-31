@@ -150,7 +150,7 @@ export const noticeStyles = css`
     background: var(--divider-color);
     border-radius: 2px;
     bottom: 6px;
-    height: 2px;
+    height: 3px;
     inset-inline: 12px;
     overflow: hidden;
     position: absolute;
@@ -177,13 +177,12 @@ export const noticeStyles = css`
     .notice-row {
       transition-duration: 0ms;
     }
+  }
 
-    .notice-progress-track {
-      display: none;
-    }
-
+  @media (forced-colors: active) {
     .notice-progress-fill {
-      animation: none;
+      forced-color-adjust: none;
+      background: Highlight;
     }
   }
 `;

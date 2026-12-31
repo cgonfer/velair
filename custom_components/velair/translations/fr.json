@@ -358,8 +358,12 @@
     },
     "pause_zone": {
       "name": "Mettre la zone en pause",
-      "description": "Ajoute ou met à jour un motif qui suspend l’exécution automatique de la programmation d’une entité climatique gérée. L’équipement peut éventuellement être éteint tant qu’un motif reste actif.",
+      "description": "Ajoute ou met à jour un motif qui suspend la programmation automatique d’une entité climatique gérée.",
       "fields": {
+        "expected_unpaused": {
+          "name": "Uniquement si la zone n’est pas en pause",
+          "description": "Refuser la demande si un motif de pause ou un réglage manuel est déjà actif dans cette zone."
+        },
         "until_next_block": {
           "name": "Jusqu’au prochain bloc",
           "description": "Termine cette pause au début du prochain bloc programmé. L’échéance est fixée à la demande et ne suit pas les modifications ultérieures de la programmation. Ne peut pas être combiné avec duration_minutes. Échoue si aucun bloc futur n’existe ; les autres motifs de pause restent actifs."
@@ -374,11 +378,11 @@
         },
         "action": {
           "name": "Action pendant la pause",
-          "description": "Action facultative à appliquer immédiatement lors de la mise en pause de la zone."
+          "description": "Laisser le thermostat en l’état, le maintenir à l’arrêt ou l’éteindre une seule fois et autoriser les réglages externes. Toute autre pause qui impose le maintien à l’arrêt est prioritaire."
         },
         "pause_id": {
           "name": "ID de pause",
-          "description": "Identifiant stable facultatif du motif pour une automatisation. Le réutiliser met à jour uniquement ce motif ; l’omettre remplace tous les motifs par une seule pause manuelle."
+          "description": "Identifiant stable facultatif de l’automatisation. Réutilisez-le pour modifier ce seul motif. Sans identifiant, une pause manuelle remplace les pauses indépendantes de la zone. Le réglage manuel est conservé."
         }
       }
     },
@@ -568,11 +572,11 @@
         },
         "resume_all": {
           "name": "Tout reprendre",
-          "description": "Supprimer explicitement tous les motifs de pause. Ne peut pas être combiné avec ID de pause ; omettre les deux champs conserve le comportement antérieur de reprise complète."
+          "description": "Supprime toutes les pauses indépendantes de la zone et conserve le réglage manuel. Incompatible avec pause_id. Omettre les deux champs a le même effet."
         }
       },
       "name": "Reprendre la zone",
-      "description": "Supprimer un motif de pause identifié, ou tous les motifs lorsque pause_id est omis pour préserver la compatibilité avec le comportement antérieur."
+      "description": "Supprimez un motif de pause par son identifiant ou omettez pause_id pour supprimer toutes les pauses indépendantes de la zone. Le réglage manuel est conservé."
     },
     "set_daily_schedule": {
       "fields": {
@@ -702,6 +706,13 @@
     }
   },
   "selector": {
+    "zone_pause_action": {
+      "options": {
+        "none": "Ne rien modifier",
+        "turn_off": "Éteindre et maintenir à l’arrêt",
+        "turn_off_once": "Éteindre et autoriser les réglages externes"
+      }
+    },
     "preset_update_operation": {
       "options": {
         "update": "Mettre à jour des champs",

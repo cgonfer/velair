@@ -61,10 +61,18 @@ describe("climate profiles domain", () => {
     expect(climateProfileValidationError(draft)).toBe("schedule");
   });
 
-  it("keeps pause actions explicit", () => {
-    let draft = withProfileZoneBehavior(createClimateProfileDraft(), "climate.office", "pause");
-    draft = { ...draft, name: "Sleep", zones: { "climate.office": { behavior: "pause", action: "turn_off" } } };
-    expect(climateProfileInput(draft).zones["climate.office"]).toEqual({ behavior: "pause", action: "turn_off" });
+  it.each(["none", "turn_off", "turn_off_once"] as const)("round-trips an explicit Profile pause action %s", action => {
+    const zone = { behavior: "pause" as const, action };
+    const draft = createClimateProfileDraft({ key: "sleep", name: "Sleep", zones: { "climate.office": zone } });
+    expect(climateProfileValidationError(draft)).toBeUndefined();
+    expect(climateProfileInput(draft).zones["climate.office"]).toEqual(zone);
+  });
+
+  it("rejects an unknown Profile pause action", () => {
+    const draft = withProfileZoneBehavior(createClimateProfileDraft(), "climate.office", "pause");
+    draft.name = "Sleep";
+    draft.zones["climate.office"] = { behavior: "pause", action: "invalid" as never };
+    expect(climateProfileValidationError(draft)).toBe("schedule");
   });
 
   it("restores the exact draft schedule after pause and default transitions", () => {

@@ -302,7 +302,7 @@ describe("Everyday modal option and input interactions", () => {
 
   it.each([
     ["boost", "boost-type", "relative"], ["boost", "mode", "cool"], ["boost", "duration-unit", "minutes"],
-    ["pause", "pause-action", "turn_off"], ["pause", "duration-unit", "minutes"],
+    ["pause", "pause-action", "turn_off_once"], ["pause", "duration-unit", "minutes"],
   ] as const)("keeps %s open on Escape from %s, then allows selecting %s", async (action, pickerId, choice) => {
     const mock = fixture();
     const { card, view } = await mount(mock);
@@ -423,10 +423,11 @@ describe("Everyday mode restrictions", () => {
     const dialog = await openAction(card, view, "pause");
     expect(dialog.textContent).toContain("Leave climate unchanged");
     expect(dialog.querySelector('button[data-value="turn_off"]')).toBeNull();
+    expect(dialog.querySelector('button[data-value="turn_off_once"]')).toBeNull();
     submitAction(dialog).click();
     await settle(card);
     expect(mock.callService.mock.calls).toEqual([["velair", "pause_zone", {
-      entity_id: entityId, duration_minutes: 60, action: "none", pause_id: "velair.card.everyday",
+      entity_id: entityId, duration_minutes: 60, action: "none", pause_id: "velair.card.everyday", expected_unpaused: true,
     }]]);
   });
 });

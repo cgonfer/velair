@@ -584,6 +584,13 @@ export const everydayClimateStyles = css`
   .indicator-button[data-tone="cool"] { --tone: var(--cool); }
   .override { gap: 5px; padding: 0 9px; font-size: ${fontSize.compact}; }
   .override::before { inset-inline: 0; inset-block: 7px; }
+  .override[data-kind="pause"] {
+    box-sizing: border-box;
+    padding-block: 9px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .override[data-kind="pause"] strong { text-wrap: balance; }
   :is(.override, .override-chip):is([data-kind="pending"], [data-kind="boost"]) { --tone: var(--boost-color); }
   .everyday[data-boost-cooling] :is(.override, .override-chip)[data-kind="boost"] { --tone: var(--velair-everyday-boost-color, var(--cool)); }
 
@@ -648,11 +655,6 @@ export const everydayClimateStyles = css`
   }
   .thermostat-controls {
     --controls-padding: 5px;
-    --controls-highlight: color-mix(in srgb, var(--secondary-text-color) 7%, transparent);
-    --controls-mode-highlight: transparent;
-    --controls-command-highlight: transparent;
-    --controls-highlight-direction: to right;
-    --controls-split: 100%;
     position: relative;
     display: grid;
     align-items: center;
@@ -664,30 +666,36 @@ export const everydayClimateStyles = css`
     padding-inline: var(--controls-padding);
     border-radius: 999px;
   }
-  .thermostat-controls[data-commands-only] { --controls-split: 0%; }
   .thermostat-controls[data-has-commands]:not([data-commands-only]) {
-    --controls-mode-share: .45;
-    --controls-split: calc((100% - 2 * var(--controls-padding) - 1px) * var(--controls-mode-share) + var(--controls-padding) + .5px);
-    width: min(100%, 246px);
-    grid-template-columns: minmax(0, calc((100% - 1px) * var(--controls-mode-share))) 1px minmax(0, 1fr);
+    min-width: min(100%, 246px);
+    grid-template-columns: minmax(0, auto) 1px minmax(0, auto);
   }
-  .thermostat-controls:dir(rtl) { --controls-highlight-direction: to left; }
-  /* Paint the hover and open states on the shared surface to keep the hit targets and menus intact. */
-  .thermostat-controls:is([data-has-commands], :has(.mode[data-editable]))::before {
-    content: "";
+  /* Anchor the highlight to the active grid track so it follows the divider in either direction. */
+  .thermostat-controls::before, .thermostat-controls::after {
     position: absolute;
     inset: calc((var(--compact-button-height) - ${compactCommandHeight}) / 2) 0;
     z-index: -1;
     border-radius: inherit;
-    background: linear-gradient(var(--controls-highlight-direction),
-      var(--controls-mode-highlight) var(--controls-split), var(--controls-command-highlight) var(--controls-split)),
-      color-mix(in srgb, var(--secondary-text-color) 9%, var(--surface));
   }
-  .thermostat-controls:has(.mode > .choice-picker[open], .mode > .choice-picker > summary[aria-disabled="false"]:hover) {
-    --controls-mode-highlight: var(--controls-highlight);
+  .thermostat-controls:is([data-has-commands], :has(.mode[data-editable]))::before {
+    content: "";
+    background: color-mix(in srgb, var(--secondary-text-color) 9%, var(--surface));
   }
-  .thermostat-controls:has(> .direct-command:enabled:hover, > .choice-picker[open], > .choice-picker > summary[aria-disabled="false"]:hover) {
-    --controls-command-highlight: var(--controls-highlight);
+  .thermostat-controls:has(.choice-picker[open], summary[aria-disabled="false"]:hover, .direct-command:enabled:hover)::after {
+    content: "";
+    background: color-mix(in srgb, var(--secondary-text-color) 7%, transparent);
+  }
+  .thermostat-controls[data-has-commands]:has(.mode .choice-picker[open], .mode summary[aria-disabled="false"]:hover)::after {
+    grid-column: 1 / 2;
+    inset-inline-start: calc(-1 * var(--controls-padding));
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .thermostat-controls:not([data-commands-only]):has(> .direct-command:enabled:hover, > .choice-picker[open], > .choice-picker > summary[aria-disabled="false"]:hover)::after {
+    grid-column: 3 / 4;
+    inset-inline-end: calc(-1 * var(--controls-padding));
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
   }
   .controls-divider {
     block-size: 16px;
@@ -707,7 +715,13 @@ export const everydayClimateStyles = css`
   }
   .mode[data-tone="heat"] { --mode-icon-color: var(--warm); }
   .mode[data-tone="cool"] { --mode-icon-color: var(--cool); }
-  .mode > span:not(.indicator) { min-width: 0; overflow-wrap: anywhere; }
+  .mode:not(:has(small)) { flex-wrap: nowrap; }
+  .mode > span:not(.indicator, .inline-help-tooltip), .mode .choice-trigger-label {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .mode .indicator-button {
     width: auto;
     padding: 0;

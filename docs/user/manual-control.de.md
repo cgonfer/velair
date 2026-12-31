@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.14 |
-| Letzte Synchronisierung | 2026-12-21 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -112,7 +112,7 @@ Interner Wert: `keep_automatic`.
 
 Das ist der Standard, auch für ältere Konfigurationen vor Einführung externer Anpassungen. Velair meldet die Änderung, belässt automatische Zeitplanung und ermittelt sofort die aktuelle maßgebliche Steuerungsabsicht. Ist eine Absicht zuständig, wird sie über den normalen seriellen Übertragungsweg erneut angewendet: Standard- oder Profilzeitplan, temporäre Anpassung, aktives Vorkonditionierungsziel, Room-Assist-Ziel, `off`, Einzel- oder natives Bereichsziel.
 
-Bestehende Pausen und Zeitplanerbedingungen werden nicht umgangen. Pause mit `none`, globale Pause, deaktivierte Zone, gestoppter Zeitplaner oder fehlendes aktuelles Ziel senden nichts. Eine Zonen- oder Profilpause mit `turn_off` setzt `off` erneut durch.
+Bestehende Pausen und Zeitplanerbedingungen werden nicht umgangen. Bei einer Zonen- oder Profilpause mit `none` oder `turn_off_once`, einer globalen Pause, einer deaktivierten Zone, einem gestoppten Zeitplaner oder einem fehlenden aktuellen Ziel sendet Velair nichts. Eine Zonen- oder Profilpause mit `turn_off` setzt `off` erneut durch.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Manuell bis zum nächsten Zeitplanblock
@@ -159,8 +159,11 @@ Diese Tabelle zeigt das genaue Ergebnis einer Nicht-Velair-Steuerungsänderung b
 | --- | --- | --- | --- |
 | Keine Pause oder temporäre Anpassung | Gesendet | Ja | Vollständigen externen Modus und Ziel erhalten. |
 | Unabhängige Zonenpause mit `none` | Gesendet | Nein | Nichts senden; die bestehende Pause gibt weiter die Steuerung ab. |
+| Unabhängige Zonenpause mit `turn_off_once` | Gesendet | Nein | Die externe Änderung beibehalten. Velair fordert das Ausschalten nur zu Beginn der Pause an. |
 | Unabhängige Zonenpause mit `turn_off` | Gesendet | Nein | `off` erneut durchsetzen; externes Einschalten umgeht die Pause nicht. |
 | Aktive Profilpause einschließlich `turn_off` | Gesendet | Nein | In diesem Erkennungsweg nichts senden; Profilaktion nicht allein aufgrund der Beobachtung erneut ausführen. |
+
+Überschneiden sich mehrere Zonenpausen, hält jeder Pausengrund mit `turn_off` das Gerät ausgeschaltet. Über die [Steuerung für Zonenpausen in der Übersicht](usage.de.md#pause-stop-and-resume) kannst du einzelne Gründe entfernen. Eine Änderung der Regel für **Externe Anpassungen** hebt keine Pause auf.
 
 Ein global pausierter Zeitplaner oder eine deaktivierte Zone folgt demselben Beobachtungsmuster: Änderungsereignis senden, keine manuelle Anpassung erstellen und in diesem Erkennungsweg kein neues Zeitplanziel senden.
 
@@ -324,10 +327,13 @@ Angenommen, extern gilt `heat`, `22 °C`. Der Benutzer wählt währenddessen Hom
 
 Wird ein pausierendes Profil während einer aktiven manuellen Anpassung aktiviert, bleibt der externe Zustand bis zu deren Ende erhalten. Beim Fortsetzen:
 
-- Profilpause ohne Ausschalten sendet kein neues Ziel; die Zone kehrt zur automatischen Zuständigkeit zurück, unterliegt aber weiter der Profilpause.
+- Bei einer Profilpause ohne Ausschalten sendet Velair kein neues Ziel. Die Zone wird wieder automatisch gesteuert, die Profilpause gilt jedoch weiterhin.
+- Auch bei einer Profilpause mit `turn_off_once` sendet Velair beim Fortsetzen kein Ziel. Die bestehende manuelle Anpassung hat den anfänglichen Ausschaltbefehl verhindert.
 - Profilpause mit `turn_off` schaltet das Gerät aus.
 
 War die Profilpause bereits vor der externen Änderung aktiv, sendet Velair `external_climate_change_detected`, beginnt aber keine manuelle Anpassung. Dieser Erkennungsweg führt weder Profilpause noch `turn_off` sofort erneut aus, sondern meldet nur die Beobachtung. Ein späterer Profilwechsel, ausdrückliche Zeitplananwendung oder anderer Zeitplanerübergang ermittelt das Profilverhalten erneut.
+
+Bei **Ausschalten und externe Anpassungen zulassen** (`turn_off_once`) fordert Velair das Ausschalten nur beim Wechsel der Zone zu diesem Profilverhalten an. Spätere externe Änderungen lassen die Profilpause bestehen. Weder das erneute Anwenden des Zeitplans noch die Auswahl eines anderen Profils mit derselben Pausenaktion löst einen weiteren Ausschaltbefehl aus.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Externe Änderung während einer temporären Anpassung

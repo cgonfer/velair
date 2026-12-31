@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](sensors.md) · [Español](sensors.es.md) · 
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.22 |
-| Última sincronización | 2026-12-27 |
+| Versión de referencia | 1.9.3-beta.23 |
+| Última sincronización | 2026-12-31 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -196,7 +196,7 @@ Para objetivos de intervalo nativo, el estado del sensor no está disponible por
 
 Con `sensor.velair_living_room_schedule` puedes seguir la programación semanal aunque otro controlador maneje el equipo. Cada miembro de un grupo muestra el horario del grupo. El sensor sigue el Perfil efectivo, las excepciones de zona, los preajustes y las plantillas vinculadas. Mantiene las horas originales durante las pausas de zona o globales, el Refuerzo, el ajuste manual, Room Assist y la preparación anticipada. Consultarlo nunca envía órdenes al equipo.
 
-El estado es la acción actual, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Una zona deshabilitada, una semana vacía o un Perfil que pausa sin modificar el equipo dan `no_schedule`. Si el Perfil pausa y apaga el equipo, aparece `turn_off` sin hora de bloque. Si no se puede determinar la programación, el sensor no está disponible.
+El estado es la acción actual, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Una zona deshabilitada, una semana vacía o un Perfil que pausa sin modificar el equipo dan `no_schedule`. Un Perfil con `turn_off_once` también da `no_schedule`, ya que solo pide el apagado al entrar en la pausa. Un Perfil con `turn_off` da `turn_off` sin hora de bloque. Si no se puede determinar la programación, el sensor no está disponible.
 
 | Atributos en vivo | Significado |
 | --- | --- |
@@ -349,7 +349,7 @@ Atributos principales:
 | --- | --- |
 | `started_at` | Momento de inicio del control temporal activo. |
 | `until` | Vencimiento previsto del control temporal, cuando procede. |
-| `action` | Acción del control temporal, cuando procede. |
+| `action` | Acción del control temporal, cuando procede. En una pausa de zona, `turn_off_once` permite cambios externos posteriores y `turn_off` mantiene el equipo apagado. |
 | `pause_id` | Identificador de la pausa activa cuando hay una sola pausa. |
 | `pause_count` / `pause_ids` | Contexto compacto de varias pausas. |
 | `manual` | Indica si la pausa es un ajuste manual. |

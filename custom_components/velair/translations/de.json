@@ -420,8 +420,12 @@
     },
     "pause_zone": {
       "name": "Zone pausieren",
-      "description": "Fügt einen Grund hinzu oder aktualisiert ihn, der die automatische Zeitplanausführung für eine verwaltete Klimaentität pausiert. Das Klimagerät kann optional ausgeschaltet werden, solange ein Grund aktiv bleibt.",
+      "description": "Fügt einen Grund hinzu oder aktualisiert ihn, um die automatische Zeitplanung für ein verwaltetes Klimagerät zu pausieren.",
       "fields": {
+        "expected_unpaused": {
+          "name": "Nur wenn nicht pausiert",
+          "description": "Lehnt die Anfrage ab, wenn in dieser Zone bereits ein Pausengrund oder eine manuelle Anpassung aktiv ist."
+        },
         "until_next_block": {
           "name": "Bis zum nächsten Block",
           "description": "Beendet diese Pause beim nächsten geplanten Blockbeginn. Der Ablaufzeitpunkt wird bei der Anfrage festgelegt und folgt späteren Zeitplanänderungen nicht. Nicht mit duration_minutes kombinierbar. Schlägt fehl, wenn kein zukünftiger Block existiert; andere Pausengründe bleiben aktiv."
@@ -436,11 +440,11 @@
         },
         "action": {
           "name": "Pausenaktion",
-          "description": "Optionale Aktion, die beim Pausieren der Zone sofort angewendet wird."
+          "description": "Das Klimagerät unverändert lassen, ausgeschaltet halten oder einmal ausschalten und externe Anpassungen zulassen. Eine andere Pause, die das Gerät ausgeschaltet hält, hat immer Vorrang."
         },
         "pause_id": {
           "name": "Pausen-ID",
-          "description": "Optionale stabile Kennung eines Pausengrunds für eine Automation. Eine erneute Verwendung aktualisiert nur diesen Grund; ohne Angabe werden alle Gründe durch eine manuelle Pause ersetzt."
+          "description": "Optionale feste ID für eine Automation. Verwende sie erneut, um nur diesen Grund zu ändern. Ohne ID ersetzt eine manuelle Pause die unabhängigen Zonenpausen. Die manuelle Anpassung bleibt erhalten."
         }
       }
     },
@@ -554,7 +558,7 @@
     },
     "resume_zone": {
       "name": "Zone fortsetzen",
-      "description": "Einen bestimmten Pausengrund entfernen oder aus Kompatibilität mit älteren Aufrufen alle Gründe entfernen, wenn pause_id fehlt.",
+      "description": "Entferne einen Pausengrund anhand seiner ID oder lasse pause_id weg, um alle unabhängigen Zonenpausen zu entfernen. Die manuelle Anpassung bleibt erhalten.",
       "fields": {
         "entity_id": {
           "name": "Klimaentität",
@@ -570,7 +574,7 @@
         },
         "resume_all": {
           "name": "Alle fortsetzen",
-          "description": "Ausdrücklich alle Pausengründe entfernen. Nicht mit der Pausen-ID kombinierbar; ohne beide Angaben bleibt das bisherige Verhalten erhalten und alle Gründe werden entfernt."
+          "description": "Entfernt alle unabhängigen Zonenpausen und behält die manuelle Anpassung bei. Nicht mit pause_id kombinierbar. Beide Felder wegzulassen hat denselben Effekt."
         }
       }
     },
@@ -702,6 +706,13 @@
     }
   },
   "selector": {
+    "zone_pause_action": {
+      "options": {
+        "none": "Unverändert lassen",
+        "turn_off": "Ausschalten und ausgeschaltet lassen",
+        "turn_off_once": "Ausschalten und externe Anpassungen zulassen"
+      }
+    },
     "preset_update_operation": {
       "options": {
         "update": "Felder aktualisieren",

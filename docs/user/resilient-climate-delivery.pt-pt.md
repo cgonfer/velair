@@ -8,8 +8,8 @@ Traduções: [Original em inglês](resilient-climate-delivery.md) · [Español](
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.20 |
-| Última sincronização | 2026-12-25 |
+| Versão de referência | 1.9.3-beta.23 |
+| Última sincronização | 2026-12-31 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -45,6 +45,8 @@ Com as novas tentativas ativadas, o restabelecimento da ligação mantém o praz
 Quando o Home Assistant é encerrado ou reiniciado, o Velair cancela as tarefas de recuperação e os temporizadores de confirmação pendentes sem esperar pelos dispositivos sem ligação.
 
 Os ajustes manuais de temperatura são executados uma única vez. O Velair não volta a aplicar uma temperatura manual antiga quando o equipamento restabelece a ligação mais tarde.
+
+Com **Desligar e permitir ajustes externos** (`turn_off_once`), o Velair também faz uma única tentativa, mesmo com as novas tentativas ativadas. Se o equipamento estiver sem ligação, a pausa da zona ou do Perfil continua ativa. Para evitar desfazer uma alteração externa posterior, o Velair não envia o comando para desligar quando a ligação é restabelecida.
 
 Um evento do Velair que indica uma aplicação bem-sucedida significa que o Home Assistant aceitou toda a sequência de chamadas de climatização, incluindo o modo solicitado e as opções compatíveis. Não confirma que o equipamento físico atingiu a temperatura. Utilize o estado da entidade de climatização e o diagnóstico da integração do dispositivo para observar o seu funcionamento real.
 

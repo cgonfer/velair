@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-03 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -54,7 +54,9 @@ Führe gewählte Home-Assistant-Aktionen aus, wenn eine zusammengefasste Anwesen
 
 Pausiere ein oder mehrere von Velair verwaltete Klimageräte, solange mindestens ein ausgewähltes Fenster oder eine Tür offen ist. Setze ihre Zeitpläne anschließend nur dort fort, wo die Automation weiterhin für die aktive Pause zuständig ist. Eine verzögerte Home-Assistant-Benachrichtigung nennt nicht verfügbare Kontakte und betroffene Thermostate.
 
-**Version:** 1.1.0 · **Voraussetzung:** Home Assistant 2024.6.0+ und Velair 1.6.0+
+**Version:** 1.2.0 · **Voraussetzung:** Home Assistant 2024.6.0+ und Velair 1.6.0+
+
+Die optionale Aktion **Turn off and allow external adjustments** erfordert Velair 1.9.3-beta.23 oder neuer.
 
 <p>
   <a href="blueprints/pause-zone-for-open-windows.de.md"><img src="https://img.shields.io/badge/Documentation-View-24292F?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Dokumentation für das Pausieren einer Zone bei offenen Fenstern öffnen"></a>

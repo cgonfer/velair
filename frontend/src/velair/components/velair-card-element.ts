@@ -11,6 +11,7 @@ import { scheduleUsagePath, type PanelSubsection } from "../domain/panel-routes"
 import { isScheduleResponseCurrent, rawScheduleHass, type PanelScheduleSession, type PanelScheduleState } from "../controllers/panel-schedule-session";
 import { acquireLovelaceScheduleSession } from "../controllers/lovelace-schedule-sessions";
 import { isRuntimeScheduleSnapshot } from "../controllers/schedule-runtime-updates";
+import { OverviewPauseRemoval } from "../controllers/overview-pause-removal";
 import { normalizeTemplateBlocks } from "../controllers/template-impact";
 import { cancelTemplatePreview, queueTemplatePreview, refreshTemplatePreview } from "../controllers/template-preview";
 import { LitElement, type PropertyValues } from "lit";
@@ -61,6 +62,7 @@ import type {
   ScheduleBlock,
   ScheduleEvent,
   ScheduleResponse,
+  ZonePauseReason,
   ScheduleTemplate,
   PreconditioningSettings,
   PreconditioningSettingsUpdate,
@@ -70,7 +72,7 @@ import type {
 } from "../types";
 import { EMPTY_DIAGNOSTIC_HISTORY_FILTERS } from "../domain/diagnostics-history";
 import { climateCardMenuPosition } from "../domain/climate-card-menu";
-import { validScriptEntityId } from "../domain/climate-card-actions";
+import { validScriptEntityId, type ClimateCardPauseDraft } from "../domain/climate-card-actions";
 import { climateCardOwner } from "../domain/climate-card";
 import {
   climateCardPublishedHvacModes,
@@ -479,12 +481,7 @@ export class VelairCard extends LitElement {
   @state() private _config: VelairCardConfig = {};
   @state() private _changedNextEventIds = new Set<string>();
   @state() private _climateCardBoost?: ClimateCardBoostDraft;
-  @state() private _climateCardPause?: {
-    entityId: string;
-    indefinite: boolean;
-    durationMinutes: number;
-    action: "none" | "turn_off";
-  };
+  @state() private _climateCardPause?: ClimateCardPauseDraft;
   @state() private _climateCardServiceAction?: "boost" | "cancel-boost" | "pause" | "resume";
   @state() private _climateCardThermostatAction?: "temperature" | "hvac-mode";
   @state() private _climateCardActionsMenuOpen = false;
@@ -873,6 +870,8 @@ export class VelairCard extends LitElement {
   @state() private _schedulerMenuOpen = false;
   @state() private _nextEventsOpen = false;
   @state() private _nextEventChangeRevision = 0;
+  private readonly _overviewPauseRemoval = new OverviewPauseRemoval(this);
+  @state() private _overviewPauseDialog?: import("../host-types").OverviewPauseDialog;
   @state() private _overviewTimelineDetail?: string;
   @state() private _overviewTimelineDetailAnchor?: number;
   @state() private _overviewTimelineDetailEntityId?: string;
@@ -981,6 +980,9 @@ export class VelairCard extends LitElement {
       }
     }
     this._selectedWeekday = this._firstWeekday();
+    if (this._selectedEntity !== previousSelectedEntity || nextConfig.view !== previousConfig.view) {
+      this._cancelClimateCardPause();
+    }
     if (this._selectedEntity !== previousSelectedEntity) {
       this._resetDraftBlocks();
     }
@@ -1043,6 +1045,7 @@ export class VelairCard extends LitElement {
     this._clearNextEventChangeTimer();
     this._clearPreconditioningRefreshTimer();
     this._clearOverviewTimelineDetail();
+    this._overviewPauseDialog = undefined;
     this._clearInitialLoadingTimer();
     this._stopPauseTick();
     this._stopTimelineNowTick();
@@ -1157,6 +1160,9 @@ export class VelairCard extends LitElement {
 
   protected willUpdate(changed: PropertyValues = new Map()): void {
     if (changed.has("subsection") && this.subsection) this.selectPanelSubsection(this.subsection);
+    if (this._climateCardPause && this._effectiveView() === "climate" && this._pauseDraftBlocked(this._climateCardPause)) {
+      this._cancelClimateCardPause();
+    }
 
     this._operationalNotices.sync([
       ...(this._saveMessage ? [{ id: "success", message: this._saveMessage }] : []),
@@ -2106,6 +2112,32 @@ export class VelairCard extends LitElement {
     }
   }
 
+  private async _resumeZonePause(entityId: string, reason: ZonePauseReason): Promise<boolean> {
+    const api = this._api();
+    if (!api || this._manualControlActions[entityId] || this._climateCardThermostatAction) return false;
+    this._manualControlActions = { ...this._manualControlActions, [entityId]: "resume" };
+    this._error = undefined;
+    try {
+      this._applyScheduleData(await api.resumeZonePause(entityId, reason), { forceDraft: false });
+      this._showSuccess(this._t("zonePauseRemoved"));
+      return true;
+    } catch (error) {
+      const stale = (error as { code?: string })?.code === "invalid_pause";
+      if (stale) {
+        try {
+          this._applyScheduleData(await api.getSchedule(), { forceDraft: false });
+        } catch {
+          // Keep the original error if a refresh is temporarily unavailable.
+        }
+      }
+      this._error = this._t(stale ? "zonePauseChanged" : "unableResume");
+      return false;
+    } finally {
+      const { [entityId]: _finished, ...remaining } = this._manualControlActions;
+      this._manualControlActions = remaining;
+    }
+  }
+
   private async _resumeAutomaticControl(entityId: string): Promise<void> {
     const api = this._api();
     if (!api || this._manualControlActions[entityId] || this._climateCardThermostatAction) return;
@@ -2206,6 +2238,15 @@ export class VelairCard extends LitElement {
     this._climateCardBoost = undefined;
   }
 
+  private _pauseDraftBlocked(draft: ClimateCardPauseDraft): boolean {
+    const unit = controlUnitId(this._data, draft.entityId);
+    const zone = controlUnitZone(this._data, draft.entityId);
+    const runtime = this._data?.zone_runtime?.[unit];
+    return unit !== (draft.groupId ?? draft.entityId) || Boolean(zone?.pauses?.length)
+      || zone?.override?.type === "pause" || zone?.execution?.type === "external"
+      || runtime?.state === "paused" || runtime?.state === "stopped" || runtime?.control_mode === "manual";
+  }
+
   private _openClimateCardPause(entityId: string): void {
     if (this._climateCardPlannedReturnOpen && !this._closeClimateCardPlannedReturn()) return;
     if (this._climateCardPause?.entityId === entityId) {
@@ -2215,6 +2256,7 @@ export class VelairCard extends LitElement {
     this._climateCardBoost = undefined;
     this._climateCardPause = {
       entityId,
+      groupId: this._data?.member_to_unit?.[entityId],
       indefinite: false,
       durationMinutes: 60,
       action: "none",
@@ -2510,25 +2552,34 @@ export class VelairCard extends LitElement {
       } else if (action === "pause") {
         const pause = this._climateCardPause;
         if (!pause || pause.entityId !== entityId) return;
+        if (this._pauseDraftBlocked(pause)) {
+          this._cancelClimateCardPause();
+          this._error = this._t("zonePauseChanged");
+          return;
+        }
         await this.hass.callService("velair", "pause_zone", {
           entity_id: entityId,
+          expected_unpaused: true,
           action: pause.action,
           ...(options?.pauseId ? { pause_id: options.pauseId } : {}),
           ...(!pause.indefinite ? { duration_minutes: pause.durationMinutes } : {}),
         });
         this._climateCardPause = undefined;
         this._showSuccess(this._t("climateCardZonePaused"));
-      } else {
+      } else if (options?.pauseId) {
         await this.hass.callService("velair", "resume_zone", {
           entity_id: entityId,
           apply_current_schedule: true,
-          ...(options?.pauseId ? { pause_id: options.pauseId } : { resume_all: true }),
+          pause_id: options.pauseId,
         });
+      } else {
+        // Never translate a stale or missing reason into an unconditional resume-all.
+        return;
       }
       await this._loadSchedule(true);
       if (action === "resume") {
         const runtime = this._data?.zone_runtime?.[controlUnitId(this._data, entityId)];
-        if (!options?.pauseId || runtime?.state !== "paused") this._showSuccess(this._t("climateCardZoneResumed"));
+        if (runtime?.state !== "paused") this._showSuccess(this._t("climateCardZoneResumed"));
       }
     } catch (error) {
       this._error = error instanceof Error ? error.message : this._t("climateCardActionFailed");

@@ -1,7 +1,7 @@
 import { controlUnitId, controlUnitZone, controlUnitState, controlUnitIds } from "../domain/control-units";
 import { modeClassName } from "../domain/climate";
 import { effectiveClimateSchedule } from "../domain/climate-profiles";
-import { isActiveBoostOverride, isActivePauseOverride } from "../domain/overrides";
+import { isActiveBoostOverride, isActivePauseOverride, pauseBehaviorKey } from "../domain/overrides";
 import { dateMs, nextEventForZone, weekdayForDate } from "../domain/schedule-events";
 import type { EffectiveNextEvent, HomeAssistant, ScheduleEvent, ScheduleResponse, ScheduleZone } from "../types";
 
@@ -105,6 +105,8 @@ export function pauseDetailText(host: OverviewDataHost, override: Record<string,
   const startedMs = dateMs(override.started_at);
   const untilMs = dateMs(override.until);
   const parts: string[] = [];
+  const behavior = pauseBehaviorKey(override);
+  if (behavior) parts.push(host._t(behavior));
   const count = Number(override.pause_count);
   if (Number.isFinite(count) && count > 1) {
     parts.push(`${host._t("pauseReasons")}: ${count}`);

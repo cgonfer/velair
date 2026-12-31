@@ -4,6 +4,7 @@ import { entityName } from "../domain/entity-name";
 import { renderEntityNameContext } from "./entity-name";
 import { parseTemperatureInput, stepTemperatureInput } from "../domain/temperature-input";
 import { controlUnitId, controlUnitZone, controlUnitState } from "../domain/control-units";
+import { activePauseBehaviorKey } from "../domain/overrides";
 import { targetFormatsForEntity } from "../domain/target-format-policy";
 import { renderPlannedReturn } from "./planned-return-view";
 import { currentArrivalPreparation, preparationRoom } from "../domain/planned-return-preparation";
@@ -49,6 +50,7 @@ import { hasRoomAssistScheduledTarget } from "../domain/room-assist";
 import { renderRoomAssistTemperatureScale } from "./sensors-view";
 import { validClimateCardActionColor, validClimateCardActionIcon } from "../domain/climate-card-menu";
 import {
+  CLIMATE_CARD_PAUSE_ACTIONS,
   climateCardEligibleActions,
   splitClimateCardActions,
   type ClimateCardEligibleAction,
@@ -146,7 +148,7 @@ export function renderClimateCard(host: VelairViewHost, entityId?: string) {
             ${renderCurrentState(host, entityId)}
             ${renderPreconditioningOffset(host, entityId, runtime, "card")}
             ${runtime?.state === "paused" || runtime?.state === "boost"
-              ? renderRuntimeState(host, runtime)
+              ? renderRuntimeState(host, entityId, runtime)
               : nothing}
             ${host._config.climate_show_timeline !== false
               ? renderTimeline(host, entityId, profileEffect, activeMode)
@@ -1256,7 +1258,8 @@ function renderClimateCardActionButton(
   state: ClimateCardActionState,
   menu = false,
 ) {
-  const busy = Boolean(host._climateCardServiceAction || host._plannedReturnBusy);
+  const unitId = controlUnitId(host._data, entityId);
+  const busy = Boolean(host._climateCardServiceAction || host._plannedReturnBusy || host._manualControlActions?.[unitId]);
   const invoke = (callback: () => unknown) => () => {
     if (menu) host._closeClimateCardActionsMenu();
     callback();
@@ -1292,11 +1295,13 @@ function renderClimateCardActionButton(
       return html`<button class=${`resume${hideName ? " icon-only" : ""}`} type="button" ?disabled=${busy} title=${label} aria-label=${label}
         @click=${invoke(() => host._resumeAutomaticControl(entityId))}><ha-icon icon="mdi:autorenew"></ha-icon>${hideName ? nothing : html`<span>${label}</span>`}</button>`;
     }
-    const label = host._t(state.resumablePause ? "resume" : state.paused ? "climateCardManagePause" : "pause");
+    const reasons = state.resumablePause ? controlUnitZone(host._data, entityId)?.pauses : undefined;
+    const reason = reasons?.length === 1 && !reasons[0].pause_id ? reasons[0] : undefined;
+    const label = host._t(reason ? "resume" : state.paused ? "climateCardManagePause" : "pause");
     const hideName = !menu && action.hideName;
     return html`<button class=${`pause${hideName ? " icon-only name-hidden" : ""}${state.paused ? " runtime-active" : ""}${state.pausePanelOpen ? " panel-open" : ""}`} type="button" ?disabled=${busy} title=${label} aria-label=${label}
       aria-pressed=${menu ? nothing : String(state.pausePanelOpen)}
-      @click=${invoke(state.resumablePause ? () => host._runClimateCardService("resume", entityId) : state.paused ? host._navigateToVelair : () => host._openClimateCardPause(entityId))}>
+      @click=${invoke(reason ? () => host._resumeZonePause(unitId, reason) : state.paused ? host._navigateToVelair : () => host._openClimateCardPause(entityId))}>
       <ha-icon icon=${state.paused ? "mdi:play-circle" : "mdi:pause-circle"}></ha-icon>${hideName ? nothing : html`<span>${label}</span>`}${!menu ? html`<ha-icon class="panel-close" icon="mdi:close" aria-hidden="true"></ha-icon>` : nothing}
     </button>`;
   }
@@ -1402,18 +1407,24 @@ function renderPauseForm(host: VelairViewHost, entityId: string) {
     <strong>${host._t("pause")}</strong>
     <div>
       <label><span>${host._t("pauseDuration")}</span><input type="number" min="1" max="10080" step="1" ?disabled=${pause.indefinite} required .value=${String(pause.durationMinutes)} @input=${(event: Event) => host._updateClimateCardPause("durationMinutes", (event.currentTarget as HTMLInputElement).value)}></label>
-      <label><span>${host._t("profilePauseAction")}</span><select .value=${pause.action} @change=${(event: Event) => host._updateClimateCardPause("action", (event.currentTarget as HTMLSelectElement).value)}><option value="none">${host._t("profilePauseKeep")}</option><option value="turn_off">${host._t("profilePauseTurnOff")}</option></select></label>
       <label class="climate-card-form-checkbox"><input type="checkbox" .checked=${pause.indefinite} @change=${(event: Event) => host._updateClimateCardPause("indefinite", (event.currentTarget as HTMLInputElement).checked)}><span>${host._t("pauseIndefinite")}</span></label>
+      <label class="climate-card-pause-action"><span>${host._t("profilePauseAction")}</span>
+        <select @change=${(event: Event) => host._updateClimateCardPause("action", (event.currentTarget as HTMLSelectElement).value)}>
+          ${CLIMATE_CARD_PAUSE_ACTIONS.map(({ value, label }) => html`<option value=${value} .selected=${value === pause.action}>${host._t(label)}</option>`)}
+        </select>
+      </label>
     </div>
     <footer><button type="button" @click=${host._cancelClimateCardPause}>${host._t("cancel")}</button><button class="primary" type="submit">${host._t("apply")}</button></footer>
   </form>`;
 }
 
-function renderRuntimeState(host: VelairViewHost, runtime: { state: string; until?: string | null }) {
+function renderRuntimeState(host: VelairViewHost, entityId: string, runtime: ZoneRuntimeStatus) {
   const paused = runtime.state === "paused";
+  const behavior = paused && activePauseBehaviorKey(host._data, entityId);
+  const pauseEnd = runtime.pause_ends_at === undefined ? runtime.until : runtime.pause_ends_at;
   const detail = paused
-    ? runtime.until
-      ? host._t("overviewZoneResumes", { time: host._formatDateTime(runtime.until) })
+    ? pauseEnd
+      ? host._t("overviewZoneResumes", { time: host._formatDateTime(pauseEnd) })
       : host._t("overviewZoneUntilResumed")
     : runtime.until
       ? host._t("overviewZoneUntil", { time: host._formatDateTime(runtime.until) })
@@ -1421,7 +1432,7 @@ function renderRuntimeState(host: VelairViewHost, runtime: { state: string; unti
   return html`<div class=${`climate-card-runtime ${paused ? "paused" : "boost"}`}>
     <ha-icon icon=${paused ? "mdi:pause-circle" : "mdi:lightning-bolt"}></ha-icon>
     <strong>${host._t(paused ? "overviewZonePaused" : "overviewZoneBoost")}</strong>
-    <span>${detail}</span>
+    <span>${behavior ? html`${host._t(behavior)} · ` : nothing}${detail}</span>
   </div>`;
 }
 

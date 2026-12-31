@@ -9,8 +9,8 @@ Traducciones: [Original en inglés](manual-control.md) · [Español](manual-cont
 
 | Dato | Estado |
 | --- | --- |
-| Versión de referencia | 1.9.3-beta.14 |
-| Última sincronización | 2026-12-21 |
+| Versión de referencia | 1.9.3-beta.23 |
+| Última sincronización | 2026-12-31 |
 | Revisión lingüística | Traducción asistida por IA |
 | Respecto al original | Sin cambios pendientes respecto al original inglés. |
 
@@ -120,7 +120,7 @@ Valor interno: `keep_automatic`.
 
 Es la opción predeterminada, incluidas las configuraciones creadas antes de que existieran los ajustes externos. Velair informa del cambio externo, mantiene el equipo en Planificación automática y vuelve a calcular inmediatamente su intención de control actual. Cuando una intención controla el equipo, Velair la aplica de nuevo mediante la vía habitual de entrega serializada. Puede ser un horario Predeterminado o de Perfil, un Refuerzo, un objetivo activo de preacondicionamiento, un objetivo de Room Assist, `off` o una temperatura objetivo única o intervalo nativo.
 
-Se respetan las pausas existentes y las condiciones del programador. Una pausa con acción `none`, una pausa global, una zona desactivada, un programador detenido o la ausencia de objetivo actual no envía nada. Una pausa de zona o Perfil con acción `turn_off` vuelve a aplicar `off`.
+Se respetan las pausas existentes y las condiciones del programador. Una pausa de zona o de Perfil con la acción `none` o `turn_off_once`, una pausa global, una zona desactivada, un programador detenido o la ausencia de objetivo actual no envía nada. Una pausa de zona o Perfil con acción `turn_off` vuelve a aplicar `off`.
 
 <a id="manual-until-the-next-schedule-block"></a>
 
@@ -171,8 +171,11 @@ La tabla siguiente indica el resultado exacto cuando se observa un cambio de con
 | --- | --- | --- | --- |
 | Sin pausa ni Refuerzo | Emitido | Sí | Conserva el modo y objetivo externos completos. |
 | Pausa independiente de zona, acción `none` | Emitido | No | No envía nada; la pausa existente sigue cediendo el control. |
+| Pausa independiente de zona, acción `turn_off_once` | Emitido | No | Conserva el cambio externo. Velair solo solicita el apagado al comenzar la pausa. |
 | Pausa independiente de zona, acción `turn_off` | Emitido | No | Vuelve a aplicar `off`; encender externamente no evita la pausa. |
 | Pausa de Perfil activa, incluido `turn_off` del Perfil | Emitido | No | No envía nada por esta vía de detección; no repite la acción del Perfil únicamente por observar el cambio. |
+
+Si coinciden varios motivos de pausa en una zona, cualquier motivo con `turn_off` mantiene el equipo apagado. Para quitar un motivo concreto, usa los [controles de pausa de zona en Resumen](usage.es.md#pause-stop-and-resume). Cambiar la política de ajustes externos no elimina la pausa.
 
 Un programador pausado globalmente o una zona desactivada siguen el mismo patrón informativo: emiten el evento de cambio externo, no crean un ajuste manual ni envían un nuevo objetivo del horario por esta vía de detección.
 
@@ -350,9 +353,12 @@ Supón que el estado externo es `heat`, `22 °C`. Mientras permanece en Manual, 
 Si se activa un Perfil que pausa la zona mientras ya hay un ajuste manual activo, el estado externo se mantiene hasta que termina ese ajuste. Al reanudar:
 
 - una Pausa de Perfil sin apagado no envía un objetivo nuevo; la zona vuelve al control Automático, pero sigue sujeta a la pausa del Perfil;
+- una pausa de Perfil con `turn_off_once` tampoco envía un objetivo al reanudar, porque el ajuste manual impidió el apagado inicial;
 - una Pausa de Perfil con `turn_off` apaga el equipo.
 
 Si la pausa de Perfil ya estaba activa antes del cambio externo, Velair sigue emitiendo `external_climate_change_detected`, pero no entra en ajuste manual. Esa vía de detección no repite inmediatamente la pausa del Perfil ni su llamada `turn_off`; solo informa de la observación. Un cambio posterior de Perfil, una aplicación explícita del horario u otra transición del programador vuelve a calcular el comportamiento del Perfil.
+
+Con **Apagar y permitir ajustes externos** (`turn_off_once`), Velair solo solicita el apagado cuando la zona pasa a ese comportamiento de Perfil. Los cambios externos posteriores mantienen la pausa del Perfil. Volver a aplicar el horario o elegir otro Perfil con la misma acción de pausa no envía otra orden de apagado.
 
 <a id="external-adjustment-during-a-boost"></a>
 

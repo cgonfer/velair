@@ -111,6 +111,8 @@ describe("card content", () => {
     expect(cssText).toMatch(/\.notice\s*>\s*span\s*\{[^}]*min-width:\s*0[^}]*overflow-wrap:\s*anywhere/);
     expect(cssText).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*transition-duration:\s*0ms/);
     expect(cssText).toContain("animation: velair-notice-countdown 5000ms linear both");
+    expect(cssText).not.toMatch(/\.notice-progress-fill\s*\{[^}]*steps\(/);
+    expect(cssText).toMatch(/@media \(forced-colors: active\)[\s\S]*\.notice-progress-fill\s*\{[^}]*background: Highlight/);
     expect(cssText).toContain("rgb(from var(--notice-surface) r g b / 1)");
     expect(cssText).not.toMatch(/\.notice\.error\s*\{[^}]*bottom:/);
   });

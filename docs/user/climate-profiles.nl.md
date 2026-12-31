@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](climate-profiles.md) · [Español](climate-profi
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.19 |
-| Laatst gesynchroniseerd | 2026-12-24 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -91,6 +91,9 @@ Kies voor elk beheerd klimaatapparaat één gedrag:
 - **Profielplanning**: een volledig weekschema uit het profiel gebruiken.
 - **Pauzeren** met **Klimaatentiteit ongewijzigd laten**: geplande wijzigingen stoppen en het apparaat laten zoals het is.
 - **Pauzeren** met **Klimaatentiteit uitschakelen**: geplande wijzigingen stoppen en het apparaat uitschakelen.
+- **Pauzeren** met **Uitschakelen en externe aanpassingen toestaan** schakelt het apparaat één keer uit als de zone op dit gedrag overgaat. Daarna kun je de verwarming of koeling via Home Assistant of de thermostaat weer inschakelen. Het schema blijft gepauzeerd.
+
+Velair vergelijkt per zone welk gedrag daadwerkelijk geldt. Bij de overstap van een weekschema naar deze pauze stuurt Velair een uitschakelopdracht. Wissel je tussen twee profielen met dezelfde pauzeactie, dan laat Velair het apparaat ongemoeid. Dat geldt ook als je het schema opnieuw toepast, een andere zone bewerkt of Home Assistant opnieuw start. Wijzig de actieve instelling of bewerk het profiel om een profielpauze te beëindigen. Met de pauzeknoppen in **Overzicht** kun je alleen onafhankelijke zonepauzes verwijderen.
 
 **Standaardplanning** neemt de zone expliciet op, ook voor overlapvalidatie. Een zone met **Neemt niet deel** erft de basis of Standaard wanneer geen basisprofiel deze bevat. Sjablonen kunnen nog steeds als onafhankelijke blokken worden gekopieerd, alleen hun tijden koppelen met eigen klimaatinstellingen of het volledige sjabloon volgen met alleen-lezen bediening. Sjablonen en eigen blokken kunnen gedeelde Velair-presets refereren. Zie [Blokpresets en gekoppelde sjablonen](linked-schedules.nl.md) en het [winter-/zomervoorbeeld](linked-schedule-examples.nl.md#2-winter-and-summer-with-one-set-of-times). Een dag klonen behoudt koppelingstype, toewijzingen van tijdkoppelingen en presetverwijzingen. Klonen naar een andere thermostaat valideert het voorstel voordat het concept verandert; andere dagen behouden hun koppelingen. Ontkoppel na klonen als de nieuwe dag onafhankelijk moet zijn.
 
@@ -114,7 +117,7 @@ Meerdere profielen kunnen samen een basis vormen wanneer een modus ze coördinee
 Stel dat woonruimtes en slaapkamers verschillend gedrag nodig hebben als niemand thuis is:
 
 1. Maak **Afwezig · Woonruimtes**. Geef woonkamer en keuken alternatieve schema's met passende doelen, voor verwarming, koeling of beide.
-2. Maak **Afwezig · Slaapkamers**. Geef slaapkamerzones een ander alternatief schema, **Pauzeren** of **Pauzeren en uitschakelen**.
+2. Maak het profiel **Afwezig · Slaapkamers**. Geef elke slaapkamer een alternatief schema of kies **Pauzeren** en stel de actie in onder **Tijdens pauze**.
 3. Laat niet-betrokken zones uit beide profielen. Ze blijven hun standaardschema volgen.
 4. Open **Modi**, kies **Nieuwe modus**, noem deze **Away**, selecteer beide profielen en sla op.
 5. Kies onder **Actieve instelling** **Wijzigen** en daarna **Away**. Velair activeert beide profielen als één ondeelbare keuze.
@@ -164,7 +167,7 @@ Rechtstreeks een profiel kiezen vervangt de actieve verzameling door dat profiel
 
 Rechtstreekse activering voegt nooit een profiel toe aan de bestaande verzameling, ook niet zonder overlappende zones. Zones uit de eerdere modus of profielverzameling die niet in het nieuwe profiel zitten, gaan direct terug naar Standaard en behouden niet de vorige configuratie. Maak een modus met alle vereiste niet-overlappende profielen als ze samen moeten worden geactiveerd.
 
-Activeren annuleert actieve tijdelijke aanpassingen in zones waarvan het effectieve profielgedrag verandert. Een globale of zonepauze blijft bepalend; Velair registreert het nieuwe profiel en past het toe zodra planner of zone hervat.
+Activeren annuleert actieve tijdelijke aanpassingen in zones waarvan het effectieve profielgedrag verandert. Een globale of zonepauze blijft bepalend; Velair slaat het nieuwe profiel op en bepaalt bij het hervatten van de planning welk gedrag dan geldt. Heeft de pauze een eenmalige uitschakelopdracht verhinderd, dan slaat Velair die opdracht over.
 
 Overzicht gebruikt elk effectief zoneschema voor Vandaag en Volgende gebeurtenissen. Door het actieve profiel gewijzigde zones tonen een compact gekleurd profiellabel met pictogram en naam; tijdelijke aanpassing of pauze blijft visueel leidend tot afloop. Bevestigingen voor opslaan, activeren en verwijderen gebruiken de normale tijdelijke Velair-melding met sluitknop en aftelbalk.
 
@@ -336,9 +339,11 @@ Alleen voor de terugkeer kun je ook [Vorige configuratie herstellen](planned-ret
 <a id="restart-and-portability"></a>
 ## Herstarten en overdraagbaarheid
 
-De actieve profielverzameling, eigen modi en gekozen modus-ID zijn in de Velair-backend opgeslagen. Na Home Assistant-herstart wordt de selectentiteit vanuit die status opgebouwd; ze activeert niet zelfstandig een profiel. **Actief schema toepassen na opstarten** bepaalt alleen of Velair het huidige effectieve doel onmiddellijk naar apparaten stuurt. Als dit uitstaat, behoudt Velair het profiel en berekent toekomstige gebeurtenissen zonder bij opstarten apparaatstatus te wijzigen. Ingeschakeld past een profielschema het huidige blok toe, schakelt **Pauzeren → Klimaatentiteit uitschakelen** de zone uit en laat gewone **Pauzeren** deze ongemoeid. Actieve tijdelijke aanpassingen, pauzes en globale plannerpauze behouden hun voorrang.
+De actieve profielverzameling, eigen modi en gekozen modus-ID zijn in de Velair-backend opgeslagen. Na Home Assistant-herstart wordt de selectentiteit vanuit die status opgebouwd; ze activeert niet zelfstandig een profiel. **Actief schema toepassen na opstarten** bepaalt alleen of Velair het huidige effectieve doel onmiddellijk naar apparaten stuurt. Als dit uitstaat, behoudt Velair het profiel en berekent toekomstige gebeurtenissen zonder bij opstarten apparaatstatus te wijzigen. Als de instelling aanstaat, past een profielschema het huidige blok toe en schakelt **Klimaatentiteit uitschakelen** de zone uit. Bij **Klimaatentiteit ongewijzigd laten** en **Uitschakelen en externe aanpassingen toestaan** blijft de toestand van het apparaat bij het opstarten ongewijzigd. Actieve tijdelijke aanpassingen, pauzes en globale plannerpauze behouden hun voorrang.
 
 Overdraagbare V5-exports kunnen profiel- en modusdefinities als afzonderlijke onderdelen bevatten. De actieve profiel- of moduskeuze is nooit inbegrepen, zodat import niet impliciet een ander profiel activeert. Alleen profielen importeren verwijdert modi waarvan profielen niet meer bestaan. Modi importeren controleert elke koppeling en weigert overlappende zones.
+
+Een export met een profiel dat **Uitschakelen en externe aanpassingen toestaan** gebruikt, vereist overdraagbaar model 40, ook als dat profiel niet actief is. Gebruik voor de import een versie van Velair die dit model ondersteunt.
 
 Selecteer **Klimaatprofielen** en **Modi** onder **Instellingen > Overdraagbaarheid** bij export. Controleer en kies beide onderdelen vóór importbevestiging. De gekozen definities worden overschreven, maar de actieve profielverzameling en moduskeuze worden nooit geïmporteerd.
 

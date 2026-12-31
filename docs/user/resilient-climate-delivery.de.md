@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.20 |
-| Letzte Synchronisierung | 2026-12-25 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -44,6 +44,8 @@ Bei aktivierten Wiederholungen bleiben nach einer Wiederverbindung die laufende 
 Beim Stoppen oder Neustarten von Home Assistant bricht Velair ausstehende Wiederherstellungsaufgaben und Bestätigungstimer ab, ohne auf Geräte zu warten, die offline sind.
 
 Manuelle Temperaturaktionen werden nur einmal ausgeführt. Velair wendet eine alte manuelle Zieltemperatur nach der Wiederverbindung des Geräts nicht nachträglich an.
+
+Auch bei **Ausschalten und externe Anpassungen zulassen** (`turn_off_once`) unternimmt Velair nur einen Versuch, selbst wenn automatisches erneutes Senden aktiviert ist. War das Gerät offline, bleibt die Zonen- oder Profilpause aktiv. Bei der Wiederverbindung sendet Velair keinen Ausschaltbefehl, damit eine spätere externe Änderung erhalten bleibt.
 
 Ein Velair-Ereignis über eine angewendete Aktion bedeutet, dass Home Assistant die vollständige Folge der Klimasteueraufrufe einschließlich des angeforderten Modus und der unterstützten Optionen angenommen hat. Es bestätigt nicht, dass das physische Gerät die Temperatur erreicht hat. Den tatsächlichen Betrieb kannst du über den Zustand der Klimaentität und die Diagnose der Geräteintegration beobachten.
 

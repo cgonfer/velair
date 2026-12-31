@@ -164,6 +164,7 @@ describe("climate card actions", () => {
     });
     expect(callService).toHaveBeenNthCalledWith(2, "velair", "pause_zone", {
       entity_id: "climate.office",
+      expected_unpaused: true,
       action: "turn_off",
       duration_minutes: 90,
     });
@@ -178,10 +179,23 @@ describe("climate card actions", () => {
     card["_openClimateCardPause"]("climate.office");
     card["_updateClimateCardPause"]("indefinite", true);
     await card["_runClimateCardService"]("pause", "climate.office");
-    expect(callService).toHaveBeenCalledWith("velair", "pause_zone", { entity_id: "climate.office", action: "none" });
+    expect(callService).toHaveBeenCalledWith("velair", "pause_zone", { entity_id: "climate.office", action: "none", expected_unpaused: true });
   });
 
-  it("resumes only the Everyday pause while preserving Technical view service calls", async () => {
+  it("submits a one-time shutdown without creating a named pause on the Technical card", async () => {
+    const callService = vi.fn().mockResolvedValue(undefined);
+    const card = document.createElement("velair-climate-card-actions-test") as VelairCard & Record<string, any>;
+    card.hass = { callService, connection: { sendMessagePromise: vi.fn(), subscribeMessage: vi.fn() }, states: {} } as never;
+    card["_loadSchedule"] = vi.fn().mockResolvedValue(undefined);
+    card["_openClimateCardPause"]("climate.office");
+    card["_updateClimateCardPause"]("action", "turn_off_once");
+    await card["_runClimateCardService"]("pause", "climate.office");
+    expect(callService).toHaveBeenCalledExactlyOnceWith("velair", "pause_zone", {
+      entity_id: "climate.office", action: "turn_off_once", duration_minutes: 60, expected_unpaused: true,
+    });
+  });
+
+  it("resumes only the Everyday pause by service and never falls back to clearing all reasons", async () => {
     const callService = vi.fn().mockResolvedValue(undefined);
     const card = document.createElement("velair-climate-card-actions-test") as VelairCard & Record<string, any>;
     const entityId = "climate.office";
@@ -196,14 +210,28 @@ describe("climate card actions", () => {
     await card["_runClimateCardService"]("resume", entityId);
 
     expect(callService).toHaveBeenNthCalledWith(1, "velair", "pause_zone", {
-      entity_id: entityId, action: "none", duration_minutes: 35, pause_id: EVERYDAY_CLIMATE_PAUSE_ID,
+      entity_id: entityId, action: "none", duration_minutes: 35, pause_id: EVERYDAY_CLIMATE_PAUSE_ID, expected_unpaused: true,
     });
     expect(callService).toHaveBeenNthCalledWith(2, "velair", "resume_zone", {
       entity_id: entityId, apply_current_schedule: true, pause_id: EVERYDAY_CLIMATE_PAUSE_ID,
     });
-    expect(callService).toHaveBeenNthCalledWith(3, "velair", "resume_zone", {
-      entity_id: entityId, apply_current_schedule: true, resume_all: true,
-    });
+    expect(callService).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a stale pause draft before the next render if ownership changes", async () => {
+    const callService = vi.fn();
+    const card = document.createElement("velair-climate-card-actions-test") as VelairCard & Record<string, any>;
+    const entityId = "climate.office";
+    card.hass = { callService, states: {} } as never;
+    card["_openClimateCardPause"](entityId);
+    card["_data"] = { member_to_unit: { [entityId]: "group.office" } } as never;
+    await card["_runClimateCardService"]("pause", entityId);
+    expect(card["_climateCardPause"]).toBeUndefined();
+    card["_openClimateCardPause"](entityId);
+    card["_data"].zones = { "group.office": { pauses: [{ pause_id: "window" }] } };
+    await card["_runClimateCardService"]("pause", entityId);
+    expect(card["_climateCardPause"]).toBeUndefined();
+    expect(callService).not.toHaveBeenCalled();
   });
 
   it("toggles Boost and Pause panes from the same action and keeps them mutually exclusive", () => {

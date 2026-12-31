@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](manual-control.md) · [Español](
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.14 |
-| Ostatnia synchronizacja | 2026-12-21 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -95,7 +95,7 @@ Wartość wewnętrzna: `keep_automatic`.
 
 To ustawienie domyślne, również dla konfiguracji starszych niż funkcja zmian zewnętrznych. Velair zgłasza zmianę, pozostawia automatyczny harmonogram i natychmiast ustala aktualne obowiązujące polecenie. Jeśli ma ono kontrolę nad urządzeniem, zostaje zastosowane zwykłą, szeregowaną ścieżką. Może to być harmonogram Default lub Profilu, Wzmocnienie, aktywne przygotowanie, korekta Room Assist, `off`, pojedyncza temperatura lub natywny zakres.
 
-Istniejące pauzy i warunki harmonogramu nadal obowiązują. Pauza z akcją `none`, globalna pauza, wyłączona strefa, zatrzymany harmonogram lub brak aktualnego celu nie wysyła żadnego polecenia. Pauza strefy lub Profilu z `turn_off` ponownie wymusza `off`.
+Istniejące pauzy i warunki wykonywania harmonogramu nadal obowiązują. Velair nie wysyła poleceń, gdy trwa pauza strefy lub Profilu z akcją `none` lub `turn_off_once`, trwa globalna pauza, strefa jest wyłączona, mechanizm harmonogramów jest zatrzymany lub brakuje bieżącego celu. Pauza strefy lub Profilu z akcją `turn_off` ponownie wymusza `off`.
 
 <a id="manual-until-the-next-schedule-block"></a>
 ### Ręcznie do następnego bloku
@@ -142,8 +142,11 @@ Tabela przedstawia wynik zmiany spoza Velair przy polityce, która w innych waru
 | --- | --- | --- | --- |
 | Brak pauzy i Wzmocnienia | Emitowane | Tak | Zachowanie całego zewnętrznego trybu i celu. |
 | Niezależna pauza z `none` | Emitowane | Nie | Brak polecenia; dotychczasowa pauza nadal oddaje kontrolę. |
+| Niezależna pauza strefy z `turn_off_once` | Emitowane | Nie | Zmiana zewnętrzna pozostaje w mocy. Velair żąda wyłączenia tylko na początku pauzy. |
 | Niezależna pauza z `turn_off` | Emitowane | Nie | Ponowne `off`; zewnętrzne włączenie nie omija pauzy. |
 | Aktywna pauza Profilu, także z `turn_off` | Emitowane | Nie | Ta ścieżka wykrywania nic nie wysyła; sama obserwacja nie ponawia akcji Profilu. |
+
+Jeśli nakłada się kilka pauz strefy, każdy powód z akcją `turn_off` utrzymuje urządzenie w stanie wyłączonym. Aby usunąć pojedynczy powód, użyj [opcji pauzy strefy na karcie Przegląd](usage.pl.md#pause-stop-and-resume). Zmiana ustawienia **Korekty zewnętrzne** nie usuwa pauzy.
 
 Globalna pauza i wyłączona strefa działają podobnie: zdarzenie jest emitowane, stan ręczny nie powstaje i ta ścieżka nie wysyła nowej temperatury harmonogramu.
 
@@ -294,10 +297,13 @@ Załóżmy stan zewnętrzny `heat`, `22 °C`. Użytkownik kolejno wybiera Home (
 
 Profil wstrzymujący strefę, włączony podczas aktywnego sterowania ręcznego, pozostawia stan zewnętrzny do końca sesji. Po wznowieniu:
 
-- Pauza bez wyłączania nie wysyła nowego celu; strefa wraca do automatyki, ale nadal podlega pauzie Profilu.
+- Pauza Profilu bez wyłączania nie wysyła nowego celu. Strefa wraca do sterowania automatycznego, ale nadal podlega pauzie Profilu.
+- Pauza Profilu z `turn_off_once` również nie wysyła celu przy wznowieniu. Aktywna regulacja ręczna uniemożliwiła wysłanie początkowego polecenia wyłączenia.
 - Pauza z `turn_off` wyłącza urządzenie.
 
 Jeśli pauza Profilu istniała już przed zmianą zewnętrzną, zdarzenie `external_climate_change_detected` nadal jest emitowane, ale stan ręczny nie powstaje. Samo wykrycie nie ponawia pauzy ani `turn_off`; jedynie zgłasza obserwację. Późniejsza zmiana Profilu, jawne zastosowanie harmonogramu lub inne przejście harmonogramu ponownie ustala działanie Profilu.
+
+Przy ustawieniu **Wyłącz i zezwól na korekty zewnętrzne** (`turn_off_once`) Velair żąda wyłączenia tylko wtedy, gdy strefa przechodzi w ten stan zgodnie z Profilem. Późniejsze zmiany zewnętrzne nie kończą pauzy Profilu. Ponowne zastosowanie harmonogramu lub wybór innego Profilu z taką samą akcją pauzy nie powoduje kolejnego wyłączenia.
 
 <a id="external-adjustment-during-a-boost"></a>
 ### Zmiana zewnętrzna podczas Wzmocnienia

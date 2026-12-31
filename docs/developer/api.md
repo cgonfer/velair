@@ -666,10 +666,10 @@ its absence when using an older backend.
   "templates": [],
   "versions": {
     "export_format": "velair_portable_data",
-    "portable_model": 39,
+    "portable_model": 40,
     "storage": 1,
     "model": 7,
-    "integration": "1.9.3-beta.22"
+    "integration": "1.9.3-beta.23"
   }
 }
 ```
@@ -1248,7 +1248,7 @@ flag. These booleans default to false. When true, the corresponding local
 outdoor entity ID remains stored but inactive, even if the global source is
 missing. Schedule responses retain local IDs and expose global sources under
 `settings.outdoor_sensors`. Exports with global sources or active references
-require portable model 39. Imported references use the destination settings
+require at least portable model 39. Imported references use the destination settings
 when the settings section is omitted.
 
 ```ts
@@ -1469,6 +1469,31 @@ schedule response; calling it when the zone is already automatic is harmless.
 Errors are `not_loaded`, `temperature_migration_required`,
 `operation_in_progress`, or `invalid_entity`. Malformed entity IDs fail
 WebSocket schema validation.
+
+### Resume One Zone Pause
+
+```ts
+await hass.connection.sendMessagePromise({
+  type: "velair/resume_zone_pause",
+  entity_id: "climate.living_room",
+  expected_pause: {
+    started_at: "2026-07-09T12:00:00+02:00",
+    action: "turn_off_once",
+    pause_id: "window_guard",
+  },
+});
+```
+
+Send the managed control unit ID and the selected entry from the zone's
+`pauses` list. Copy `started_at`, `action` (`none`, `turn_off`, or
+`turn_off_once`), and the exact `pause_id` and `until` when present. Omit
+absent optional fields. An omitted ID targets only the unnamed pause, even
+when another automation added a reason after the panel loaded.
+
+Velair checks the selected reason before removing it and returns the full
+schedule response. Expired, changed or missing reasons and the reserved
+Manual adjustment reason return `invalid_pause`. Refresh the current state
+before choosing another reason.
 
 ## Zone Preconditioning
 
@@ -1876,6 +1901,13 @@ await hass.connection.sendMessagePromise({
   }
 });
 ```
+
+For a locally controlled zone with `behavior: "pause"`, `action` accepts
+`none`, `turn_off`, or `turn_off_once`. The last requests Off only when the
+zone enters that effective pause action. Switching between Profiles with the
+same action, unrelated edits, startup and schedule reapplication do not replay
+it. An existing global or zone pause blocks the initial request without
+deferring it to resume.
 
 `show_in_active_setup` is an optional boolean presentation preference. It
 defaults to `true` for new Profiles and older stored/imported data. Omitting it
@@ -2518,6 +2550,7 @@ or apply climate actions; consumers must not derive scheduler decisions from it.
 - `invalid_planned_return`: the routine, Mode/Profile references, or episode action is invalid.
 - `invalid_external_change_policy`: an external-change policy or target is invalid.
 - `manual_adjustment_not_allowed`: the requested zone cannot enter Manual adjustment in its current state.
+- `invalid_pause`: the selected pause is no longer active or cannot be removed from this zone.
 - `invalid_entity`: the requested entity is not managed by Velair.
 - `invalid_preconditioning`: preconditioning settings are invalid or target an unmanaged climate.
 - `invalid_comfort`: Comfort settings are invalid or target an unmanaged climate.
@@ -2590,6 +2623,9 @@ the export includes the previous setup destination (model 36), or a zone has
 automatic delivery retries disabled (model 37). Including HVAC compatibility
 groups in Settings raises the model to 38. Global outdoor sensors or references
 to them require model 39, including when the same export contains HVAC groups.
+Any exported Profile containing `action: "turn_off_once"` for a paused
+zone requires model 40. Files without this Profile action retain the model
+required by their other content.
 
 With `thermostat_activity`, the controller uses the physical climate's
 `hvac_action` for the compatible supply direction. Room groups evaluate their

@@ -9,8 +9,8 @@ Traductions: [Original en anglais](usage.md) · [Español](usage.es.md) · [Fran
 
 | Information | État |
 | --- | --- |
-| Version de référence | 1.9.3-beta.22 |
-| Dernière synchronisation | 2026-12-27 |
+| Version de référence | 1.9.3-beta.23 |
+| Dernière synchronisation | 2026-12-31 |
 | Révision linguistique | Traduction assistée par IA |
 | Par rapport à l’original | Synchronisée avec l’original anglais. |
 
@@ -680,6 +680,8 @@ Manuel, Forçage et Mettre en pause ouvrent une boîte de dialogue au-dessus du 
 
 Le forçage et la pause minutée acceptent une durée en heures ou en minutes. Choisissez **Consigne fixe** pour saisir une cible ou **Ajustement relatif** pour augmenter ou diminuer la consigne actuelle de l’équipement. Sur un thermostat qui accepte une plage de températures, un forçage relatif déplace les deux limites ensemble.
 
+Dans **Mettre en pause**, utilisez **Pendant la pause** pour choisir le comportement de l’équipement. **Éteindre et autoriser les réglages externes** l’éteint une seule fois. Vous pouvez ensuite le rallumer sans mettre fin à la pause. Les deux options d’arrêt ne sont disponibles qu’avec **Contrôle total** et si la carte autorise le mode **Arrêt**.
+
 Dans **Commandes et comportement**, utilisez **Boutons de température (+ et −)** pour choisir leur comportement sur cette carte. Vous pouvez ouvrir le Forçage ou le Forçage rapide même si l’action Forçage est masquée dans le **Menu des commandes**. **Suivre la politique du thermostat** est l’option par défaut. En mode automatique, les boutons suivent la politique d’[ajustements externes](#external-adjustments-and-manual-adjustment). Une politique qui autorise les ajustements lance le réglage manuel. Avec **Maintenir automatique**, les boutons grisés indiquent où modifier la politique.
 
 Lorsqu’un nouveau forçage est possible, **Ouvrir le Forçage** ouvre le dialogue avec la consigne proposée, quelle que soit la politique d’ajustements externes. Choisissez une durée, puis sélectionnez **Appliquer**.
@@ -1001,10 +1003,12 @@ pas de commande trompeuse permettant de développer le panneau.
 
 Forçage ouvre un formulaire dans la carte pour une consigne absolue ou une plage
 et les options prises en charge par l’appareil : durée, mode HVAC, ventilation,
-préréglage, oscillation, oscillation horizontale et humidité. Pause permet de
-choisir une durée finie ou indéfinie et de laisser l’appareil inchangé ou de
-l’éteindre. La carte n’expose pas `pause_id`, réservé à l’identification des
-raisons appartenant aux automatisations. Lorsqu’une pause peut avoir un autre
+préréglage, oscillation, oscillation horizontale et humidité. **Mettre en pause**
+permet de choisir une durée limitée ou indéfinie et une [action de pause de zone](#velairpause_zone).
+Vous pouvez laisser l’équipement en l’état, le maintenir à l’arrêt ou l’éteindre
+une seule fois et autoriser les réglages externes. La carte ne propose pas
+`pause_id`, qui identifie les motifs de pause appartenant aux automatisations.
+Lorsqu’une pause peut avoir un autre
 propriétaire ou une autre raison, la carte ouvre Velair au lieu d’effacer
 implicitement ces raisons. Le contrôle manuel peut revenir à l’automatique
 depuis la carte. Ces actions locales ne sont jamais montrées pour les zones
@@ -1651,9 +1655,13 @@ si le même modèle est appliqué à une vanne thermostatique sans modes de vent
 
 Les profils climatiques font passer plusieurs zones entre des plans hebdomadaires
 coordonnés sans écraser leurs programmations par défaut. Chaque profil peut
-donner à une zone une programmation alternative, la mettre en pause, la
-mettre en pause et l’éteindre, ou lui laisser sa programmation Par défaut.
-Les zones omises continuent à utiliser leurs programmations par défaut.
+donner à une zone une autre programmation hebdomadaire, la mettre en pause
+ou lui laisser sa programmation par défaut. Les zones omises continuent à
+utiliser leurs programmations par défaut. Dans **Mettre en pause**, choisissez
+**Éteindre et autoriser les réglages externes** pour n’éteindre l’équipement
+qu’au moment où la zone adopte ce comportement. Vous pouvez ensuite utiliser
+l’équipement sans quitter le Profil. Consultez [Profils climatiques](climate-profiles.fr.md)
+pour connaître toutes les options de pause.
 
 Un Mode peut activer plusieurs Profils ensemble lorsque leurs zones configurées
 ne se chevauchent pas. L’activation directe remplace l’ensemble actif par un
@@ -1761,11 +1769,42 @@ indépendantes des zones restent actives.
 Les durées de pause et forçage se saisissent en minutes. L’interface de service
 Home Assistant autorise jusqu’à 10080 minutes, soit sept jours.
 
-Velair prend aussi en charge les pauses par zone via services et automatisations.
-Une pause de zone n’affecte qu’une entité climatique gérée. Les autres suivent
-leurs programmations. À la reprise d’une zone, Velair applique la programmation
-actuelle seulement si un bloc est actif pour cet appareil à cet instant ;
-sinon, il laisse l’appareil inchangé.
+Une pause de zone s’applique à un équipement climatique géré ou à son
+[groupe de pièce](room-groups.fr.md). Les autres zones continuent à suivre
+leur programmation. Dans **Vue d’ensemble**, regardez sous **Automatique / Manuel**
+ou sélectionnez le bloc de pause hachuré dans la chronologie du jour.
+
+**Vue d’ensemble**, la carte **Thermostat : vue technique** et la carte
+**Thermostat : usage quotidien** indiquent l’effet de la pause sur le thermostat.
+Si plusieurs motifs se chevauchent, **Maintien à l’arrêt** prime sur
+**Réglages externes autorisés**, qui prime à son tour sur **Thermostat inchangé**.
+Les détails de la chronologie indiquent le même comportement.
+
+- Sous **Automatique / Manuel**, **Reprendre** lance directement le compte à
+  rebours s’il n’y a qu’une pause. Une pause de groupe s’applique à tous ses membres.
+- Dans la chronologie, sélectionner une pause de zone ouvre toujours une boîte de
+  dialogue. S’il n’y a qu’un motif, choisissez **Annuler** pour le conserver ou
+  **Reprendre** pour lancer le compte à rebours dans la boîte de dialogue.
+  Si une autre commande empêche la reprise de la programmation, **Supprimer**
+  retire uniquement la pause de zone et laisse cette commande en vigueur.
+- Utilisez **Gérer** si plusieurs motifs sont actifs. Choisissez le motif à
+  supprimer et confirmez. Le compte à rebours apparaît à côté de ce motif et
+  les autres restent visibles. La boîte de dialogue se ferme dès qu’il ne
+  reste qu’un motif. Une automatisation peut rétablir son motif lors d’un
+  déclenchement ultérieur.
+
+Dans Vue d’ensemble et sa chronologie, un compte à rebours de cinq secondes
+vous laisse le temps de sélectionner **Annuler**. Velair n’envoie la demande
+de suppression qu’à la fin du compte à rebours. Fermer la boîte de dialogue
+de pause ou la carte d’origine pendant ce délai annule également la demande.
+L’annulation ne peut pas rétablir une pause déjà expirée. Les actions de
+reprise propres aux cartes de thermostat à usage technique et quotidien
+prennent effet immédiatement.
+
+Supprimer un motif laisse tous les autres en place. Lorsque le dernier prend
+fin, Velair applique le bloc en cours si un bloc est actif et si la
+programmation est autorisée. Sinon, l’équipement reste inchangé. Le sélecteur
+Automatique / Manuel contrôle séparément le [réglage manuel](manual-control.fr.md).
 
 <a id="boost"></a>
 ## Forçage
@@ -1870,7 +1909,9 @@ Le fichier peut contenir :
 
 Les exports conservent les deux types de liaison aux modèles, les références de préréglages, les relations de Maître de préconditionnement, les politiques de format et de référence des cibles, l’appartenance aux groupes et leur configuration partagée. Les paramètres de zone conservent aussi les programmations facultatives des capteurs Room Assist, le niveau de freinage sélectionné, le nombre de pas de freinage Élevé par zone, les marges minimales distinctes de demande et de retrait et la limite facultative de cible programmée, indépendamment des programmations de température et des Profils. Les repères d’exécution acceptée du maître restent locaux et ne sont pas exportés. Exporter des programmations ou Profils inclut les modèles et préréglages nécessaires comme sections supplémentaires sélectionnées. Avec des données de groupe, les groupes, programmations et Profils requis sont aussi inclus, même en partant d’un export d’apprentissage. L’import valide la configuration combinée, y compris les consommateurs existants des ressources remplacées. Les préréglages fusionnent par clé stable : les clés correspondantes sont remplacées, les préréglages locaux absents restent. Les réglages de zone conservent aussi l’Arrêt de l’équipement et ses durées minimales de marche/d’arrêt, indépendamment des programmations thermiques et Profils.
 
-Incluez **Réglages** et **Programmes des thermostats** pour transférer les identifiants des capteurs extérieurs globaux et les sélections qui les utilisent. Si vous exportez uniquement les zones, les sélections globales utilisent les capteurs de destination. Les exports contenant des capteurs extérieurs globaux ou des références à ces capteurs nécessitent le modèle portable 39.
+Les exports qui incluent un Profil utilisant **Éteindre et autoriser les réglages externes** nécessitent le modèle portable 40. Les autres exports conservent le modèle requis par le contenu sélectionné.
+
+Incluez **Réglages** et **Programmes des thermostats** pour transférer les identifiants des capteurs extérieurs globaux et les sélections qui les utilisent. Si vous exportez uniquement les zones, les sélections globales utilisent les capteurs de destination. Les exports contenant des capteurs extérieurs globaux ou des références à ces capteurs nécessitent au minimum le modèle portable 39.
 
 Exportez **Réglages** pour inclure les groupes de compatibilité HVAC et leurs préférences de notification. Les fichiers contenant ces groupes nécessitent le modèle portable 38. L’installation de destination doit gérer tous les équipements sélectionnés. Les sauvegardes omettent les détails des incidents.
 
@@ -2212,19 +2253,42 @@ data:
   until_next_block: true
 ```
 
-Le champ facultatif `action` peut valoir :
+Le champ facultatif `action` détermine le comportement de l’équipement.
 
-- `none` : laisser l’appareil exactement dans son état et empêcher seulement
-  Velair de le modifier automatiquement ;
-- `turn_off` : éteindre immédiatement l’appareil et le garder en pause.
+| Action | Au début de la pause | Si quelqu’un allume l’équipement pendant la pause |
+| --- | --- | --- |
+| `none` (par défaut pour le service) | Le laisser en l’état. | Le laisser allumé. |
+| `turn_off` | L’éteindre. | L’éteindre de nouveau. |
+| `turn_off_once` | L’éteindre une seule fois. | Le laisser allumé. |
+
+Utilisez **Éteindre et autoriser les réglages externes** (`turn_off_once`) pour
+permettre de relancer le chauffage ou le refroidissement depuis Home Assistant
+ou le thermostat sans reprendre la programmation. Ce changement ne lance pas
+de réglage manuel et ne modifie pas l’échéance de la pause. Si un autre motif
+actif impose `turn_off`, l’équipement reste éteint.
+
+Avec `turn_off_once`, Velair demande l’arrêt une seule fois. Si l’équipement
+est indisponible, la programmation se met tout de même en pause. Velair ne
+réessaie ni à la reconnexion ni après un redémarrage afin de ne pas annuler
+un réglage externe ultérieur. Renouveler la même pause identifiée
+`turn_off_once` laisse aussi l’équipement inchangé.
 
 Les automatisations peuvent aussi envoyer un `pause_id` facultatif contenant
 de 1 à 128 lettres, chiffres, points, traits de soulignement, deux-points ou
 tirets, commençant par une lettre ou un chiffre. Une pause identifiée ajoute
 une raison sans remplacer celles ayant d’autres identifiants. Réutiliser
 l’identifiant met à jour uniquement cette raison ; répéter exactement
-l’appel n’a pas d’effet. Les appels sans `pause_id` gardent l’autorité manuelle
-et remplacent toutes les raisons par une pause manuelle.
+l’appel n’a pas d’effet. Les appels sans `pause_id` remplacent les pauses de
+zone indépendantes par une seule pause manuelle. Le motif de
+[réglage manuel](manual-control.fr.md) est géré séparément.
+
+Définissez `expected_unpaused: true` pour refuser la demande si un motif de
+pause est déjà actif dans cette zone, y compris un réglage manuel. Les cartes
+de thermostat à usage technique et quotidien utilisent cette vérification pour
+préserver une pause commencée pendant que le formulaire était ouvert. Elle
+s’applique avec ou sans `pause_id` et porte uniquement sur les motifs de cette
+zone. Omettez ce champ ou utilisez `false` pour conserver le comportement par
+défaut décrit ci-dessus.
 
 ```yaml
 action: velair.pause_zone
@@ -2245,7 +2309,8 @@ s’applique à cet instant, il laisse l’appareil inchangé.
 Lorsque `pause_id` est fourni, Velair supprime uniquement cette raison. Les
 autres maintiennent la zone en pause et la programmation ne s’applique
 qu’après la fin de la dernière raison. Utilisez `resume_all: true` pour
-effacer explicitement toutes les raisons. Omettre les deux champs conserve
+supprimer explicitement toutes les pauses de zone indépendantes. Le réglage
+manuel est conservé. Omettre les deux champs conserve
 l’ancien comportement de reprise globale. Les champs ne peuvent pas être
 combinés et `resume_all: false` sans identifiant est refusé.
 

@@ -289,6 +289,17 @@ class ClimateProfileServiceTest(unittest.IsolatedAsyncioTestCase):
             reason="service",
         )
 
+    async def test_pause_zone_forwards_turn_off_once(self) -> None:
+        await async_setup_services(self.hass)
+        handler, schema = self.services.handlers[(DOMAIN, SERVICE_PAUSE_ZONE)]
+        await handler(SimpleNamespace(data=schema({
+            "entity_id": "climate.salon", "action": "turn_off_once", "pause_id": "away",
+            "expected_unpaused": True,
+        })))
+        self.scheduler.async_pause_zone.assert_awaited_once_with(
+            "climate.salon", until=None, action="turn_off_once", pause_id="away", expected_unpaused=True,
+        )
+
     def test_pause_id_service_validation(self) -> None:
         self.assertEqual(_validate_pause_id(" owner:zone-1 "), "owner:zone-1")
         for value in ("", "_owner", "owner with spaces", "x" * 129):

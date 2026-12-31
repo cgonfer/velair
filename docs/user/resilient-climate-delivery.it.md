@@ -8,8 +8,8 @@ Traduzioni: [Originale in inglese](resilient-climate-delivery.md) · [Español](
 
 | Voce | Stato |
 | --- | --- |
-| Versione di riferimento | 1.9.3-beta.20 |
-| Ultima sincronizzazione | 2026-12-25 |
+| Versione di riferimento | 1.9.3-beta.23 |
+| Ultima sincronizzazione | 2026-12-31 |
 | Revisione linguistica | Traduzione assistita dall’IA |
 | Rispetto all’originale | Sincronizzata con l’originale inglese. |
 
@@ -44,6 +44,8 @@ Con l’opzione attiva, alla riconnessione restano validi il termine per la conf
 Quando Home Assistant si arresta o si riavvia, Velair annulla le attività di recupero in sospeso e i timer di conferma senza attendere i dispositivi offline.
 
 Le azioni manuali sulla temperatura vengono eseguite una sola volta. Velair non applica in ritardo un vecchio obiettivo manuale dopo la riconnessione del dispositivo.
+
+Con **Spegni e consenti modifiche esterne** (`turn_off_once`), Velair effettua un solo tentativo anche se sono abilitati i tentativi automatici. La pausa di zona o di profilo resta attiva se il dispositivo era offline. Alla riconnessione Velair non invia il comando di spegnimento per evitare di annullare una modifica esterna successiva.
 
 Un evento Velair che indica l’applicazione significa che Home Assistant ha accettato l’intera sequenza di chiamate climatiche, comprese la modalità richiesta e le opzioni supportate. Non conferma che l’apparecchiatura fisica abbia raggiunto la temperatura. Per verificarne il funzionamento effettivo, usa lo stato dell’entità climatica e la diagnostica dell’integrazione del dispositivo.
 

@@ -8,8 +8,8 @@ Tłumaczenia: [Oryginał w języku angielskim](sensors.md) · [Español](sensors
 
 | Informacja | Status |
 | --- | --- |
-| Wersja odniesienia | 1.9.3-beta.22 |
-| Ostatnia synchronizacja | 2026-12-27 |
+| Wersja odniesienia | 1.9.3-beta.23 |
+| Ostatnia synchronizacja | 2026-12-31 |
 | Korekta językowa | Tłumaczenie wspomagane przez AI |
 | Zgodność z oryginałem | Zgodne z aktualnym angielskim oryginałem. |
 
@@ -187,7 +187,7 @@ Dla zakresu stan czujnika jest niedostępny, ponieważ nie istnieje jedna popraw
 
 `sensor.velair_living_room_schedule` pozwala śledzić plan tygodniowy, nawet gdy urządzeniem steruje inny system. Każdy członek grupy pokazuje plan grupy. Czujnik uwzględnia obowiązujący profil, wyjątki stref, ustawienia wstępne i powiązane szablony. Zachowuje pierwotne godziny podczas pauzy lokalnej i globalnej, Wzmocnienia, regulacji ręcznej, działania Room Assist i wcześniejszego przygotowania. Odczyt nie wysyła poleceń do urządzenia.
 
-Stan oznacza bieżące działanie, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Wyłączona strefa, pusty tydzień lub pauza profilu bez zmiany ustawień urządzenia daje `no_schedule`. Jeśli profil także wyłącza urządzenie, pojawia się `turn_off` bez godziny bloku. Gdy nie można ustalić harmonogramu, czujnik jest niedostępny.
+Stan oznacza bieżące działanie, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Wyłączona strefa, pusty tydzień lub pauza profilu bez zmiany ustawień urządzenia daje `no_schedule`. Profil z akcją `turn_off_once` również daje `no_schedule`, ponieważ polecenie wyłączenia jest wysyłane tylko raz, na początku pauzy. Profil z akcją `turn_off` daje `turn_off` bez godziny bloku. Gdy nie można ustalić harmonogramu, czujnik jest niedostępny.
 
 | Atrybuty na żywo | Znaczenie |
 | --- | --- |
@@ -336,7 +336,7 @@ Atrybuty:
 | --- | --- |
 | `started_at` | Start aktywnego nadpisania. |
 | `until` | Planowany czas zakończenia nadpisania, jeśli dotyczy. |
-| `action` | Działanie nadpisania, jeśli dotyczy. |
+| `action` | Działanie nadpisania, jeśli dotyczy. W przypadku pauzy strefy `turn_off_once` pozwala na późniejsze zmiany zewnętrzne, a `turn_off` utrzymuje urządzenie w stanie wyłączonym. |
 | `pause_id` | ID pojedynczej aktywnej pauzy. |
 | `pause_count` / `pause_ids` | Zwarty kontekst kilku pauz. |
 | `manual` | Czy pauza jest regulacją ręczną. |

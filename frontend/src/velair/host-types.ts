@@ -1,6 +1,8 @@
 import type { ClimateCardBoostDraft } from "./domain/climate-card-boost";
+import type { ClimateCardPauseDraft } from "./domain/climate-card-actions";
 import type { VelairApiClient } from "./api/client";
 import type { PanelScheduleState } from "./controllers/panel-schedule-session";
+import type { OverviewPauseRemoval } from "./controllers/overview-pause-removal";
 import type { PortableSummaryItem } from "./domain/portable";
 import type { TimelineBlock } from "./domain/timeline";
 import type { SupportedLanguage, TranslationKey } from "./translations";
@@ -23,6 +25,7 @@ import type {
   ScheduleBlock,
   ScheduleEvent,
   ScheduleResponse,
+  ZonePauseReason,
   ScheduleTemplate,
   VelairCardConfig,
   VelairCardView,
@@ -31,6 +34,15 @@ import type {
 import type { DiagnosticHistoryFilters } from "./domain/diagnostics-history";
 import type { DiagnosticsLogColumns } from "./domain/diagnostics-log-layout";
 import type { CloneDayPreset } from "./domain/schedule-editor";
+
+export type OverviewPauseDialog = {
+  owner: string;
+  entityId: string;
+  source: "timeline" | "zone";
+  trigger: HTMLElement;
+  singleReason?: ZonePauseReason;
+  selected?: ZonePauseReason;
+};
 
 export type PortableSummaryViewItem = {
   label: string;
@@ -106,12 +118,7 @@ export type VelairViewHost = {
   _applyingZones: boolean;
   _changedNextEventIds: Set<string>;
   _climateCardBoost?: ClimateCardBoostDraft;
-  _climateCardPause?: {
-    entityId: string;
-    indefinite: boolean;
-    durationMinutes: number;
-    action: "none" | "turn_off";
-  };
+  _climateCardPause?: ClimateCardPauseDraft;
   _climateCardActionsMenuOpen: boolean;
   _climateCardActionsHasOverflow: boolean;
   _climateCardActionsCanScrollLeft: boolean;
@@ -157,6 +164,8 @@ export type VelairViewHost = {
   _nextEventsOpen: boolean;
   _nextEventChangeRevision: number;
   _overviewTimelineDetail?: string;
+  _overviewPauseDialog?: OverviewPauseDialog;
+  _overviewPauseRemoval: OverviewPauseRemoval;
   _overviewTimelineDetailAnchor?: number;
   _overviewTimelineDetailEntityId?: string;
   _pauseDurationMinutes: number;
@@ -322,6 +331,7 @@ export type VelairViewHost = {
   _saveZoneTargetTempStep(entityId: string, targetTempStep: number): Promise<void>;
   _setZoneExecution(entityId: string, provider?: string): Promise<boolean>;
   _resumeAutomaticControl(entityId: string): Promise<void>;
+  _resumeZonePause(entityId: string, reason: ZonePauseReason): Promise<boolean>;
   _runClimateCardService(
     action: "boost" | "cancel-boost" | "pause" | "resume",
     entityId: string,

@@ -116,10 +116,20 @@ For each managed climate, choose one behavior:
 - **Does not participate**: this Profile does not claim the zone.
 - **Default schedule**: keep using that zone's regular weekly schedule.
 - **Profile schedule**: use a complete weekly schedule stored in the Profile.
-- **Pause** with **Leave thermostat unchanged**: stop scheduled changes and
+- **Pause** with **Leave climate unchanged**: stop scheduled changes and
   leave the climate as it is.
 - **Pause** with **Turn climate off**: stop scheduled changes and turn the
   climate off.
+- **Pause** with **Turn off and allow external adjustments**: switch off
+  once when the zone enters this behavior. Someone can then restart heating
+  or cooling from Home Assistant or the thermostat while scheduling stays paused.
+
+Velair compares the effective behavior for each zone. For example, switching
+from a weekly schedule to this one-time pause sends Off. Switching between
+two Profiles that both use this same pause action leaves the equipment alone.
+Reapplying the schedule, editing an unrelated zone or restarting Home Assistant
+also leaves it alone. To end a Profile pause, change the active setup or edit
+the Profile. The pause controls in Overview only remove independent zone pauses.
 
 Each zone with **Profile schedule** also stores its own **Day layout**. Select
 individual days, weekdays/weekend, or all days
@@ -230,8 +240,8 @@ behavior while nobody is home:
 1. Create a Profile named **Away · Living areas**. Give the living room and
    kitchen alternate schedules with targets appropriate to the installation,
    whether it heats, cools, or supports both.
-2. Create a Profile named **Away · Bedrooms**. Configure the bedroom zones with
-   another alternate schedule, **Pause**, or **Pause and turn off**.
+2. Create a Profile named **Away · Bedrooms**. Give each bedroom an alternate
+   schedule or choose **Pause** and select its **While paused** action.
 3. Leave any unaffected zones out of both Profiles. They will continue using
    their Default schedules.
 4. Open **Modes**, choose **New mode**, name it **Away**, select both Profiles,
@@ -306,7 +316,8 @@ be activated together.
 
 Activation cancels active Boosts in zones whose effective profile behavior
 changes. An existing global pause or per-zone pause remains in control; Velair
-records the new profile and applies it when that scheduler or zone resumes.
+records the new profile and resolves its current behavior when scheduling
+resumes. If the pause prevented a one-time Off request, Velair skips it.
 
 Overview uses each zone's effective schedule in Today's timeline and Next
 events. Zones changed by the active profile show a compact, colored Profile
@@ -640,8 +651,9 @@ The existing **Apply active schedule after startup** setting controls only
 whether Velair immediately sends the current effective target to climate devices.
 When disabled, Velair retains the profile and calculates future events from it
 without changing device state during startup. When enabled, a profile schedule
-applies its current block, `Pause and turn off` switches the zone off, and plain
-`Pause` leaves it unchanged. Active Boosts, pauses, and a global scheduler pause
+applies its current block and **Turn climate off** switches the zone off.
+**Leave climate unchanged** and **Turn off and allow external adjustments**
+both leave the equipment unchanged at startup. Active Boosts, pauses, and a global scheduler pause
 retain their normal priority.
 
 Portable V5 exports can include profile definitions and Mode definitions
@@ -649,6 +661,10 @@ as separate sections. They never include the active profile or selected mode
 intent, so import cannot activate a different profile implicitly. Importing only
 profiles prunes Modes whose mapped profiles no longer exist. Importing Modes
 validates every mapping and rejects overlapping configured zones.
+
+An export containing a Profile with **Turn off and allow external adjustments**
+requires portable model 40, even when that Profile is inactive. Use a version
+of Velair that supports this model to import the file.
 
 In **Settings > Portability**, select **Climate profiles** and **Modes** when
 exporting. On import, review and select both sections before confirming. The

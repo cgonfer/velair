@@ -8,8 +8,8 @@
 
 | Angabe | Status |
 | --- | --- |
-| Referenzversion | 1.9.3-beta.7 |
-| Letzte Synchronisierung | 2026-12-03 |
+| Referenzversion | 1.9.3-beta.23 |
+| Letzte Synchronisierung | 2026-12-31 |
 | Sprachliche Prüfung | KI-gestützte Übersetzung |
 | Vergleich mit dem Original | Mit dem englischen Original synchronisiert. |
 
@@ -32,12 +32,12 @@ Fragen, Testergebnisse und konstruktive Rückmeldungen sind im [offiziellen Blue
 <a id="when-to-use-it"></a>
 ## Wann der Blueprint sinnvoll ist
 
-Verwende diesen Blueprint, wenn das Öffnen eines Fensters oder einer Tür Velair vorübergehend daran hindern soll, ein oder mehrere Klimageräte zu verändern, die dieselben Öffnungen betreffen. Er eignet sich für Heiz- und Kühlsysteme und kann die Klimageräte entweder in ihrem aktuellen Zustand belassen oder während der Pause ausschalten.
+Mit diesem Blueprint pausierst du Heiz- oder Kühlzeitpläne, solange ein Fenster oder eine Tür offen ist. Du kannst die Geräte ausgeschaltet halten, einmal ausschalten oder ihren aktuellen Zustand beibehalten.
 
 <a id="requirements"></a>
 ## Voraussetzungen
 
-- Blueprint-Version 1.1.0, Velair ab 1.6.0 und Home Assistant ab 2024.6.0. Velair 1.6.0 stellt die unabhängigen, gleichzeitig aktiven Pausengründe mit eigener Zuordnung bereit, die dieser Blueprint verwendet.
+- Blueprint-Version 1.2.0, Velair ab 1.6.0 und Home Assistant ab 2024.6.0. Velair 1.6.0 stellt die unabhängigen, gleichzeitig aktiven Pausengründe mit eigener Zuordnung bereit, die dieser Blueprint verwendet. Die optionale Aktion **Turn off and allow external adjustments** erfordert Velair 1.9.3-beta.23 oder neuer.
 - Ein oder mehrere bereits von Velair verwaltete Klimageräte.
 - Eine oder mehrere `binary_sensor`-Entitäten mit Geräteklasse `window`, `door` oder `opening`.
 - Bei jedem gewählten Kontakt muss `on` offen und `off` geschlossen bedeuten.
@@ -47,7 +47,10 @@ Verwende diesen Blueprint, wenn das Öffnen eines Fensters oder einer Tür Velai
 
 - **Managed thermostats:** alle von Velair verwalteten Klimageräte, die gemeinsam pausiert und fortgesetzt werden sollen.
 - **Windows and doors:** jede Öffnung, die diese Zone betrifft.
-- **Climate action while paused:** aktuellen Zustand beibehalten oder Klimagerät ausschalten.
+- **Climate action while paused**
+  - **Turn off and keep off** (Standard) schaltet das Gerät aus. Schaltet es jemand während der Pause wieder ein, wird es erneut ausgeschaltet.
+  - **Turn off and allow external adjustments** schaltet das Gerät zu Beginn der Pause aus. Du kannst es bei offenem Fenster über Home Assistant oder direkt am Gerät wieder einschalten. Der Zeitplan bleibt pausiert. War das Gerät nicht verfügbar, holt Velair den Ausschaltbefehl nach der Wiederverbindung nicht nach.
+  - **Keep current state** pausiert den Zeitplan, ohne das Gerät auszuschalten.
 - **Pause ID:** eine stabile Zuständigkeitskennung. Behalte für eine Automation den Standardwert oder verwende für jede separate Automation, die dasselbe Thermostat steuert, eine andere ID.
 - **Open delay:** wie lange mindestens eine Öffnung offen bleiben muss, bevor pausiert wird.
 - **Close delay:** wie lange alle Öffnungen geschlossen bleiben müssen, bevor fortgesetzt wird.
@@ -65,7 +68,7 @@ Managed thermostats:
 Windows and doors:
   - binary_sensor.living_room_left_window
   - binary_sensor.living_room_right_window
-Climate action while paused: Turn off
+Climate action while paused: Turn off and keep off
 Open delay: 2 minutes
 Close delay: 30 seconds
 Availability warning delay: 5 minutes
@@ -101,6 +104,8 @@ Der Blueprint erstellt jede Pause mit der konfigurierten **Pause ID**. Der Stand
 - Bestehende Skripte und Automationen ohne `pause_id` behalten ihr bisheriges Verhalten.
 - Kontakte mit `unknown` und `unavailable` gelten niemals als sicher geschlossen.
 - Verfügbarkeitswarnungen umgehen oder verändern die Pausenzuständigkeit nicht. Sie erklären nur, warum ein sicheres Fortsetzen nicht möglich ist.
+
+Verlangt ein anderer aktiver Pausengrund, dass das Gerät ausgeschaltet bleibt, hat dieser Vorrang. Entfernst du die Fensterpause in der **Übersicht**, kann der Zeitplan auch bei offenem Fenster fortgesetzt werden. Die Automation kann ihren Pausengrund erneut hinzufügen, wenn sie das nächste Mal ein offenes Fenster erkennt oder beim Start die Kontakte prüft.
 
 Jedes Klimagerät erhält einen einzelnen Dienstaufruf, unmittelbar davor wird der relevante zusammengefasste Kontaktzustand erneut geprüft. Ein Home-Assistant-Dienstfehler wird in der Automationsspur gespeichert. Mit `continue_on_error` fährt der Blueprint trotzdem bei den übrigen Klimageräten fort. Änderungen von temporären Anpassungen, Pause, Fortsetzen und Ablauf werden weiterhin unabhängig je Klimazone nacheinander ausgeführt.
 

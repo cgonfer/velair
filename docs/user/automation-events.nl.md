@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](automation-events.md) · [Español](automation-e
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-dev.20261226212756 |
-| Laatst gesynchroniseerd | 2026-12-26 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -832,7 +832,7 @@ restoration:
 <a id="zone-paused"></a>
 ## Zone gepauzeerd
 
-`zone_paused` wordt gepubliceerd wanneer een beheerde zone van nul naar één pauzereden gaat. Bij `action: turn_off` wordt eerst `climate_target_applied` voor die uitschakeling gepubliceerd.
+Velair publiceert `zone_paused` wanneer een beheerde zone van nul naar één pauzereden gaat. Als de eerste opdracht `turn_off` of `turn_off_once` slaagt, publiceert Velair eerst `climate_target_applied` voor die uitschakeling. Een pauzereden met `turn_off_once` staat latere externe wijzigingen toe terwijl het schema gepauzeerd blijft.
 
 ```yaml
 domain: velair

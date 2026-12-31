@@ -46,6 +46,68 @@ function host() {
   } as unknown as VelairViewHost;
 }
 
+describe("Overview zone pause actions", () => {
+  it("explains the global pause instead of offering to resume the schedule", () => {
+    const container = document.createElement("div");
+    const entity = "climate.office";
+    const start = vi.fn();
+    const card = {
+      ...host(), _clearOverviewTimelineDetail: vi.fn(),
+      _overviewPauseRemoval: { start, pendingRemoval: () => undefined },
+      _data: {
+        global: { mode: "paused" },
+        zones: { [entity]: { enabled: true, schedule: {},
+          pauses: [{ action: "turn_off", started_at: "2026-07-21T11:00:00Z" }] } },
+        zone_runtime: { [entity]: { state: "paused", manual_adjustment_allowed: false,
+          manual_adjustment_unavailable_reason: "scheduler_not_auto" } },
+      },
+    } as unknown as VelairViewHost;
+    const draw = () => render(renderOverviewZones(card, [entity]), container);
+    draw();
+    expect(container.querySelector('[data-pause-action="resume"]')).toBeNull();
+    expect(container.querySelector('[data-pause-action="manage"]')).toBeNull();
+    container.querySelector<HTMLButtonElement>('[data-pause-action="remove"]')!.click();
+    draw();
+    expect(container.querySelector("dialog")).toBeNull();
+    expect(container.querySelector(".zone-pause-link")?.getAttribute("aria-label")).toContain("manualUnavailableScheduler");
+    expect(start).toHaveBeenCalledWith(entity, entity, card._data!.zones[entity].pauses![0], "zone");
+  });
+
+  it("targets the shared group directly from the current selector row", () => {
+    const container = document.createElement("div");
+    const pause = { action: "turn_off_once", started_at: "2026-07-21T11:00:00Z" };
+    const start = vi.fn();
+    const group = "group.office";
+    const entity = "climate.office";
+    const card = {
+      ...host(), _clearOverviewTimelineDetail: vi.fn(),
+      _overviewPauseRemoval: { start, pendingRemoval: () => undefined },
+      _data: {
+        member_to_unit: { [entity]: group },
+        room_groups: { [group]: { name: "Study", members: [entity, "climate.desk"] } },
+        zones: { [group]: { enabled: true, schedule: {}, pauses: [pause] } },
+        zone_runtime: { [group]: { state: "paused", manual_adjustment_allowed: false,
+          manual_adjustment_unavailable_reason: "zone_paused" } },
+      },
+    } as unknown as VelairViewHost;
+    const draw = () => render(renderOverviewZones(card, [entity]), container);
+    const click = (action: string) => {
+      container.querySelector<HTMLButtonElement>(`[data-pause-action="${action}"]`)!.click();
+      draw();
+    };
+    draw();
+    const selector = container.querySelector(".overview-manual-control > .manual-control-segmented")!;
+    expect(selector.nextElementSibling?.classList.contains("manual-control-reason")).toBe(true);
+    expect(selector.querySelector("[aria-disabled=true]")?.getAttribute("aria-describedby"))
+      .toBe(selector.nextElementSibling?.id);
+    click("resume");
+    expect(container.querySelector("dialog")).toBeNull();
+    expect(container.querySelector(".zone-pause-link")?.getAttribute("aria-label")).toContain("Study");
+    expect(container.querySelector(".zone-pause-link")?.getAttribute("title")).toContain("zonePauseGroup");
+    expect(start).toHaveBeenCalledWith(entity, group, pause, "zone");
+  });
+});
+
 describe("overview next events", () => {
   it("passes climate options to the overview timeline action formatter", () => {
     const formatter = vi.fn((event: ScheduleEvent) => event.preset_mode ?? "");
@@ -1578,7 +1640,7 @@ describe("overview timeline", () => {
             schedule: {},
             override: { type: "pause", action: "none", started_at: "2026-08-21T11:00:00+02:00" },
             pauses: [
-              { started_at: "2026-08-21T11:00:00+02:00", action: "none", pause_id: "manual" },
+              { started_at: "2026-08-21T11:00:00+02:00", action: "none", pause_id: "velair.manual_adjustment" },
               { started_at: "2026-08-21T11:30:00+02:00", action: "turn_off", pause_id: "window" },
             ],
           },
@@ -1604,6 +1666,8 @@ describe("overview timeline", () => {
     expect(pause.parentElement?.classList.contains("paused-indefinite")).toBe(true);
     expect(pause.hasAttribute("data-kind")).toBe(false);
     expect(pause.textContent?.trim()).toBe("pauseActive");
+    expect(pause.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(pause.getAttribute("aria-label")).toContain("zonePauseManualRemains");
     expect(name.getAttribute("title")).toContain("pauseReasons: 2");
     expect(pause.getAttribute("aria-label")).toContain("pauseReasons: 2");
     expect(pause.querySelectorAll("ha-icon")).toHaveLength(1);

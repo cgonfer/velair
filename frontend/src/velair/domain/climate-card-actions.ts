@@ -8,6 +8,19 @@ import type {
 
 export const CLIMATE_CARD_DIRECT_ACTION_LIMIT = 3;
 export const EVERYDAY_CLIMATE_COMMANDS = ["manual", "boost", "pause"] as const;
+export const CLIMATE_CARD_PAUSE_ACTIONS = [
+  { value: "none", label: "profilePauseKeep" },
+  { value: "turn_off", label: "zonePauseKeepOff" },
+  { value: "turn_off_once", label: "zonePauseTurnOffOnce" },
+] as const;
+
+export type ClimateCardPauseDraft = {
+  entityId: string;
+  groupId?: string;
+  indefinite: boolean;
+  durationMinutes: number;
+  action: typeof CLIMATE_CARD_PAUSE_ACTIONS[number]["value"];
+};
 
 export type ClimateCardEligibleAction =
   | { type: "boost"; hideName: boolean; placement: "auto" | "more" }

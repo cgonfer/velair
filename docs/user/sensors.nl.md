@@ -8,8 +8,8 @@ Vertalingen: [Engels origineel](sensors.md) · [Español](sensors.es.md) · [Fra
 
 | Gegeven | Status |
 | --- | --- |
-| Referentieversie | 1.9.3-beta.22 |
-| Laatst gesynchroniseerd | 2026-12-27 |
+| Referentieversie | 1.9.3-beta.23 |
+| Laatst gesynchroniseerd | 2026-12-31 |
 | Taalcontrole | AI-ondersteunde vertaling |
 | Vergeleken met het origineel | Gesynchroniseerd met het Engelse origineel. |
 
@@ -187,7 +187,7 @@ Voor oorspronkelijke doelbereiken is de sensorstatus niet beschikbaar, omdat er 
 
 Met `sensor.velair_living_room_schedule` volg je het weekschema, ook als een andere regelaar het apparaat bedient. Elk groepslid toont het groepsschema. De sensor volgt het effectieve profiel, zone-uitzonderingen, voorinstellingen en gekoppelde sjablonen. De oorspronkelijke tijden blijven gelden tijdens lokale en algemene pauzes, tijdelijke en handmatige aanpassingen, Room Assist en vroege voorbereiding. Uitlezen stuurt geen opdrachten naar het apparaat.
 
-De toestand geeft de huidige actie aan, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Een uitgeschakelde zone, een lege week of een profiel dat pauzeert zonder de thermostaat te wijzigen geeft `no_schedule`. Schakelt het profiel het apparaat daarbij uit, dan verschijnt `turn_off` zonder bloktijd. Als het schema niet kan worden bepaald, is de sensor niet beschikbaar.
+De toestand geeft de huidige actie aan, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Een uitgeschakelde zone, een lege week of een profiel dat pauzeert zonder de thermostaat te wijzigen geeft `no_schedule`. Een profiel met `turn_off_once` geeft ook `no_schedule`, omdat de eenmalige uitschakelopdracht alleen bij de overgang naar dit gedrag geldt. Bij een profiel met `turn_off` verschijnt `turn_off` zonder bloktijd. Als het schema niet kan worden bepaald, is de sensor niet beschikbaar.
 
 | Live-attributen | Betekenis |
 | --- | --- |
@@ -336,7 +336,7 @@ Belangrijkste attributen:
 | --- | --- |
 | `started_at` | Begin van de actieve tijdelijke aanpassing of pauze. |
 | `until` | Gepland einde, indien van toepassing. |
-| `action` | Actie van de tijdelijke instelling, indien van toepassing. |
+| `action` | Actie van de tijdelijke instelling, indien van toepassing. Bij een zonepauze staat `turn_off_once` latere externe wijzigingen toe en houdt `turn_off` het apparaat uitgeschakeld. |
 | `pause_id` | Actieve pauze-ID bij één pauze. |
 | `pause_count` / `pause_ids` | Compacte context van meerdere pauzes. |
 | `manual` | Of de pauze een handmatige aanpassing is. |

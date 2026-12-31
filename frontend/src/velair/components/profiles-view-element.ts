@@ -21,6 +21,7 @@ import { renderDocumentationHelp } from "../views/documentation-links";
 import { VelairApiClient } from "../api/client";
 import { activateClimateProfile, deleteClimateProfile, saveClimateProfile } from "../controllers/climate-profile-actions";
 import {
+  PROFILE_PAUSE_ACTIONS,
   climateProfileAccentColor,
   climateProfileInput,
   climateProfileValidationError,
@@ -98,6 +99,7 @@ import type {
   VelairMode,
   ScheduleResponse,
   ScheduleBlock,
+  ZonePauseAction,
 } from "../types";
 import type { TranslationKey } from "../translations";
 import {
@@ -741,34 +743,34 @@ export class VelairProfilesView extends LitElement {
               <span class="active-setup-base-coverage">${summary.baseCoverage.total === 0
                 ? this._t("activeSetupBaseNoZones")
                 : this._t(summary.baseCoverage.total === 1 ? "activeSetupBaseCoverageOne" : "activeSetupBaseCoverage", summary.baseCoverage)}</span>
-              ${coverageSegments.length ? html`<div class="base-coverage-visual" @keydown=${(event: KeyboardEvent) => {
-                if (event.key === "Escape" && this._distributionExpanded) {
-                  event.preventDefault(); event.stopPropagation(); this._closeDistribution();
-                }
-              }}>
-                <button class="distribution-toggle" type="button" aria-expanded=${String(this._distributionExpanded)}
-                  aria-controls="household-distribution-content" @click=${() => { this._distributionExpanded = !this._distributionExpanded; }}>
-                  <span>${distributionLabel}</span><ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
-                </button>
-                <div id="household-distribution-content" class=${this._distributionExpanded ? "distribution-panel expanded" : "distribution-panel"}
-                  aria-hidden=${String(!this._distributionExpanded)} ?inert=${!this._distributionExpanded}>
-                  <div><div class="distribution-panel-inner">
-                    <div class="base-coverage-bar" role="img" aria-label=${`${distributionLabel}: ${coverageSegments.map((segment) => segment.fullLabel).join("; ")}`}>
-                      ${coverageSegments.map((segment) => html`<span class="base-coverage-segment" aria-hidden="true"
-                        title=${segment.fullLabel} style=${`flex: ${segment.count} 0 0; background: ${segment.color}`}></span>`)}
-                    </div>
-                    <div class="base-coverage-legend">
-                      ${coverageSegments.map((segment) => html`<span class="base-coverage-legend-item" title=${segment.fullLabel}>
-                        <ha-icon icon=${segment.profile?.icon || (segment.profileId === null ? "mdi:calendar-clock-outline" : "mdi:account-outline")}
-                          aria-hidden="true" style=${`color: ${segment.color}`}></ha-icon>
-                        <span class="distribution-legend-name">${segment.label}</span><span class="distribution-legend-count">${segment.count}</span>
-                      </span>`)}
-                    </div>
-                  </div></div>
-                </div>
-              </div>` : nothing}
-
             </div>
+            ${coverageSegments.length ? html`<div class="base-coverage-visual" @keydown=${(event: KeyboardEvent) => {
+              if (event.key === "Escape" && this._distributionExpanded) {
+                event.preventDefault(); event.stopPropagation(); this._closeDistribution();
+              }
+            }}>
+              <button class="distribution-toggle" type="button" aria-expanded=${String(this._distributionExpanded)}
+                aria-controls="household-distribution-content" @click=${() => { this._distributionExpanded = !this._distributionExpanded; }}>
+                <ha-icon icon="mdi:chart-donut" aria-hidden="true"></ha-icon>
+                <span>${distributionLabel}</span><ha-icon class="distribution-chevron" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+              </button>
+              <div id="household-distribution-content" class=${this._distributionExpanded ? "distribution-panel expanded" : "distribution-panel"}
+                aria-hidden=${String(!this._distributionExpanded)} ?inert=${!this._distributionExpanded}>
+                <div><div class="distribution-panel-inner">
+                  <div class="base-coverage-bar" role="img" aria-label=${`${distributionLabel}: ${coverageSegments.map((segment) => segment.fullLabel).join("; ")}`}>
+                    ${coverageSegments.map((segment) => html`<span class="base-coverage-segment" aria-hidden="true"
+                      title=${segment.fullLabel} style=${`flex: ${segment.count} 0 0; background: ${segment.color}`}></span>`)}
+                  </div>
+                  <div class="base-coverage-legend">
+                    ${coverageSegments.map((segment) => html`<span class="base-coverage-legend-item" title=${segment.fullLabel}>
+                      <ha-icon icon=${segment.profile?.icon || (segment.profileId === null ? "mdi:calendar-clock-outline" : "mdi:account-outline")}
+                        aria-hidden="true" style=${`color: ${segment.color}`}></ha-icon>
+                      <span class="distribution-legend-name">${segment.label}</span><span class="distribution-legend-count">${segment.count}</span>
+                    </span>`)}
+                  </div>
+                </div></div>
+              </div>
+            </div>` : nothing}
           </div>
           <div class="active-setup-profiles active-setup-exceptions">
             <span class="active-setup-summary-label"><ha-icon icon="mdi:layers-outline" aria-hidden="true"></ha-icon><span>${this._t("activeSetupExceptions")}</span></span>
@@ -1297,22 +1299,27 @@ export class VelairProfilesView extends LitElement {
           ${this._isExternalEntity(entityId) ? html`
             <div class="library-concept-note compact"><ha-icon icon="mdi:cloud-upload-outline"></ha-icon><span><small>${this._t("profileExternalScheduleOnly")}</small></span></div>
           ` : nothing}
-          ${!this._isExternalEntity(entityId) && zone?.behavior === "pause" ? html`
-            <label class="profile-pause-action"><span>${this._t("profilePauseAction")}</span>
-              <span class="select-wrap">
-                <select .value=${zone.action} @change=${(event: Event) => this._setPauseAction(entityId, (event.currentTarget as HTMLSelectElement).value as "none" | "turn_off")}>
-                  <option value="none">${this._t("profilePauseKeep")}</option>
-                  <option value="turn_off">${this._t("profilePauseTurnOff")}</option>
-                </select>
-              </span>
-            </label>
-          ` : zone?.behavior === "schedule"
+          ${!this._isExternalEntity(entityId) && zone?.behavior === "pause" ? this._renderPauseAction(entityId, zone.action)
+            : zone?.behavior === "schedule"
             ? this._renderSchedule(entityId, zone)
             : this._isExternalEntity(entityId) ? nothing
               : html`<div class="library-concept-note compact"><ha-icon icon="mdi:calendar-arrow-right"></ha-icon><span><small>${this._t(behavior === "unconfigured" ? "profileUnconfiguredHelp" : "profileDefaultScheduleHelp")}</small></span></div>`}
         </div>
       </article>
     `;
+  }
+
+  private _renderPauseAction(entityId: string, action: ZonePauseAction) {
+    return html`<label class="profile-pause-action"><span>${this._t("profilePauseAction")}</span>
+      <span class="select-wrap">
+        <select @change=${(event: Event) => this._setPauseAction(entityId, (event.currentTarget as HTMLSelectElement).value as ZonePauseAction)}>
+          ${Object.entries(PROFILE_PAUSE_ACTIONS).map(([value, key]) => html`
+            <option value=${value} .selected=${value === action}>${this._t(key)}</option>
+          `)}
+        </select>
+      </span>
+      ${action === "turn_off_once" ? html`<small>${this._t("profilePauseTurnOffOnceHint")}</small>` : nothing}
+    </label>`;
   }
 
   private _renderZone(entityId: string) {
@@ -1373,16 +1380,7 @@ export class VelairProfilesView extends LitElement {
           <div class="profile-zone-content" id=${contentId}>
             ${this._isExternalEntity(entityId) ? html`
               <div class="library-concept-note compact"><ha-icon icon="mdi:cloud-upload-outline"></ha-icon><span><small>${this._t("profileExternalScheduleOnly")}</small></span></div>
-            ` : zone?.behavior === "pause" ? html`
-              <label class="profile-pause-action"><span>${this._t("profilePauseAction")}</span>
-                <span class="select-wrap">
-                  <select .value=${zone.action} @change=${(event: Event) => this._setPauseAction(entityId, (event.currentTarget as HTMLSelectElement).value as "none" | "turn_off")}>
-                    <option value="none">${this._t("profilePauseKeep")}</option>
-                    <option value="turn_off">${this._t("profilePauseTurnOff")}</option>
-                  </select>
-                </span>
-              </label>
-            ` : nothing}
+            ` : zone?.behavior === "pause" ? this._renderPauseAction(entityId, zone.action) : nothing}
             ${zone?.behavior === "schedule" ? this._renderSchedule(entityId, zone) : nothing}
           </div>
         ` : nothing}
@@ -1737,7 +1735,8 @@ export class VelairProfilesView extends LitElement {
     this._setDirty(true);
   }
 
-  private _setPauseAction(entityId: string, action: "none" | "turn_off"): void {
+  private _setPauseAction(entityId: string, action: ZonePauseAction): void {
+    if (this._isExternalEntity(entityId) || !Object.hasOwn(PROFILE_PAUSE_ACTIONS, action)) return;
     this._draft = { ...this._draft, zones: { ...this._draft.zones, [entityId]: { behavior: "pause", action } } };
     this._setDirty(true);
   }
@@ -2721,10 +2720,8 @@ export class VelairProfilesView extends LitElement {
     const zone = this._draft.zones[entityId];
     const behavior = profileZoneBehavior(zone);
     if (behavior === "schedule") return this._t("profileBehaviorSchedule");
-    if (behavior === "pause") {
-      const action = zone?.behavior === "pause" && zone.action === "turn_off"
-        ? this._t("profilePauseTurnOff")
-        : this._t("profilePauseKeep");
+    if (zone?.behavior === "pause") {
+      const action = this._t(PROFILE_PAUSE_ACTIONS[zone.action] ?? "profilePauseKeep");
       return `${this._t("profileBehaviorPause")}: ${action}`;
     }
     return this._t(behavior === "unconfigured" ? "profileBehaviorUnconfigured" : "profileBehaviorDefault");

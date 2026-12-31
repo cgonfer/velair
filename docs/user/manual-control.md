@@ -170,8 +170,9 @@ serialized delivery path. This may be a Default or Profile schedule, a Boost,
 an active preconditioning target, a Room Assist target, `off`, or a scalar or
 native range target.
 
-Existing pauses and scheduler gates are not bypassed. A pause with action
-`none`, a global pause, a disabled zone, a stopped scheduler, or the absence of
+Existing pauses and scheduler gates are not bypassed. A zone or Profile pause
+with action `none` or `turn_off_once`, a global pause, a disabled zone,
+a stopped scheduler, or the absence of
 a current target sends nothing. A zone or Profile pause with action `turn_off`
 reasserts `off`.
 
@@ -237,8 +238,14 @@ is observed under a policy that would otherwise enter Manual adjustment:
 | --- | --- | --- | --- |
 | No pause or Boost | Emitted | Yes | Preserve the complete external mode and target. |
 | Independent zone pause, action `none` | Emitted | No | Send nothing; the existing pause continues yielding control. |
+| Independent zone pause, action `turn_off_once` | Emitted | No | Leave the external change in place. Velair only requests Off when the pause starts. |
 | Independent zone pause, action `turn_off` | Emitted | No | Reassert `off`; the external turn-on cannot bypass the pause. |
 | Active Profile Pause, including Profile `turn_off` | Emitted | No | Send nothing in this detection path; do not replay the Profile action solely because of the observation. |
+
+If multiple zone pauses overlap, any `turn_off` reason keeps the equipment
+off. To remove an individual reason, use the [zone pause controls in
+Overview](usage.md#pause-stop-and-resume). Changing the External adjustments
+policy does not remove a pause.
 
 A globally paused scheduler or disabled zone follows the same observational
 pattern: emit the external-change event, do not create Manual adjustment, and
@@ -442,8 +449,10 @@ If a Profile that pauses the zone is activated while Manual adjustment is
 already active, the external state remains in place until Manual adjustment
 ends. On resume:
 
-- Profile Pause with no turn-off sends no new target; the zone returns to
-  Automatic control but remains governed by the Profile pause;
+- Profile Pause with no turn-off sends no new target. The zone returns to
+  Automatic control but remains governed by the Profile pause.
+- Profile Pause with `turn_off_once` also sends no target on resume. The
+  existing Manual adjustment prevented the initial Off request.
 - Profile Pause with `turn_off` turns the climate off.
 
 If the Profile pause was already active before the external change, Velair
@@ -452,6 +461,11 @@ adjustment. That detection path does not immediately replay the Profile pause
 or its `turn_off` call; it only reports the observation. A later Profile change,
 explicit schedule application, or other scheduler transition resolves the
 Profile behavior again.
+
+With **Turn off and allow external adjustments** (`turn_off_once`), Velair
+requests Off only when the zone enters that Profile behavior. Subsequent
+external changes leave the Profile pause in place. Reapplying the schedule
+or selecting another Profile with the same pause action sends no further Off.
 
 ### External adjustment during a Boost
 

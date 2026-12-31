@@ -8,8 +8,8 @@ Traduções: [Original em inglês](sensors.md) · [Español](sensors.es.md) · [
 
 | Informação | Estado |
 | --- | --- |
-| Versão de referência | 1.9.3-beta.22 |
-| Última sincronização | 2026-12-27 |
+| Versão de referência | 1.9.3-beta.23 |
+| Última sincronização | 2026-12-31 |
 | Revisão linguística | Tradução assistida por IA |
 | Em relação ao original | Sincronizada com o original em inglês. |
 
@@ -187,7 +187,7 @@ Para intervalos nativos, o estado do sensor fica indisponível porque não exist
 
 Com `sensor.velair_living_room_schedule` pode acompanhar a programação semanal mesmo quando outro controlador controla o equipamento. Cada membro de um grupo mostra a programação do grupo. O sensor segue o perfil efetivo, as exceções de zona, as predefinições e os modelos associados. Mantém os horários originais durante pausas de zona e globais, Reforço, ajuste manual, Room Assist e preparação antecipada. A leitura não envia comandos ao equipamento.
 
-O estado indica a ação atual, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Uma zona desativada, uma semana vazia ou um perfil que pausa sem alterar o equipamento resulta em `no_schedule`. Se o perfil também desligar o equipamento, aparece `turn_off` sem horário de bloco. Se não for possível determinar a programação, o sensor fica indisponível.
+O estado indica a ação atual, `set_temperature`, `set_hvac_mode`, `set_climate_options`, `turn_off`, `no_schedule`. Uma zona desativada, uma semana vazia ou um perfil que pausa sem alterar o equipamento resulta em `no_schedule`. Um perfil com `turn_off_once` também indica `no_schedule`, pois o Velair só envia o comando para desligar quando a zona entra nessa pausa. Um perfil com `turn_off` indica `turn_off` sem horário de bloco. Se não for possível determinar a programação, o sensor fica indisponível.
 
 | Atributos em tempo real | Significado |
 | --- | --- |
@@ -336,7 +336,7 @@ Atributos principais:
 | --- | --- |
 | `started_at` | Início do ajuste temporário ativo. |
 | `until` | Expiração prevista do ajuste temporário, quando aplicável. |
-| `action` | Ação do ajuste temporário, quando aplicável. |
+| `action` | Ação do ajuste temporário, quando aplicável. Numa pausa de zona, `turn_off_once` permite alterações externas posteriores e `turn_off` mantém o equipamento desligado. |
 | `pause_id` | Identificador da pausa ativa, quando existe apenas uma pausa. |
 | `pause_count` / `pause_ids` | Contexto compacto de várias pausas. |
 | `manual` | Se a pausa é um Ajuste manual. |
