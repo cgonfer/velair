@@ -130,7 +130,7 @@ class BoostReturnTests(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_cancel_zone_boost(self.entity)
 
         self.assertEqual(self.device.device.state, "cool")
-        self.assertEqual(self.target_calls(), [{"entity_id": self.entity, "temperature": 20}])
+        self.assertEqual(self.target_calls(), [{"entity_id": self.entity, "temperature": 20, "hvac_mode": "cool"}])
         self.assertEqual(self.device.device.attributes["temperature"], 20)
         self.assertIsNone(self.data["zones"][self.entity]["override"])
         self.assertIsNotNone(self.pending(), "An accepted command is not a reported confirmation")
@@ -146,7 +146,7 @@ class BoostReturnTests(unittest.IsolatedAsyncioTestCase):
         await self.scheduler.async_cancel_zone_boost(self.entity)
 
         self.assertEqual(self.device.device.state, "heat")
-        self.assertEqual(self.target_calls(), [{"entity_id": self.entity, "temperature": 20}])
+        self.assertEqual(self.target_calls(), [{"entity_id": self.entity, "temperature": 20, "hvac_mode": "heat"}])
 
     async def test_expiration_applies_new_keep_block_not_pre_boost_temperature(self):
         self.data["zones"][self.entity]["schedule"]["tuesday"] = [
@@ -458,7 +458,7 @@ class BoostReturnTests(unittest.IsolatedAsyncioTestCase):
         await self.drain()
 
         self.assertEqual(self.device.device.state, "cool")
-        self.assertEqual(self.target_calls(), [{"entity_id": self.entity, "temperature": 19}])
+        self.assertEqual(self.target_calls(), [{"entity_id": self.entity, "temperature": 19, "hvac_mode": "cool"}])
         ended = [data for event, data in self.hass.bus.events
                  if event == EVENT_VELAIR and data.get("event") == EVENT_TYPE_BOOST_ENDED]
         self.assertEqual(len(ended), 1)
